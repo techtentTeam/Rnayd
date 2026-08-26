@@ -1,0 +1,87 @@
+import React from 'react';
+import { Sparkles } from 'lucide-react';
+import { ContinentCode, GeopoliticalRegionCode, CrisisNatureType, Language } from '../../types';
+import { PROMINENT_HOTSPOTS } from '../../lib/geoData';
+
+interface ProminentHotspotsBarProps {
+  lang: Language;
+  selectedContinent: ContinentCode | 'ALL';
+  selectedGeopoliticalRegion: GeopoliticalRegionCode | 'ALL';
+  selectedCountry: string;
+  onSelectHotspot: (params: {
+    continent: ContinentCode;
+    region: GeopoliticalRegionCode;
+    country?: string;
+    crisis?: CrisisNatureType;
+  }) => void;
+  onReset: () => void;
+  publisherCount: number;
+  totalPublishersCount: number;
+}
+
+export const ProminentHotspotsBar: React.FC<ProminentHotspotsBarProps> = ({
+  lang,
+  selectedContinent,
+  selectedGeopoliticalRegion,
+  selectedCountry,
+  onSelectHotspot,
+  onReset,
+  publisherCount,
+  totalPublishersCount,
+}) => {
+  const isAr = lang === 'ar';
+
+  return (
+    <div className="pt-2 border-t border-slate-800/60">
+      <div className="flex items-center justify-between mb-2">
+        <span className="text-[11px] font-medium text-slate-400 flex items-center gap-1.5">
+          <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+          <span>{isAr ? 'بؤر إنسانية عاجلة معتمدة أممياً (استكشاف سريع بنقرة واحدة):' : 'Urgent UN Hotspots (1-Click Instant Access):'}</span>
+        </span>
+        <span className="text-[10px] text-slate-400">
+          {isAr
+            ? `عرض ${publisherCount} من أصل ${totalPublishersCount} ناشر ومبادرة`
+            : `Showing ${publisherCount} of ${totalPublishersCount} initiatives`}
+        </span>
+      </div>
+
+      <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs">
+        {PROMINENT_HOTSPOTS.map((hotspot, idx) => {
+          const isMatch =
+            selectedContinent === hotspot.continent &&
+            selectedGeopoliticalRegion === hotspot.region &&
+            (selectedCountry === hotspot.country || selectedCountry === 'ALL');
+
+          return (
+            <button
+              key={idx}
+              onClick={() => {
+                if (isMatch && selectedCountry === hotspot.country) {
+                  onReset();
+                } else {
+                  onSelectHotspot({
+                    continent: hotspot.continent,
+                    region: hotspot.region,
+                    country: hotspot.country,
+                    crisis: hotspot.crisis,
+                  });
+                }
+              }}
+              className={`shrink-0 flex items-center gap-2 px-3 py-1.5 rounded-xl text-[11px] font-medium transition border ${
+                isMatch && selectedCountry === hotspot.country
+                  ? 'bg-emerald-500 text-slate-950 border-emerald-400 font-bold shadow-[0_0_12px_rgba(16,185,129,0.3)]'
+                  : 'bg-slate-950/80 hover:bg-slate-800 text-slate-300 hover:text-white border-slate-800 hover:border-slate-700'
+              }`}
+            >
+              <span>{hotspot.icon}</span>
+              <span>{isAr ? hotspot.titleAr : hotspot.titleEn}</span>
+              <span className="text-[9px] bg-slate-900/80 px-1.5 py-0.5 rounded text-slate-400 border border-slate-700/50">
+                {hotspot.unTag}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+};

@@ -1,0 +1,9 @@
+const fs = require('fs');
+let file = fs.readFileSync('src/components/HomeScreenView.tsx', 'utf-8');
+
+file = file.replace(
+  'className="text-xl md:text-3xl lg:text-4xl font-black tracking-tight leading-snug text-[#A47D00] drop-shadow-[0_0_10px_rgba(164,125,0,0.6)] flex items-center justify-center gap-2"',
+  'className="text-xl md:text-3xl lg:text-4xl font-black tracking-tight leading-snug text-black drop-shadow-sm flex items-center justify-center gap-2"'
+);
+
+fs.writeFileSync('src/components/HomeScreenView.tsx', file);

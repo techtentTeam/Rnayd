@@ -1,0 +1,128 @@
+@import "tailwindcss";
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    font-family: 'Cairo', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    overscroll-behavior-y: none;
+  }
+}
+
+/* Safe Area Inset Classes for Android & iOS PWAs */
+.pb-safe {
+  padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+}
+
+.pt-safe {
+  padding-top: calc(0.75rem + env(safe-area-inset-top, 0px));
+}
+
+.mb-safe {
+  margin-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+}
+
+/* Eye-Care Reading Mode (وضع القراءة المريح للعين) */
+html.reading-mode-active {
+  color-scheme: dark;
+}
+
+html.reading-mode-active body {
+  background-color: #0b0d12 !important;
+  color: #e2e8f0 !important;
+}
+
+/* Soften bright color gradients & neon glows during reading mode */
+html.reading-mode-active [class*="bg-gradient-to"] {
+  background-image: none !important;
+  background-color: #121722 !important;
+}
+
+html.reading-mode-active .reading-log-card,
+html.reading-mode-active .reading-content-card {
+  background-color: #111520 !important;
+  border-color: #242c3d !important;
+  box-shadow: none !important;
+}
+
+html.reading-mode-active article,
+html.reading-mode-active .audit-log-container {
+  line-height: 1.85 !important;
+  letter-spacing: 0.015em;
+}
+
+/* Custom smooth scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #090d16;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #1e293b;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #334155;
+}
+
+/* Hide scrollbars cleanly for mobile horizontal touch carousels */
+.scrollbar-none {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+/* ============================================================================
+   NA-EXEC-2026-JASMINE-08-UIUX-P55: Global UX & Layout Physics Utilities
+   ============================================================================ */
+
+/* استغلال البكسلات ومنع الهدر الجانبي (Zero-Waste Responsive Layout) */
+.noor-full-bleed-container {
+  width: 100%;
+  max-width: 100%;
+  padding-left: clamp(0.5rem, 2vw, 1.25rem);
+  padding-right: clamp(0.5rem, 2vw, 1.25rem);
+}
+
+/* Modal Overlay & Mobile Viewport Responsiveness */
+.mobile-modal-viewport {
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 640px) {
+  .mobile-modal-viewport {
+    max-height: calc(100dvh - 1rem);
+    border-radius: 1rem;
+  }
+}
+
+/* ضبط الحركة الاحترافية والسلاسة المطلقة للحاويات (Boundary Clamping) */
+.noor-smooth-scroll-viewport {
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  overscroll-behavior-y: contain; /* منع التمدد أو الخروج عن الحدود العلوية والسفلية */
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* تسريع رسوميات GPU */
+.gpu-accelerated {
+  will-change: transform, opacity;
+  transform: translate3d(0, 0, 0);
+  backface-visibility: hidden;
+}
+
