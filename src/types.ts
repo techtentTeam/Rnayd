@@ -443,6 +443,14 @@ export type UNAgencyCode =
   | 'WFP'
   | 'CIVIL_SOCIETY';
 
+export type HumanitarianClusterType =
+  | 'FOOD_SECURITY_NUTRITION'
+  | 'HEALTH_EPIDEMIC'
+  | 'WASH_WATER_SANITATION'
+  | 'SHELTER_NFI'
+  | 'CHILD_PROTECTION_EDUCATION'
+  | 'EARLY_RECOVERY_LIVELIHOODS';
+
 export interface UNAgencyAlert {
   id: string;
   agency: UNAgencyCode;
@@ -456,9 +464,13 @@ export interface UNAgencyAlert {
   continent: ContinentCode;
   geopoliticalRegion: GeopoliticalRegionCode;
   crisisNature: CrisisNatureType;
+  humanitarianCluster?: HumanitarianClusterType;
+  impactMetricAr?: string;
+  impactMetricEn?: string;
   ipcPhase?: 'PHASE_5_CATASTROPHE' | 'PHASE_4_EMERGENCY' | 'PHASE_3_CRISIS';
   whoGrade?: 'GRADE_3_EMERGENCY' | 'GRADE_2_EMERGENCY' | 'GRADE_1_EMERGENCY';
   unResolutionOrReportRef: string;
+  officialReportUrl?: string;
   issuedDate: string;
   summaryAr: string;
   summaryEn: string;
@@ -479,5 +491,6 @@ export interface UNCountryEmergencyProfile {
   latestBriefSummaryAr: string;
   latestBriefSummaryEn: string;
   unReportSource: string;
+  officialReportUrl?: string;
 }
 

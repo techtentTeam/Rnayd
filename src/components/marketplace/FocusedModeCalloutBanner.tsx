@@ -36,10 +36,12 @@ export const FocusedModeCalloutBanner: React.FC<FocusedModeCalloutBannerProps> =
       </div>
       <button
         onClick={() => onOpenFocusMode(processedPublishers)}
-        className="flex items-center gap-2 bg-gradient-to-r from-yellow-600 to-amber-600 hover:from-yellow-500 hover:to-amber-500 text-slate-950 font-bold px-4 py-2.5 rounded-xl text-xs transition shadow-md whitespace-nowrap shrink-0"
+        className="flex items-center gap-2 bg-slate-950/80 hover:bg-slate-900 border border-cyan-500/50 hover:border-cyan-400 text-cyan-400 hover:text-cyan-300 font-bold px-4 py-2.5 rounded-xl text-xs transition shadow-[0_0_15px_rgba(6,182,212,0.25)] hover:shadow-[0_0_20px_rgba(6,182,212,0.45)] whitespace-nowrap shrink-0 cursor-pointer"
       >
-        <Zap className="w-4 h-4 fill-slate-950 text-slate-950" />
-        <span>{lang === 'ar' ? 'فتح قمرة التصفح الهادئ' : 'Open Focused Mode'}</span>
+        <Zap className="w-4 h-4 text-cyan-400 fill-cyan-400/20 drop-shadow-[0_0_6px_rgba(6,182,212,0.6)]" />
+        <span className="text-cyan-400 drop-shadow-[0_0_8px_rgba(6,182,212,0.8)] font-extrabold tracking-wide">
+          {lang === 'ar' ? 'فتح قمرة التصفح الهادئ' : 'Open Focused Mode'}
+        </span>
       </button>
     </div>
   );

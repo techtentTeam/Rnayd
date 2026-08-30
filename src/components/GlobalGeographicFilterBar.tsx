@@ -16,8 +16,8 @@ import {
 import { PillarSegmentedSelector } from './filters/PillarSegmentedSelector';
 import { AiUnPrioritizationBanner } from './filters/AiUnPrioritizationBanner';
 import { GeographicDropdownsGrid } from './filters/GeographicDropdownsGrid';
-import { QuickDomainChips } from './filters/QuickDomainChips';
 import { ProminentHotspotsBar } from './filters/ProminentHotspotsBar';
+import { QuickResponseUnRecommendationsCard } from './filters/QuickResponseUnRecommendationsCard';
 
 interface GlobalGeographicFilterBarProps {
   lang: Language;
@@ -47,6 +47,12 @@ interface GlobalGeographicFilterBarProps {
   onOpenUnBriefModal: () => void;
   publisherCount: number;
   totalPublishersCount: number;
+  creatorDomainCounts?: Record<string, number>;
+  volunteerDomainCounts?: Record<string, number>;
+  countryPublisherCounts?: Record<string, number>;
+  crisisNatureCounts?: Record<string, number>;
+  continentPublisherCounts?: Record<string, number>;
+  regionPublisherCounts?: Record<string, number>;
 }
 
 export const GlobalGeographicFilterBar: React.FC<GlobalGeographicFilterBarProps> = ({
@@ -72,6 +78,12 @@ export const GlobalGeographicFilterBar: React.FC<GlobalGeographicFilterBarProps>
   onOpenUnBriefModal,
   publisherCount,
   totalPublishersCount,
+  creatorDomainCounts = {},
+  volunteerDomainCounts = {},
+  countryPublisherCounts = {},
+  crisisNatureCounts = {},
+  continentPublisherCounts = {},
+  regionPublisherCounts = {},
 }) => {
   const isAr = lang === 'ar';
 
@@ -148,17 +160,8 @@ export const GlobalGeographicFilterBar: React.FC<GlobalGeographicFilterBarProps>
           </div>
         </div>
 
-        {/* Action Controls: UN Radar Modal Button & Clear */}
+        {/* Action Controls: Reset Filters */}
         <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
-          <button
-            onClick={onOpenUnBriefModal}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-950/80 hover:bg-blue-900/90 text-blue-300 hover:text-white text-xs font-bold transition border border-blue-500/40 shadow-sm"
-          >
-            <span>🇺🇳</span>
-            <span>{isAr ? 'رادار القرارات الأممية' : 'UN Agency Radar'}</span>
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-          </button>
-
           {activeFiltersCount > 0 && (
             <button
               onClick={handleReset}
@@ -207,20 +210,12 @@ export const GlobalGeographicFilterBar: React.FC<GlobalGeographicFilterBarProps>
         availableRegions={availableRegions}
         selectedCrisisNature={selectedCrisisNature}
         onSelectCrisisNature={onSelectCrisisNature}
-      />
-
-      {/* Quick Chips Row */}
-      <QuickDomainChips
-        lang={lang}
-        selectedEntityType={selectedEntityType}
-        selectedVolunteerDomain={selectedVolunteerDomain}
-        onSelectVolunteerDomain={onSelectVolunteerDomain}
-        selectedContentDomain={selectedContentDomain}
-        onSelectContentDomain={onSelectContentDomain}
-        selectedGeopoliticalRegion={selectedGeopoliticalRegion}
-        selectedCountry={selectedCountry}
-        onSelectCountry={onSelectCountry}
-        availableCountries={availableCountries}
+        creatorDomainCounts={creatorDomainCounts}
+        volunteerDomainCounts={volunteerDomainCounts}
+        countryPublisherCounts={countryPublisherCounts}
+        crisisNatureCounts={crisisNatureCounts}
+        continentPublisherCounts={continentPublisherCounts}
+        regionPublisherCounts={regionPublisherCounts}
       />
 
       {/* Prominent Global Hotspots Bar */}
@@ -231,8 +226,19 @@ export const GlobalGeographicFilterBar: React.FC<GlobalGeographicFilterBarProps>
         selectedCountry={selectedCountry}
         onSelectHotspot={onSelectHotspot}
         onReset={handleReset}
+        onOpenUnBriefModal={onOpenUnBriefModal}
         publisherCount={publisherCount}
         totalPublishersCount={totalPublishersCount}
+      />
+
+      {/* UN Rapid Response & Creator Prioritization Dedicated Matrix Card */}
+      <QuickResponseUnRecommendationsCard
+        lang={lang}
+        selectedCountry={selectedCountry}
+        selectedGeopoliticalRegion={selectedGeopoliticalRegion}
+        selectedContinent={selectedContinent}
+        onSelectHotspot={onSelectHotspot}
+        onOpenUnBriefModal={onOpenUnBriefModal}
       />
     </div>
   );

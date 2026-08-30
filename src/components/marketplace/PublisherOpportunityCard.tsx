@@ -11,7 +11,9 @@ import {
   getContinentIcon,
   getVolunteerDomainDefinition,
   getIndividualDomainDefinition,
+  getCategoryStyle,
 } from '../../lib/geoData';
+import { unCrisisIntelligenceService } from '../../services/unCrisisIntelligenceService';
 import {
   ShieldCheck,
   CheckCircle2,
@@ -24,6 +26,7 @@ import {
   TrendingUp,
   ExternalLink,
   Plus,
+  Check,
   Youtube,
   Send,
   X as XIcon,
@@ -33,62 +36,121 @@ import {
   Globe,
 } from 'lucide-react';
 
-interface PublisherOpportunityCardProps {
+export interface PublisherOpportunityCardProps {
   publisher: Publisher;
   lang: Language;
   isAiUnRankingEnabled: boolean;
   isContentSupporter: boolean;
+  isSupported?: boolean;
+  rankIndex?: number;
   onOpenPublisher: (publisher: Publisher) => void;
   onSupportChannel: (id: string) => void;
 }
 
-export const PublisherOpportunityCard: React.FC<PublisherOpportunityCardProps> = ({
+const getPlatformIcon = (platform: PlatformType) => {
+  switch (platform) {
+    case 'YouTube':
+      return <Youtube className="w-4 h-4 text-red-500" />;
+    case 'Telegram':
+      return <Send className="w-4 h-4 text-sky-400" />;
+    case 'X':
+      return <XIcon className="w-4 h-4 text-slate-200" />;
+    case 'Facebook':
+      return <Facebook className="w-4 h-4 text-blue-500" />;
+    case 'Instagram':
+      return <Instagram className="w-4 h-4 text-pink-500" />;
+    case 'TikTok':
+      return <Video className="w-4 h-4 text-teal-400" />;
+    default:
+      return <Globe className="w-4 h-4 text-emerald-400" />;
+  }
+};
+
+export const PublisherOpportunityCard: React.FC<PublisherOpportunityCardProps> = React.memo(({
   publisher,
   lang,
   isAiUnRankingEnabled,
   isContentSupporter,
+  isSupported = false,
+  rankIndex,
   onOpenPublisher,
   onSupportChannel,
 }) => {
   const t = translations[lang];
 
-  const crisisDef = getCrisisNatureDefinition(publisher.crisisNature);
-  const continentIcon = publisher.continent ? getContinentIcon(publisher.continent) : '🌍';
+  const crisisDef = React.useMemo(() => getCrisisNatureDefinition(publisher.crisisNature), [publisher.crisisNature]);
+  const continentIcon = React.useMemo(() => (publisher.continent ? getContinentIcon(publisher.continent) : '🌍'), [publisher.continent]);
   const urgencyBoost = (publisher as any).aiUrgencyMultiplier || 1.0;
   const isCollective = publisher.entityType === 'COLLECTIVE_VOLUNTEER_INITIATIVE';
-  const volunteerDef = publisher.volunteerDomain
-    ? getVolunteerDomainDefinition(publisher.volunteerDomain)
-    : null;
-  const individualContentDef = publisher.contentDomain
-    ? getIndividualDomainDefinition(publisher.contentDomain)
-    : null;
+  const volunteerDef = React.useMemo(() => (publisher.volunteerDomain ? getVolunteerDomainDefinition(publisher.volunteerDomain) : null), [publisher.volunteerDomain]);
+  const individualContentDef = React.useMemo(() => (publisher.contentDomain ? getIndividualDomainDefinition(publisher.contentDomain) : null), [publisher.contentDomain]);
+  const categoryStyle = React.useMemo(() => getCategoryStyle(publisher.category), [publisher.category]);
 
-  const getPlatformIcon = (platform: PlatformType) => {
-    switch (platform) {
-      case 'YouTube':
-        return <Youtube className="w-4 h-4 text-red-500" />;
-      case 'Telegram':
-        return <Send className="w-4 h-4 text-sky-400" />;
-      case 'X':
-        return <XIcon className="w-4 h-4 text-slate-200" />;
-      case 'Facebook':
-        return <Facebook className="w-4 h-4 text-blue-500" />;
-      case 'Instagram':
-        return <Instagram className="w-4 h-4 text-pink-500" />;
-      case 'TikTok':
-        return <Video className="w-4 h-4 text-teal-400" />;
-      default:
-        return <Globe className="w-4 h-4 text-emerald-400" />;
+  const rankBadge = React.useMemo(() => {
+    if (!rankIndex) return null;
+    if (rankIndex === 1) {
+      return (
+        <span
+          className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-500/25 text-amber-300 border border-amber-500/50 shadow-[0_0_10px_rgba(245,158,11,0.3)] flex items-center gap-1 shrink-0"
+          title={lang === 'ar' ? 'المركز الأول في الترتيب اللحظي' : 'Rank #1 in live dynamic ranking'}
+        >
+          <span>🏆</span>
+          <span>#1</span>
+        </span>
+      );
     }
-  };
+    if (rankIndex === 2) {
+      return (
+        <span
+          className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-slate-300/20 text-slate-200 border border-slate-400/40 shadow-sm flex items-center gap-1 shrink-0"
+          title={lang === 'ar' ? 'المركز الثاني في الترتيب اللحظي' : 'Rank #2 in live dynamic ranking'}
+        >
+          <span>🥈</span>
+          <span>#2</span>
+        </span>
+      );
+    }
+    if (rankIndex === 3) {
+      return (
+        <span
+          className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-orange-600/20 text-orange-300 border border-orange-500/40 shadow-sm flex items-center gap-1 shrink-0"
+          title={lang === 'ar' ? 'المركز الثالث في الترتيب اللحظي' : 'Rank #3 in live dynamic ranking'}
+        >
+          <span>🥉</span>
+          <span>#3</span>
+        </span>
+      );
+    }
+    return (
+      <span
+        className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-slate-800/80 text-slate-400 border border-slate-700/60 shrink-0"
+        title={lang === 'ar' ? `الترتيب #${rankIndex}` : `Rank #${rankIndex}`}
+      >
+        #{rankIndex}
+      </span>
+    );
+  }, [rankIndex, lang]);
+
+  const matchedAlert = React.useMemo(() => {
+    return unCrisisIntelligenceService.getMatchedAlertForPublisher(publisher);
+  }, [publisher]);
+
+  const handleOpen = React.useCallback(() => {
+    onOpenPublisher(publisher);
+  }, [onOpenPublisher, publisher]);
+
+  const handleSupport = React.useCallback(() => {
+    onSupportChannel(publisher.id);
+  }, [onSupportChannel, publisher.id]);
 
   return (
     <div
-      className={`bg-slate-900 border ${
+      id={`publisher-opportunity-card-${publisher.id}`}
+      className={`h-full bg-slate-900 border ${
         isCollective
-          ? 'border-amber-500/30 hover:border-amber-400/60 shadow-[0_0_20px_rgba(245,158,11,0.06)]'
+          ? 'border-amber-500/40 hover:border-amber-400/70 shadow-[0_0_20px_rgba(245,158,11,0.08)]'
           : 'border-slate-800 hover:border-slate-700 shadow-lg'
-      } rounded-2xl p-5 flex flex-col justify-between space-y-4 hover:shadow-2xl transition group relative overflow-hidden`}
+      } rounded-2xl p-4 sm:p-5 flex flex-col justify-between space-y-4 hover:shadow-2xl transition group relative overflow-hidden`}
     >
       {/* Top Accent Line based on verification level or collective nature */}
       <div
@@ -103,46 +165,78 @@ export const PublisherOpportunityCard: React.FC<PublisherOpportunityCardProps> =
         }`}
       ></div>
 
-      <div className="space-y-3">
-        {/* Entity Type Pillar Banner Tag */}
-        <div className="flex items-center justify-between gap-2 pt-1 border-b border-slate-800/60 pb-2">
-          {isCollective ? (
-            <span className="flex items-center gap-1.5 text-[11px] font-bold text-amber-300 bg-amber-950/60 border border-amber-500/40 px-2.5 py-0.5 rounded-full shadow-sm">
-              <HeartHandshake className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-              <span>
-                {lang === 'ar'
-                  ? 'مبادرة تطوعية جماعية (غير ربحية)'
-                  : 'Collective Volunteer Initiative (Non-Profit)'}
+      <div className="flex-1 flex flex-col space-y-3">
+        {/* Entity Type Pillar Banner Tag + Rank Badge (WCAG AA Contrast Optimized) */}
+        <div className="flex flex-wrap items-center justify-between gap-1.5 pt-0.5 border-b border-slate-800/60 pb-2">
+          <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+            {rankBadge}
+            {isCollective ? (
+              <span className="flex items-center gap-1.5 text-[11px] font-bold text-amber-200 bg-amber-950/80 border border-amber-500/50 px-2.5 py-0.5 rounded-full shadow-sm truncate">
+                <HeartHandshake className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                <span className="truncate">
+                  {lang === 'ar'
+                    ? 'مبادرة تطوعية جماعية'
+                    : 'Collective Initiative'}
+                </span>
               </span>
-            </span>
-          ) : (
-            <span className="flex items-center gap-1.5 text-[11px] font-semibold text-sky-300 bg-sky-950/60 border border-sky-500/30 px-2.5 py-0.5 rounded-full">
-              <User className="w-3.5 h-3.5 text-sky-400 shrink-0" />
-              <span>
-                {lang === 'ar'
-                  ? 'صانع محتوى وفرد مستقل (دعم المشاهدات)'
-                  : 'Independent Creator (Content Support)'}
+            ) : (
+              <span className="flex items-center gap-1.5 text-[11px] font-semibold text-cyan-200 bg-cyan-950/80 border border-cyan-500/40 px-2.5 py-0.5 rounded-full truncate">
+                <User className="w-3.5 h-3.5 text-cyan-300 shrink-0" />
+                <span className="truncate">
+                  {lang === 'ar'
+                    ? 'صانع محتوى مستقل'
+                    : 'Independent Creator'}
+                </span>
               </span>
-            </span>
-          )}
+            )}
+          </div>
 
-          {/* Primary Media Platform Pill */}
+          {/* Primary Media Platform Pill with Distinct Neutral Border Contrast */}
           <span
             className={`flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-0.5 rounded-lg border shrink-0 transition ${
               !isCollective
-                ? 'bg-sky-950/80 text-sky-300 border-sky-500/40 shadow-[0_0_10px_rgba(14,165,233,0.12)] font-bold'
-                : 'bg-slate-950 text-slate-300 border-slate-800'
+                ? 'bg-slate-950 text-slate-200 border-slate-700/90 shadow-sm font-semibold'
+                : 'bg-slate-950 text-slate-200 border-slate-800'
             }`}
           >
             {getPlatformIcon(publisher.platform)}
             <span>{publisher.platform}</span>
             {!isCollective && (
-              <span className="text-[9px] bg-sky-500/20 text-sky-300 px-1 py-0.2 rounded font-normal border border-sky-500/30">
+              <span className="text-[9px] bg-cyan-500/20 text-cyan-200 px-1 py-0.2 rounded font-normal border border-cyan-500/30">
                 {lang === 'ar' ? 'المنصة الرئيسية' : 'Primary'}
               </span>
             )}
           </span>
         </div>
+
+        {/* Contextual UN Crisis Highlight Badge */}
+        {matchedAlert && (
+          <div
+            id={`un-context-badge-${publisher.id}`}
+            className="bg-gradient-to-r from-blue-950/90 via-slate-900 to-indigo-950/80 border border-blue-500/40 rounded-xl p-2.5 flex items-start gap-2.5 shadow-sm relative overflow-hidden"
+          >
+            <div className="w-7 h-7 rounded-lg bg-blue-500/20 border border-blue-400/40 flex items-center justify-center text-sm shrink-0 mt-0.5 shadow-inner">
+              {matchedAlert.agencyIcon || '🇺🇳'}
+            </div>
+            <div className="flex-1 min-w-0 space-y-0.5">
+              <div className="flex items-center justify-between gap-1.5 flex-wrap">
+                <span className="text-[11px] font-extrabold text-blue-300 flex items-center gap-1">
+                  <span>{lang === 'ar' ? 'تغطية بؤرة طوارئ أممية معتمدة' : 'Certified UN Crisis Coverage'}</span>
+                  <span className="text-slate-400 text-[10px] font-normal">
+                    ({lang === 'ar' ? matchedAlert.agencyNameAr.split('(')[0].trim() : matchedAlert.agencyNameEn.split('(')[0].trim()})
+                  </span>
+                </span>
+                <span className="text-[10px] font-bold text-amber-300 bg-amber-500/20 px-1.5 py-0.5 rounded-md border border-amber-500/40 flex items-center gap-0.5">
+                  <Zap className="w-2.5 h-2.5 text-amber-400" />
+                  <span>+{Math.round(((matchedAlert.aiUrgencyWeightBoost || 1.4) - 1) * 100)}%</span>
+                </span>
+              </div>
+              <p className="text-[10.5px] text-slate-300 leading-snug line-clamp-1 font-medium">
+                {lang === 'ar' ? matchedAlert.headlineAr : matchedAlert.headlineEn}
+              </p>
+            </div>
+          </div>
+        )}
 
         {/* Header row: Avatar + Name + Trust Badge */}
         <div className="flex items-start justify-between gap-3">
@@ -230,17 +324,25 @@ export const PublisherOpportunityCard: React.FC<PublisherOpportunityCardProps> =
         {/* Collective Initiative Field Impact Metrics Bar */}
         {isCollective && (
           <div className="bg-gradient-to-r from-amber-950/40 via-slate-950/80 to-slate-950 border border-amber-500/30 rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] shadow-sm">
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2 flex-wrap">
               {publisher.teamMembersCount && (
-                <span className="text-amber-300 flex items-center gap-1.5 font-bold bg-amber-500/10 px-2 py-0.5 rounded-lg border border-amber-500/20">
+                <span className="text-amber-300 flex items-center gap-1.5 font-bold bg-amber-500/10 px-2 py-0.5 rounded-lg border border-amber-500/20" title={lang === 'ar' ? 'فريق العمل الميداني' : 'Field Team Members'}>
                   <Users className="w-3.5 h-3.5 text-amber-400" />
                   <span>{publisher.teamMembersCount}</span>
+                  <span className="text-[10px] text-amber-400/70 font-normal">{lang === 'ar' ? 'متطوع' : 'Volunteers'}</span>
                 </span>
               )}
               {publisher.targetBeneficiariesCount && (
-                <span className="text-emerald-300 flex items-center gap-1.5 font-bold bg-emerald-500/10 px-2 py-0.5 rounded-lg border border-emerald-500/20">
+                <span className="text-emerald-300 flex items-center gap-1.5 font-bold bg-emerald-500/10 px-2 py-0.5 rounded-lg border border-emerald-500/20" title={lang === 'ar' ? 'المستفيدون المستهدفون' : 'Target Beneficiaries'}>
                   <Target className="w-3.5 h-3.5 text-emerald-400" />
                   <span>{publisher.targetBeneficiariesCount}</span>
+                  <span className="text-[10px] text-emerald-400/70 font-normal">{lang === 'ar' ? 'مستفيد' : 'Beneficiaries'}</span>
+                </span>
+              )}
+              {publisher.operationsScopeCountries && publisher.operationsScopeCountries.length > 0 && (
+                <span className="text-slate-300 flex items-center gap-1 text-[10px] bg-slate-950 px-2 py-0.5 rounded-lg border border-slate-800" title={lang === 'ar' ? 'نطاق العمليات الميدانية' : 'Field Operations Scope'}>
+                  <span>📍</span>
+                  <span>{publisher.operationsScopeCountries.join('، ')}</span>
                 </span>
               )}
             </div>
@@ -253,8 +355,9 @@ export const PublisherOpportunityCard: React.FC<PublisherOpportunityCardProps> =
 
         {/* Badges: Category & Lifecycle Stage */}
         <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-          <span className="bg-emerald-950/60 text-emerald-300 px-2 py-0.5 rounded border border-emerald-800/50">
-            {getCategoryLabel(publisher.category, lang)}
+          <span className={`${categoryStyle.badgeBg} ${categoryStyle.badgeText} ${categoryStyle.badgeBorder} px-2 py-0.5 rounded border flex items-center gap-1 font-medium`}>
+            <span>{categoryStyle.icon}</span>
+            <span>{getCategoryLabel(publisher.category, lang)}</span>
           </span>
           <span className="bg-slate-800 text-slate-300 px-2 py-0.5 rounded border border-slate-700">
             {getLifecycleLabel(publisher.lifecycleStage, lang)}
@@ -266,8 +369,8 @@ export const PublisherOpportunityCard: React.FC<PublisherOpportunityCardProps> =
           )}
         </div>
 
-        {/* Description */}
-        <p className="text-xs text-slate-300 leading-relaxed line-clamp-3">
+        {/* Description - Equal Height Grid Alignment with line-clamp-2 */}
+        <p className="text-xs text-slate-300 leading-relaxed line-clamp-2">
           {publisher.description}
         </p>
 
@@ -358,6 +461,7 @@ export const PublisherOpportunityCard: React.FC<PublisherOpportunityCardProps> =
           <div className="text-left">
             <span className="text-slate-500 block text-[10px]">{t.fairOpportunityScore}</span>
             <button
+              type="button"
               className="flex items-center gap-1 group/score cursor-default"
               title={t.fairOpportunityScore}
             >
@@ -369,11 +473,12 @@ export const PublisherOpportunityCard: React.FC<PublisherOpportunityCardProps> =
           </div>
         </div>
 
-        {/* Action Buttons */}
-        <div className="flex gap-2">
+        {/* Action Buttons (Strict min-h-[44px] Touch Target & Grid Alignment) */}
+        <div className="flex gap-2 items-stretch">
           <button
-            onClick={() => onOpenPublisher(publisher)}
-            className={`flex-1 flex items-center justify-center gap-2 text-white text-xs font-bold py-2.5 rounded-xl shadow-md transition ${
+            type="button"
+            onClick={handleOpen}
+            className={`flex-1 min-h-[44px] px-3 flex items-center justify-center gap-2 text-white text-xs font-bold py-2.5 rounded-xl shadow-md transition cursor-pointer active:scale-[0.98] ${
               isCollective
                 ? 'bg-gradient-to-r from-amber-600 via-emerald-600 to-teal-600 hover:from-amber-500 hover:to-teal-500 group-hover:shadow-amber-950/50'
                 : 'bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 group-hover:shadow-emerald-950/50'
@@ -386,21 +491,58 @@ export const PublisherOpportunityCard: React.FC<PublisherOpportunityCardProps> =
                   : 'Adopt Initiative & Connect'
                 : t.openChannelLink}
             </span>
-            <ExternalLink className="w-3.5 h-3.5" />
+            <ExternalLink className="w-3.5 h-3.5 shrink-0" />
           </button>
 
           {isContentSupporter && (
             <button
-              onClick={() => onSupportChannel(publisher.id)}
-              className="flex-[0.4] flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-700 text-emerald-400 text-xs font-bold py-2.5 rounded-xl border border-emerald-500/30 transition shadow-md group-hover:shadow-emerald-950/20"
-              title={lang === 'ar' ? 'إضافة إلى مسار الدعم' : 'Add to support track'}
+              type="button"
+              onClick={handleSupport}
+              aria-label={
+                isSupported
+                  ? lang === 'ar'
+                    ? `القناة ${publisher.name} مضافة بالفعل إلى مسار الدعم`
+                    : `Channel ${publisher.name} is already in your support track`
+                  : lang === 'ar'
+                  ? `إضافة قناة ${publisher.name} إلى مسار الدعم`
+                  : `Add channel ${publisher.name} to support track`
+              }
+              className={`min-h-[44px] px-3 flex-[0.38] flex items-center justify-center gap-1.5 text-xs font-bold py-2.5 rounded-xl border transition shadow-md cursor-pointer active:scale-[0.98] ${
+                isSupported
+                  ? 'bg-emerald-950/80 hover:bg-emerald-900/90 text-emerald-300 border-emerald-500/60 shadow-[0_0_12px_rgba(16,185,129,0.2)]'
+                  : 'bg-slate-800 hover:bg-slate-700 text-emerald-400 border-emerald-500/30 group-hover:shadow-emerald-950/20'
+              }`}
+              title={
+                isSupported
+                  ? lang === 'ar'
+                    ? 'تمت الإضافة إلى مسار الدعم'
+                    : 'Added to support track'
+                  : lang === 'ar'
+                  ? 'إضافة إلى مسار الدعم'
+                  : 'Add to support track'
+              }
             >
-              <Plus className="w-4 h-4" />
-              <span className="hidden sm:inline">{lang === 'ar' ? 'دعم' : 'Support'}</span>
+              {isSupported ? (
+                <>
+                  <Check className="w-4 h-4 shrink-0 text-emerald-300" />
+                  <span className="hidden sm:inline">
+                    {lang === 'ar' ? 'مُضاف' : 'Added'}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <Plus className="w-4 h-4 shrink-0" />
+                  <span className="hidden sm:inline">
+                    {lang === 'ar' ? 'دعم' : 'Support'}
+                  </span>
+                </>
+              )}
             </button>
           )}
         </div>
       </div>
     </div>
   );
-};
+});
+
+PublisherOpportunityCard.displayName = 'PublisherOpportunityCard';

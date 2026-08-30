@@ -27,7 +27,7 @@ interface CorePlatformViewProps {
   onOpenFocusMode?: (customPublishers?: Publisher[]) => void;
 }
 
-export const CorePlatformView: React.FC<CorePlatformViewProps> = ({
+export const CorePlatformView: React.FC<CorePlatformViewProps> = React.memo(({
   publishers,
   setPublishers,
   weights,
@@ -65,7 +65,16 @@ export const CorePlatformView: React.FC<CorePlatformViewProps> = ({
     sortBy,
     setSortBy,
     processedPublishers,
+    creatorDomainCounts,
+    volunteerDomainCounts,
+    categoryCounts,
+    countryPublisherCounts,
+    crisisNatureCounts,
+    continentPublisherCounts,
+    regionPublisherCounts,
     handleOpenPublisher,
+    hasActiveFilters,
+    resetAllFilters,
   } = useCorePlatformLogic({
     publishers,
     setPublishers,
@@ -90,6 +99,14 @@ export const CorePlatformView: React.FC<CorePlatformViewProps> = ({
     return unCrisisIntelligenceService.getCountryProfile(selectedCountry);
   }, [selectedCountry]);
 
+  const supportedChannelIds = useMemo(() => {
+    try {
+      return JSON.parse(localStorage.getItem('noor_supported_channels') || '[]');
+    } catch {
+      return [];
+    }
+  }, []);
+
   const handleSupportChannel = useCallback((id: string) => {
     try {
       const saved = JSON.parse(localStorage.getItem('noor_supported_channels') || '[]');
@@ -102,7 +119,22 @@ export const CorePlatformView: React.FC<CorePlatformViewProps> = ({
     }
   }, []);
 
-  const isContentSupporter = localStorage.getItem('noor_role') === 'CONTENT_SUPPORTER';
+  const handleToggleAiUnRanking = useCallback(() => {
+    setIsAiUnRankingEnabled((prev) => !prev);
+  }, [setIsAiUnRankingEnabled]);
+
+  const handleOpenUnBriefModal = useCallback(() => {
+    setIsUnBriefModalOpen(true);
+  }, [setIsUnBriefModalOpen]);
+
+  const handleCloseUnBriefModal = useCallback(() => {
+    setIsUnBriefModalOpen(false);
+  }, [setIsUnBriefModalOpen]);
+
+  const isContentSupporter = useMemo(
+    () => localStorage.getItem('noor_role') === 'CONTENT_SUPPORTER',
+    []
+  );
 
   return (
     <div className="space-y-8">
@@ -129,20 +161,28 @@ export const CorePlatformView: React.FC<CorePlatformViewProps> = ({
         onSelectCrisisNature={setSelectedCrisisNature}
         onSelectHotspot={handleSelectHotspot}
         isAiUnRankingEnabled={isAiUnRankingEnabled}
-        onToggleAiUnRanking={() => setIsAiUnRankingEnabled(!isAiUnRankingEnabled)}
-        onOpenUnBriefModal={() => setIsUnBriefModalOpen(true)}
+        onToggleAiUnRanking={handleToggleAiUnRanking}
+        onOpenUnBriefModal={handleOpenUnBriefModal}
         publisherCount={processedPublishers.length}
         totalPublishersCount={publishers.length}
+        creatorDomainCounts={creatorDomainCounts}
+        volunteerDomainCounts={volunteerDomainCounts}
+        countryPublisherCounts={countryPublisherCounts}
+        crisisNatureCounts={crisisNatureCounts}
+        continentPublisherCounts={continentPublisherCounts}
+        regionPublisherCounts={regionPublisherCounts}
       />
 
       {/* UN Humanitarian Intelligence Brief Modal */}
       <UnIntelligenceBriefModal
         isOpen={isUnBriefModalOpen}
-        onClose={() => setIsUnBriefModalOpen(false)}
+        onClose={handleCloseUnBriefModal}
         lang={lang}
         alerts={activeAlerts}
         countryProfile={countryProfile}
         selectedCountry={selectedCountry}
+        selectedGeopoliticalRegion={selectedGeopoliticalRegion}
+        selectedContinent={selectedContinent}
         onApplyHotspotFilter={handleSelectHotspot}
       />
 
@@ -157,6 +197,14 @@ export const CorePlatformView: React.FC<CorePlatformViewProps> = ({
         onSelectCategory={setSelectedCategory}
         selectedPlatform={selectedPlatform}
         onSelectPlatform={setSelectedPlatform}
+        selectedEntityType={selectedEntityType}
+        selectedVolunteerDomain={selectedVolunteerDomain}
+        onSelectVolunteerDomain={setSelectedVolunteerDomain}
+        selectedContentDomain={selectedContentDomain}
+        onSelectContentDomain={setSelectedContentDomain}
+        creatorDomainCounts={creatorDomainCounts}
+        volunteerDomainCounts={volunteerDomainCounts}
+        categoryCounts={categoryCounts}
       />
 
       {/* Directory Count Header */}
@@ -166,17 +214,25 @@ export const CorePlatformView: React.FC<CorePlatformViewProps> = ({
         selectedEntityType={selectedEntityType}
         processedPublishers={processedPublishers}
         onOpenFocusMode={onOpenFocusMode}
+        selectedCountry={selectedCountry}
+        selectedGeopoliticalRegion={selectedGeopoliticalRegion}
+        selectedCrisisNature={selectedCrisisNature}
+        isAiUnRankingEnabled={isAiUnRankingEnabled}
+        sortBy={sortBy}
+        onSortChange={setSortBy}
       />
 
       {/* Publishers Opportunities Marketplace Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {processedPublishers.map((publisher) => (
+        {processedPublishers.map((publisher, idx) => (
           <PublisherOpportunityCard
             key={publisher.id}
             publisher={publisher}
             lang={lang}
             isAiUnRankingEnabled={isAiUnRankingEnabled}
             isContentSupporter={isContentSupporter}
+            isSupported={supportedChannelIds.includes(publisher.id)}
+            rankIndex={idx + 1}
             onOpenPublisher={handleOpenPublisher}
             onSupportChannel={handleSupportChannel}
           />
@@ -191,7 +247,15 @@ export const CorePlatformView: React.FC<CorePlatformViewProps> = ({
       />
 
       {/* Empty State when no results found */}
-      {processedPublishers.length === 0 && <MarketplaceEmptyState lang={lang} />}
+      {processedPublishers.length === 0 && (
+        <MarketplaceEmptyState
+          lang={lang}
+          hasActiveFilters={hasActiveFilters}
+          onResetFilters={resetAllFilters}
+        />
+      )}
     </div>
   );
-};
+});
+
+CorePlatformView.displayName = 'CorePlatformView';

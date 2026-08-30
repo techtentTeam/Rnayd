@@ -15,6 +15,7 @@ interface ProminentHotspotsBarProps {
     crisis?: CrisisNatureType;
   }) => void;
   onReset: () => void;
+  onOpenUnBriefModal?: () => void;
   publisherCount: number;
   totalPublishersCount: number;
 }
@@ -26,18 +27,35 @@ export const ProminentHotspotsBar: React.FC<ProminentHotspotsBarProps> = ({
   selectedCountry,
   onSelectHotspot,
   onReset,
+  onOpenUnBriefModal,
   publisherCount,
   totalPublishersCount,
 }) => {
   const isAr = lang === 'ar';
 
   return (
-    <div className="pt-2 border-t border-slate-800/60">
-      <div className="flex items-center justify-between mb-2">
-        <span className="text-[11px] font-medium text-slate-400 flex items-center gap-1.5">
-          <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-          <span>{isAr ? 'بؤر إنسانية عاجلة معتمدة أممياً (استكشاف سريع بنقرة واحدة):' : 'Urgent UN Hotspots (1-Click Instant Access):'}</span>
-        </span>
+    <div className="pt-2.5 border-t border-slate-800/60 space-y-2">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="text-[11px] font-bold text-slate-300 flex items-center gap-1.5">
+            <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+            <span>{isAr ? 'بؤر إنسانية عاجلة معتمدة أممياً (استكشاف سريع بنقرة واحدة):' : 'Urgent UN Hotspots (1-Click Instant Access):'}</span>
+          </span>
+
+          {onOpenUnBriefModal && (
+            <button
+              id="un-radar-hotspots-header-btn"
+              onClick={onOpenUnBriefModal}
+              title={isAr ? 'فتح رادار القرارات والتقارير الإنسانية للأمم المتحدة' : 'Open UN Humanitarian Intelligence Radar'}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-blue-950/80 hover:bg-blue-900 text-blue-300 hover:text-white text-[11px] font-bold transition border border-blue-500/40 shadow-sm active:scale-95 group"
+            >
+              <span>🇺🇳</span>
+              <span>{isAr ? 'رادار القرارات الأممية' : 'UN Agency Radar'}</span>
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse group-hover:scale-110 transition" />
+            </button>
+          )}
+        </div>
+
         <span className="text-[10px] text-slate-400">
           {isAr
             ? `عرض ${publisherCount} من أصل ${totalPublishersCount} ناشر ومبادرة`

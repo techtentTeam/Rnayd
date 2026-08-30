@@ -84,14 +84,22 @@ html.reading-mode-active .audit-log-container {
 
 /* ============================================================================
    NA-EXEC-2026-JASMINE-08-UIUX-P55: Global UX & Layout Physics Utilities
+   Zero-Wasted-Pixel & Full-Screen PWA Supremacy Law Enforcement
    ============================================================================ */
 
 /* استغلال البكسلات ومنع الهدر الجانبي (Zero-Waste Responsive Layout) */
 .noor-full-bleed-container {
   width: 100%;
   max-width: 100%;
-  padding-left: clamp(0.5rem, 2vw, 1.25rem);
-  padding-right: clamp(0.5rem, 2vw, 1.25rem);
+  padding-left: clamp(0.25rem, 1.5vw, 1rem);
+  padding-right: clamp(0.25rem, 1.5vw, 1rem);
+}
+
+/* Zero Wasted Pixel Grid & Card Layouts */
+.zero-waste-card {
+  width: 100%;
+  margin-left: 0;
+  margin-right: 0;
 }
 
 /* Modal Overlay & Mobile Viewport Responsiveness */
@@ -105,8 +113,10 @@ html.reading-mode-active .audit-log-container {
 
 @media (max-width: 640px) {
   .mobile-modal-viewport {
-    max-height: calc(100dvh - 1rem);
+    max-height: calc(100dvh - 0.5rem);
     border-radius: 1rem;
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
   }
 }
 

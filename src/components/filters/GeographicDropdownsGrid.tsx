@@ -36,6 +36,12 @@ interface GeographicDropdownsGridProps {
   availableRegions: GeopoliticalRegionDefinition[];
   selectedCrisisNature: CrisisNatureType | 'ALL';
   onSelectCrisisNature: (crisis: CrisisNatureType | 'ALL') => void;
+  creatorDomainCounts?: Record<string, number>;
+  volunteerDomainCounts?: Record<string, number>;
+  countryPublisherCounts?: Record<string, number>;
+  crisisNatureCounts?: Record<string, number>;
+  continentPublisherCounts?: Record<string, number>;
+  regionPublisherCounts?: Record<string, number>;
 }
 
 export const GeographicDropdownsGrid: React.FC<GeographicDropdownsGridProps> = ({
@@ -55,8 +61,24 @@ export const GeographicDropdownsGrid: React.FC<GeographicDropdownsGridProps> = (
   availableRegions,
   selectedCrisisNature,
   onSelectCrisisNature,
+  creatorDomainCounts = {},
+  volunteerDomainCounts = {},
+  countryPublisherCounts = {},
+  crisisNatureCounts = {},
+  continentPublisherCounts = {},
+  regionPublisherCounts = {},
 }) => {
   const isAr = lang === 'ar';
+
+  const activeCreatorDomainsCount = INDIVIDUAL_CONTENT_DOMAINS.filter(
+    (d) => (creatorDomainCounts[d.code] || 0) > 0
+  ).length;
+  const totalCreatorsCount = Object.values(creatorDomainCounts).reduce((a, b) => a + b, 0);
+
+  const activeVolunteerDomainsCount = VOLUNTEER_WORK_DOMAINS.filter(
+    (d) => (volunteerDomainCounts[d.code] || 0) > 0
+  ).length;
+  const totalVolunteersCount = Object.values(volunteerDomainCounts).reduce((a, b) => a + b, 0);
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
@@ -67,8 +89,8 @@ export const GeographicDropdownsGrid: React.FC<GeographicDropdownsGridProps> = (
             <Sparkles className="w-3.5 h-3.5 text-blue-400 shrink-0" />
             <span id="geo-dropdown-label-field-creator">
               {isAr
-                ? `1. مجال محتوى صانع المحتوى (${INDIVIDUAL_CONTENT_DOMAINS.length}):`
-                : `1. Creator Content Domain (${INDIVIDUAL_CONTENT_DOMAINS.length}):`}
+                ? `1. مجال محتوى صانع المحتوى (${activeCreatorDomainsCount}/${INDIVIDUAL_CONTENT_DOMAINS.length}):`
+                : `1. Creator Domain (${activeCreatorDomainsCount}/${INDIVIDUAL_CONTENT_DOMAINS.length}):`}
             </span>
           </label>
           <div className="relative">
@@ -87,13 +109,16 @@ export const GeographicDropdownsGrid: React.FC<GeographicDropdownsGridProps> = (
               }`}
             >
               <option value="ALL">
-                🌟 {isAr ? `كافة مجالات محتوى الأفراد (${INDIVIDUAL_CONTENT_DOMAINS.length})` : `All Creator Content Fields (${INDIVIDUAL_CONTENT_DOMAINS.length})`}
+                🌟 {isAr ? `كافة مجالات محتوى الأفراد (${totalCreatorsCount} صانع محتوى)` : `All Creator Content Fields (${totalCreatorsCount})`}
               </option>
-              {INDIVIDUAL_CONTENT_DOMAINS.map((domain) => (
-                <option key={domain.code} value={domain.code}>
-                  {domain.icon} {isAr ? domain.nameAr : domain.nameEn}
-                </option>
-              ))}
+              {INDIVIDUAL_CONTENT_DOMAINS.map((domain) => {
+                const count = creatorDomainCounts[domain.code] || 0;
+                return (
+                  <option key={domain.code} value={domain.code}>
+                    {domain.icon} {isAr ? domain.nameAr : domain.nameEn} ({count})
+                  </option>
+                );
+              })}
             </select>
             <ChevronDown className="absolute left-3 rtl:left-3 rtl:right-auto ltr:right-3 ltr:left-auto top-3 w-4 h-4 text-slate-400 pointer-events-none" />
           </div>
@@ -104,8 +129,8 @@ export const GeographicDropdownsGrid: React.FC<GeographicDropdownsGridProps> = (
             <HeartHandshake className="w-3.5 h-3.5 text-amber-400 shrink-0" />
             <span id="geo-dropdown-label-field-volunteer">
               {isAr
-                ? `1. مجال المبادرة التطوعية (${VOLUNTEER_WORK_DOMAINS.length}):`
-                : `1. Volunteer Work Domain (${VOLUNTEER_WORK_DOMAINS.length}):`}
+                ? `1. مجال المبادرة التطوعية (${activeVolunteerDomainsCount}/${VOLUNTEER_WORK_DOMAINS.length}):`
+                : `1. Volunteer Domain (${activeVolunteerDomainsCount}/${VOLUNTEER_WORK_DOMAINS.length}):`}
             </span>
           </label>
           <div className="relative">
@@ -120,13 +145,16 @@ export const GeographicDropdownsGrid: React.FC<GeographicDropdownsGridProps> = (
               }`}
             >
               <option value="ALL">
-                🤝 {isAr ? `كافة مجالات المبادرات الجماعية (${VOLUNTEER_WORK_DOMAINS.length})` : `All Volunteer Initiative Domains (${VOLUNTEER_WORK_DOMAINS.length})`}
+                🤝 {isAr ? `كافة مجالات المبادرات الجماعية (${totalVolunteersCount} مبادرة)` : `All Volunteer Domains (${totalVolunteersCount})`}
               </option>
-              {VOLUNTEER_WORK_DOMAINS.map((domain) => (
-                <option key={domain.code} value={domain.code}>
-                  {domain.icon} {isAr ? domain.nameAr : domain.nameEn}
-                </option>
-              ))}
+              {VOLUNTEER_WORK_DOMAINS.map((domain) => {
+                const count = volunteerDomainCounts[domain.code] || 0;
+                return (
+                  <option key={domain.code} value={domain.code}>
+                    {domain.icon} {isAr ? domain.nameAr : domain.nameEn} ({count})
+                  </option>
+                );
+              })}
             </select>
             <ChevronDown className="absolute left-3 rtl:left-3 rtl:right-auto ltr:right-3 ltr:left-auto top-3 w-4 h-4 text-slate-400 pointer-events-none" />
           </div>
@@ -137,8 +165,8 @@ export const GeographicDropdownsGrid: React.FC<GeographicDropdownsGridProps> = (
             <Layers className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
             <span id="geo-dropdown-label-field-all">
               {isAr
-                ? `1. مجال المحتوى أو المبادرة (${INDIVIDUAL_CONTENT_DOMAINS.length + VOLUNTEER_WORK_DOMAINS.length}):`
-                : `1. Field / Work Domain (${INDIVIDUAL_CONTENT_DOMAINS.length + VOLUNTEER_WORK_DOMAINS.length}):`}
+                ? `1. مجال المحتوى أو المبادرة (${activeCreatorDomainsCount + activeVolunteerDomainsCount}/${INDIVIDUAL_CONTENT_DOMAINS.length + VOLUNTEER_WORK_DOMAINS.length}):`
+                : `1. Field / Work Domain (${activeCreatorDomainsCount + activeVolunteerDomainsCount}/${INDIVIDUAL_CONTENT_DOMAINS.length + VOLUNTEER_WORK_DOMAINS.length}):`}
             </span>
           </label>
           <div className="relative">
@@ -173,21 +201,27 @@ export const GeographicDropdownsGrid: React.FC<GeographicDropdownsGridProps> = (
               }`}
             >
               <option value="ALL">
-                🌐 {isAr ? `كافة المجالات (${INDIVIDUAL_CONTENT_DOMAINS.length + VOLUNTEER_WORK_DOMAINS.length} مجال)` : `All Fields & Categories (${INDIVIDUAL_CONTENT_DOMAINS.length + VOLUNTEER_WORK_DOMAINS.length})`}
+                🌐 {isAr ? `كافة المجالات (${totalCreatorsCount + totalVolunteersCount} ناشط ومبادرة)` : `All Fields & Domains (${totalCreatorsCount + totalVolunteersCount})`}
               </option>
-              <optgroup label={isAr ? `👤 مجالات محتوى الأفراد (${INDIVIDUAL_CONTENT_DOMAINS.length})` : `Individual Creator Content Fields (${INDIVIDUAL_CONTENT_DOMAINS.length})`}>
-                {INDIVIDUAL_CONTENT_DOMAINS.map((domain) => (
-                  <option key={`cr-${domain.code}`} value={`CREATOR:${domain.code}`}>
-                    {domain.icon} {isAr ? domain.nameAr : domain.nameEn}
-                  </option>
-                ))}
+              <optgroup label={isAr ? `👤 مجالات محتوى الأفراد (${activeCreatorDomainsCount}/${INDIVIDUAL_CONTENT_DOMAINS.length})` : `Individual Creator Content Fields (${activeCreatorDomainsCount}/${INDIVIDUAL_CONTENT_DOMAINS.length})`}>
+                {INDIVIDUAL_CONTENT_DOMAINS.map((domain) => {
+                  const count = creatorDomainCounts[domain.code] || 0;
+                  return (
+                    <option key={`cr-${domain.code}`} value={`CREATOR:${domain.code}`}>
+                      {domain.icon} {isAr ? domain.nameAr : domain.nameEn} ({count})
+                    </option>
+                  );
+                })}
               </optgroup>
-              <optgroup label={isAr ? `👥 مجالات المبادرات الجماعية (${VOLUNTEER_WORK_DOMAINS.length})` : `Collective Volunteer Initiatives (${VOLUNTEER_WORK_DOMAINS.length})`}>
-                {VOLUNTEER_WORK_DOMAINS.map((domain) => (
-                  <option key={`vol-${domain.code}`} value={`VOLUNTEER:${domain.code}`}>
-                    {domain.icon} {isAr ? domain.nameAr : domain.nameEn}
-                  </option>
-                ))}
+              <optgroup label={isAr ? `👥 مجالات المبادرات الجماعية (${activeVolunteerDomainsCount}/${VOLUNTEER_WORK_DOMAINS.length})` : `Collective Volunteer Initiatives (${activeVolunteerDomainsCount}/${VOLUNTEER_WORK_DOMAINS.length})`}>
+                {VOLUNTEER_WORK_DOMAINS.map((domain) => {
+                  const count = volunteerDomainCounts[domain.code] || 0;
+                  return (
+                    <option key={`vol-${domain.code}`} value={`VOLUNTEER:${domain.code}`}>
+                      {domain.icon} {isAr ? domain.nameAr : domain.nameEn} ({count})
+                    </option>
+                  );
+                })}
               </optgroup>
             </select>
             <ChevronDown className="absolute left-3 rtl:left-3 rtl:right-auto ltr:right-3 ltr:left-auto top-3 w-4 h-4 text-slate-400 pointer-events-none" />
@@ -216,10 +250,10 @@ export const GeographicDropdownsGrid: React.FC<GeographicDropdownsGridProps> = (
               🌍 {isAr ? 'جميع القارات (العالم ككل)' : 'All Continents (Worldwide)'}
             </option>
             {CONTINENTS.map((cont) => {
-              const regionsCount = cont.regions.length;
+              const count = continentPublisherCounts[cont.code] || 0;
               return (
                 <option key={cont.code} value={cont.code}>
-                  {cont.icon} {isAr ? `${cont.nameAr} (${regionsCount} أقاليم)` : `${cont.nameEn} (${regionsCount} regions)`}
+                  {cont.icon} {isAr ? `${cont.nameAr} (${count})` : `${cont.nameEn} (${count})`}
                 </option>
               );
             })}
@@ -264,20 +298,26 @@ export const GeographicDropdownsGrid: React.FC<GeographicDropdownsGridProps> = (
                     label={`${cont.icon} ${isAr ? cont.nameAr : cont.nameEn}`}
                     className="bg-slate-900 text-slate-300 font-bold"
                   >
-                    {regionsInCont.map((region) => (
-                      <option key={region.code} value={region.code} className="bg-slate-950 text-white font-normal">
-                        {isAr ? region.nameAr : region.nameEn}
-                      </option>
-                    ))}
+                    {regionsInCont.map((region) => {
+                      const count = regionPublisherCounts[region.code] || 0;
+                      return (
+                        <option key={region.code} value={region.code} className="bg-slate-950 text-white font-normal">
+                          {isAr ? region.nameAr : region.nameEn} ({count})
+                        </option>
+                      );
+                    })}
                   </optgroup>
                 );
               })
             ) : (
-              availableRegions.map((region) => (
-                <option key={region.code} value={region.code}>
-                  {isAr ? region.nameAr : region.nameEn}
-                </option>
-              ))
+              availableRegions.map((region) => {
+                const count = regionPublisherCounts[region.code] || 0;
+                return (
+                  <option key={region.code} value={region.code}>
+                    {isAr ? region.nameAr : region.nameEn} ({count})
+                  </option>
+                );
+              })
             )}
           </select>
           <ChevronDown className="absolute left-3 rtl:left-3 rtl:right-auto ltr:right-3 ltr:left-auto top-3 w-4 h-4 text-slate-400 pointer-events-none" />
@@ -321,11 +361,14 @@ export const GeographicDropdownsGrid: React.FC<GeographicDropdownsGridProps> = (
                   : 'كافة الدول ومسارح العمليات'
                 : 'All Countries & Operations'}
             </option>
-            {availableCountries.map((cName, idx) => (
-              <option key={idx} value={cName}>
-                📍 {cName}
-              </option>
-            ))}
+            {availableCountries.map((cName, idx) => {
+              const count = countryPublisherCounts[cName] || 0;
+              return (
+                <option key={idx} value={cName}>
+                  📍 {cName} ({count})
+                </option>
+              );
+            })}
           </select>
           <ChevronDown className="absolute left-3 rtl:left-3 rtl:right-auto ltr:right-3 ltr:left-auto top-3 w-4 h-4 text-slate-400 pointer-events-none" />
         </div>
@@ -359,15 +402,18 @@ export const GeographicDropdownsGrid: React.FC<GeographicDropdownsGridProps> = (
                   label={`${grp.icon} ${isAr ? grp.nameAr : grp.nameEn}`}
                   className="bg-slate-900 text-slate-200 font-bold"
                 >
-                  {groupItems.map((crisis) => (
-                    <option
-                      key={crisis.code}
-                      value={crisis.code}
-                      className="bg-slate-950 text-white font-normal py-1"
-                    >
-                      {isAr ? crisis.nameAr : crisis.nameEn}
-                    </option>
-                  ))}
+                  {groupItems.map((crisis) => {
+                    const count = crisisNatureCounts[crisis.code] || 0;
+                    return (
+                      <option
+                        key={crisis.code}
+                        value={crisis.code}
+                        className="bg-slate-950 text-white font-normal py-1"
+                      >
+                        {isAr ? crisis.nameAr : crisis.nameEn} ({count})
+                      </option>
+                    );
+                  })}
                 </optgroup>
               );
             })}
