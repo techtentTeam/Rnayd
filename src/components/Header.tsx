@@ -1,26 +1,8 @@
 import React, { useState } from 'react';
+import { Award, BarChart3, BookOpen, FileText, Globe, Home, Radio, Settings, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { ContextualMobileNav } from './layout/ContextualMobileNav';
 import { NotificationBell } from './NotificationBell';
-import {
-  ShieldCheck,
-  Sparkles,
-  Globe,
-  Radio,
-  BookOpen,
-  Award,
-  BarChart3,
-  Bot,
-  Settings,
-  Home,
-  ChevronDown,
-  ChevronUp,
-  Scale,
-  FileText,
-  ShieldAlert,
-  Compass,
-  Eye,
-  Check,
-} from 'lucide-react';
+
 import { Language, UserRole } from '../types';
 import { translations } from '../lib/i18n';
 

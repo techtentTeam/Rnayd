@@ -6,14 +6,7 @@
 
 import { ContentCreatorCategoryItem, TaxonomySearchResult, CategoryPathItem } from '../types';
 import { CREATOR_TAXONOMY_ITEMS } from '../data/creatorTaxonomyData';
-import {
-  searchCreatorTaxonomy,
-  getCategoryPath,
-  formatPathArabic,
-  getRootCategories,
-  getSubCategories,
-  getCategoryById,
-} from '../lib/contentCategorySearch';
+import { searchCreatorTaxonomy, getCategoryPath, formatPathArabic, getRootCategories, getSubCategories } from '../lib/contentCategorySearch';
 import { eventBus } from './eventBus';
 
 const TAXONOMY_STORAGE_KEY = 'noor_creator_taxonomy_registry_v1';

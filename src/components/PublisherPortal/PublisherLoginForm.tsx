@@ -1,5 +1,6 @@
 import React from 'react';
-import { LogIn, CheckCircle2, Info, Crown, Mail, Lock } from 'lucide-react';
+import { CheckCircle2, Crown, Info, Lock, LogIn, Mail } from 'lucide-react';
+
 
 interface PublisherLoginFormProps {
   isAr: boolean;

@@ -1,9 +1,10 @@
 import React from 'react';
+import { Award, CheckCircle2, ExternalLink } from 'lucide-react';
 import { RaedaSuccessArchive, Language } from '../types';
 import { sectorInterconnector } from '../services/sectorInterconnector';
 import { translations } from '../lib/i18n';
 import { TrustBadge } from './TrustBadge';
-import { Award, CheckCircle2, ExternalLink, Sparkles } from 'lucide-react';
+
 
 interface RaedaSectorViewProps {
   setCurrentTab?: (tab: string) => void;
@@ -11,7 +12,7 @@ interface RaedaSectorViewProps {
   lang: Language;
 }
 
-export const RaedaSectorView: React.FC<RaedaSectorViewProps> = ({ archiveList, lang }) => {
+export const RaedaSectorView: React.FC<RaedaSectorViewProps> = ({ archiveList, lang, setCurrentTab }) => {
   const t = translations[lang];
 
   return (
@@ -87,15 +88,26 @@ export const RaedaSectorView: React.FC<RaedaSectorViewProps> = ({ archiveList, l
               </div>
             </div>
 
-            <a
-              href={item.externalUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-700 text-indigo-300 text-xs font-bold py-2.5 rounded-xl border border-slate-700 transition"
-            >
-              <span>{lang === 'ar' ? 'زيارة القناة المكتفية' : 'Visit Graduated Channel'}</span>
-              <ExternalLink className="w-3.5 h-3.5" />
-            </a>
+            <div className="flex gap-2">
+              <a
+                href={item.externalUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="flex-1 flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-700 text-indigo-300 text-xs font-bold py-2.5 rounded-xl border border-slate-700 transition"
+              >
+                <span>{lang === 'ar' ? 'زيارة القناة المكتفية' : 'Visit Graduated Channel'}</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+              {setCurrentTab && (
+                <button
+                  onClick={() => sectorInterconnector.navigateCrossSector({ sourceSector: 'raeda', targetTab: 'core', contextData: { focusPublisher: item.publisherName } }, setCurrentTab)}
+                  className="flex items-center justify-center gap-1.5 px-3 bg-indigo-900/50 hover:bg-indigo-800 text-indigo-100 text-xs font-bold rounded-xl border border-indigo-700/50 transition"
+                  title={lang === 'ar' ? 'فحص عبر المنصة المركزية' : 'Inspect via Core Platform'}
+                >
+                  <Award className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
           </div>
         ))}
       </div>

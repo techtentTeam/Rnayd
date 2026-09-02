@@ -1,5 +1,6 @@
 import React from 'react';
 import { Bot, Sparkles } from 'lucide-react';
+
 import { Language } from '../types';
 import { translations } from '../lib/i18n';
 

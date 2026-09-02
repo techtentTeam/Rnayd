@@ -424,20 +424,6 @@ export function useSupporterPortal({
           createdAt: new Date().toISOString(),
         });
       }
-
-      fetch('/api/reports/submit', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          publisherId,
-          publisherName,
-          reporterType: 'SUPPORTER',
-          reason,
-          evidenceDetails: evidence,
-        }),
-      }).catch((err) => {
-        console.error("Error in Noor Al-Amani Module:", err);
-      });
     },
     [onAddReport, setPublishers]
   );

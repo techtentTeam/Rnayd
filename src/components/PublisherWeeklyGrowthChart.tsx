@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { ArrowUpRight, Calendar, Filter, Sparkles, TrendingUp, Users } from 'lucide-react';
 import { Publisher, Language } from '../types';
 import {
   LineChart,
@@ -12,7 +13,7 @@ import {
   AreaChart,
   Area,
 } from 'recharts';
-import { TrendingUp, Users, Calendar, Filter, Sparkles, ArrowUpRight } from 'lucide-react';
+
 import { TrustBadge } from './TrustBadge';
 
 export interface PublisherWeeklyGrowthChartProps {

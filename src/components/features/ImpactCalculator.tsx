@@ -1,19 +1,7 @@
 import React, { useMemo, useState } from 'react';
+import { Award, BarChart3, ChevronDown, Clock, Download, ShieldCheck, TrendingUp, Users, Zap } from 'lucide-react';
 import { Language } from '../../types';
-import {
-  Clock,
-  TrendingUp,
-  ShieldCheck,
-  Award,
-  Zap,
-  BarChart3,
-  Users,
-  Sparkles,
-  ArrowUpRight,
-  Download,
-  ChevronDown,
-  ChevronUp,
-} from 'lucide-react';
+
 
 export interface ImpactCalculatorProps {
   totalEngagementHours: number;

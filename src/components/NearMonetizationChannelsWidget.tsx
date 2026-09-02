@@ -1,6 +1,7 @@
 import React from 'react';
+import { ArrowLeft, ArrowRight, ExternalLink, Flame, MapPin, Sparkles, TrendingUp } from 'lucide-react';
 import { motion } from 'motion/react';
-import { Flame, Sparkles, ExternalLink, MapPin, CheckCircle2, TrendingUp, ArrowRight, ArrowLeft } from 'lucide-react';
+
 import { Publisher, Language } from '../types';
 import { useNearMonetizationChannels } from '../hooks/useNearMonetizationChannels';
 

@@ -1,4 +1,5 @@
 import React from 'react';
+import { ArrowLeft, ArrowRight, Award, CheckCircle2, ChevronDown, Crown, Download, ExternalLink, FileCheck, HelpCircle, History, Info, Lock, MapPin, MessageSquare, Radio, Search, ShieldAlert, ShieldCheck, Sliders, Sparkles, Terminal, XIcon, Zap } from 'lucide-react';
 import { SupporterTimeline } from './SupporterTimeline';
 import { SovereignVault } from './features/SovereignVault';
 import {
@@ -18,33 +19,7 @@ import { SupporterTabs } from './SupporterPortal/SupporterTabs';
 import { SupporterConceptsGuideModal } from './SupporterPortal/SupporterConceptsGuide';
 import { PortalEntryGuide } from './SupporterPortal/PortalEntryGuide';
 import { SupporterRegistrationEntry } from './SupporterPortal/SupporterRegistrationEntry';
-import {
-  X as XIcon,
-  Info,
-  ShieldAlert,
-  Sparkles,
-  MapPin,
-  CheckCircle2,
-  ExternalLink,
-  History,
-  HelpCircle,
-  Search,
-  ShieldCheck,
-  Award,
-  Download,
-  FileCheck,
-  Terminal,
-  Zap,
-  Lock,
-  Unlock,
-  ArrowRight,
-  ArrowLeft,
-  Radio,
-  Crown,
-  MessageSquare,
-  ChevronDown,
-  Sliders,
-} from 'lucide-react';
+
 import { SupporterOverviewTab } from './SupporterPortal/SupporterOverviewTab';
 import { SupporterGuidanceTab } from './SupporterPortal/SupporterGuidanceTab';
 import { SupporterMediaTab } from './SupporterPortal/SupporterMediaTab';

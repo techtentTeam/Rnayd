@@ -1,5 +1,6 @@
 import React from 'react';
-import { ShieldAlert, BarChart3, AlertTriangle, Compass, Sliders } from 'lucide-react';
+import { AlertTriangle, BarChart3, Compass, ShieldAlert, Sliders } from 'lucide-react';
+
 import { Language } from '../../types';
 
 export interface AdminMobileNavProps {

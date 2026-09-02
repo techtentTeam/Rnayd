@@ -1,4 +1,4 @@
-import { JasmineCelebrity, PlatformType } from '../types';
+import { JasmineCelebrity } from '../types';
 import { apiAdapter } from './apiAdapter';
 
 export interface AdoptedChannelSupport {

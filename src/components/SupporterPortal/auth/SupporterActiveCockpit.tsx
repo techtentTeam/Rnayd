@@ -1,11 +1,6 @@
 import React from 'react';
-import {
-  Crown,
-  ShieldCheck,
-  CheckCircle2,
-  LogOut,
-  HelpCircle,
-} from 'lucide-react';
+import { CheckCircle2, Crown, HelpCircle, LogOut, ShieldCheck } from 'lucide-react';
+
 import { SupporterProfileData } from '../supporterMockData';
 
 interface SupporterActiveCockpitProps {

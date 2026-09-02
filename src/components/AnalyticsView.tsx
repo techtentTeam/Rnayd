@@ -1,4 +1,5 @@
 import React from 'react';
+import { Award, BarChart3, BookOpen, ExternalLink, TrendingUp, Users } from 'lucide-react';
 import { Publisher, Language } from '../types';
 import { translations, getCategoryLabel } from '../lib/i18n';
 import {
@@ -12,7 +13,7 @@ import {
   Pie,
   Cell,
 } from 'recharts';
-import { BarChart3, TrendingUp, Users, ExternalLink, Award, BookOpen } from 'lucide-react';
+
 import { PublisherWeeklyGrowthChart } from './PublisherWeeklyGrowthChart';
 
 import { GeographicalHeatmap } from './features/GeographicalHeatmap';

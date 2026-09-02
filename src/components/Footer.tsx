@@ -1,5 +1,6 @@
 import React from 'react';
-import { Shield, ExternalLink, ShieldAlert } from 'lucide-react';
+import { ExternalLink, Shield, ShieldAlert } from 'lucide-react';
+
 import { Language } from '../types';
 import { translations } from '../lib/i18n';
 

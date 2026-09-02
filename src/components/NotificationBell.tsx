@@ -1,18 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
-import {
-  Bell,
-  BellOff,
-  CheckCheck,
-  Trash2,
-  Sparkles,
-  ShieldCheck,
-  Info,
-  AlertTriangle,
-  Volume2,
-  VolumeX,
-  X,
-  Smartphone,
-} from 'lucide-react';
+import { AlertTriangle, Bell, BellOff, CheckCheck, Info, ShieldCheck, Smartphone, Sparkles, Trash2, Volume2, VolumeX, X } from 'lucide-react';
+
 import { NotificationManager } from './NotificationManager';
 import { useNotifications } from '../hooks/useNotifications';
 import { Language } from '../types';

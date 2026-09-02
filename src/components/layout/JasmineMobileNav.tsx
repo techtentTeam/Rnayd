@@ -1,5 +1,6 @@
 import React from 'react';
-import { Sparkles, Award, ShieldCheck, Compass, HelpCircle } from 'lucide-react';
+import { Award, Compass, HelpCircle, ShieldCheck, Sparkles } from 'lucide-react';
+
 import { Language } from '../../types';
 
 export interface JasmineMobileNavProps {

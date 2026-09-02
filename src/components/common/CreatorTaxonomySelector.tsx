@@ -1,17 +1,6 @@
 import React from 'react';
-import {
-  Search,
-  ChevronLeft,
-  Check,
-  Plus,
-  X,
-  Sparkles,
-  Layers,
-  Tag,
-  RotateCcw,
-  Compass,
-  ArrowRight,
-} from 'lucide-react';
+import { ArrowRight, Check, ChevronLeft, Compass, Layers, Plus, RotateCcw, Search, Tag, X } from 'lucide-react';
+
 import {
   ContentCreatorCategoryItem,
   TaxonomySearchResult,

@@ -1,5 +1,6 @@
 import React, { useState, useCallback } from 'react';
-import { Users, Share2, UserPlus, Sparkles, Check } from 'lucide-react';
+import { Check, Share2, Sparkles, UserPlus, Users } from 'lucide-react';
+
 
 interface SupporterReferralCardProps {
   isAr: boolean;

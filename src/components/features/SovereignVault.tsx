@@ -1,22 +1,8 @@
 import React, { useState } from 'react';
+import { Award, CheckCircle2, ChevronDown, Download, Eye, FileCheck, FolderArchive, History, Lock, QrCode, ShieldCheck, Sparkles, Zap } from 'lucide-react';
 import { AccordionEmptyState } from '../layout/AccordionEmptyState';
 import { Language } from '../../types';
-import {
-  Award,
-  FileCheck,
-  Lock,
-  Download,
-  Eye,
-  CheckCircle2,
-  Sparkles,
-  FolderArchive,
-  History,
-  QrCode,
-  Zap,
-  ShieldCheck,
-  ChevronDown,
-  ChevronUp,
-} from 'lucide-react';
+
 
 export interface SovereignCertificate {
   id: string;

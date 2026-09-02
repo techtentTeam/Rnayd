@@ -1,14 +1,6 @@
 import React from 'react';
-import {
-  Zap,
-  Sparkles,
-  Compass,
-  ArrowRight,
-  ArrowLeft,
-  Flame,
-  ShieldCheck,
-  Video,
-} from 'lucide-react';
+import { ArrowLeft, ArrowRight, Compass, Flame, ShieldCheck, Video, Zap } from 'lucide-react';
+
 import {
   Language,
   ContinentCode,

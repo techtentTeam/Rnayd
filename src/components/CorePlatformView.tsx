@@ -15,7 +15,6 @@ import { MarketplaceConceptBanner } from './marketplace/MarketplaceConceptBanner
 import { MarketplaceSearchBar } from './marketplace/MarketplaceSearchBar';
 import { MarketplaceResultsHeader } from './marketplace/MarketplaceResultsHeader';
 import { PublisherOpportunityCard } from './marketplace/PublisherOpportunityCard';
-import { FocusedModeCalloutBanner } from './marketplace/FocusedModeCalloutBanner';
 import { MarketplaceEmptyState } from './marketplace/MarketplaceEmptyState';
 
 interface CorePlatformViewProps {
@@ -239,13 +238,6 @@ export const CorePlatformView: React.FC<CorePlatformViewProps> = React.memo(({
         ))}
       </div>
 
-      {/* Focused Mode / Quiet Browsing Outro Bar */}
-      <FocusedModeCalloutBanner
-        lang={lang}
-        processedPublishers={processedPublishers}
-        onOpenFocusMode={onOpenFocusMode}
-      />
-
       {/* Empty State when no results found */}
       {processedPublishers.length === 0 && (
         <MarketplaceEmptyState
@@ -259,3 +251,5 @@ export const CorePlatformView: React.FC<CorePlatformViewProps> = React.memo(({
 });
 
 CorePlatformView.displayName = 'CorePlatformView';
+
+export default CorePlatformView;

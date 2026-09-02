@@ -1,30 +1,7 @@
 import React, { useState } from 'react';
-import {
-  ShieldCheck,
-  Send,
-  MessageSquare,
-  Lock,
-  Zap,
-  Info,
-  CheckCircle2,
-  X,
-  ArrowLeft,
-  ArrowRight,
-  ExternalLink,
-  Sparkles,
-  Volume2,
-  Calendar,
-  Lightbulb,
-  Link,
-  Bell,
-  Clock,
-  UserCheck,
-} from 'lucide-react';
-import {
-  OneWayGuidanceNote,
-  AVAILABLE_PUBLISHER_CHANNELS,
-  PublisherChannelOption,
-} from '../services/jasmineService';
+import { ArrowLeft, ArrowRight, Bell, Calendar, CheckCircle2, Clock, Info, Lightbulb, Link, Lock, Send, ShieldCheck, Volume2, X, Zap } from 'lucide-react';
+
+import { OneWayGuidanceNote, AVAILABLE_PUBLISHER_CHANNELS } from '../services/jasmineService';
 
 export interface JasmineOneWayGuidanceModalProps {
   celebrityName?: string;

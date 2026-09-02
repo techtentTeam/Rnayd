@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import { BookOpen, Bot, Check, ChevronDown, ChevronUp, HelpCircle, Loader2, MessageSquare, Search, Send, ShieldCheck, Sparkles, X } from 'lucide-react';
 import { Language } from '../types';
 import { translations } from '../lib/i18n';
 import { apiAdapter } from '../services/apiAdapter';
@@ -7,21 +8,7 @@ import {
   NOOR_ASSISTANT_KNOWLEDGE_BASE,
   findMatchingFaqAnswer,
 } from '../data/assistantKnowledge';
-import {
-  Bot,
-  Send,
-  X,
-  Sparkles,
-  Loader2,
-  ChevronDown,
-  ChevronUp,
-  BookOpen,
-  HelpCircle,
-  Search,
-  MessageSquare,
-  ShieldCheck,
-  Check,
-} from 'lucide-react';
+
 
 interface AIAssistantDrawerProps {
   isOpen: boolean;

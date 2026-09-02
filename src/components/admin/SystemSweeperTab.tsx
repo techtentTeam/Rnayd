@@ -1,5 +1,6 @@
 import React from 'react';
-import { Trash2, ShieldCheck, CheckCircle2, History as HistoryIcon } from 'lucide-react';
+import { CheckCircle2, HistoryIcon, ShieldCheck, Trash2 } from 'lucide-react';
+
 import { Publisher } from '../../types';
 
 interface SystemSweeperTabProps {

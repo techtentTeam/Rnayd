@@ -1,7 +1,8 @@
 import React from 'react';
+import { CheckCircle2, FileCheck, Globe, Lock, Radio, ShieldCheck, Video } from 'lucide-react';
 import { SupporterProfileData } from './supporterMockData';
 import { SupporterAction } from '../../types';
-import { ShieldCheck, Video, Lock, CheckCircle2, Radio, Globe, FileCheck } from 'lucide-react';
+
 
 interface SupporterMediaTabProps {
   isAr: boolean;

@@ -1,5 +1,6 @@
 import React, { useState, useCallback } from 'react';
-import { Radio, Sparkles, Info, ShieldCheck, MapPin, AlertTriangle, CheckCircle2, History, MessageSquare, ChevronDown, ChevronUp, Crown } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, ChevronDown, Crown, History, MapPin, MessageSquare, Radio, ShieldCheck } from 'lucide-react';
+
 import { Publisher, PlatformType } from '../../types';
 import { AccordionEmptyState } from '../layout/AccordionEmptyState';
 

@@ -1,11 +1,9 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { Award, ChevronLeft, ChevronRight, Clock, ExternalLink, Heart, LayoutGrid, ShieldAlert, ShieldCheck, Sparkles, Square, Truck, User, Users, X, Zap } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Publisher,
   Language,
-  CategoryType,
-  PlatformType,
-  FairEngineWeights,
   SupporterAction,
   FocusModePreferences,
 } from '../types';
@@ -15,52 +13,33 @@ import {
   isRTL,
 } from '../lib/i18n';
 import { FocusModeService } from '../services/focusModeService';
-import {
-  Maximize2,
-  ChevronRight,
-  ChevronLeft,
-  ExternalLink,
-  ShieldCheck,
-  CheckCircle2,
-  Zap,
-  RotateCcw,
-  Sliders,
-  X,
-  Youtube,
-  Send,
-  X as XIcon,
-  Facebook,
-  Instagram,
-  Video,
-  Globe,
-  Sparkles,
-  LayoutGrid,
-  Square,
-  ArrowRight,
-  ArrowLeft,
-  Heart,
-  Clock,
-} from 'lucide-react';
+import { useFocusSession } from '../hooks/useFocusSession';
+import { getPlatformIcon } from '../lib/platformIcons';
+
 
 interface FocusedModeViewProps {
   publishers: Publisher[];
-  weights: FairEngineWeights;
+  weights?: any;
   lang: Language;
   onRecordAction: (action: SupporterAction) => void;
   onClose: () => void;
+  isFilteredSubset?: boolean;
+  onResetToAll?: () => void;
 }
 
 export const FocusedModeView: React.FC<FocusedModeViewProps> = ({
   publishers,
-  weights,
   lang,
   onRecordAction,
   onClose,
+  isFilteredSubset = false,
+  onResetToAll,
 }) => {
   const t = translations[lang];
   const rtl = isRTL(lang);
+  const isAr = lang === 'ar';
 
-  // Load preferences via service
+  // Load layout preferences via service
   const [prefs, setPrefs] = useState<FocusModePreferences>(() =>
     FocusModeService.loadPreferences()
   );
@@ -68,68 +47,80 @@ export const FocusedModeView: React.FC<FocusedModeViewProps> = ({
   // Active index for Single Card Mode
   const [currentIndex, setCurrentIndex] = useState(0);
 
-  // Session impact count
-  const [sessionSupportedCount, setSessionSupportedCount] = useState(0);
-
-  // Focus Session Duration (in minutes) and Countdown Timer State
-  const [focusDurationMins, setFocusDurationMins] = useState<number>(25);
-  const [timeLeftSeconds, setTimeLeftSeconds] = useState<number>(25 * 60);
-  const [isTimerRunning, setIsTimerRunning] = useState<boolean>(true);
-
-
-  // Focus Session Countdown Effect
-  useEffect(() => {
-    if (!isTimerRunning) return;
-    const interval = setInterval(() => {
-      setTimeLeftSeconds((prev) => {
-        if (prev <= 1) {
-          setIsTimerRunning(false);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => clearInterval(interval);
-  }, [isTimerRunning]);
-
+  // Decoupled Focus Session Hook (Protocol 18 Compliance)
+  const {
+    focusDurationMins,
+    formattedTime,
+    sessionSupportedCount,
+    setDuration,
+    incrementSessionSupported,
+  } = useFocusSession(25);
 
   // Confirmation modal for outbound support redirect
   const [activeOutboundPublisher, setActiveOutboundPublisher] = useState<Publisher | null>(null);
 
-  // Save prefs on change
-  const handlePrefChange = (updated: Partial<FocusModePreferences>) => {
-    const newPrefs = { ...prefs, ...updated };
-    setPrefs(newPrefs);
-    FocusModeService.savePreferences(newPrefs);
-    setCurrentIndex(0); // Reset index when filters change
-  };
+  // Save prefs on change (memoized)
+  const handlePrefChange = useCallback((updated: Partial<FocusModePreferences>) => {
+    setPrefs((prev) => {
+      const newPrefs = { ...prev, ...updated };
+      FocusModeService.savePreferences(newPrefs);
+      return newPrefs;
+    });
+  }, []);
 
-  // Filtered & sorted list
+  // Goal-oriented quick sorting inside focus mode (VeriNaql & Dalal Sponsoring)
+  const [internalGoalFocus, setInternalGoalFocus] = useState<
+    'DEFAULT' | 'LOGISTICS_VERINAQL' | 'DALAL_SPONSORSHIP' | 'AI_UN_URGENCY'
+  >('DEFAULT');
+
+  // Publishers list dynamically memoized to prevent unnecessary re-renders (Protocol 88)
   const focusedPublishers = useMemo(() => {
-    return FocusModeService.filterAndSortPublishers(publishers, prefs, weights);
-  }, [publishers, prefs, weights]);
+    if (internalGoalFocus === 'DEFAULT') return publishers;
+    const list = [...publishers];
+    if (internalGoalFocus === 'LOGISTICS_VERINAQL') {
+      const logisticsCategories: Record<string, number> = {
+        RELIEF_AND_MEDICAL: 5,
+        SHELTER_AND_FOOD: 5,
+        CIVIL_DEFENSE_RESCUE: 4,
+        HUMANITARIAN_AID: 4,
+        CRISIS_ZONE: 3,
+        FIELD_REPORTING: 2,
+      };
+      return list.sort((a, b) => {
+        const isACollective = a.entityType === 'COLLECTIVE_VOLUNTEER_INITIATIVE' ? 2 : 1;
+        const isBCollective = b.entityType === 'COLLECTIVE_VOLUNTEER_INITIATIVE' ? 2 : 1;
+        const catScoreA = (logisticsCategories[a.category] || 1) * isACollective;
+        const catScoreB = (logisticsCategories[b.category] || 1) * isBCollective;
+        return (
+          catScoreB - catScoreA ||
+          (b.fairScore || 0) - (a.fairScore || 0) ||
+          (a.totalVisitsFromPlatform || 0) - (b.totalVisitsFromPlatform || 0)
+        );
+      });
+    }
+    if (internalGoalFocus === 'DALAL_SPONSORSHIP') {
+      const tierRank: Record<string, number> = { PLATINUM: 3, GOLD: 2, BASIC: 1 };
+      return list.sort((a, b) => {
+        const scoreA = (tierRank[a.verificationLevel] || 1) * 20 + (a.fairScore || 0);
+        const scoreB = (tierRank[b.verificationLevel] || 1) * 20 + (b.fairScore || 0);
+        return (
+          scoreB - scoreA ||
+          (a.totalVisitsFromPlatform || 0) - (b.totalVisitsFromPlatform || 0) ||
+          new Date(b.joinedDate).getTime() - new Date(a.joinedDate).getTime()
+        );
+      });
+    }
+    if (internalGoalFocus === 'AI_UN_URGENCY') {
+      return list.sort((a, b) => {
+        const isACrisis = a.category === 'CRISIS_ZONE' || a.crisisNature ? 20 : 0;
+        const isBCrisis = b.category === 'CRISIS_ZONE' || b.crisisNature ? 20 : 0;
+        return isBCrisis + (b.fairScore || 0) - (isACrisis + (a.fairScore || 0));
+      });
+    }
+    return list;
+  }, [publishers, internalGoalFocus]);
 
   const currentPublisher = focusedPublishers[currentIndex] || null;
-
-  // Platform Icon helper
-  const getPlatformIcon = (platform: PlatformType) => {
-    switch (platform) {
-      case 'YouTube':
-        return <Youtube className="w-4 h-4 text-red-500" />;
-      case 'Telegram':
-        return <Send className="w-4 h-4 text-sky-400" />;
-      case 'X':
-        return <XIcon className="w-4 h-4 text-slate-200" />;
-      case 'Facebook':
-        return <Facebook className="w-4 h-4 text-blue-500" />;
-      case 'Instagram':
-        return <Instagram className="w-4 h-4 text-pink-500" />;
-      case 'TikTok':
-        return <Video className="w-4 h-4 text-teal-400" />;
-      default:
-        return <Globe className="w-4 h-4 text-emerald-400" />;
-    }
-  };
 
   // Navigation handlers
   const handleNext = useCallback(() => {
@@ -142,19 +133,22 @@ export const FocusedModeView: React.FC<FocusedModeViewProps> = ({
     setCurrentIndex((prev) => (prev - 1 + focusedPublishers.length) % focusedPublishers.length);
   }, [focusedPublishers.length]);
 
-  const handleRandom = () => {
+  const handleRandom = useCallback(() => {
     if (focusedPublishers.length <= 1) return;
-    let randomIndex = Math.floor(Math.random() * focusedPublishers.length);
-    if (randomIndex === currentIndex) {
-      randomIndex = (randomIndex + 1) % focusedPublishers.length;
-    }
-    setCurrentIndex(randomIndex);
-  };
+    setCurrentIndex((prev) => {
+      let randomIndex = Math.floor(Math.random() * focusedPublishers.length);
+      if (randomIndex === prev) {
+        randomIndex = (randomIndex + 1) % focusedPublishers.length;
+      }
+      return randomIndex;
+    });
+  }, [focusedPublishers.length]);
 
   // Keyboard Navigation
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (activeOutboundPublisher) return; // Don't trigger if modal is open
+
       if (e.key === 'ArrowRight') {
         if (rtl) handlePrev();
         else handleNext();
@@ -169,8 +163,8 @@ export const FocusedModeView: React.FC<FocusedModeViewProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [handleNext, handlePrev, rtl, onClose, activeOutboundPublisher]);
 
-  // Outbound support execution
-  const executeOutboundSupport = (publisher: Publisher) => {
+  // Outbound support execution (memoized)
+  const executeOutboundSupport = useCallback((publisher: Publisher) => {
     onRecordAction({
       id: `act-${Date.now()}`,
       publisherId: publisher.id,
@@ -179,7 +173,7 @@ export const FocusedModeView: React.FC<FocusedModeViewProps> = ({
       timestamp: new Date().toISOString(),
     });
 
-    setSessionSupportedCount((prev) => prev + 1);
+    incrementSessionSupported();
 
     // Open link in new window
     window.open(publisher.externalUrl, '_blank', 'noopener,noreferrer');
@@ -189,7 +183,7 @@ export const FocusedModeView: React.FC<FocusedModeViewProps> = ({
     if (prefs.autoNextOnSupport && prefs.viewLayout === 'SINGLE_CARD') {
       handleNext();
     }
-  };
+  }, [onRecordAction, incrementSessionSupported, prefs.autoNextOnSupport, prefs.viewLayout, handleNext]);
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-xl text-slate-100 flex flex-col overflow-hidden animate-in fade-in duration-200">
@@ -200,173 +194,141 @@ export const FocusedModeView: React.FC<FocusedModeViewProps> = ({
             <Zap className="w-5 h-5 fill-slate-950" />
           </div>
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               <h2 className="text-base font-bold text-white tracking-tight">{t.focusedMode}</h2>
               <span className="bg-emerald-500/10 text-emerald-400 text-xs px-2 py-0.5 rounded-full border border-emerald-500/20 font-medium">
                 {focusedPublishers.length} {t.publisherCount}
               </span>
+              {isFilteredSubset && (
+                <span className="flex items-center gap-1 bg-yellow-500/15 text-yellow-300 text-[11px] px-2.5 py-0.5 rounded-full border border-yellow-500/30 font-semibold">
+                  <Sparkles className="w-3 h-3 text-yellow-400" />
+                  <span>{isAr ? 'نتائج مفلترة مخصصة' : 'Custom Filtered Set'}</span>
+                  {onResetToAll && (
+                    <button
+                      type="button"
+                      onClick={onResetToAll}
+                      className="text-[10px] text-slate-400 hover:text-white underline ml-1 cursor-pointer"
+                    >
+                      ({isAr ? 'عرض الكل' : 'Show All'})
+                    </button>
+                  )}
+                </span>
+              )}
             </div>
             <p className="text-xs text-slate-400 hidden sm:block">{t.focusedModeSubtitle}</p>
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3 flex-wrap justify-end">
+          {/* Quick System Goal Filter/Sort inside Focus Mode */}
+          <div className="flex items-center gap-1.5 bg-slate-900/90 px-2 py-1 rounded-xl border border-slate-700/80 text-xs">
+            {internalGoalFocus === 'LOGISTICS_VERINAQL' ? (
+              <Truck className="w-3.5 h-3.5 text-emerald-400 shrink-0 animate-pulse" />
+            ) : internalGoalFocus === 'DALAL_SPONSORSHIP' ? (
+              <Award className="w-3.5 h-3.5 text-purple-400 shrink-0 animate-pulse" />
+            ) : internalGoalFocus === 'AI_UN_URGENCY' ? (
+              <ShieldAlert className="w-3.5 h-3.5 text-rose-400 shrink-0 animate-pulse" />
+            ) : (
+              <Zap className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+            )}
+            <select
+              value={internalGoalFocus}
+              onChange={(e) => {
+                setInternalGoalFocus(e.target.value as any);
+                setCurrentIndex(0);
+              }}
+              className="bg-slate-950 text-slate-200 text-xs border border-slate-800 rounded px-2 py-0.5 focus:outline-none focus:border-emerald-500 cursor-pointer max-w-[140px] sm:max-w-none"
+            >
+              <option value="DEFAULT" className="bg-slate-950 text-amber-300">
+                {isAr ? '⚡ الترتيب المرجعي العام' : '⚡ General Platform Order'}
+              </option>
+              <option value="LOGISTICS_VERINAQL" className="bg-slate-950 text-emerald-300">
+                {isAr ? '🚛 أولوية الإسناد الميداني والإغاثة العاجلة' : '🚛 Field Relief & Urgent Life Support'}
+              </option>
+              <option value="DALAL_SPONSORSHIP" className="bg-slate-950 text-purple-300">
+                {isAr ? '⭐ مسار رعاية دلال والمشاهير' : '⭐ Dalal & Celebrity Adoption'}
+              </option>
+              <option value="AI_UN_URGENCY" className="bg-slate-950 text-rose-300">
+                {isAr ? '🚨 طوارئ أممية (UN Radar)' : '🚨 UN Urgency Radar'}
+              </option>
+            </select>
+          </div>
+
+          {/* Auto Advance Toggle */}
+          <div className="hidden lg:flex items-center gap-2 bg-slate-800/80 px-2.5 py-1 rounded-xl border border-slate-700/60 text-xs">
+            <label className="flex items-center gap-1.5 cursor-pointer text-slate-300 hover:text-white transition text-[11px]">
+              <input
+                type="checkbox"
+                checked={prefs.autoNextOnSupport}
+                onChange={(e) => handlePrefChange({ autoNextOnSupport: e.target.checked })}
+                className="w-3.5 h-3.5 accent-emerald-500 rounded cursor-pointer"
+              />
+              <span>{t.autoAdvanceOnSupport}</span>
+            </label>
+          </div>
+
+          {/* Layout Mode Toggle */}
+          <div className="flex items-center bg-slate-800 p-0.5 rounded-lg border border-slate-700">
+            <button
+              onClick={() => handlePrefChange({ viewLayout: 'SINGLE_CARD' })}
+              title={t.singleCardMode}
+              className={`p-1.5 rounded transition ${
+                prefs.viewLayout === 'SINGLE_CARD'
+                  ? 'bg-emerald-500 text-slate-950 font-bold'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              <Square className="w-3.5 h-3.5" />
+            </button>
+            <button
+              onClick={() => handlePrefChange({ viewLayout: 'COMPACT_GRID' })}
+              title={t.compactGridMode}
+              className={`p-1.5 rounded transition ${
+                prefs.viewLayout === 'COMPACT_GRID'
+                  ? 'bg-emerald-500 text-slate-950 font-bold'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              <LayoutGrid className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
           {/* Focus Session Minutes Controller & Countdown Timer */}
-          <div className="flex items-center gap-2 bg-slate-800/90 px-3 py-1.5 rounded-xl border border-slate-700/80 text-xs">
-            <Clock className="w-3.5 h-3.5 text-amber-400" />
-            <span className="text-slate-300 font-medium hidden sm:inline">دقائق التركيز:</span>
+          <div className="flex items-center gap-1.5 sm:gap-2 bg-slate-800/90 px-2.5 py-1 rounded-xl border border-slate-700/80 text-xs">
+            <Clock className="w-3.5 h-3.5 text-amber-400 shrink-0" />
             <select
               value={focusDurationMins}
-              onChange={(e) => {
-                const mins = Number(e.target.value);
-                setFocusDurationMins(mins);
-                setTimeLeftSeconds(mins * 60);
-                setIsTimerRunning(true);
-              }}
-              className="bg-slate-950 text-amber-300 font-mono font-bold text-xs border border-slate-700/80 rounded-lg px-2 py-0.5 focus:outline-none focus:border-amber-400 cursor-pointer"
+              onChange={(e) => setDuration(Number(e.target.value))}
+              className="bg-slate-950 text-amber-300 font-mono font-bold text-xs border border-slate-700/80 rounded px-1.5 py-0.5 focus:outline-none focus:border-amber-400 cursor-pointer"
             >
-              <option value={5}>5 دقائق</option>
-              <option value={10}>10 دقائق</option>
-              <option value={15}>15 دقيقة</option>
-              <option value={25}>25 دقيقة</option>
-              <option value={30}>30 دقيقة</option>
-              <option value={45}>45 دقيقة</option>
-              <option value={60}>60 دقيقة</option>
+              <option value={5}>5m</option>
+              <option value={10}>10m</option>
+              <option value={15}>15m</option>
+              <option value={25}>25m</option>
+              <option value={30}>30m</option>
+              <option value={45}>45m</option>
+              <option value={60}>60m</option>
             </select>
             <span className="font-mono font-bold text-emerald-400 bg-slate-950 px-2 py-0.5 rounded border border-slate-800 text-[11px]">
-              {Math.floor(timeLeftSeconds / 60)}:{String(timeLeftSeconds % 60).padStart(2, '0')}
+              {formattedTime}
             </span>
           </div>
 
           {/* Session Impact Stats */}
-          <div className="hidden md:flex items-center gap-2 bg-slate-800/80 px-3 py-1.5 rounded-xl border border-slate-700/60 text-xs">
-            <Heart className="w-3.5 h-3.5 text-rose-400 fill-rose-400" />
-            <span className="text-slate-300">{t.sessionImpact}:</span>
-            <span className="font-bold text-emerald-400">{sessionSupportedCount}</span>
+          <div className="hidden md:flex items-center gap-1.5 bg-slate-800/80 px-2.5 py-1 rounded-xl border border-slate-700/60 text-xs">
+            <Heart className="w-3.5 h-3.5 text-rose-400 fill-rose-400 shrink-0" />
+            <span className="text-slate-300 text-[11px]">{t.sessionImpact}:</span>
+            <span className="font-bold text-emerald-400 text-xs">{sessionSupportedCount}</span>
           </div>
 
           {/* Close Focus Mode */}
           <button
             onClick={onClose}
-            className="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white px-3 py-1.5 rounded-xl border border-slate-700 transition text-xs font-medium"
+            className="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white px-3 py-1.5 rounded-xl border border-slate-700 transition text-xs font-medium cursor-pointer"
           >
             <X className="w-4 h-4" />
-            <span>{t.exitFocusedMode}</span>
+            <span className="hidden sm:inline">{t.exitFocusedMode}</span>
           </button>
-        </div>
-      </div>
-
-      {/* Preferences Toolbar */}
-      <div className="bg-slate-900/60 border-b border-slate-800/80 px-4 py-2.5 text-xs overflow-x-auto scrollbar-none">
-        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
-          {/* Filter Toggles */}
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-slate-400 font-medium flex items-center gap-1">
-              <Sliders className="w-3.5 h-3.5 text-emerald-400" />
-              {t.focusPreferences}:
-            </span>
-
-            {/* Category Filter */}
-            <select
-              value={prefs.category}
-              onChange={(e) => handlePrefChange({ category: e.target.value as CategoryType | 'ALL' })}
-              className="bg-slate-800 text-slate-200 border border-slate-700 rounded-lg px-2.5 py-1 text-xs focus:outline-none focus:border-emerald-500"
-            >
-              <option value="ALL">{t.filterCategory}</option>
-              <option value="FIELD_REPORTING">{t.catFieldReporting}</option>
-              <option value="RELIEF_AND_MEDICAL">{t.catReliefMedical}</option>
-              <option value="SHELTER_AND_FOOD">{t.catShelterFood}</option>
-              <option value="CIVIL_DEFENSE_RESCUE">{t.catCivilRescue}</option>
-              <option value="YOUTH_AND_RESILIENCE">{t.catYouthResilience}</option>
-              <option value="COMMUNITY_NEWS">{t.catCommunityNews}</option>
-            </select>
-
-            {/* Platform Filter */}
-            <select
-              value={prefs.platform}
-              onChange={(e) => handlePrefChange({ platform: e.target.value as PlatformType | 'ALL' })}
-              className="bg-slate-800 text-slate-200 border border-slate-700 rounded-lg px-2.5 py-1 text-xs focus:outline-none focus:border-emerald-500"
-            >
-              <option value="ALL">{t.filterPlatform}</option>
-              <option value="YouTube">YouTube</option>
-              <option value="Telegram">Telegram</option>
-              <option value="X">X (Twitter)</option>
-              <option value="TikTok">TikTok</option>
-              <option value="Instagram">Instagram</option>
-              <option value="Facebook">Facebook</option>
-              <option value="Website">Website</option>
-            </select>
-
-            {/* Priority Sort */}
-            <select
-              value={prefs.prioritySort}
-              onChange={(e) =>
-                handlePrefChange({
-                  prioritySort: e.target.value as 'HIGH_NEED' | 'FAIR_SCORE' | 'RECENT_UPDATE',
-                })
-              }
-              className="bg-slate-800 text-emerald-300 border border-slate-700 rounded-lg px-2.5 py-1 text-xs font-medium focus:outline-none focus:border-emerald-500"
-            >
-              <option value="HIGH_NEED">{t.highNeedPriority}</option>
-              <option value="FAIR_SCORE">{t.fairScorePriority}</option>
-              <option value="RECENT_UPDATE">{t.recentPriority}</option>
-            </select>
-
-            {/* Min Verification */}
-            <select
-              value={prefs.minVerification}
-              onChange={(e) =>
-                handlePrefChange({
-                  minVerification: e.target.value as 'ALL' | 'GOLD' | 'PLATINUM',
-                })
-              }
-              className="bg-slate-800 text-slate-200 border border-slate-700 rounded-lg px-2 py-1 text-xs focus:outline-none focus:border-emerald-500"
-            >
-              <option value="ALL">{t.allTiers}</option>
-              <option value="GOLD">{t.goldAndPlatinum}</option>
-              <option value="PLATINUM">{t.platinumOnly}</option>
-            </select>
-          </div>
-
-          {/* View Mode & Auto Advance Controls */}
-          <div className="flex items-center gap-3">
-            {/* Auto advance check */}
-            <label className="flex items-center gap-1.5 cursor-pointer text-slate-300 hover:text-white transition">
-              <input
-                type="checkbox"
-                checked={prefs.autoNextOnSupport}
-                onChange={(e) => handlePrefChange({ autoNextOnSupport: e.target.checked })}
-                className="w-3.5 h-3.5 accent-emerald-500 rounded"
-              />
-              <span className="hidden sm:inline">{t.autoAdvanceOnSupport}</span>
-            </label>
-
-            {/* Layout Toggle */}
-            <div className="flex items-center bg-slate-800 p-0.5 rounded-lg border border-slate-700">
-              <button
-                onClick={() => handlePrefChange({ viewLayout: 'SINGLE_CARD' })}
-                title={t.singleCardMode}
-                className={`p-1 rounded ${
-                  prefs.viewLayout === 'SINGLE_CARD'
-                    ? 'bg-emerald-500 text-slate-950 font-bold'
-                    : 'text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                <Square className="w-3.5 h-3.5" />
-              </button>
-              <button
-                onClick={() => handlePrefChange({ viewLayout: 'COMPACT_GRID' })}
-                title={t.compactGridMode}
-                className={`p-1 rounded ${
-                  prefs.viewLayout === 'COMPACT_GRID'
-                    ? 'bg-emerald-500 text-slate-950 font-bold'
-                    : 'text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                <LayoutGrid className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </div>
         </div>
       </div>
 
@@ -377,19 +339,14 @@ export const FocusedModeView: React.FC<FocusedModeViewProps> = ({
             <Zap className="w-12 h-12 text-slate-600 mx-auto mb-3" />
             <h3 className="text-lg font-bold text-white mb-2">{t.noChannelsMatchFocus}</h3>
             <p className="text-xs text-slate-400 mb-4">{t.focusedModeSubtitle}</p>
-            <button
-              onClick={() =>
-                handlePrefChange({
-                  category: 'ALL',
-                  platform: 'ALL',
-                  minVerification: 'ALL',
-                })
-              }
-              className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold px-4 py-2 rounded-xl text-xs transition inline-flex items-center gap-2"
-            >
-              <RotateCcw className="w-4 h-4" />
-              <span>{t.resetFocusFilters}</span>
-            </button>
+            {onResetToAll && (
+              <button
+                onClick={onResetToAll}
+                className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold px-4 py-2 rounded-xl text-xs transition inline-flex items-center gap-2 cursor-pointer"
+              >
+                <span>{isAr ? 'عرض كافة الناشرين' : 'Show All Publishers'}</span>
+              </button>
+            )}
           </div>
         ) : prefs.viewLayout === 'SINGLE_CARD' && currentPublisher ? (
           /* Single Focused Card View */
@@ -425,6 +382,17 @@ export const FocusedModeView: React.FC<FocusedModeViewProps> = ({
                         <h3 className="text-xl font-bold text-white tracking-tight group-hover:text-emerald-300 transition-colors duration-300">
                           {currentPublisher.name}
                         </h3>
+                        {currentPublisher.entityType === 'COLLECTIVE_VOLUNTEER_INITIATIVE' ? (
+                          <span className="inline-flex items-center gap-1 bg-teal-500/20 text-teal-300 text-xs px-2.5 py-0.5 rounded-full border border-teal-500/30 font-semibold">
+                            <Users className="w-3 h-3 text-teal-400" />
+                            {isAr ? 'مبادرة تطوعية' : 'Initiative'}
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 bg-blue-500/20 text-blue-300 text-xs px-2.5 py-0.5 rounded-full border border-blue-500/30 font-semibold">
+                            <User className="w-3 h-3 text-blue-400" />
+                            {isAr ? 'صانع محتوى' : 'Creator'}
+                          </span>
+                        )}
                         {currentPublisher.verificationLevel === 'PLATINUM' ? (
                           <span className="inline-flex items-center gap-1 bg-purple-500/20 text-purple-300 text-xs px-2.5 py-0.5 rounded-full border border-purple-500/30 font-semibold">
                             <Sparkles className="w-3 h-3 text-purple-400" />
@@ -439,7 +407,7 @@ export const FocusedModeView: React.FC<FocusedModeViewProps> = ({
                       </div>
 
                       <div className="flex items-center gap-2 text-xs text-slate-400 mt-1">
-                        <span>{currentPublisher.location}</span>
+                        <span>{currentPublisher.countryName || currentPublisher.location}</span>
                         <span>•</span>
                         <span className="text-emerald-400 font-medium">
                           {getCategoryLabel(currentPublisher.category, lang)}
@@ -487,7 +455,7 @@ export const FocusedModeView: React.FC<FocusedModeViewProps> = ({
                 {/* Action Support Button */}
                 <button
                   onClick={() => setActiveOutboundPublisher(currentPublisher)}
-                  className="w-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black text-base py-4 px-6 rounded-2xl transition shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-3 group/btn"
+                  className="w-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black text-base py-4 px-6 rounded-2xl transition shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-3 group/btn cursor-pointer"
                 >
                   <span>{t.supportDirectly}</span>
                   <ExternalLink className="w-5 h-5 transition-transform group-hover/btn:translate-x-1" />
@@ -499,7 +467,7 @@ export const FocusedModeView: React.FC<FocusedModeViewProps> = ({
             <div className="flex items-center justify-between gap-4 mt-6">
               <button
                 onClick={handlePrev}
-                className="flex items-center gap-2 bg-slate-900 hover:bg-slate-800 text-slate-200 px-4 py-2.5 rounded-xl border border-slate-800 transition text-xs font-medium active:scale-95"
+                className="flex items-center gap-2 bg-slate-900 hover:bg-slate-800 text-slate-200 px-4 py-2.5 rounded-xl border border-slate-800 transition text-xs font-medium active:scale-95 cursor-pointer"
               >
                 {rtl ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
                 <span>{t.prevChannel}</span>
@@ -507,7 +475,7 @@ export const FocusedModeView: React.FC<FocusedModeViewProps> = ({
 
               <button
                 onClick={handleRandom}
-                className="bg-slate-900 hover:bg-slate-800 text-teal-400 hover:text-teal-300 px-4 py-2.5 rounded-xl border border-slate-800 transition text-xs font-medium flex items-center gap-1.5 active:scale-95"
+                className="bg-slate-900 hover:bg-slate-800 text-teal-400 hover:text-teal-300 px-4 py-2.5 rounded-xl border border-slate-800 transition text-xs font-medium flex items-center gap-1.5 active:scale-95 cursor-pointer"
               >
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>{t.randomChannel}</span>
@@ -515,7 +483,7 @@ export const FocusedModeView: React.FC<FocusedModeViewProps> = ({
 
               <button
                 onClick={handleNext}
-                className="flex items-center gap-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold px-5 py-2.5 rounded-xl transition text-xs shadow-md active:scale-95"
+                className="flex items-center gap-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold px-5 py-2.5 rounded-xl transition text-xs shadow-md active:scale-95 cursor-pointer"
               >
                 <span>{t.nextChannel}</span>
                 {rtl ? <ChevronLeft className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
@@ -535,7 +503,6 @@ export const FocusedModeView: React.FC<FocusedModeViewProps> = ({
             </div>
 
             <motion.div
-              key={prefs.category + prefs.platform + prefs.minVerification + prefs.prioritySort}
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.3 }}
@@ -561,14 +528,14 @@ export const FocusedModeView: React.FC<FocusedModeViewProps> = ({
                         <span className="shrink-0">{getPlatformIcon(publisher.platform)}</span>
                       </div>
                       <p className="text-xs text-slate-400 truncate mt-0.5">
-                        {publisher.location} • {getCategoryLabel(publisher.category, lang)}
+                        {publisher.countryName || publisher.location} • {getCategoryLabel(publisher.category, lang)}
                       </p>
                     </div>
                   </div>
 
                   <button
                     onClick={() => setActiveOutboundPublisher(publisher)}
-                    className="shrink-0 bg-emerald-500/10 hover:bg-emerald-500 text-emerald-400 hover:text-slate-950 border border-emerald-500/20 px-3 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5"
+                    className="shrink-0 bg-emerald-500/10 hover:bg-emerald-500 text-emerald-400 hover:text-slate-950 border border-emerald-500/20 px-3 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer"
                   >
                     <span>{t.openChannelLink}</span>
                     <ExternalLink className="w-3.5 h-3.5" />
@@ -626,13 +593,13 @@ export const FocusedModeView: React.FC<FocusedModeViewProps> = ({
               <div className="flex items-center justify-end gap-3">
                 <button
                   onClick={() => setActiveOutboundPublisher(null)}
-                  className="px-4 py-2.5 rounded-xl border border-slate-700 text-slate-300 hover:bg-slate-800 transition text-xs font-medium"
+                  className="px-4 py-2.5 rounded-xl border border-slate-700 text-slate-300 hover:bg-slate-800 transition text-xs font-medium cursor-pointer"
                 >
                   {t.cancel}
                 </button>
                 <button
                   onClick={() => executeOutboundSupport(activeOutboundPublisher)}
-                  className="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold transition text-xs flex items-center gap-2 shadow-lg shadow-emerald-500/20"
+                  className="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold transition text-xs flex items-center gap-2 shadow-lg shadow-emerald-500/20 cursor-pointer"
                 >
                   <span>{t.confirmOutbound}</span>
                   <ExternalLink className="w-4 h-4" />
@@ -645,3 +612,4 @@ export const FocusedModeView: React.FC<FocusedModeViewProps> = ({
     </div>
   );
 };
+

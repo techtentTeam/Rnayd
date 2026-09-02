@@ -1,40 +1,12 @@
 import React from 'react';
-import {
-  Publisher,
-  Language,
-  PlatformType,
-} from '../../types';
+import { Check, CheckCircle2, ExternalLink, HeartHandshake, MapPin, Plus, ShieldCheck, Target, TrendingUp, User, Users, Zap } from 'lucide-react';
+import { Publisher, Language } from '../../types';
 import { translations, getCategoryLabel, getLifecycleLabel } from '../../lib/i18n';
 import { TrustBadge } from '../TrustBadge';
-import {
-  getCrisisNatureDefinition,
-  getContinentIcon,
-  getVolunteerDomainDefinition,
-  getIndividualDomainDefinition,
-  getCategoryStyle,
-} from '../../lib/geoData';
+import { getCrisisNatureDefinition, getContinentIcon, getVolunteerDomainDefinition, getIndividualDomainDefinition, getCategoryStyle } from '../../lib/geoData';
+import { getPlatformIcon } from '../../lib/platformIcons';
 import { unCrisisIntelligenceService } from '../../services/unCrisisIntelligenceService';
-import {
-  ShieldCheck,
-  CheckCircle2,
-  MapPin,
-  Zap,
-  Users,
-  Target,
-  HeartHandshake,
-  User,
-  TrendingUp,
-  ExternalLink,
-  Plus,
-  Check,
-  Youtube,
-  Send,
-  X as XIcon,
-  Facebook,
-  Instagram,
-  Video,
-  Globe,
-} from 'lucide-react';
+
 
 export interface PublisherOpportunityCardProps {
   publisher: Publisher;
@@ -46,25 +18,6 @@ export interface PublisherOpportunityCardProps {
   onOpenPublisher: (publisher: Publisher) => void;
   onSupportChannel: (id: string) => void;
 }
-
-const getPlatformIcon = (platform: PlatformType) => {
-  switch (platform) {
-    case 'YouTube':
-      return <Youtube className="w-4 h-4 text-red-500" />;
-    case 'Telegram':
-      return <Send className="w-4 h-4 text-sky-400" />;
-    case 'X':
-      return <XIcon className="w-4 h-4 text-slate-200" />;
-    case 'Facebook':
-      return <Facebook className="w-4 h-4 text-blue-500" />;
-    case 'Instagram':
-      return <Instagram className="w-4 h-4 text-pink-500" />;
-    case 'TikTok':
-      return <Video className="w-4 h-4 text-teal-400" />;
-    default:
-      return <Globe className="w-4 h-4 text-emerald-400" />;
-  }
-};
 
 export const PublisherOpportunityCard: React.FC<PublisherOpportunityCardProps> = React.memo(({
   publisher,
@@ -289,6 +242,12 @@ export const PublisherOpportunityCard: React.FC<PublisherOpportunityCardProps> =
           {publisher.countryName && (
             <span className="bg-slate-800/90 text-slate-200 px-2 py-0.5 rounded-md border border-slate-700 font-medium">
               📍 {publisher.countryName}
+            </span>
+          )}
+          {publisher.platform && (
+            <span className="bg-slate-900/90 text-slate-300 px-2 py-0.5 rounded-md border border-slate-700 font-medium flex items-center gap-1">
+              {getPlatformIcon(publisher.platform, 'w-3 h-3')}
+              <span>{publisher.platform}</span>
             </span>
           )}
           {volunteerDef && (

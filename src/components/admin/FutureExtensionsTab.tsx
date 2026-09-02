@@ -1,5 +1,6 @@
 import React from 'react';
-import { Cpu, Activity, Server, Layers } from 'lucide-react';
+import { Activity, Cpu, Layers, Server } from 'lucide-react';
+
 
 export const FutureExtensionsTab: React.FC = React.memo(() => {
   return (

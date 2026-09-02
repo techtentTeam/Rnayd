@@ -10,7 +10,7 @@ import {
 } from '../types';
 import { translations } from '../lib/i18n';
 import { supervisorLinksService } from '../services/supervisorLinksService';
-import { calculateTrustScore, calculatePublisherFairScore } from '../lib/fairEngine';
+
 import { useFairEngine } from './useFairEngine';
 
 export interface PublisherFormData {

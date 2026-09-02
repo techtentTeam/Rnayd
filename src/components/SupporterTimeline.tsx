@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { ArrowUpDown, Award, Building2, Calendar, CheckCircle2, ChevronDown, Clock, ExternalLink, History, Layers, Search, Sparkles } from 'lucide-react';
 import { AccordionEmptyState } from './layout/AccordionEmptyState';
 import {
   SupporterAction,
@@ -6,32 +7,8 @@ import {
   Language,
   PlatformType,
 } from '../types';
-import {
-  History,
-  Search,
-  Filter,
-  ExternalLink,
-  CheckCircle2,
-  Calendar,
-  Clock,
-  Sparkles,
-  Heart,
-  ShieldAlert,
-  Youtube,
-  Send,
-  X as XIcon,
-  Facebook,
-  Instagram,
-  Video,
-  Globe,
-  Award,
-  Layers,
-  ArrowUpDown,
-  Building2,
-  Share2,
-  ChevronDown,
-  ChevronUp,
-} from 'lucide-react';
+import { getPlatformIcon } from '../lib/platformIcons';
+
 
 export interface SupporterTimelineProps {
   supporterActions: SupporterAction[];
@@ -63,26 +40,6 @@ export const SupporterTimeline: React.FC<SupporterTimelineProps> = ({
   const [selectedPlatform, setSelectedPlatform] = useState<PlatformType | 'ALL'>('ALL');
   const [sortOrder, setSortOrder] = useState<'NEWEST' | 'OLDEST'>('NEWEST');
   const [viewMode, setViewMode] = useState<'TIMELINE' | 'COMPACT'>('TIMELINE');
-
-  // Platform Icon Helper
-  const getPlatformIcon = (platform: PlatformType) => {
-    switch (platform) {
-      case 'YouTube':
-        return <Youtube className="w-4 h-4 text-red-500 shrink-0" />;
-      case 'Telegram':
-        return <Send className="w-4 h-4 text-sky-400 shrink-0" />;
-      case 'X':
-        return <XIcon className="w-4 h-4 text-slate-200 shrink-0" />;
-      case 'Facebook':
-        return <Facebook className="w-4 h-4 text-blue-500 shrink-0" />;
-      case 'Instagram':
-        return <Instagram className="w-4 h-4 text-pink-500 shrink-0" />;
-      case 'TikTok':
-        return <Video className="w-4 h-4 text-teal-400 shrink-0" />;
-      default:
-        return <Globe className="w-4 h-4 text-emerald-400 shrink-0" />;
-    }
-  };
 
   // Map publisher details by ID for rapid lookup
   const publisherMap = useMemo(() => {

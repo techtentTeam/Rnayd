@@ -1,5 +1,6 @@
 import React from 'react';
 import { Sparkles } from 'lucide-react';
+
 import { ContinentCode, GeopoliticalRegionCode, CrisisNatureType, Language } from '../../types';
 import { PROMINENT_HOTSPOTS } from '../../lib/geoData';
 

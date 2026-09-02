@@ -1,24 +1,20 @@
 import React, { useState, useMemo } from 'react';
+import { AlertOctagon, AlertTriangle, BookOpen, CheckCircle2, Filter, Info, Layers, Search, ShieldAlert, Sparkles } from 'lucide-react';
 import { SovereignErrorCode, SovereignSectorKey, Language } from '../types';
 import { initialSovereignErrorDictionary } from '../data/errorDictionary';
-import {
-  Search,
-  AlertTriangle,
-  AlertOctagon,
-  Info,
-  ShieldAlert,
-  Filter,
-  CheckCircle2,
-  BookOpen,
-  Layers,
-  Sparkles,
-} from 'lucide-react';
+
 
 interface ErrorDictionaryExplorerProps {
   lang: Language;
+  errorCodes?: SovereignErrorCode[];
+  onOpenAssistant?: (code: string) => void;
 }
 
-export const ErrorDictionaryExplorer: React.FC<ErrorDictionaryExplorerProps & { onOpenAssistant?: (code: string) => void }> = ({ lang, onOpenAssistant }) => {
+export const ErrorDictionaryExplorer: React.FC<ErrorDictionaryExplorerProps> = ({
+  lang,
+  errorCodes = initialSovereignErrorDictionary,
+  onOpenAssistant,
+}) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedSector, setSelectedSector] = useState<SovereignSectorKey>('ALL');
   const [selectedSeverity, setSelectedSeverity] = useState<string>('ALL');
@@ -26,7 +22,7 @@ export const ErrorDictionaryExplorer: React.FC<ErrorDictionaryExplorerProps & { 
 
   // Filter dictionary items locally using useMemo to ensure zero unnecessary re-renders & zero server read consumption
   const filteredErrorCodes = useMemo(() => {
-    return initialSovereignErrorDictionary.filter((item) => {
+    return errorCodes.filter((item) => {
       // Filter by sector
       if (selectedSector !== 'ALL' && item.sectorKey !== selectedSector) {
         return false;
@@ -50,16 +46,16 @@ export const ErrorDictionaryExplorer: React.FC<ErrorDictionaryExplorerProps & { 
 
       return true;
     });
-  }, [searchTerm, selectedSector, selectedSeverity]);
+  }, [errorCodes, searchTerm, selectedSector, selectedSeverity]);
 
   // Sector stats
   const sectorCounts = useMemo(() => {
-    const counts: Record<string, number> = { ALL: initialSovereignErrorDictionary.length };
-    initialSovereignErrorDictionary.forEach((item) => {
+    const counts: Record<string, number> = { ALL: errorCodes.length };
+    errorCodes.forEach((item) => {
       counts[item.sectorKey] = (counts[item.sectorKey] || 0) + 1;
     });
     return counts;
-  }, []);
+  }, [errorCodes]);
 
   const sectorsList: { key: SovereignSectorKey; labelAr: string; labelEn: string }[] = [
     { key: 'ALL', labelAr: 'كافة القطاعات السيادية', labelEn: 'All Sovereign Sectors' },

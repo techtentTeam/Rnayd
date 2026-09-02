@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
+import { ArrowLeft, ArrowRight, Lock, LogIn, Mail, ShieldCheck, User, UserPlus } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { UserPlus, LogIn, ShieldCheck, Mail, Lock, User, ArrowRight, ArrowLeft } from 'lucide-react';
+
 import { Language } from '../types';
 
 interface ContentSupporterRegistrationViewProps {

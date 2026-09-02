@@ -23,21 +23,81 @@ export type LifecycleStage =
   | 'RAEDA_SUCCESS'       // 7. الانتقال إلى قطاع رائدة
   | 'GRADUATED';          // 8. الخروج المكتمل من قوائم الدعم
 
+export type PlatformInteractiveCategory =
+  | 'LONG_VIDEO_DOCUMENTARY'      // منصات الفيديو الطويل والوثائقيات الميدانية
+  | 'SHORT_VIDEO_REELS'           // مقاطع الفيديو القصيرة والحراك الميداني
+  | 'LIVE_STREAMING'              // البث المباشر والألعاب والتفاعل الحي
+  | 'COMMUNITY_CHANNELS'          // قنوات المراسلة والتغطيات المجتمعية الفورية
+  | 'DECENTRALIZED_JOURNALISM'    // الصحافة الاستقصائية والشبكات اللامركزية
+  | 'PAN_AFRICAN_NETWORK'         // شبكات المحتوى الأفريقية الموحدة
+  | 'GENERAL_WEB_DISCOVERY';      // مواقع ومنصات الويب العامة
+
+export type PlatformGeographicZone =
+  | 'GLOBAL'
+  | 'ASIA_PACIFIC'
+  | 'AFRICA'
+  | 'EUROPE'
+  | 'RUSSIA_EURASIA'
+  | 'LATIN_AMERICA'
+  | 'NORTH_AMERICA'
+  | 'OCEANIA_AUSTRALIA';
+
+export interface PlatformDefinition {
+  type: PlatformType;
+  nameAr: string;
+  nameEn: string;
+  geographicZone: PlatformGeographicZone;
+  continentCode: ContinentCode | 'GLOBAL';
+  interactiveCategory: PlatformInteractiveCategory;
+  fieldImpactTier: 'CRITICAL_GLOBAL' | 'HIGH_REGIONAL_MASS' | 'SPECIALIZED_INDEPENDENT';
+  descriptionAr: string;
+  descriptionEn: string;
+  officialDomain: string;
+  representativeCountries: string[];
+  colorHex: string;
+  badgeBg: string;
+  badgeBorder: string;
+  badgeText: string;
+}
+
 export type PlatformType =
+  // 1. المنصات العالمية وأمريكا الشمالية / الغربية (Global & North America)
   | 'YouTube'
   | 'TikTok'
   | 'Facebook'
   | 'Instagram'
   | 'Telegram'
+  | 'X'
+  | 'WhatsApp'
   | 'Rumble'
   | 'Vimeo'
   | 'Twitch'
   | 'Kick'
-  | 'Dailymotion'
-  | 'Bilibili'
+  | 'Substack'
   | 'Website'
-  | 'WhatsApp'
-  | 'X';
+  // 2. المنصات الآسيوية الكبرى (Asia & Pacific)
+  | 'Bilibili'
+  | 'WeChat'
+  | 'Kuaishou'
+  | 'LINEVOOM'
+  | 'Aparat'
+  | 'ShareChat'
+  | 'Niconico'
+  // 3. المنصات الأوروبية (Europe)
+  | 'Dailymotion'
+  | 'PeerTube'
+  | 'Odysee'
+  // 4. المنصات الروسية والأوراسية (Russia & Eurasia)
+  | 'VKVideo'
+  | 'Rutube'
+  | 'OKru'
+  | 'Dzen'
+  // 5. المنصات الأفريقية الميدانية (Africa)
+  | 'Ayoba'
+  | 'Boomplay'
+  // 6. منصات أمريكا اللاتينية (Latin America)
+  | 'Kwai'
+  | 'Globoplay';
 
 export type CategoryType =
   | 'FIELD_REPORTING'
@@ -52,6 +112,16 @@ export type CategoryType =
   | 'INNOVATION_HUB';
 
 export type GlobalZoneClassification = 'CRISIS_ZONE' | 'HUMANITARIAN_AID' | 'ECO_INITIATIVE' | 'INNOVATION_HUB' | 'GENERAL';
+
+export type SortByType =
+  | 'FAIR'
+  | 'AI_UN_URGENCY'
+  | 'LOGISTICS_VERINAQL'
+  | 'DALAL_SPONSORSHIP'
+  | 'VISITS_ASC'
+  | 'VISITS_DESC'
+  | 'NEWEST'
+  | 'VERIFICATION';
 
 export type ContinentCode =
   | 'ASIA'
@@ -417,6 +487,9 @@ export interface FocusModePreferences {
   prioritySort: 'HIGH_NEED' | 'FAIR_SCORE' | 'RECENT_UPDATE';
   autoNextOnSupport: boolean;
   viewLayout: 'SINGLE_CARD' | 'COMPACT_GRID';
+  entityType?: PublisherEntityType | 'ALL';
+  volunteerDomain?: VolunteerWorkDomain | 'ALL';
+  contentDomain?: IndividualContentDomain | 'ALL';
 }
 
 

@@ -1,4 +1,5 @@
 import React, { memo } from 'react';
+import { ArrowLeft, ArrowRight, Award, BookOpen, CheckCircle2, Compass, ExternalLink, Feather, Heart, Lock, ShieldCheck, Sparkles, Users } from 'lucide-react';
 import { motion } from 'motion/react';
 import { Language, Publisher, SupporterAction } from '../types';
 import { useImpactAnalytics } from '../hooks/useImpactAnalytics';
@@ -7,26 +8,7 @@ import { initialRescuedStories } from '../data/initialData';
 import { SupportStopwatchWidget } from './SupportStopwatchWidget';
 import { NearMonetizationChannelsWidget } from './NearMonetizationChannelsWidget';
 import { RescuedLivelihoodsSection } from './RescuedLivelihoodsSection';
-import {
-  ShieldCheck,
-  Heart,
 
-  Sparkles,
-  Award,
-  BookOpen,
-  ArrowRight,
-  ArrowLeft,
-  ExternalLink,
-  Users,
-  Compass,
-  CheckCircle2,
-  Lock,
-  Eye,
-  Radio,
-  Flame,
-  Feather,
-  Clock,
-} from 'lucide-react';
 
 interface HomeScreenViewProps {
   supporterActions: SupporterAction[];

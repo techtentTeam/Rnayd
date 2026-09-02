@@ -1,5 +1,6 @@
 import React from 'react';
-import { Sparkles, HeartHandshake, Layers, Compass, MapPin, AlertTriangle, ChevronDown } from 'lucide-react';
+import { AlertTriangle, ChevronDown, Compass, HeartHandshake, Layers, MapPin, Sparkles } from 'lucide-react';
+
 import {
   ContinentCode,
   GeopoliticalRegionCode,
@@ -9,15 +10,7 @@ import {
   IndividualContentDomain,
   Language,
 } from '../../types';
-import {
-  CONTINENTS,
-  GEOPOLITICAL_REGIONS,
-  GeopoliticalRegionDefinition,
-  VOLUNTEER_WORK_DOMAINS,
-  INDIVIDUAL_CONTENT_DOMAINS,
-  getCrisisGroups,
-  getCrisisNaturesByGroup,
-} from '../../lib/geoData';
+import { CONTINENTS, GeopoliticalRegionDefinition, VOLUNTEER_WORK_DOMAINS, INDIVIDUAL_CONTENT_DOMAINS, getCrisisGroups, getCrisisNaturesByGroup } from '../../lib/geoData';
 
 interface GeographicDropdownsGridProps {
   lang: Language;
@@ -81,7 +74,7 @@ export const GeographicDropdownsGrid: React.FC<GeographicDropdownsGridProps> = (
   const totalVolunteersCount = Object.values(volunteerDomainCounts).reduce((a, b) => a + b, 0);
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
       {/* Dropdown 1: Field / Domain */}
       {selectedEntityType === 'INDIVIDUAL_CREATOR' ? (
         <div className="space-y-1.5">
@@ -229,11 +222,11 @@ export const GeographicDropdownsGrid: React.FC<GeographicDropdownsGridProps> = (
         </div>
       )}
 
-      {/* Dropdown 2: Continent */}
-      <div className="space-y-1.5">
+      {/* Dropdown 2: Continent (Hidden as requested, preserved for state/logic integrity) */}
+      <div className="hidden space-y-1.5" aria-hidden="true">
         <label className="text-[11px] font-bold text-slate-200 flex items-center gap-1.5 select-none">
           <Compass className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-          <span id="geo-dropdown-label-continent">{isAr ? '2. القارة الجغرافية:' : '2. World Continent:'}</span>
+          <span id="geo-dropdown-label-continent">{isAr ? 'القارة الجغرافية:' : 'World Continent:'}</span>
         </label>
         <div className="relative">
           <select
@@ -262,14 +255,14 @@ export const GeographicDropdownsGrid: React.FC<GeographicDropdownsGridProps> = (
         </div>
       </div>
 
-      {/* Dropdown 3: Geopolitical Region */}
+      {/* Dropdown 2: Geopolitical Region */}
       <div className="space-y-1.5">
         <label className="text-[11px] font-bold text-slate-200 flex items-center gap-1.5 select-none">
           <Layers className="w-3.5 h-3.5 text-sky-400 shrink-0" />
           <span id="geo-dropdown-label-region">
             {isAr
-              ? `3. الإقليم الجيوسياسي (${availableRegions.length}):`
-              : `3. Geopolitical Region (${availableRegions.length}):`}
+              ? `2. الإقليم الجيوسياسي:`
+              : `2. Geopolitical Region:`}
           </span>
         </label>
         <div className="relative">
@@ -286,11 +279,13 @@ export const GeographicDropdownsGrid: React.FC<GeographicDropdownsGridProps> = (
             }`}
           >
             <option value="ALL">
-              🌐 {isAr ? `جميع الأقاليم الجيوسياسية (${availableRegions.length})` : `All Geopolitical Regions (${availableRegions.length})`}
+              🌐 {isAr ? `كافة الأقاليم المتاحة` : `All Available Regions`}
             </option>
             {selectedContinent === 'ALL' ? (
               CONTINENTS.map((cont) => {
-                const regionsInCont = availableRegions.filter((r) => r.continentCode === cont.code);
+                const regionsInCont = availableRegions.filter(
+                  (r) => r.continentCode === cont.code && (regionPublisherCounts[r.code] || 0) > 0
+                );
                 if (regionsInCont.length === 0) return null;
                 return (
                   <optgroup
@@ -310,30 +305,32 @@ export const GeographicDropdownsGrid: React.FC<GeographicDropdownsGridProps> = (
                 );
               })
             ) : (
-              availableRegions.map((region) => {
-                const count = regionPublisherCounts[region.code] || 0;
-                return (
-                  <option key={region.code} value={region.code}>
-                    {isAr ? region.nameAr : region.nameEn} ({count})
-                  </option>
-                );
-              })
+              availableRegions
+                .filter((r) => (regionPublisherCounts[r.code] || 0) > 0)
+                .map((region) => {
+                  const count = regionPublisherCounts[region.code] || 0;
+                  return (
+                    <option key={region.code} value={region.code}>
+                      {isAr ? region.nameAr : region.nameEn} ({count})
+                    </option>
+                  );
+                })
             )}
           </select>
           <ChevronDown className="absolute left-3 rtl:left-3 rtl:right-auto ltr:right-3 ltr:left-auto top-3 w-4 h-4 text-slate-400 pointer-events-none" />
         </div>
       </div>
 
-      {/* Dropdown 4: Cascading Country */}
+      {/* Dropdown 3: Cascading Country */}
       <div className="space-y-1.5">
         <label className="text-[11px] font-bold text-slate-200 flex items-center gap-1.5 select-none">
           <MapPin className="w-3.5 h-3.5 text-rose-400 shrink-0" />
           <span id="geo-dropdown-label-country">
             {selectedEntityType === 'INDIVIDUAL_CREATOR'
-              ? isAr ? '4. دولة النشاط / الإقامة:' : '4. Country of Residence / Activity:'
+              ? isAr ? '3. دولة النشاط / الإقامة:' : '3. Country of Residence / Activity:'
               : selectedEntityType === 'COLLECTIVE_VOLUNTEER_INITIATIVE'
-              ? isAr ? '4. الدولة / مسرح العمليات الميداني:' : '4. Country / Field Theater of Operations:'
-              : isAr ? '4. الدولة / مسرح العمليات:' : '4. Country / Operations:'}
+              ? isAr ? '3. الدولة / مسرح العمليات الميداني:' : '3. Country / Field Theater of Operations:'
+              : isAr ? '3. الدولة / مسرح العمليات:' : '3. Country / Operations:'}
           </span>
         </label>
         <div className="relative">
@@ -351,8 +348,8 @@ export const GeographicDropdownsGrid: React.FC<GeographicDropdownsGridProps> = (
               🏳️{' '}
               {selectedGeopoliticalRegion !== 'ALL'
                 ? isAr
-                  ? `كافة دول الإقليم (${availableCountries.length} دولة)`
-                  : `All Countries in Region (${availableCountries.length})`
+                  ? `كافة دول الإقليم (${availableCountries.filter((c) => (countryPublisherCounts[c] || 0) > 0).length || availableCountries.length} دولة)`
+                  : `All Countries in Region (${availableCountries.filter((c) => (countryPublisherCounts[c] || 0) > 0).length || availableCountries.length})`
                 : isAr
                 ? selectedEntityType === 'INDIVIDUAL_CREATOR'
                   ? 'كافة دول الإقامة والنشاط'
@@ -361,24 +358,26 @@ export const GeographicDropdownsGrid: React.FC<GeographicDropdownsGridProps> = (
                   : 'كافة الدول ومسارح العمليات'
                 : 'All Countries & Operations'}
             </option>
-            {availableCountries.map((cName, idx) => {
-              const count = countryPublisherCounts[cName] || 0;
-              return (
-                <option key={idx} value={cName}>
-                  📍 {cName} ({count})
-                </option>
-              );
-            })}
+            {availableCountries
+              .filter((c) => (countryPublisherCounts[c] || 0) > 0)
+              .map((cName, idx) => {
+                const count = countryPublisherCounts[cName] || 0;
+                return (
+                  <option key={idx} value={cName}>
+                    📍 {cName} ({count})
+                  </option>
+                );
+              })}
           </select>
           <ChevronDown className="absolute left-3 rtl:left-3 rtl:right-auto ltr:right-3 ltr:left-auto top-3 w-4 h-4 text-slate-400 pointer-events-none" />
         </div>
       </div>
 
-      {/* Dropdown 5: Crisis Nature */}
+      {/* Dropdown 4: Crisis Nature */}
       <div className="space-y-1.5">
         <label className="text-[11px] font-bold text-slate-200 flex items-center gap-1.5 select-none">
           <AlertTriangle className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-          <span id="geo-dropdown-label-crisis">{isAr ? '5. طبيعة الأزمة / الكارثة:' : '5. Crisis Nature:'}</span>
+          <span id="geo-dropdown-label-crisis">{isAr ? '4. طبيعة الأزمة / الكارثة:' : '4. Crisis Nature:'}</span>
         </label>
         <div className="relative">
           <select
@@ -396,13 +395,17 @@ export const GeographicDropdownsGrid: React.FC<GeographicDropdownsGridProps> = (
             </option>
             {getCrisisGroups().map((grp) => {
               const groupItems = getCrisisNaturesByGroup(grp.group);
+              const activeGroupItems = groupItems.filter(
+                (crisis) => (crisisNatureCounts[crisis.code] || 0) > 0
+              );
+              if (activeGroupItems.length === 0) return null;
               return (
                 <optgroup
                   key={grp.group}
                   label={`${grp.icon} ${isAr ? grp.nameAr : grp.nameEn}`}
                   className="bg-slate-900 text-slate-200 font-bold"
                 >
-                  {groupItems.map((crisis) => {
+                  {activeGroupItems.map((crisis) => {
                     const count = crisisNatureCounts[crisis.code] || 0;
                     return (
                       <option

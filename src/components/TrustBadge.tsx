@@ -1,5 +1,6 @@
 import React from 'react';
-import { Award, ShieldCheck, CheckCircle2, ShieldAlert, AlertTriangle } from 'lucide-react';
+import { AlertTriangle, Award, CheckCircle2, ShieldAlert, ShieldCheck } from 'lucide-react';
+
 import { Language } from '../types';
 
 export interface TrustBadgeProps {

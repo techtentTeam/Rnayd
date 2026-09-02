@@ -1,4 +1,5 @@
 import React from 'react';
+import { ShieldCheck, Wifi } from 'lucide-react';
 import {
   Publisher,
   FairEngineWeights,
@@ -20,7 +21,7 @@ import { FutureExtensionsTab } from './admin/FutureExtensionsTab';
 import { AdminCreatorTaxonomyManager } from './admin/AdminCreatorTaxonomyManager';
 import { AdminHumanitarianTaxonomyManager } from './admin/AdminHumanitarianTaxonomyManager';
 import { ErrorDictionaryExplorer } from './ErrorDictionaryExplorer';
-import { Wifi, ShieldCheck } from 'lucide-react';
+
 
 interface AdminPortalViewProps {
   weights: FairEngineWeights;

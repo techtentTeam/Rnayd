@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 
 export function useSupportStopwatch() {
   const [selectedMinutes, setSelectedMinutes] = useState<number>(10);
@@ -8,41 +8,45 @@ export function useSupportStopwatch() {
   const [totalDonatedMinutes, setTotalDonatedMinutes] = useState<number>(0);
 
   useEffect(() => {
-    let interval: any = null;
-    if (isRunning && secondsLeft > 0) {
-      interval = setInterval(() => {
-        setSecondsLeft((prev) => prev - 1);
-      }, 1000);
-    } else if (isRunning && secondsLeft === 0) {
-      setIsRunning(false);
-      setCompletedSessions((prev) => prev + 1);
-      setTotalDonatedMinutes((prev) => prev + selectedMinutes);
-    }
-    return () => {
-      if (interval) clearInterval(interval);
-    };
-  }, [isRunning, secondsLeft, selectedMinutes]);
+    if (!isRunning) return;
 
-  const handleSelectMinutes = (mins: number) => {
+    const interval = setInterval(() => {
+      setSecondsLeft((prev) => {
+        if (prev <= 1) {
+          setIsRunning(false);
+          setCompletedSessions((c) => c + 1);
+          setTotalDonatedMinutes((t) => t + selectedMinutes);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+
+    return () => {
+      clearInterval(interval);
+    };
+  }, [isRunning, selectedMinutes]);
+
+  const handleSelectMinutes = useCallback((mins: number) => {
     setSelectedMinutes(mins);
     setSecondsLeft(mins * 60);
     setIsRunning(false);
-  };
+  }, []);
 
-  const handleToggleTimer = () => {
-    setIsRunning(!isRunning);
-  };
+  const handleToggleTimer = useCallback(() => {
+    setIsRunning((prev) => !prev);
+  }, []);
 
-  const handleReset = () => {
+  const handleReset = useCallback(() => {
     setIsRunning(false);
     setSecondsLeft(selectedMinutes * 60);
-  };
+  }, [selectedMinutes]);
 
-  const formatTime = (totalSecs: number) => {
+  const formatTime = useCallback((totalSecs: number) => {
     const mins = Math.floor(totalSecs / 60);
     const secs = totalSecs % 60;
     return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
-  };
+  }, []);
 
   return {
     selectedMinutes,

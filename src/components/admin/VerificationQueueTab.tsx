@@ -1,13 +1,6 @@
 import React, { useState } from 'react';
-import {
-  UserCheck,
-  CheckCircle2,
-  AlertTriangle,
-  XCircle,
-  Check,
-  ShieldCheck,
-  ShieldAlert,
-} from 'lucide-react';
+import { AlertTriangle, Check, CheckCircle2, ShieldAlert, ShieldCheck, UserCheck, XCircle } from 'lucide-react';
+
 import { VerificationQueueItem, Publisher } from '../../types';
 import { SupervisorLinksReview } from '../SupervisorLinksReview';
 

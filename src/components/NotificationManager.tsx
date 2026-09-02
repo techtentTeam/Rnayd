@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Share, PlusSquare, Smartphone, CheckCircle, ShieldAlert, X } from 'lucide-react';
+import { PlusSquare, Share, Smartphone, X } from 'lucide-react';
+
 import { useNotifications } from '../hooks/useNotifications';
 import { Language } from '../types';
 

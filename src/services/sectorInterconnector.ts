@@ -12,7 +12,7 @@
  * 7. قطاع التحليل والرقابة والحوكمة (Analytics & Audit Sector)
  */
 
-import { eventBus, SectorEventType } from './eventBus';
+import { eventBus } from './eventBus';
 import { Publisher, ReportItem, AuditLog, FairEngineWeights } from '../types';
 
 export interface SectorCrossNavigationRequest {

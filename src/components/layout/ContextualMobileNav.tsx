@@ -1,17 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import {
-  Compass,
-  Award,
-  FileText,
-  ShieldCheck,
-  BarChart3,
-  ShieldAlert,
-  Bot,
-  Home,
-  Radio,
-  Sparkles,
-  BookOpen,
-} from 'lucide-react';
+import { Award, BarChart3, BookOpen, Bot, Compass, FileText, Home, Radio, ShieldAlert, ShieldCheck, Sparkles } from 'lucide-react';
+
 import { Language } from '../../types';
 import { translations } from '../../lib/i18n';
 import { SupporterMobileNav } from './SupporterMobileNav';

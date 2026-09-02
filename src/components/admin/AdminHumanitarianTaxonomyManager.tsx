@@ -1,23 +1,6 @@
 import React, { useState, useMemo } from 'react';
-import {
-  HeartHandshake,
-  Layers,
-  Sparkles,
-  Search,
-  CheckCircle2,
-  AlertTriangle,
-  Users,
-  Radio,
-  BookOpen,
-  Eye,
-  ShieldCheck,
-  TrendingUp,
-  RefreshCw,
-  Plus,
-  Coins,
-  Globe,
-  SlidersHorizontal,
-} from 'lucide-react';
+import { AlertTriangle, CheckCircle2, HeartHandshake, Layers, Plus, Search, ShieldCheck, SlidersHorizontal, Sparkles, Users } from 'lucide-react';
+
 import { humanitarianTaxonomyService } from '../../services/humanitarianTaxonomyService';
 import { useHumanitarianTaxonomy } from '../../hooks/useHumanitarianTaxonomy';
 import { HumanitarianTaxonomySelector } from '../common/HumanitarianTaxonomySelector';

@@ -1,5 +1,6 @@
 import React from 'react';
-import { SlidersHorizontal, RotateCcw } from 'lucide-react';
+import { RotateCcw, SlidersHorizontal } from 'lucide-react';
+
 import { FairEngineWeights } from '../../types';
 
 interface FairEngineWeightsTabProps {

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { UserPlus, X, Link2, User, Send, CheckCircle2, ShieldAlert } from 'lucide-react';
+import { CheckCircle2, Link2, Send, ShieldAlert, User, UserPlus, X } from 'lucide-react';
+
 import { supervisorLinksService } from '../../services/supervisorLinksService';
 
 interface SupporterNominationModalProps {

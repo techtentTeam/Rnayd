@@ -1,5 +1,6 @@
 import React from 'react';
 import { Building2, CheckCircle2 } from 'lucide-react';
+
 import { UNAgencyCode } from '../../types';
 import { UN_AGENCY_PROFILES } from '../../services/unCrisisIntelligenceService';
 

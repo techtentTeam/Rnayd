@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { ChevronDown, ChevronUp, Crown, Layers, Loader2, MessageSquare, Sliders } from 'lucide-react';
 import { Publisher, Language, PlatformType } from '../../types';
 import { ImpactCalculator } from '../features/ImpactCalculator';
 import { IntegrityHealthRadar, IntegrityChannelItem } from '../features/IntegrityHealthRadar';
@@ -10,7 +11,7 @@ import { SupporterReferralCard } from './SupporterReferralCard';
 import { SupporterNominationModal } from './SupporterNominationModal';
 import { SupporterProfileData } from './supporterMockData';
 import { AccountTabType } from './SupporterTabs';
-import { Crown, Sparkles, MessageSquare, Layers, Sliders, ChevronDown, ChevronUp, Loader2 } from 'lucide-react';
+
 
 export type ScopeMode = 'NARROW' | 'DETAILED';
 

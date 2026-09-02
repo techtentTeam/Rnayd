@@ -1,7 +1,8 @@
 import React, { useEffect, useRef } from 'react';
+import { MapPin } from 'lucide-react';
 import * as d3 from 'd3';
 import { Language } from '../../types';
-import { MapPin } from 'lucide-react';
+
 
 interface GeographicalHeatmapProps {
   lang: Language;

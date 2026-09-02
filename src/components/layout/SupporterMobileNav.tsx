@@ -1,5 +1,6 @@
 import React from 'react';
-import { BarChart3, MessageSquare, Video, Globe, FolderArchive, Compass } from 'lucide-react';
+import { BarChart3, Compass, FolderArchive, Globe, Icon, MessageSquare, Video } from 'lucide-react';
+
 import { Language } from '../../types';
 
 export interface SupporterMobileNavProps {

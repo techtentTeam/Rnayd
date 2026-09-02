@@ -1,14 +1,6 @@
 import React from 'react';
-import {
-  MessageSquare,
-  Send,
-  Calendar,
-  Clock,
-  Zap,
-  Crown,
-  CheckCircle2,
-  Info,
-} from 'lucide-react';
+import { Calendar, CheckCircle2, Clock, Crown, Info, MessageSquare, Send, Zap } from 'lucide-react';
+
 import {
   AdoptedChannelSupport,
   OneWayGuidanceNote,

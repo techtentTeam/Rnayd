@@ -1,5 +1,6 @@
 import React from 'react';
-import { Home, Radio, Sparkles, BookOpen, Compass } from 'lucide-react';
+import { BookOpen, Compass, Home, Radio, Sparkles } from 'lucide-react';
+
 import { Language } from '../../types';
 
 export interface GeneralMobileNavProps {

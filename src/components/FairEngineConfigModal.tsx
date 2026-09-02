@@ -1,8 +1,9 @@
 import React, { useCallback } from 'react';
+import { RotateCcw, SlidersHorizontal, X } from 'lucide-react';
 import { FairEngineWeights, Language } from '../types';
 import { translations } from '../lib/i18n';
 import { defaultFairEngineWeights } from '../lib/fairEngine';
-import { SlidersHorizontal, X, RotateCcw } from 'lucide-react';
+
 
 interface FairEngineConfigModalProps {
   isOpen: boolean;

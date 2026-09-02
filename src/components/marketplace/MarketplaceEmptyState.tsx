@@ -1,5 +1,6 @@
 import React from 'react';
-import { Globe, RotateCcw, FilterX } from 'lucide-react';
+import { FilterX, Globe, RotateCcw } from 'lucide-react';
+
 import { Language } from '../../types';
 
 interface MarketplaceEmptyStateProps {

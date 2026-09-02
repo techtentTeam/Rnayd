@@ -1,16 +1,8 @@
 import React, { useState } from 'react';
+import { ArrowUpRight, Award, Check, Copy, ShieldAlert, ShieldCheck, X, Youtube } from 'lucide-react';
 import { JasmineCelebrity, Language } from '../types';
 import { parseAndValidateJasmineVideo, JasmineVideoArchiveItem } from '../services/jasmineService';
-import {
-  Award,
-  Copy,
-  Check,
-  ShieldCheck,
-  X,
-  ArrowUpRight,
-  ShieldAlert,
-  Youtube,
-} from 'lucide-react';
+
 
 export interface JasmineMediaCardProps {
   /** Full item when rendered from JasmineSectorView */

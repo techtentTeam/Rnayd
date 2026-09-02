@@ -1,8 +1,4 @@
-import {
-  HumanitarianCategory,
-  HumanitarianClassificationSuggestion,
-  HumanitarianInitiativeProfile,
-} from './types';
+import { HumanitarianCategory, HumanitarianClassificationSuggestion } from './types';
 import { HUMANITARIAN_ROOT_CATEGORIES } from './categories';
 import { HUMANITARIAN_INTERVENTION_TYPES } from './interventions';
 import { HUMANITARIAN_BENEFICIARY_GROUPS } from './beneficiaries';

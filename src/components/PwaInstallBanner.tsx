@@ -1,5 +1,6 @@
 import React from 'react';
-import { Download, X, Smartphone, Monitor } from 'lucide-react';
+import { Download, Monitor, Smartphone, X } from 'lucide-react';
+
 import { Language } from '../types';
 
 interface PwaInstallBannerProps {

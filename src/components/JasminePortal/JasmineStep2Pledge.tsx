@@ -1,15 +1,6 @@
 import React from 'react';
-import {
-  Zap,
-  Settings,
-  CheckCircle2,
-  Copy,
-  ExternalLink,
-  ShieldCheck,
-  Video,
-  Globe,
-  Award,
-} from 'lucide-react';
+import { Award, CheckCircle2, Copy, Globe, Settings, ShieldCheck, Zap } from 'lucide-react';
+
 import {
   AdoptedChannelSupport,
   AdoptionDurationPolicy,

@@ -1,19 +1,7 @@
 import React, { useState } from 'react';
+import { Activity, AlertTriangle, CheckCircle2, ChevronDown, Eye, FileCheck2, Lock, ShieldCheck } from 'lucide-react';
 import { Language } from '../../types';
-import {
-  ShieldCheck,
-  ShieldAlert,
-  ShieldCheck as ShieldVerified,
-  AlertTriangle,
-  CheckCircle2,
-  Lock,
-  Search,
-  Eye,
-  Activity,
-  FileCheck2,
-  ChevronDown,
-  ChevronUp,
-} from 'lucide-react';
+
 
 export interface IntegrityChannelItem {
   id: string;
@@ -54,7 +42,7 @@ export const IntegrityHealthRadar: React.FC<IntegrityHealthRadarProps> = React.m
       case 'shielded':
         return (
           <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-cyan-500/10 text-cyan-300 border border-cyan-500/30 text-[11px] font-bold">
-            <ShieldVerified className="w-3.5 h-3.5 text-cyan-400" />
+            <ShieldCheck className="w-3.5 h-3.5 text-cyan-400" />
             <span>{isAr ? 'محمي بالدرع السيادي' : 'Shielded'}</span>
           </span>
         );

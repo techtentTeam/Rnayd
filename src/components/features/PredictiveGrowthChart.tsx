@@ -1,4 +1,5 @@
 import React from 'react';
+import { Activity, TrendingUp } from 'lucide-react';
 import { 
   AreaChart, 
   Area, 
@@ -8,7 +9,7 @@ import {
   Tooltip, 
   ResponsiveContainer 
 } from 'recharts';
-import { TrendingUp, Activity } from 'lucide-react';
+
 import { Language } from '../../types';
 
 interface PredictiveGrowthChartProps {

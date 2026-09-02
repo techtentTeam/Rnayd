@@ -1,6 +1,7 @@
 import React from 'react';
 import { Sparkles } from 'lucide-react';
 
+
 interface StageItem {
   key: string;
   title: string;

@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 
+
 export interface WizardHeaderProps {
   currentStep: number;
   onBack?: () => void;

@@ -1,5 +1,6 @@
 import React from 'react';
-import { Crown, X, UserCheck, Wrench } from 'lucide-react';
+import { Crown, UserCheck, Wrench, X } from 'lucide-react';
+
 
 interface PublisherOwnerDevModalProps {
   isAr: boolean;

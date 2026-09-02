@@ -1,5 +1,6 @@
 import React from 'react';
-import { Crown, Lock, User, LogIn, CheckCircle2 } from 'lucide-react';
+import { CheckCircle2, Crown, Lock, LogIn, User } from 'lucide-react';
+
 import { SupporterProfileData } from './supporterMockData';
 import { useSupporterRegistration } from '../../hooks/useSupporterRegistration';
 import { SupporterActiveCockpit } from './auth/SupporterActiveCockpit';

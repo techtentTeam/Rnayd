@@ -1,6 +1,7 @@
 import React from 'react';
+import { CheckCircle2, ExternalLink, HeartHandshake, MapPin, Quote, ShieldCheck } from 'lucide-react';
 import { motion } from 'motion/react';
-import { Sparkles, HeartHandshake, MapPin, ExternalLink, Quote, ShieldCheck, CheckCircle2 } from 'lucide-react';
+
 import { Language, RescuedStory } from '../types';
 
 interface RescuedLivelihoodsSectionProps {

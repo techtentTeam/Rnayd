@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
+import { CheckCircle2, MessageSquare, Radio, Send, Zap } from 'lucide-react';
 import { Publisher, SupporterAction } from '../../types';
-import { MessageSquare, CheckCircle2, Radio, Zap, Send } from 'lucide-react';
+
 
 interface SupporterGuidanceTabProps {
   isAr: boolean;

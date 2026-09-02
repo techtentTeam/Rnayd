@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { ShieldAlert, ShieldCheck, ExternalLink, AlertTriangle, Link2, CheckCircle2, XCircle, RefreshCw, Lock } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, ExternalLink, Link2, RefreshCw, ShieldAlert, ShieldCheck, XCircle } from 'lucide-react';
+
 import { PendingLink, supervisorLinksService } from '../services/supervisorLinksService';
 
 /**

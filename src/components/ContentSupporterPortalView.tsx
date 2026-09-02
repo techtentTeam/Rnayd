@@ -1,7 +1,8 @@
 import React from 'react';
+import { Activity, Clock, Compass, Flame, LayoutDashboard, Search, Target, Users } from 'lucide-react';
 import { SupportStopwatchWidget } from './SupportStopwatchWidget';
 import { Publisher, Language } from '../types';
-import { LayoutDashboard, Target, Users, Clock, Flame, Search, Compass, Activity } from 'lucide-react';
+
 import { eventBus } from '../services/eventBus';
 
 interface ContentSupporterPortalViewProps {

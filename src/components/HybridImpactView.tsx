@@ -1,17 +1,8 @@
 import React, { useMemo } from 'react';
-import { Publisher, SupporterAction, Language, TimeFilter } from '../types';
+import { ArrowRight, Award, ExternalLink, Heart, LineChart, Sparkles, Users } from 'lucide-react';
+import { Publisher, SupporterAction, Language } from '../types';
 import { useImpactAnalytics } from '../hooks/useImpactAnalytics';
-import { 
-  Share2,
-  Heart, 
-  Sparkles, 
-  LineChart, 
-  ChevronRight, 
-  ExternalLink,
-  Users,
-  Award,
-  ArrowRight
-} from 'lucide-react';
+
 import { motion } from 'framer-motion';
 
 interface HybridImpactViewProps {

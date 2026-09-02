@@ -1,5 +1,6 @@
 import React from 'react';
 import { Filter } from 'lucide-react';
+
 import { HumanitarianClusterType } from '../../types';
 import { HUMANITARIAN_CLUSTERS_META } from '../../services/unCrisisIntelligenceService';
 

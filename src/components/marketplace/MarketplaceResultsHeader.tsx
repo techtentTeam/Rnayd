@@ -1,15 +1,17 @@
 import React, { useMemo } from 'react';
-import { Zap, Sparkles, HeartHandshake, User, ArrowUpDown, Flame, ShieldAlert, Sparkle, ShieldCheck } from 'lucide-react';
+import { ArrowUpDown, Award, HeartHandshake, ShieldAlert, ShieldCheck, Sparkle, Sparkles, Truck, User, Zap } from 'lucide-react';
+
 import {
   Language,
   PublisherEntityType,
   Publisher,
   GeopoliticalRegionCode,
   CrisisNatureType,
+  SortByType,
 } from '../../types';
 import { translations } from '../../lib/i18n';
 
-export type SortByType = 'FAIR' | 'AI_UN_URGENCY' | 'VISITS_ASC' | 'VISITS_DESC' | 'NEWEST' | 'VERIFICATION';
+export type { SortByType };
 
 interface MarketplaceResultsHeaderProps {
   lang: Language;
@@ -56,6 +58,18 @@ export const MarketplaceResultsHeader: React.FC<MarketplaceResultsHeaderProps> =
   // Contextual Dynamic Ranking Badge Definition
   const sortBadgeInfo = useMemo(() => {
     switch (sortBy) {
+      case 'LOGISTICS_VERINAQL':
+        return {
+          icon: <Truck className="w-3.5 h-3.5 text-emerald-400 animate-pulse" />,
+          label: isAr ? 'الإسناد الميداني والإغاثة الحيوية' : 'Field Relief & Life-Line Aid',
+          bg: 'bg-emerald-950/70 border-emerald-500/50 text-emerald-300 shadow-[0_0_12px_rgba(16,185,129,0.2)]',
+        };
+      case 'DALAL_SPONSORSHIP':
+        return {
+          icon: <Award className="w-3.5 h-3.5 text-purple-400 animate-pulse" />,
+          label: isAr ? 'تبني المشاهير ورعاية دلال' : 'Dalal & Celebrity Adoption',
+          bg: 'bg-purple-950/70 border-purple-500/50 text-purple-300 shadow-[0_0_12px_rgba(168,85,247,0.2)]',
+        };
       case 'AI_UN_URGENCY':
         return {
           icon: <ShieldAlert className="w-3.5 h-3.5 text-rose-400 animate-pulse" />,
@@ -67,12 +81,6 @@ export const MarketplaceResultsHeader: React.FC<MarketplaceResultsHeaderProps> =
           icon: <Zap className="w-3.5 h-3.5 text-cyan-400" />,
           label: isAr ? 'الأقل دعماً (تكافؤ الفرص)' : 'Opportunity (Least Supported)',
           bg: 'bg-cyan-950/60 border-cyan-500/40 text-cyan-300',
-        };
-      case 'VISITS_DESC':
-        return {
-          icon: <Flame className="w-3.5 h-3.5 text-amber-400" />,
-          label: isAr ? 'الأكثر تفاعلاً وزيارة' : 'Most Active & Visited',
-          bg: 'bg-amber-950/60 border-amber-500/40 text-amber-300',
         };
       case 'NEWEST':
         return {
@@ -208,14 +216,17 @@ export const MarketplaceResultsHeader: React.FC<MarketplaceResultsHeaderProps> =
                 <option value="FAIR" className="bg-slate-900 text-amber-300">
                   {isAr ? '⚡ خوارزمية العدالة (FairScore)' : '⚡ FairScore Algorithm'}
                 </option>
+                <option value="LOGISTICS_VERINAQL" className="bg-slate-900 text-emerald-300">
+                  {isAr ? '🚛 أولوية الإسناد الميداني والإغاثة العاجلة (فرق الميدان والإيواء)' : '🚛 Field Relief & Urgent Life Support (Field Teams)'}
+                </option>
+                <option value="DALAL_SPONSORSHIP" className="bg-slate-900 text-purple-300">
+                  {isAr ? '⭐ مسار رعاية دلال وتبني المشاهير' : '⭐ Dalal Sector & Celebrity Adoption'}
+                </option>
                 <option value="AI_UN_URGENCY" className="bg-slate-900 text-rose-300">
                   {isAr ? '🚨 طوارئ أممية (UN Radar)' : '🚨 UN Urgency Radar'}
                 </option>
                 <option value="VISITS_ASC" className="bg-slate-900 text-cyan-300">
                   {isAr ? '🌱 الأقل دعماً (تكافؤ الفرص)' : '🌱 Opportunity (Least Supported)'}
-                </option>
-                <option value="VISITS_DESC" className="bg-slate-900 text-amber-300">
-                  {isAr ? '🔥 الأكثر تفاعلاً وزيارة' : '🔥 Most Active & Visited'}
                 </option>
                 <option value="NEWEST" className="bg-slate-900 text-emerald-300">
                   {isAr ? '✨ الأحدث انضماماً' : '✨ Newest Additions'}

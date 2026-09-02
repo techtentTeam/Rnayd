@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { HelpCircle, UserCheck, ShieldCheck, CheckCircle2, XCircle, Sparkles, Zap, FileCheck, Radar, ArrowLeftRight, ChevronDown } from 'lucide-react';
+import { ArrowLeftRight, CheckCircle2, ChevronDown, FileCheck, HelpCircle, Radar, ShieldCheck, Sparkles, UserCheck, XCircle, Zap } from 'lucide-react';
+
 import { Language } from '../../types';
 
 export interface ConceptsDefinitionSectionProps {

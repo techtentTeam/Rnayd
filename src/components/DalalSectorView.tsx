@@ -1,9 +1,10 @@
 import React from 'react';
+import { BookOpen, ExternalLink, Target } from 'lucide-react';
 import { DalalTransitionChannel, Language } from '../types';
 import { sectorInterconnector } from '../services/sectorInterconnector';
 import { translations, getCategoryLabel } from '../lib/i18n';
 import { TrustBadge } from './TrustBadge';
-import { BookOpen, ExternalLink, ArrowRight, Target } from 'lucide-react';
+
 
 interface DalalSectorViewProps {
   setCurrentTab?: (tab: string) => void;

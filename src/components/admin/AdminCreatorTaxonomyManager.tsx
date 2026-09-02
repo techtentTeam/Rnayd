@@ -1,21 +1,6 @@
 import React, { useState, useMemo } from 'react';
-import {
-  Compass,
-  Search,
-  Plus,
-  Edit2,
-  Trash2,
-  CheckCircle2,
-  XCircle,
-  RotateCcw,
-  Sparkles,
-  Layers,
-  Tag,
-  Hash,
-  Eye,
-  EyeOff,
-  Filter,
-} from 'lucide-react';
+import { Compass, Edit2, Eye, EyeOff, Filter, Plus, RotateCcw, Search } from 'lucide-react';
+
 import { ContentCreatorCategoryItem } from '../../types';
 import { useCreatorTaxonomy } from '../../hooks/useCreatorTaxonomy';
 

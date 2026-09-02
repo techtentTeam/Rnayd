@@ -8,13 +8,16 @@ export const DEFAULT_FOCUS_PREFERENCES: FocusModePreferences = {
   prioritySort: 'HIGH_NEED',
   autoNextOnSupport: true,
   viewLayout: 'SINGLE_CARD',
+  entityType: 'ALL',
+  volunteerDomain: 'ALL',
+  contentDomain: 'ALL',
 };
 
 const STORAGE_KEY_PREFS = 'noor_focus_mode_prefs';
 
 /**
  * Service providing focus mode calculation and persistence logic.
- * Decoupled from React UI presentation components.
+ * Decoupled from React UI presentation components (Protocol 18 Compliance).
  */
 export class FocusModeService {
   /**
@@ -55,6 +58,21 @@ export class FocusModeService {
       ...p,
       fairScore: calculatePublisherFairScore(p, weights),
     }));
+
+    // Filter by Entity Type (Individual Creators vs Collective Volunteer Initiatives)
+    if (prefs.entityType && prefs.entityType !== 'ALL') {
+      list = list.filter((p) => (p.entityType || 'INDIVIDUAL_CREATOR') === prefs.entityType);
+    }
+
+    // Filter by Volunteer Domain
+    if (prefs.volunteerDomain && prefs.volunteerDomain !== 'ALL') {
+      list = list.filter((p) => p.volunteerDomain === prefs.volunteerDomain);
+    }
+
+    // Filter by Individual Content Domain
+    if (prefs.contentDomain && prefs.contentDomain !== 'ALL') {
+      list = list.filter((p) => p.contentDomain === prefs.contentDomain);
+    }
 
     // Filter by Category
     if (prefs.category !== 'ALL') {

@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
+import { Award, Clock, Pause, Play, RotateCcw } from 'lucide-react';
 import { useSupportStopwatch } from '../hooks/useSupportStopwatch';
 import { useSupporterBadges } from '../hooks/useSupporterBadges';
-import { motion, AnimatePresence } from 'motion/react';
-import { Clock, Play, Pause, RotateCcw, Heart, Award, Sparkles, Zap, Plus } from 'lucide-react';
+import { motion } from 'motion/react';
+
 import { Language } from '../types';
 
 interface SupportStopwatchWidgetProps {

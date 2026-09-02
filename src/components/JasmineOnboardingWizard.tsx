@@ -1,14 +1,6 @@
 import React from 'react';
-import {
-  Sparkles,
-  ShieldCheck,
-  Zap,
-  CheckCircle2,
-  Info,
-  Bot,
-  HelpCircle,
-  X,
-} from 'lucide-react';
+import { Bot, CheckCircle2, HelpCircle, Info, ShieldCheck, Sparkles, X, Zap } from 'lucide-react';
+
 import { JasmineOnboardingData } from '../services/jasmineService';
 import { useJasmineWizard, OnboardingStepId } from '../hooks/useJasmineWizard';
 import { DynamicExplainer, DynamicExplainerProps } from './shared/DynamicExplainer';

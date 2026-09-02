@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, useEffect } from 'react';
 import {
   Publisher,
   CategoryType,
@@ -11,6 +11,7 @@ import {
   PublisherEntityType,
   VolunteerWorkDomain,
   IndividualContentDomain,
+  SortByType,
 } from '../types';
 import { useFairEngine } from './useFairEngine';
 import {
@@ -50,11 +51,52 @@ export function useCorePlatformLogic({
   const [selectedCrisisNature, setSelectedCrisisNature] = useState<CrisisNatureType | 'ALL'>('ALL');
   const [isAiUnRankingEnabled, setIsAiUnRankingEnabled] = useState<boolean>(true);
   const [isUnBriefModalOpen, setIsUnBriefModalOpen] = useState<boolean>(false);
-  const [sortBy, setSortBy] = useState<
-    'FAIR' | 'AI_UN_URGENCY' | 'VISITS_ASC' | 'VISITS_DESC' | 'NEWEST' | 'VERIFICATION'
-  >('FAIR');
+  const [sortBy, setSortBy] = useState<SortByType>(() => {
+    try {
+      const saved = sessionStorage.getItem('noor_platform_sort_by');
+      if (
+        saved === 'FAIR' ||
+        saved === 'AI_UN_URGENCY' ||
+        saved === 'LOGISTICS_VERINAQL' ||
+        saved === 'DALAL_SPONSORSHIP' ||
+        saved === 'VISITS_ASC' ||
+        saved === 'VISITS_DESC' ||
+        saved === 'NEWEST' ||
+        saved === 'VERIFICATION'
+      ) {
+        return saved;
+      }
+    } catch {
+      // Fallback
+    }
+    return 'FAIR';
+  });
+
+  // Keep sessionStorage in sync with sortBy selection
+  useEffect(() => {
+    try {
+      sessionStorage.setItem('noor_platform_sort_by', sortBy);
+    } catch {
+      // Ignore storage errors
+    }
+  }, [sortBy]);
 
   const { calculateScore } = useFairEngine(publishers, weights);
+
+  // Filter pool matching entity and domain constraints (Base Pool for cascading options)
+  const entityDomainFilteredPublishers = useMemo(() => {
+    return publishers.filter((p) => {
+      const entityType = p.entityType || 'INDIVIDUAL_CREATOR';
+      if (selectedEntityType !== 'ALL' && entityType !== selectedEntityType) return false;
+      if (selectedVolunteerDomain !== 'ALL' && selectedEntityType !== 'INDIVIDUAL_CREATOR') {
+        if (p.volunteerDomain !== selectedVolunteerDomain) return false;
+      }
+      if (selectedContentDomain !== 'ALL' && selectedEntityType !== 'COLLECTIVE_VOLUNTEER_INITIATIVE') {
+        if (p.contentDomain !== selectedContentDomain) return false;
+      }
+      return true;
+    });
+  }, [publishers, selectedEntityType, selectedVolunteerDomain, selectedContentDomain]);
 
   // Synchronized Entity Type Selection
   const handleSelectEntityType = useCallback((type: PublisherEntityType | 'ALL') => {
@@ -66,34 +108,127 @@ export function useCorePlatformLogic({
     }
   }, []);
 
-  // Synchronized Volunteer Work Domain Selection (auto-aligns with Collective Initiatives)
+  // Synchronized Volunteer Work Domain Selection (auto-aligns with Collective Initiatives & auto-sanitizes geographic filters)
   const handleSelectVolunteerDomain = useCallback((domain: VolunteerWorkDomain | 'ALL') => {
     setSelectedVolunteerDomain(domain);
     if (domain !== 'ALL') {
       setSelectedEntityType('COLLECTIVE_VOLUNTEER_INITIATIVE');
       setSelectedContentDomain('ALL');
-    }
-  }, []);
 
-  // Synchronized Individual Content Domain Selection (auto-aligns with Individual Creators)
+      const matchingPubs = publishers.filter(
+        (p) =>
+          (p.entityType === 'COLLECTIVE_VOLUNTEER_INITIATIVE' || !p.entityType) &&
+          p.volunteerDomain === domain
+      );
+
+      const validRegions = new Set(matchingPubs.map((p) => p.geopoliticalRegion).filter(Boolean));
+      const validCountries = new Set<string>();
+      matchingPubs.forEach((p) => {
+        if (p.countryName) validCountries.add(p.countryName.toLowerCase());
+        if (p.operationsScopeCountries) {
+          p.operationsScopeCountries.forEach((c) => validCountries.add(c.toLowerCase()));
+        }
+      });
+      const validCrises = new Set(matchingPubs.map((p) => p.crisisNature).filter(Boolean));
+
+      setSelectedGeopoliticalRegion((prevReg) => (prevReg !== 'ALL' && !validRegions.has(prevReg) ? 'ALL' : prevReg));
+      setSelectedCountry((prevCountry) => {
+        if (prevCountry === 'ALL') return 'ALL';
+        const cLower = prevCountry.toLowerCase();
+        return Array.from(validCountries).some((vc) => vc.includes(cLower) || cLower.includes(vc)) ? prevCountry : 'ALL';
+      });
+      setSelectedCrisisNature((prevCrisis) => (prevCrisis !== 'ALL' && !validCrises.has(prevCrisis) ? 'ALL' : prevCrisis));
+    }
+  }, [publishers]);
+
+  // Synchronized Individual Content Domain Selection (auto-aligns with Individual Creators & auto-sanitizes geographic filters)
   const handleSelectContentDomain = useCallback((domain: IndividualContentDomain | 'ALL') => {
     setSelectedContentDomain(domain);
     if (domain !== 'ALL') {
       setSelectedEntityType('INDIVIDUAL_CREATOR');
       setSelectedVolunteerDomain('ALL');
-    }
-  }, []);
 
-  // Available countries cascading from Region and Continent
-  const availableCountries = useMemo(() => {
-    if (selectedGeopoliticalRegion !== 'ALL') {
-      return getCountriesForRegion(selectedGeopoliticalRegion);
+      const matchingPubs = publishers.filter(
+        (p) =>
+          (p.entityType === 'INDIVIDUAL_CREATOR' || !p.entityType) &&
+          p.contentDomain === domain
+      );
+
+      const validRegions = new Set(matchingPubs.map((p) => p.geopoliticalRegion).filter(Boolean));
+      const validCountries = new Set<string>();
+      matchingPubs.forEach((p) => {
+        if (p.countryName) validCountries.add(p.countryName.toLowerCase());
+        if (p.operationsScopeCountries) {
+          p.operationsScopeCountries.forEach((c) => validCountries.add(c.toLowerCase()));
+        }
+      });
+      const validCrises = new Set(matchingPubs.map((p) => p.crisisNature).filter(Boolean));
+
+      setSelectedGeopoliticalRegion((prevReg) => (prevReg !== 'ALL' && !validRegions.has(prevReg) ? 'ALL' : prevReg));
+      setSelectedCountry((prevCountry) => {
+        if (prevCountry === 'ALL') return 'ALL';
+        const cLower = prevCountry.toLowerCase();
+        return Array.from(validCountries).some((vc) => vc.includes(cLower) || cLower.includes(vc)) ? prevCountry : 'ALL';
+      });
+      setSelectedCrisisNature((prevCrisis) => (prevCrisis !== 'ALL' && !validCrises.has(prevCrisis) ? 'ALL' : prevCrisis));
     }
+  }, [publishers]);
+
+  // Smart Cascading Available Geopolitical Regions
+  const availableRegions = useMemo(() => {
+    const regionCodesWithPublishers = new Set(
+      entityDomainFilteredPublishers.map((p) => p.geopoliticalRegion).filter(Boolean)
+    );
+
+    if (regionCodesWithPublishers.size === 0) {
+      return Object.values(GEOPOLITICAL_REGIONS);
+    }
+
+    const list = Object.values(GEOPOLITICAL_REGIONS).filter((r) =>
+      regionCodesWithPublishers.has(r.code)
+    );
+
     if (selectedContinent !== 'ALL') {
-      return getCountriesForContinent(selectedContinent);
+      return list.filter((r) => r.continentCode === selectedContinent);
     }
-    return getAllConfiguredCountries();
-  }, [selectedContinent, selectedGeopoliticalRegion]);
+
+    return list;
+  }, [entityDomainFilteredPublishers, selectedContinent]);
+
+  // Smart Cascading Available Countries based on active domain/entity/region/crisis
+  const availableCountries = useMemo(() => {
+    const countriesSet专 = new Set<string>();
+
+    entityDomainFilteredPublishers.forEach((p) => {
+      if (selectedContinent !== 'ALL' && p.continent !== selectedContinent) return;
+      if (selectedGeopoliticalRegion !== 'ALL' && p.geopoliticalRegion !== selectedGeopoliticalRegion) return;
+      if (selectedCrisisNature !== 'ALL' && p.crisisNature !== selectedCrisisNature) return;
+
+      if (p.countryName) {
+        countriesSet专.add(p.countryName);
+      }
+      if (p.operationsScopeCountries) {
+        p.operationsScopeCountries.forEach((c) => countriesSet专.add(c));
+      }
+    });
+
+    if (countriesSet专.size === 0) {
+      if (selectedGeopoliticalRegion !== 'ALL') {
+        return getCountriesForRegion(selectedGeopoliticalRegion);
+      }
+      if (selectedContinent !== 'ALL') {
+        return getCountriesForContinent(selectedContinent);
+      }
+      return getAllConfiguredCountries();
+    }
+
+    return Array.from(countriesSet专).sort((a, b) => a.localeCompare(b, 'ar'));
+  }, [
+    entityDomainFilteredPublishers,
+    selectedContinent,
+    selectedGeopoliticalRegion,
+    selectedCrisisNature,
+  ]);
 
   // When changing continent, cascade reset down to region and country
   const handleSelectContinent = useCallback(
@@ -439,6 +574,39 @@ export function useCorePlatformLogic({
           (b.totalVisitsFromPlatform || 0) - (a.totalVisitsFromPlatform || 0) ||
           new Date(b.joinedDate).getTime() - new Date(a.joinedDate).getTime()
       );
+    } else if (sortBy === 'LOGISTICS_VERINAQL') {
+      // Priority for initiatives with relief, medical, shelter, civil defense logistics & emergency ground supply
+      const logisticsCategories: Record<string, number> = {
+        RELIEF_AND_MEDICAL: 5,
+        SHELTER_AND_FOOD: 5,
+        CIVIL_DEFENSE_RESCUE: 4,
+        HUMANITARIAN_AID: 4,
+        CRISIS_ZONE: 3,
+        FIELD_REPORTING: 2,
+      };
+      list.sort((a, b) => {
+        const isACollective = a.entityType === 'COLLECTIVE_VOLUNTEER_INITIATIVE' ? 2 : 1;
+        const isBCollective = b.entityType === 'COLLECTIVE_VOLUNTEER_INITIATIVE' ? 2 : 1;
+        const catScoreA = (logisticsCategories[a.category] || 1) * isACollective;
+        const catScoreB = (logisticsCategories[b.category] || 1) * isBCollective;
+        return (
+          catScoreB - catScoreA ||
+          (b.fairScore || 0) - (a.fairScore || 0) ||
+          (a.totalVisitsFromPlatform || 0) - (b.totalVisitsFromPlatform || 0)
+        );
+      });
+    } else if (sortBy === 'DALAL_SPONSORSHIP') {
+      // Priority for high-potential, platinum/gold verified creators and initiatives ready for celebrity & corporate adoption
+      list.sort((a, b) => {
+        const tierRank: Record<string, number> = { PLATINUM: 3, GOLD: 2, BASIC: 1 };
+        const scoreA = (tierRank[a.verificationLevel] || 1) * 20 + (a.fairScore || 0);
+        const scoreB = (tierRank[b.verificationLevel] || 1) * 20 + (b.fairScore || 0);
+        return (
+          scoreB - scoreA ||
+          (a.totalVisitsFromPlatform || 0) - (b.totalVisitsFromPlatform || 0) ||
+          new Date(b.joinedDate).getTime() - new Date(a.joinedDate).getTime()
+        );
+      });
     } else if (sortBy === 'AI_UN_URGENCY') {
       list.sort(
         (a, b) =>

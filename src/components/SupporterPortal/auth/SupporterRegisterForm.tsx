@@ -1,13 +1,6 @@
 import React from 'react';
-import {
-  User,
-  Mail,
-  Award,
-  Globe,
-  ShieldCheck,
-  Save,
-  Crown,
-} from 'lucide-react';
+import { Award, Crown, Globe, Mail, Save, ShieldCheck, User } from 'lucide-react';
+
 import { SupporterRegistrationFormData } from '../../../hooks/useSupporterRegistration';
 import { JasmineClassifiersGroup } from './JasmineClassifiersGroup';
 

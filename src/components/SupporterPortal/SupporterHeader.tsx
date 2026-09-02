@@ -1,5 +1,6 @@
 import React from 'react';
-import { ShieldCheck, Radio, Zap, Eye, EyeOff, Crown, HeartHandshake, LogOut } from 'lucide-react';
+import { Crown, Eye, EyeOff, HeartHandshake, LogOut, Radio, ShieldCheck } from 'lucide-react';
+
 import { SupporterProfileData } from './supporterMockData';
 import { Publisher } from '../../types';
 

@@ -1,25 +1,8 @@
 import React, { useState } from 'react';
+import { Award, BookOpen, Bookmark, Check, ChevronDown, ChevronLeft, Clock, Feather, FileText, List, Share2, ShieldCheck, Sparkles, UserCheck, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Language } from '../types';
-import {
-  X,
-  BookOpen,
-  Share2,
-  Check,
-  Quote,
-  Sparkles,
-  UserCheck,
-  Feather,
-  Clock,
-  Bookmark,
-  List,
-  ShieldCheck,
-  ChevronLeft,
-  ChevronRight,
-  ChevronDown,
-  FileText,
-  Award,
-} from 'lucide-react';
+
 
 interface BlogArticleModalProps {
   isOpen: boolean;

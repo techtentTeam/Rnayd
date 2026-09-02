@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { FileText, PlusCircle, TrendingUp, ShieldCheck, Compass } from 'lucide-react';
+import { Compass, FileText, Icon, PlusCircle, ShieldCheck, TrendingUp } from 'lucide-react';
+
 import { Language } from '../../types';
 
 export interface PublisherMobileNavProps {

@@ -1,8 +1,11 @@
 /**
- * Noor Al-Amani Architecture Decision Record - Sector Boundaries Catalog
- * كتالوج ترسيم الحدود البرمجية للقطاعات السبعة (NA-SECTOR-BOUNDARIES-001 v1.0)
+ * Noor Al-Amani Architecture Decision Record - Software Boundary Catalog
+ * كتالوج ترسيم وتعيين الحدود البرمجية الشامل للمشروع (NA-SOFTWARE-BOUNDARIES-002 v2.0)
+ * [CMD-2026-CATALOG-MASTER-REORGANIZATION-001]
  * 
- * يحدد هذا الملف الحدود الفاصلة والدقيقة بين الواجهات الأمامية (Frontend) والخدمات الخلفية (Backend) لكل قطاع.
+ * يحدد هذا الكتالوج حدود المسؤوليات والاعتماديات بين الطبقات الأربع مع الفصل الصارم بين مساري:
+ * - Frontend (واجهات العرض، المكونات العرضية، الخطافات المخصصة، إدارة التفاعل)
+ * - Backend (نقاط النهاية، منطق الخادم، محركات المعالجة، قواعد الأمان، إدارة الحالة والتخزين)
  */
 
 import * as SupporterSector from './supporter';
@@ -13,6 +16,55 @@ import * as PublisherSector from './publisher';
 import * as AnalyticsSector from './analytics';
 import * as AIAssistantSector from './ai-assistant';
 
+import {
+  SYSTEM_DOMAINS_CATALOG,
+  SystemDomainTrackBoundary,
+} from './system-domains';
+
+import {
+  DATABASE_DOMAIN_CATALOG,
+  DatabaseBoundaryDefinition,
+} from './database-domain';
+
+import {
+  TECHNICAL_FILES_DOMAIN_CATALOG,
+  TechnicalFilesBoundaryDefinition,
+} from './technical-files-domain';
+
+import {
+  SUPPORTING_TOOLS_DOMAIN_CATALOG,
+  SupportingToolsBoundaryDefinition,
+} from './supporting-tools-domain';
+
+// --- Domain Type Exports ---
+export type {
+  SystemDomainTrackBoundary,
+  DatabaseBoundaryDefinition,
+  TechnicalFilesBoundaryDefinition,
+  SupportingToolsBoundaryDefinition,
+};
+
+// --- Domain Catalog Exports ---
+export {
+  SYSTEM_DOMAINS_CATALOG,
+  DATABASE_DOMAIN_CATALOG,
+  TECHNICAL_FILES_DOMAIN_CATALOG,
+  SUPPORTING_TOOLS_DOMAIN_CATALOG,
+};
+
+/**
+ * الكتالوج الشامل المجمع لجميع الحدود البرمجية (Master Software Boundary Catalog)
+ */
+export const SOFTWARE_BOUNDARY_CATALOG = {
+  systemDomains: SYSTEM_DOMAINS_CATALOG,
+  databaseDomain: DATABASE_DOMAIN_CATALOG,
+  technicalFilesDomain: TECHNICAL_FILES_DOMAIN_CATALOG,
+  supportingToolsDomain: SUPPORTING_TOOLS_DOMAIN_CATALOG,
+} as const;
+
+/**
+ * Backward compatibility definitions for legacy consumers
+ */
 export interface SectorBoundaryDefinition {
   id: string;
   nameArabic: string;
@@ -22,64 +74,25 @@ export interface SectorBoundaryDefinition {
   backendModules: string[];
 }
 
-export const SECTOR_BOUNDARIES_CATALOG: Record<string, SectorBoundaryDefinition> = {
-  supporter: {
-    id: 'NA-SEC-001',
-    nameArabic: 'قطاع الداعمين',
-    nameEnglish: 'Supporter Sector',
-    mandate: 'توجيه الدعم الشعبي المباشر نحو منصات الناشرين المعتمدين وفق آلية التوزيع العادل.',
-    frontendModules: ['SupporterPortalView.tsx', 'DirectOutboundCard.tsx', 'FilterBar.tsx'],
-    backendModules: ['POST /api/visits/record', 'server/rateLimiter.ts (visitRecord)', 'lib/fairEngine.ts'],
-  },
-  platform: {
-    id: 'NA-SEC-002',
-    nameArabic: 'قطاع المنصة الرئيسية والعدالة',
-    nameEnglish: 'Core Platform & Fair Engine Sector',
-    mandate: 'إدارة الهيكل العام، التوجيه والتصفح، محرك التناوب العادل (Fair Engine)، والجاهزية لتطبيق PWA.',
-    frontendModules: ['HomeScreenView.tsx', 'CorePlatformView.tsx', 'Header.tsx', 'Footer.tsx', 'PwaInstallBanner.tsx'],
-    backendModules: ['GET /api/health', 'server/rateLimiter.ts (generalApi)', 'express.static (dist/index.html)'],
-  },
-  jasmine: {
-    id: 'NA-SEC-003',
-    nameArabic: 'قطاع الياسمين',
-    nameEnglish: 'Jasmine Celebrity Sector',
-    mandate: 'توثيق مشاركات وإشادات الشخصيات العامة والمشاهير بالصوت والصورة، دون أي استغلال تجاري.',
-    frontendModules: ['JasmineSectorView.tsx', 'CelebrityVideoModal.tsx'],
-    backendModules: ['data/initialData.ts (initialJasmineCelebrities)', 'Auditor Log Trail'],
-  },
-  dalal: {
-    id: 'NA-SEC-004',
-    nameArabic: 'قطاع دلال للتمكين والنمو',
-    nameEnglish: 'Dalal Transition Sector',
-    mandate: 'متابعة القنوات الناشئة بعد اجتياز مرحلة التأسيس وتأهيلها للتخرج بنجاح.',
-    frontendModules: ['DalalSectorView.tsx', 'TransitionProgressCard.tsx'],
-    backendModules: ['data/initialData.ts (initialDalalChannels)', 'lib/fairEngine.ts (Lifecycle Evaluator)'],
-  },
-  publisher: {
-    id: 'NA-SEC-005',
-    nameArabic: 'قطاع الناشرين وصناع المحتوى',
-    nameEnglish: 'Publisher Portal Sector',
-    mandate: 'بوابة صناع المحتوى الميداني لإدارة الملفات، تتبع مرحلة النمو، وتقديم البيانات الجغرافية.',
-    frontendModules: ['PublisherPortalView.tsx', 'LifecycleStepper.tsx', 'ReportModal.tsx'],
-    backendModules: ['POST /api/reports/submit', 'server/rateLimiter.ts (reportSubmit)', 'Verification Queue Engine'],
-  },
-  analytics: {
-    id: 'NA-SEC-006',
-    nameArabic: 'قطاع مؤشرات الأداء والعدالة والرقابة',
-    nameEnglish: 'Analytics & Audit Sector',
-    mandate: 'عرض تحليلات توزيع الزيارات، مؤشر العدالة، وسجلات الرقابة والشفافية (Audit Trail).',
-    frontendModules: ['AnalyticsView.tsx', 'AdminPortalView.tsx', 'FairScoreDistributionChart.tsx'],
-    backendModules: ['data/initialData.ts (initialAuditLogs)', 'Audit Trail Logger', 'FairScore History Tracker'],
-  },
-  aiAssistant: {
-    id: 'NA-SEC-007',
-    nameArabic: 'قطاع المساعد الذكي والحوكمة',
-    nameEnglish: 'AI Governance & Assistant Sector',
-    mandate: 'تقديم استشارات فورية ومساعدة ذكية للداعمين والناشرين خاضعة لفلتر الحوكمة الإنسانية.',
-    frontendModules: ['AIAssistantDrawer.tsx', 'ChatBubble.tsx'],
-    backendModules: ['POST /api/ai-assistant', 'server/aiGovernance.ts', 'server/rateLimiter.ts (aiAssistant)'],
-  },
-};
+export const SECTOR_BOUNDARIES_CATALOG: Record<string, SectorBoundaryDefinition> = Object.entries(
+  SYSTEM_DOMAINS_CATALOG
+).reduce((acc, [key, domain]) => {
+  acc[key] = {
+    id: domain.id,
+    nameArabic: domain.nameArabic,
+    nameEnglish: domain.nameEnglish,
+    mandate: domain.mandate,
+    frontendModules: [
+      ...domain.frontendTrack.viewsAndContainers,
+      ...domain.frontendTrack.dumbComponents,
+    ],
+    backendModules: [
+      ...domain.backendTrack.endpoints,
+      ...domain.backendTrack.servicesAndEngines,
+    ],
+  };
+  return acc;
+}, {} as Record<string, SectorBoundaryDefinition>);
 
 export { apiAdapter } from '../services/apiAdapter';
 export { eventBus } from '../services/eventBus';
@@ -93,3 +106,4 @@ export {
   AnalyticsSector,
   AIAssistantSector,
 };
+

@@ -1,16 +1,6 @@
 import React from 'react';
-import {
-  ShieldCheck,
-  Flame,
-  Clock,
-  Activity,
-  Video,
-  Zap,
-  Compass,
-  ExternalLink,
-  Check,
-  Copy,
-} from 'lucide-react';
+import { Activity, Check, Clock, Compass, Copy, ExternalLink, Flame, ShieldCheck, Video, Zap } from 'lucide-react';
+
 import { UNAgencyAlert } from '../../types';
 import {
   UN_AGENCY_PROFILES,

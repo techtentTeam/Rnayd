@@ -1,4 +1,4 @@
-import { Language, CategoryType, PlatformType, LifecycleStage, VerificationTier } from '../types';
+import { Language, CategoryType, LifecycleStage } from '../types';
 
 const rawTranslations = {
   ar: {
@@ -105,7 +105,7 @@ const rawTranslations = {
     allRegions: 'جميع المناطق',
 
     // Fair Opportunity Engine
-    fairEngineTitle: 'محرك العدالة لتوزيع فرص الظهور (Fair Opportunity Engine)',
+    fairEngineTitle: 'محرك العدالة لتوزيع فرص الظهور',
     fairEngineDesc: 'خوارزمية حوكمة مستقلة تضمن عدم احتكار الظهور، وتعطي الأولوية للناشرين الجدد أو الأقل حظاً في الزيارات، مع مراعاة درجة التحقق والبلاغات.',
     visitsWeightLabel: 'وزن تعويض نقص الزيارات:',
     verificationWeightLabel: 'وزن مستوى التحقق والأصالة:',
@@ -497,7 +497,7 @@ const rawTranslations = {
     allRegions: 'همه مناطق',
 
     // Fair Opportunity Engine
-    fairEngineTitle: 'محرك العدالة لتوزيع فرص الظهور (Fair Opportunity Engine)',
+    fairEngineTitle: 'محرك العدالة لتوزيع فرص الظهور',
     fairEngineDesc: 'الگوریتم حکمرانی مستقل برای توزیع عادلانه فرصت‌های دیده شدن و اولویت دادن به ناشران کم‌بازدید.',
     visitsWeightLabel: 'وزن جبران نقص بازدیدها:',
     verificationWeightLabel: 'وزن سطح راستی‌آزمایی و اصالت:',

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Video, Link as LinkIcon, Trash2, Plus, AlertCircle } from 'lucide-react';
+import { AlertCircle, LinkIcon, Plus, Trash2, Video } from 'lucide-react';
+
 
 // SocialLink Data Structure
 export interface SocialLink {

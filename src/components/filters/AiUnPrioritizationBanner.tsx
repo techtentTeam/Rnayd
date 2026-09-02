@@ -1,5 +1,6 @@
 import React from 'react';
-import { Zap, Check } from 'lucide-react';
+import { Check, Zap } from 'lucide-react';
+
 import { Language } from '../../types';
 
 interface AiUnPrioritizationBannerProps {
@@ -72,22 +73,22 @@ export const AiUnPrioritizationBanner: React.FC<AiUnPrioritizationBannerProps> =
             : 'Toggle AI UN Emergency Priority Weighting'
         }
         onClick={onToggleAiUnRanking}
-        className={`group relative shrink-0 flex items-center gap-2.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all duration-300 border focus:outline-none focus:ring-2 focus:ring-amber-500/50 select-none ${
+        className={`group relative shrink-0 flex items-center gap-2.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all duration-300 border focus:outline-none focus:ring-2 focus:ring-purple-500/50 select-none ${
           isAiUnRankingEnabled
-            ? 'bg-gradient-to-r from-amber-500 to-amber-400 text-slate-950 border-amber-300 shadow-[0_0_16px_rgba(245,158,11,0.35)]'
-            : 'bg-slate-900/90 text-slate-400 border-slate-700/80 hover:border-slate-600 hover:text-slate-200'
+            ? 'bg-gradient-to-r from-purple-600 via-fuchsia-600 to-indigo-600 text-purple-100 border-purple-400/80 shadow-[0_0_18px_rgba(168,85,247,0.45)]'
+            : 'bg-slate-900/90 text-purple-400 border-purple-900/50 hover:border-purple-600/70 hover:text-purple-300 shadow-[0_0_10px_rgba(168,85,247,0.15)]'
         }`}
       >
         {/* Animated Tactile Switch Track & Thumb */}
         <div
           className={`w-8 h-4.5 rounded-full p-0.5 transition-colors duration-300 flex items-center ${
-            isAiUnRankingEnabled ? 'bg-slate-950/40 justify-end' : 'bg-slate-800 justify-start'
+            isAiUnRankingEnabled ? 'bg-purple-950/70 justify-end' : 'bg-slate-800 justify-start'
           }`}
         >
           <div
             className={`w-3.5 h-3.5 rounded-full shadow-sm transform transition-all duration-300 flex items-center justify-center ${
               isAiUnRankingEnabled
-                ? 'bg-slate-950 text-amber-400 scale-100'
+                ? 'bg-purple-200 text-purple-900 scale-100'
                 : 'bg-slate-500 text-transparent scale-90'
             }`}
           >
@@ -100,11 +101,11 @@ export const AiUnPrioritizationBanner: React.FC<AiUnPrioritizationBannerProps> =
           <span
             className={`w-2 h-2 rounded-full transition-all duration-300 ${
               isAiUnRankingEnabled
-                ? 'bg-slate-950 shadow-[0_0_6px_rgba(0,0,0,0.5)] animate-pulse'
-                : 'bg-slate-600'
+                ? 'bg-purple-300 shadow-[0_0_8px_rgba(216,180,254,0.9)] animate-pulse'
+                : 'bg-purple-700/60'
             }`}
           />
-          <span className="font-extrabold tracking-wide">
+          <span className="font-extrabold tracking-wide text-purple-200 group-hover:text-purple-100 drop-shadow-[0_0_6px_rgba(168,85,247,0.4)]">
             {isAiUnRankingEnabled
               ? isAr
                 ? 'نشط ⚡'

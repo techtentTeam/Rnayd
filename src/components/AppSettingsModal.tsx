@@ -1,17 +1,6 @@
 import React from 'react';
-import {
-  X,
-  Settings,
-  BookOpen,
-  Eye,
-  Check,
-  Globe,
-  UserCheck,
-  ShieldCheck,
-  Sparkles,
-  Sliders,
-  Moon,
-} from 'lucide-react';
+import { BookOpen, Check, Eye, Globe, Settings, ShieldCheck, Sparkles, UserCheck, X } from 'lucide-react';
+
 import { Language, UserRole } from '../types';
 import { translations } from '../lib/i18n';
 

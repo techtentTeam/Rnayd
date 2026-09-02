@@ -1,5 +1,6 @@
 import React from 'react';
-import { HelpCircle, UserCheck, ShieldCheck, Radio, CheckCircle2, X, Zap, Lock, Info, Sparkles } from 'lucide-react';
+import { CheckCircle2, HelpCircle, Info, ShieldCheck, Sparkles, UserCheck, X } from 'lucide-react';
+
 
 interface SupporterConceptsGuideProps {
   isAr: boolean;

@@ -1,25 +1,9 @@
 import React, { useState, useCallback, useMemo } from 'react';
+import { ArrowLeftRight, Award, ChevronDown, Filter, Globe, Info, Search, Share2, Tag, Tv, UserCheck, Users, Video, XCircle, Zap } from 'lucide-react';
 import { JasmineCelebrity, Language } from '../types';
 import { translations } from '../lib/i18n';
 import { JasmineMediaCard } from './JasmineMediaCard';
-import {
-  Award,
-  ShieldCheck,
-  Video,
-  Filter,
-  Search,
-  Tag,
-  UserCheck,
-  XCircle,
-  ChevronDown,
-  Globe,
-  ArrowLeftRight,
-  Info,
-  Share2,
-  Tv,
-  Users,
-  Zap,
-} from 'lucide-react';
+
 
 export interface JasmineSectorViewProps {
   celebrities: JasmineCelebrity[];

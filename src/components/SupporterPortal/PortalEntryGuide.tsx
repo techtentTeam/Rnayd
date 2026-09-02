@@ -1,23 +1,6 @@
 import React, { useState } from 'react';
-import {
-  Crown,
-  Sparkles,
-  ShieldCheck,
-  HeartHandshake,
-  ArrowLeft,
-  ArrowRight,
-  HelpCircle,
-  X,
-  FileCheck,
-  CheckCircle2,
-  Radio,
-  ExternalLink,
-  MessageSquare,
-  BarChart3,
-  Users,
-  Eye,
-  Info,
-} from 'lucide-react';
+import { CheckCircle2, Crown, HeartHandshake, HelpCircle, Info, ShieldCheck, X } from 'lucide-react';
+
 
 /*
   =============================================================================

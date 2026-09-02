@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { BarChart3, MessageSquare, Video, Globe, FolderArchive, ChevronDown, ChevronUp, Check, Layers } from 'lucide-react';
+import { BarChart3, Check, ChevronDown, ChevronUp, FolderArchive, Globe, Layers, MessageSquare, Video } from 'lucide-react';
+
 
 export type AccountTabType = 'overview' | 'guidance' | 'my_media' | 'explore' | 'vault';
 

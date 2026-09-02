@@ -1,14 +1,6 @@
 import React from 'react';
-import {
-  ShieldAlert,
-  Video,
-  Plus,
-  Trash2,
-  HelpCircle,
-  Award,
-  Globe,
-  Crown,
-} from 'lucide-react';
+import { Award, Crown, Globe, HelpCircle, Plus, ShieldAlert, Trash2, Video } from 'lucide-react';
+
 import {
   AVAILABLE_PUBLISHER_CHANNELS,
   AdoptedChannelSupport,

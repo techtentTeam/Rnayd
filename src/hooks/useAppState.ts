@@ -1,0 +1,390 @@
+import { useState, useEffect, useMemo, useCallback } from 'react';
+import {
+  Publisher,
+  JasmineCelebrity,
+  DalalTransitionChannel,
+  RaedaSuccessArchive,
+  VerificationQueueItem,
+  ReportItem,
+  AuditLog,
+  SupporterAction,
+  FairEngineWeights,
+  Language,
+  UserRole,
+} from '../types';
+import {
+  initialPublishers,
+  initialJasmineCelebrities,
+  initialDalalChannels,
+  initialRaedaArchive,
+  initialVerificationQueue,
+  initialReports,
+  initialAuditLogs,
+} from '../data/initialData';
+import { defaultFairEngineWeights } from '../lib/fairEngine';
+import { isRTL } from '../lib/i18n';
+import { apiAdapter } from '../services/apiAdapter';
+import { sectorInterconnector } from '../services/sectorInterconnector';
+import { eventBus } from '../services/eventBus';
+import { cronSterilizationService } from '../services/cronSterilizationService';
+
+export function useAppState() {
+  // 1. Language State
+  const [lang, setLang] = useState<Language>(() => {
+    try {
+      const saved = localStorage.getItem('noor_lang');
+      return (saved === 'en' || saved === 'ar') ? saved : 'ar';
+    } catch (error) {
+      console.error("Error in Noor Al-Amani Module:", error);
+      return 'ar';
+    }
+  });
+
+  // 2. User Role
+  const [role, setRole] = useState<UserRole>(() => {
+    try {
+      const saved = localStorage.getItem('noor_role');
+      return (saved as UserRole) || 'SUPPORTER';
+    } catch (error) {
+      console.error("Error in Noor Al-Amani Module:", error);
+      return 'SUPPORTER';
+    }
+  });
+
+  // 3. Accessibility & Reading Mode
+  const [isReadingMode, setIsReadingMode] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('noor_reading_mode') === 'true';
+    } catch (error) {
+      console.error("Error in Noor Al-Amani Module:", error);
+      return false;
+    }
+  });
+
+  // 4. Ghost Mode
+  const [isGhostMode, setIsGhostMode] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('noor_supporter_ghost_mode') === 'true';
+    } catch (error) {
+      console.error("Error in Noor Al-Amani Module:", error);
+      return false;
+    }
+  });
+
+  // 5. Navigation Tab (Arterial Sync)
+  const [currentTab, setCurrentTab] = useState<string>(() => {
+    try {
+      return localStorage.getItem('noor_current_tab') || 'admin';
+    } catch (error) {
+      console.error("Error in Noor Al-Amani Module:", error);
+      return 'admin';
+    }
+  });
+
+  const handleTabChange = useCallback((tab: string) => {
+    setCurrentTab(tab);
+    try {
+      localStorage.setItem('noor_current_tab', tab);
+    } catch (err) {
+      console.error("Error in Noor Al-Amani Module:", err);
+    }
+  }, []);
+
+  // 6. Publishers & Collections
+  const [publishers, setPublishers] = useState<Publisher[]>(() => {
+    try {
+      const saved = localStorage.getItem('noor_publishers');
+      return saved ? JSON.parse(saved) : initialPublishers;
+    } catch (error) {
+      console.error("Error in Noor Al-Amani Module:", error);
+      return initialPublishers;
+    }
+  });
+
+  const [celebrities, setCelebrities] = useState<JasmineCelebrity[]>(initialJasmineCelebrities);
+  const [dalalChannels] = useState<DalalTransitionChannel[]>(initialDalalChannels);
+  const [raedaArchive] = useState<RaedaSuccessArchive[]>(initialRaedaArchive);
+
+  // 7. Operations & Governance Data
+  const [verificationQueue, setVerificationQueue] = useState<VerificationQueueItem[]>(() => {
+    try {
+      const saved = localStorage.getItem('noor_verification_queue');
+      return saved ? JSON.parse(saved) : initialVerificationQueue;
+    } catch (error) {
+      console.error("Error in Noor Al-Amani Module:", error);
+      return initialVerificationQueue;
+    }
+  });
+
+  const [reports, setReports] = useState<ReportItem[]>(() => {
+    try {
+      const saved = localStorage.getItem('noor_reports');
+      return saved ? JSON.parse(saved) : initialReports;
+    } catch (error) {
+      console.error("Error in Noor Al-Amani Module:", error);
+      return initialReports;
+    }
+  });
+
+  const [auditLogs, setAuditLogs] = useState<AuditLog[]>(() => {
+    try {
+      const saved = localStorage.getItem('noor_audit_logs');
+      return saved ? JSON.parse(saved) : initialAuditLogs;
+    } catch (error) {
+      console.error("Error in Noor Al-Amani Module:", error);
+      return initialAuditLogs;
+    }
+  });
+
+  const [supporterActions, setSupporterActions] = useState<SupporterAction[]>(() => {
+    try {
+      const saved = localStorage.getItem('noor_supporter_actions');
+      return saved ? JSON.parse(saved) : [];
+    } catch (error) {
+      console.error("Error in Noor Al-Amani Module:", error);
+      return [];
+    }
+  });
+
+  const [fairEngineWeights, setFairEngineWeights] = useState<FairEngineWeights>(() => {
+    try {
+      const saved = localStorage.getItem('noor_fair_weights');
+      return saved ? JSON.parse(saved) : defaultFairEngineWeights;
+    } catch (error) {
+      console.error("Error in Noor Al-Amani Module:", error);
+      return defaultFairEngineWeights;
+    }
+  });
+
+  // 8. Modals & Dialogs
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isAiDrawerOpen, setIsAiDrawerOpen] = useState(false);
+  const [isPwaPromptOpen, setIsPwaPromptOpen] = useState(false);
+  const [isFairEngineModalOpen, setIsFairEngineModalOpen] = useState(false);
+  const [isFocusModeOpen, setIsFocusModeOpen] = useState(false);
+  const [focusModePublishers, setFocusModePublishers] = useState<Publisher[] | null>(null);
+  const [isBlogModalOpen, setIsBlogModalOpen] = useState(false);
+
+  const [pwaInstalled, setPwaInstalled] = useState<boolean>(() => {
+    try {
+      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone;
+      if (isStandalone) return true;
+      return localStorage.getItem('noor_pwa_installed') === 'true';
+    } catch (error) {
+      console.error("Error in Noor Al-Amani Module:", error);
+      return false;
+    }
+  });
+
+  // Offline queue processor
+  useEffect(() => {
+    const handleOnline = () => apiAdapter.processOfflineQueue();
+    window.addEventListener('online', handleOnline);
+    return () => window.removeEventListener('online', handleOnline);
+  }, []);
+
+  // Arterial Sync to localStorage with strict debounced persistence
+  useEffect(() => {
+    const syncTimeout = setTimeout(() => {
+      try {
+        localStorage.setItem('noor_lang', lang);
+        localStorage.setItem('noor_role', role);
+        localStorage.setItem('noor_current_tab', currentTab);
+        localStorage.setItem('noor_publishers', JSON.stringify(publishers));
+        localStorage.setItem('noor_verification_queue', JSON.stringify(verificationQueue));
+        localStorage.setItem('noor_reports', JSON.stringify(reports));
+        localStorage.setItem('noor_audit_logs', JSON.stringify(auditLogs));
+        localStorage.setItem('noor_supporter_actions', JSON.stringify(supporterActions));
+        localStorage.setItem('noor_fair_weights', JSON.stringify(fairEngineWeights));
+      } catch (e) {
+        console.error("Local sync prevented:", e);
+      }
+    }, 300);
+    return () => clearTimeout(syncTimeout);
+  }, [lang, role, currentTab, publishers, verificationQueue, reports, auditLogs, supporterActions, fairEngineWeights]);
+
+  // Reading Mode Sync
+  useEffect(() => {
+    try {
+      localStorage.setItem('noor_reading_mode', String(isReadingMode));
+    } catch (e) {
+      console.error("Error in Noor Al-Amani Module:", e);
+    }
+    if (isReadingMode) {
+      document.documentElement.classList.add('reading-mode-active');
+    } else {
+      document.documentElement.classList.remove('reading-mode-active');
+    }
+  }, [isReadingMode]);
+
+  // Sovereign Rule: PWA Prompt triggers on Home Screen if not installed
+  useEffect(() => {
+    if (pwaInstalled) {
+      setIsPwaPromptOpen(false);
+      return;
+    }
+    setIsPwaPromptOpen(currentTab === 'home');
+  }, [currentTab, pwaInstalled]);
+
+  // PWA Lifecycle Event Listeners
+  useEffect(() => {
+    const handleBeforeInstallPrompt = (e: Event) => {
+      e.preventDefault();
+      if (currentTab === 'home' && !pwaInstalled) {
+        setIsPwaPromptOpen(true);
+      }
+    };
+
+    const handleAppInstalled = () => {
+      setPwaInstalled(true);
+      setIsPwaPromptOpen(false);
+      try {
+        localStorage.setItem('noor_pwa_installed', 'true');
+      } catch (e) {
+        console.error("Error in Noor Al-Amani Module:", e);
+      }
+    };
+
+    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+    window.addEventListener('appinstalled', handleAppInstalled);
+
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+      window.removeEventListener('appinstalled', handleAppInstalled);
+    };
+  }, [currentTab, pwaInstalled]);
+
+  const handleConfirmPwaInstall = useCallback(() => {
+    setPwaInstalled(true);
+    setIsPwaPromptOpen(false);
+    try {
+      localStorage.setItem('noor_pwa_installed', 'true');
+    } catch (e) {
+      console.error("Error in Noor Al-Amani Module:", e);
+    }
+  }, []);
+
+  // Sync RTL / LTR document attributes
+  useEffect(() => {
+    document.documentElement.dir = isRTL(lang) ? 'rtl' : 'ltr';
+    document.documentElement.lang = lang;
+  }, [lang]);
+
+  // Interconnector Cross-Sector Navigation Listener (Arterial Sync)
+  useEffect(() => {
+    const unsub = eventBus.subscribe('SECTOR_TAB_CHANGED', (event: any) => {
+      const data = event.payload;
+      if (data && data.to) {
+        handleTabChange(data.to);
+      }
+    });
+    return () => unsub();
+  }, [handleTabChange]);
+
+  // Register Cross-Sector Interconnection Listener & Cron Sterilization
+  useEffect(() => {
+    const cleanup = sectorInterconnector.registerAuditSyncListener((newAuditLog) => {
+      setAuditLogs((prev) => [newAuditLog, ...prev]);
+    });
+
+    cronSterilizationService.startBackgroundSterilization();
+
+    return () => {
+      cleanup();
+      cronSterilizationService.stopBackgroundSterilization();
+    };
+  }, []);
+
+  // Action recording with audit logging
+  const handleRecordAction = useCallback((action: SupporterAction) => {
+    setSupporterActions((prev) => [action, ...prev]);
+
+    const newAudit: AuditLog = {
+      id: `aud-${Date.now()}`,
+      timestamp: new Date().toISOString(),
+      actor: lang === 'ar' ? 'داعم إنساني' : 'Supporter',
+      role: 'SYSTEM',
+      action: 'توجيه خارجي مباشر',
+      details: `انتقال مباشر إلى قناة ${action.publisherName} على منصة ${action.platform}`,
+    };
+    setAuditLogs((prev) => [newAudit, ...prev]);
+  }, [lang]);
+
+  // Report submission with decoupled API adapter
+  const handleAddReport = useCallback((newReport: ReportItem) => {
+    setReports((prev) => [newReport, ...prev]);
+
+    apiAdapter.submitReport({
+      publisherId: newReport.publisherId,
+      reason: newReport.reason,
+      details: newReport.evidenceDetails,
+    }).catch((err) => {
+      console.error("Error in Noor Al-Amani Module:", err);
+    });
+
+    const newAudit: AuditLog = {
+      id: `aud-${Date.now()}`,
+      timestamp: new Date().toISOString(),
+      actor: lang === 'ar' ? 'داعم إنساني' : 'Supporter',
+      role: 'SYSTEM',
+      action: 'تقديم بلاغ حوكمي (علم أحمر)',
+      details: `تقديم بلاغ للتحقق من القناة: ${newReport.publisherName}`,
+    };
+    setAuditLogs((prev) => [newAudit, ...prev]);
+  }, [lang]);
+
+  const totalVisitsCount = useMemo(() => {
+    return publishers.reduce((acc, curr) => acc + curr.totalVisitsFromPlatform, 0);
+  }, [publishers]);
+
+  const spotlightPublisher = useMemo(() => {
+    if (!publishers || publishers.length === 0) return null;
+    return [...publishers].sort((a, b) => (b.fairScore || 0) - (a.fairScore || 0))[0];
+  }, [publishers]);
+
+  return {
+    lang,
+    setLang,
+    role,
+    setRole,
+    isReadingMode,
+    setIsReadingMode,
+    isGhostMode,
+    currentTab,
+    handleTabChange,
+    publishers,
+    setPublishers,
+    celebrities,
+    setCelebrities,
+    dalalChannels,
+    raedaArchive,
+    verificationQueue,
+    setVerificationQueue,
+    reports,
+    setReports,
+    auditLogs,
+    setAuditLogs,
+    supporterActions,
+    fairEngineWeights,
+    setFairEngineWeights,
+    isSettingsOpen,
+    setIsSettingsOpen,
+    isAiDrawerOpen,
+    setIsAiDrawerOpen,
+    isPwaPromptOpen,
+    setIsPwaPromptOpen,
+    isFairEngineModalOpen,
+    setIsFairEngineModalOpen,
+    isFocusModeOpen,
+    setIsFocusModeOpen,
+    focusModePublishers,
+    setFocusModePublishers,
+    isBlogModalOpen,
+    setIsBlogModalOpen,
+    handleConfirmPwaInstall,
+    handleRecordAction,
+    handleAddReport,
+    totalVisitsCount,
+    spotlightPublisher,
+  };
+}

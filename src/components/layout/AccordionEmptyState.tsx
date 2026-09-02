@@ -1,5 +1,6 @@
 import React from 'react';
-import { LucideIcon, Sparkles, Inbox } from 'lucide-react';
+import { LucideIcon, Inbox, Sparkles } from 'lucide-react';
+
 import { Language } from '../../types';
 
 export interface AccordionEmptyStateProps {

@@ -1,40 +1,14 @@
 import React from 'react';
-import {
-  Plus,
-  CheckCircle2,
-  AlertCircle,
-  Send,
-  Globe,
-  MapPin,
-  AlertTriangle,
-  Layers,
-  User,
-  HeartHandshake,
-  Sparkles,
-} from 'lucide-react';
-import {
-  PlatformType,
-  CategoryType,
-  Language,
-  ContinentCode,
-  GeopoliticalRegionCode,
-  CrisisNatureType,
-  PublisherEntityType,
-} from '../../types';
-import { getCategoryLabel } from '../../lib/i18n';
+import { AlertCircle, CheckCircle2, Globe, HeartHandshake, Plus, Send, User } from 'lucide-react';
+
+import { PlatformType, Language, ContinentCode, GeopoliticalRegionCode, CrisisNatureType, PublisherEntityType } from '../../types';
+
 import { PublisherFormData } from '../../hooks/usePublisherPortalLogic';
 import { useCreatorTaxonomy } from '../../hooks/useCreatorTaxonomy';
 import { CreatorTaxonomySelector } from '../common/CreatorTaxonomySelector';
 import { useHumanitarianTaxonomy } from '../../hooks/useHumanitarianTaxonomy';
 import { HumanitarianTaxonomySelector } from '../common/HumanitarianTaxonomySelector';
-import {
-  CONTINENTS,
-  GEOPOLITICAL_REGIONS,
-  CRISIS_NATURES,
-  getRegionsForContinent,
-  getCrisisGroups,
-  getCrisisNaturesByGroup,
-} from '../../lib/geoData';
+import { CONTINENTS, GEOPOLITICAL_REGIONS, getRegionsForContinent, getCrisisGroups, getCrisisNaturesByGroup, PLATFORMS_REGISTRY, GEOGRAPHIC_ZONES } from '../../lib/geoData';
 
 interface PublisherRegisterFormProps {
   isAr: boolean;
@@ -504,13 +478,27 @@ export const PublisherRegisterForm: React.FC<PublisherRegisterFormProps> = ({
               onChange={(e) => onUpdateField('platform', e.target.value as PlatformType)}
               className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-emerald-300 focus:outline-none focus:border-emerald-500 font-medium cursor-pointer"
             >
-              <option value="Telegram">Telegram</option>
-              <option value="YouTube">YouTube</option>
-              <option value="X">X (Twitter)</option>
-              <option value="Instagram">Instagram</option>
-              <option value="Facebook">Facebook</option>
-              <option value="TikTok">TikTok</option>
-              <option value="Website">Website</option>
+              {GEOGRAPHIC_ZONES.map((zone) => {
+                const zonePlatforms = PLATFORMS_REGISTRY.filter((p) => p.geographicZone === zone.id);
+                if (zonePlatforms.length === 0) return null;
+                return (
+                  <optgroup
+                    key={zone.id}
+                    label={`${zone.icon} ${isAr ? zone.nameAr : zone.nameEn}`}
+                    className="bg-slate-900 text-slate-200 font-bold"
+                  >
+                    {zonePlatforms.map((plt) => (
+                      <option
+                        key={plt.type}
+                        value={plt.type}
+                        className="bg-slate-950 text-white font-normal py-1"
+                      >
+                        {isAr ? plt.nameAr : plt.nameEn} ({plt.representativeCountries.slice(0, 3).join('، ')})
+                      </option>
+                    ))}
+                  </optgroup>
+                );
+              })}
             </select>
           </div>
 

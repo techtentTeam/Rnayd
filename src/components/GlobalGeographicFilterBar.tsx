@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
-import { Globe, FilterX } from 'lucide-react';
+import { FilterX, Globe } from 'lucide-react';
+
 import {
   ContinentCode,
   GeopoliticalRegionCode,
@@ -128,7 +129,7 @@ export const GlobalGeographicFilterBar: React.FC<GlobalGeographicFilterBarProps>
   return (
     <div
       id="global-geographic-filter-container"
-      className="bg-gradient-to-b from-slate-900 via-slate-900/95 to-slate-950 border border-emerald-500/25 rounded-3xl p-4 sm:p-5 md:p-6 space-y-5 shadow-2xl relative overflow-hidden"
+      className="bg-gradient-to-b from-slate-900 via-slate-900/95 to-slate-950 border border-emerald-500/25 rounded-2xl sm:rounded-3xl p-2.5 sm:p-4 md:p-5 space-y-3.5 sm:space-y-4 shadow-2xl relative overflow-hidden w-full"
     >
       {/* Top Ambient Highlight Gradient */}
       <div className="absolute top-0 right-0 left-0 h-[2.5px] bg-gradient-to-r from-teal-400 via-emerald-400 to-indigo-500" />
