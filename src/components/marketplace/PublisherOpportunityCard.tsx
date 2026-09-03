@@ -14,6 +14,7 @@ export interface PublisherOpportunityCardProps {
   isAiUnRankingEnabled: boolean;
   isContentSupporter: boolean;
   isSupported?: boolean;
+  isFocused?: boolean;
   rankIndex?: number;
   onOpenPublisher: (publisher: Publisher) => void;
   onSupportChannel: (id: string) => void;
@@ -25,6 +26,7 @@ export const PublisherOpportunityCard: React.FC<PublisherOpportunityCardProps> =
   isAiUnRankingEnabled,
   isContentSupporter,
   isSupported = false,
+  isFocused = false,
   rankIndex,
   onOpenPublisher,
   onSupportChannel,
@@ -100,15 +102,19 @@ export const PublisherOpportunityCard: React.FC<PublisherOpportunityCardProps> =
     <div
       id={`publisher-opportunity-card-${publisher.id}`}
       className={`h-full bg-slate-900 border ${
-        isCollective
+        isFocused
+          ? 'border-emerald-400 ring-2 ring-emerald-400/80 shadow-[0_0_30px_rgba(16,185,129,0.35)]'
+          : isCollective
           ? 'border-amber-500/40 hover:border-amber-400/70 shadow-[0_0_20px_rgba(245,158,11,0.08)]'
           : 'border-slate-800 hover:border-slate-700 shadow-lg'
-      } rounded-2xl p-4 sm:p-5 flex flex-col justify-between space-y-4 hover:shadow-2xl transition group relative overflow-hidden`}
+      } rounded-2xl p-4 sm:p-5 flex flex-col justify-between space-y-4 hover:shadow-2xl transition duration-300 group relative overflow-hidden`}
     >
       {/* Top Accent Line based on verification level or collective nature */}
       <div
         className={`absolute top-0 right-0 left-0 h-1 ${
-          isCollective
+          isFocused
+            ? 'bg-gradient-to-r from-emerald-400 via-teal-300 to-emerald-500 animate-pulse'
+            : isCollective
             ? 'bg-gradient-to-r from-amber-400 via-orange-400 to-emerald-400'
             : publisher.verificationLevel === 'PLATINUM'
             ? 'bg-gradient-to-r from-indigo-500 via-sky-400 to-emerald-400'
@@ -119,6 +125,19 @@ export const PublisherOpportunityCard: React.FC<PublisherOpportunityCardProps> =
       ></div>
 
       <div className="flex-1 flex flex-col space-y-3">
+        {/* Focused Artery Indicator Banner */}
+        {isFocused && (
+          <div className="flex items-center justify-between bg-emerald-950/90 border border-emerald-500/60 text-emerald-200 text-xs px-3 py-1.5 rounded-xl font-bold animate-pulse">
+            <span className="flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
+              {lang === 'ar' ? 'تم الوصول عبر الرابط المباشر من الشاشة الرئيسية' : 'Direct Spotlight from Home Screen'}
+            </span>
+            <span className="text-[10px] text-emerald-400 font-mono bg-emerald-900/80 px-2 py-0.5 rounded-md border border-emerald-600/40">
+              #FOCUS
+            </span>
+          </div>
+        )}
+
         {/* Entity Type Pillar Banner Tag + Rank Badge (WCAG AA Contrast Optimized) */}
         <div className="flex flex-wrap items-center justify-between gap-1.5 pt-0.5 border-b border-slate-800/60 pb-2">
           <div className="flex flex-wrap items-center gap-1.5 min-w-0">

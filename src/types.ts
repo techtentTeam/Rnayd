@@ -115,6 +115,7 @@ export type GlobalZoneClassification = 'CRISIS_ZONE' | 'HUMANITARIAN_AID' | 'ECO
 
 export type SortByType =
   | 'FAIR'
+  | 'NEAR_MONETIZATION'
   | 'AI_UN_URGENCY'
   | 'LOGISTICS_VERINAQL'
   | 'DALAL_SPONSORSHIP'

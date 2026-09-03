@@ -63,6 +63,7 @@ export const CorePlatformView: React.FC<CorePlatformViewProps> = React.memo(({
     setIsUnBriefModalOpen,
     sortBy,
     setSortBy,
+    focusedPublisherId,
     processedPublishers,
     creatorDomainCounts,
     volunteerDomainCounts,
@@ -231,6 +232,7 @@ export const CorePlatformView: React.FC<CorePlatformViewProps> = React.memo(({
             isAiUnRankingEnabled={isAiUnRankingEnabled}
             isContentSupporter={isContentSupporter}
             isSupported={supportedChannelIds.includes(publisher.id)}
+            isFocused={focusedPublisherId === publisher.id}
             rankIndex={idx + 1}
             onOpenPublisher={handleOpenPublisher}
             onSupportChannel={handleSupportChannel}

@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { ArrowUpDown, Award, HeartHandshake, ShieldAlert, ShieldCheck, Sparkle, Sparkles, Truck, User, Zap } from 'lucide-react';
+import { ArrowUpDown, Award, HeartHandshake, ShieldAlert, ShieldCheck, Sparkle, Sparkles, Target, Truck, User, Zap } from 'lucide-react';
 
 import {
   Language,
@@ -87,6 +87,12 @@ export const MarketplaceResultsHeader: React.FC<MarketplaceResultsHeaderProps> =
           icon: <Sparkle className="w-3.5 h-3.5 text-emerald-400" />,
           label: isAr ? 'الأحدث انضماماً' : 'Newest Additions',
           bg: 'bg-emerald-950/60 border-emerald-500/40 text-emerald-300',
+        };
+      case 'NEAR_MONETIZATION':
+        return {
+          icon: <Target className="w-3.5 h-3.5 text-amber-400 animate-pulse" />,
+          label: isAr ? 'الأقرب لتحقيق شروط الربح' : 'Near Monetization Target',
+          bg: 'bg-amber-950/70 border-amber-500/50 text-amber-300 shadow-[0_0_12px_rgba(245,158,11,0.2)]',
         };
       case 'VERIFICATION':
         return {
@@ -215,6 +221,9 @@ export const MarketplaceResultsHeader: React.FC<MarketplaceResultsHeaderProps> =
               >
                 <option value="FAIR" className="bg-slate-900 text-amber-300">
                   {isAr ? '⚡ خوارزمية العدالة (FairScore)' : '⚡ FairScore Algorithm'}
+                </option>
+                <option value="NEAR_MONETIZATION" className="bg-slate-900 text-amber-300">
+                  {isAr ? '🎯 الأقرب لتحقيق شروط الربح' : '🎯 Near Monetization Target'}
                 </option>
                 <option value="LOGISTICS_VERINAQL" className="bg-slate-900 text-emerald-300">
                   {isAr ? '🚛 أولوية الإسناد الميداني والإغاثة العاجلة (فرق الميدان والإيواء)' : '🚛 Field Relief & Urgent Life Support (Field Teams)'}

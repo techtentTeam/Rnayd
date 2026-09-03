@@ -10,7 +10,8 @@ export type SectorEventType =
   | 'SECTOR_TAB_CHANGED'
   | 'CREATOR_TAXONOMY_UPDATED'
   | 'HUMANITARIAN_TAXONOMY_UPDATED'
-  | 'AUDIT_LOG_ADDED';
+  | 'AUDIT_LOG_ADDED'
+  | 'SUPPORTED_CHANNELS_UPDATED';
 
 export interface SectorEvent<T = unknown> {
   type: SectorEventType;

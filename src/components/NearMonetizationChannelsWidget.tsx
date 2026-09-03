@@ -9,12 +9,16 @@ interface NearMonetizationChannelsWidgetProps {
   publishers: Publisher[];
   lang: Language;
   onOpenPublisherLink: (pub: Publisher) => void;
+  onNavigateToNearMonetizationInCore?: () => void;
+  onViewPublisherInCore?: (pubId: string) => void;
 }
 
 export const NearMonetizationChannelsWidget: React.FC<NearMonetizationChannelsWidgetProps> = ({
   publishers,
   lang,
   onOpenPublisherLink,
+  onNavigateToNearMonetizationInCore,
+  onViewPublisherInCore,
 }) => {
   const isAr = lang === 'ar';
   const ArrowIcon = isAr ? ArrowLeft : ArrowRight;
@@ -52,9 +56,21 @@ export const NearMonetizationChannelsWidget: React.FC<NearMonetizationChannelsWi
           </p>
         </div>
 
-        <span className="text-xs text-amber-400 font-mono font-bold bg-amber-500/10 px-3 py-1.5 rounded-xl border border-amber-500/20">
-          {nearChannels.length} {isAr ? 'قنوات تحتاج لمساتك الأخيرة' : 'Channels Need Final Boost'}
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs text-amber-400 font-mono font-bold bg-amber-500/10 px-3 py-1.5 rounded-xl border border-amber-500/20">
+            {nearChannels.length} {isAr ? 'قنوات تحتاج لمساتك الأخيرة' : 'Channels Need Final Boost'}
+          </span>
+          {onNavigateToNearMonetizationInCore && (
+            <button
+              type="button"
+              onClick={onNavigateToNearMonetizationInCore}
+              className="px-3 py-1.5 bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 font-bold text-xs rounded-xl border border-amber-500/30 transition flex items-center gap-1.5 cursor-pointer"
+            >
+              <span>{isAr ? 'عرض الكل في المنصة الأساسية' : 'View All in Core'}</span>
+              <ArrowIcon className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Grid of Near Monetization Cards */}
@@ -113,15 +129,27 @@ export const NearMonetizationChannelsWidget: React.FC<NearMonetizationChannelsWi
                 </p>
               </div>
 
-              {/* Action Button */}
-              <button
-                type="button"
-                onClick={() => onOpenPublisherLink(pub)}
-                className="w-full py-2.5 px-4 bg-gradient-to-r from-amber-500 to-emerald-600 hover:from-amber-400 hover:to-emerald-500 text-slate-950 font-extrabold text-xs rounded-xl shadow-lg transition flex items-center justify-center gap-2 cursor-pointer min-h-[42px]"
-              >
-                <span>{isAr ? 'ساهم باللمسة الأخيرة (انتقال للقناة)' : 'Provide Final Support Boost'}</span>
-                <ExternalLink className="w-4 h-4 text-slate-950" />
-              </button>
+              {/* Action Buttons */}
+              <div className="flex items-center gap-2 pt-1">
+                {onViewPublisherInCore && (
+                  <button
+                    type="button"
+                    onClick={() => onViewPublisherInCore(pub.id)}
+                    className="py-2.5 px-3 bg-slate-900 hover:bg-slate-850 text-slate-300 hover:text-white font-bold text-xs rounded-xl border border-slate-700 transition cursor-pointer min-h-[42px] shrink-0"
+                    title={isAr ? 'عرض في المنصة الأساسية وتتبع الترتيب' : 'View in Core Platform'}
+                  >
+                    {isAr ? 'عرض بالمنصة' : 'In Core'}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => onOpenPublisherLink(pub)}
+                  className="flex-1 py-2.5 px-4 bg-gradient-to-r from-amber-500 to-emerald-600 hover:from-amber-400 hover:to-emerald-500 text-slate-950 font-extrabold text-xs rounded-xl shadow-lg transition flex items-center justify-center gap-2 cursor-pointer min-h-[42px]"
+                >
+                  <span className="truncate">{isAr ? 'ساهم باللمسة الأخيرة' : 'Final Boost'}</span>
+                  <ExternalLink className="w-4 h-4 text-slate-950 shrink-0" />
+                </button>
+              </div>
             </div>
           );
         })}

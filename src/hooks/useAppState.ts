@@ -156,6 +156,40 @@ export function useAppState() {
     }
   });
 
+  // 7.5 Unified Sovereign Sponsorship & Supported Channels SSOT (Connecting Core Platform with Supporter Portal)
+  const [supportedChannelIds, setSupportedChannelIds] = useState<string[]>(() => {
+    try {
+      const supportedRaw = localStorage.getItem('noor_supported_channels');
+      const supportedList: string[] = supportedRaw ? JSON.parse(supportedRaw) : [];
+
+      const profileRaw = localStorage.getItem('noor_supporter_profile');
+      let profileList: string[] = [];
+      if (profileRaw) {
+        try {
+          const parsed = JSON.parse(profileRaw);
+          if (Array.isArray(parsed?.sponsoredPublisherIds)) {
+            profileList = parsed.sponsoredPublisherIds;
+          }
+        } catch (err) {
+          console.error("Error reading profile sponsoredPublisherIds:", err);
+        }
+      }
+
+      const merged = Array.from(new Set([...supportedList, ...profileList]))
+        .map((id) => id.replace(/^pub-(\d)$/, 'pub-00$1'));
+
+      const hasSupportedKey = supportedRaw !== null;
+      const hasProfileKey = profileRaw !== null;
+      if (hasSupportedKey || hasProfileKey) {
+        return merged;
+      }
+      return ['pub-001', 'pub-002', 'pub-004'];
+    } catch (error) {
+      console.error("Error initializing supportedChannelIds in useAppState:", error);
+      return ['pub-001', 'pub-002', 'pub-004'];
+    }
+  });
+
   // 8. Modals & Dialogs
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isAiDrawerOpen, setIsAiDrawerOpen] = useState(false);
@@ -196,12 +230,19 @@ export function useAppState() {
         localStorage.setItem('noor_audit_logs', JSON.stringify(auditLogs));
         localStorage.setItem('noor_supporter_actions', JSON.stringify(supporterActions));
         localStorage.setItem('noor_fair_weights', JSON.stringify(fairEngineWeights));
+
+        // Unified SSOT Sync for Supported & Sponsored Channels
+        localStorage.setItem('noor_supported_channels', JSON.stringify(supportedChannelIds));
+        const profileRaw = localStorage.getItem('noor_supporter_profile');
+        const profile = profileRaw ? JSON.parse(profileRaw) : {};
+        profile.sponsoredPublisherIds = supportedChannelIds;
+        localStorage.setItem('noor_supporter_profile', JSON.stringify(profile));
       } catch (e) {
         console.error("Local sync prevented:", e);
       }
     }, 300);
     return () => clearTimeout(syncTimeout);
-  }, [lang, role, currentTab, publishers, verificationQueue, reports, auditLogs, supporterActions, fairEngineWeights]);
+  }, [lang, role, currentTab, publishers, verificationQueue, reports, auditLogs, supporterActions, fairEngineWeights, supportedChannelIds]);
 
   // Reading Mode Sync
   useEffect(() => {
@@ -280,6 +321,25 @@ export function useAppState() {
     });
     return () => unsub();
   }, [handleTabChange]);
+
+  // Cross-Sector Sync for Unified Supported Channels SSOT
+  useEffect(() => {
+    const unsub = eventBus.subscribe('SUPPORTED_CHANNELS_UPDATED', (event: any) => {
+      const channelIds = event.payload?.channelIds;
+      if (Array.isArray(channelIds)) {
+        setSupportedChannelIds((prev) => {
+          if (
+            prev.length === channelIds.length &&
+            prev.every((id, idx) => id === channelIds[idx])
+          ) {
+            return prev;
+          }
+          return channelIds;
+        });
+      }
+    });
+    return () => unsub();
+  }, []);
 
   // Register Cross-Sector Interconnection Listener & Cron Sterilization
   useEffect(() => {

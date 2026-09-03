@@ -267,6 +267,9 @@ export const MarketplaceSearchBar: React.FC<MarketplaceSearchBarProps> = React.m
             className="w-full sm:w-auto bg-slate-950 text-xs text-emerald-300 rounded-xl border border-slate-800 px-3 py-2 focus:outline-none focus:border-emerald-500 font-medium cursor-pointer shadow-inner"
           >
             <option value="FAIR">⚖️ {t.fairEngineSorting}</option>
+            <option value="NEAR_MONETIZATION">
+              🎯 {isAr ? 'الأقرب لتحقيق شروط الربح' : 'Near Monetization Target'}
+            </option>
             <option value="AI_UN_URGENCY">
               ⚡ {isAr ? 'أولوية الطوارئ والمجاعة (AI Boost)' : 'UN Famine/Urgency Priority'}
             </option>

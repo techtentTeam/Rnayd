@@ -1,4 +1,5 @@
 import React from 'react';
+import { Publisher } from './types';
 import { useAppState } from './hooks/useAppState';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
@@ -72,6 +73,31 @@ export default function App() {
     spotlightPublisher,
   } = useAppState();
 
+  const handleOpenPublisherLink = React.useCallback(
+    (targetPublisher: Publisher) => {
+      const updatedPublisher = {
+        ...targetPublisher,
+        totalVisitsFromPlatform: (targetPublisher.totalVisitsFromPlatform || 0) + 1,
+      };
+      setPublishers((prev) =>
+        prev.map((p) => (p.id === targetPublisher.id ? updatedPublisher : p))
+      );
+      handleRecordAction({
+        id: `act-${Date.now()}`,
+        publisherId: targetPublisher.id,
+        publisherName: targetPublisher.name,
+        platform: targetPublisher.platform,
+        timestamp: new Date().toISOString(),
+      });
+
+      const url = targetPublisher.externalUrl?.trim();
+      if (url && /^https?:\/\//i.test(url)) {
+        window.open(url, '_blank', 'noopener,noreferrer');
+      }
+    },
+    [setPublishers, handleRecordAction]
+  );
+
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-emerald-500/30 selection:text-emerald-200">
       {/* Platform Header */}
@@ -96,7 +122,6 @@ export default function App() {
             <React.Suspense fallback={<div className="flex h-[40vh] items-center justify-center text-slate-400 font-medium animate-pulse border border-slate-800/50 rounded-2xl bg-slate-900/20 mt-4">جاري تحميل مكونات القطاع السيادي...</div>}>
               <HomeScreenView
                 lang={lang}
-                supporterActions={supporterActions}
                 onNavigateTab={handleTabChange}
                 totalPublishersCount={publishers.length}
                 totalVisitsCount={totalVisitsCount}
@@ -105,6 +130,7 @@ export default function App() {
                 spotlightPublisher={spotlightPublisher}
                 publishers={publishers}
                 onOpenBlogModal={() => setIsBlogModalOpen(true)}
+                onOpenPublisherLink={handleOpenPublisherLink}
               />
             </React.Suspense>
           </SectorErrorBoundary>
