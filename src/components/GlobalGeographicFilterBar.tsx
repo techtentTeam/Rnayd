@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useCallback, useMemo } from 'react';
 import { FilterX, Globe } from 'lucide-react';
 
 import {
@@ -54,9 +54,10 @@ interface GlobalGeographicFilterBarProps {
   crisisNatureCounts?: Record<string, number>;
   continentPublisherCounts?: Record<string, number>;
   regionPublisherCounts?: Record<string, number>;
+  onReset?: () => void;
 }
 
-export const GlobalGeographicFilterBar: React.FC<GlobalGeographicFilterBarProps> = ({
+export const GlobalGeographicFilterBar: React.FC<GlobalGeographicFilterBarProps> = React.memo(({
   lang,
   selectedEntityType,
   onSelectEntityType,
@@ -85,6 +86,7 @@ export const GlobalGeographicFilterBar: React.FC<GlobalGeographicFilterBarProps>
   crisisNatureCounts = {},
   continentPublisherCounts = {},
   regionPublisherCounts = {},
+  onReset,
 }) => {
   const isAr = lang === 'ar';
 
@@ -116,7 +118,11 @@ export const GlobalGeographicFilterBar: React.FC<GlobalGeographicFilterBarProps>
     selectedCrisisNature,
   ]);
 
-  const handleReset = () => {
+  const handleReset = useCallback(() => {
+    if (onReset) {
+      onReset();
+      return;
+    }
     onSelectEntityType('ALL');
     onSelectVolunteerDomain('ALL');
     if (onSelectContentDomain) onSelectContentDomain('ALL');
@@ -124,36 +130,48 @@ export const GlobalGeographicFilterBar: React.FC<GlobalGeographicFilterBarProps>
     onSelectGeopoliticalRegion('ALL');
     onSelectCountry('ALL');
     onSelectCrisisNature('ALL');
-  };
+  }, [
+    onReset,
+    onSelectEntityType,
+    onSelectVolunteerDomain,
+    onSelectContentDomain,
+    onSelectContinent,
+    onSelectGeopoliticalRegion,
+    onSelectCountry,
+    onSelectCrisisNature,
+  ]);
 
   return (
     <div
       id="global-geographic-filter-container"
-      className="bg-gradient-to-b from-slate-900 via-slate-900/95 to-slate-950 border border-emerald-500/25 rounded-2xl sm:rounded-3xl p-2.5 sm:p-4 md:p-5 space-y-3.5 sm:space-y-4 shadow-2xl relative overflow-hidden w-full"
+      className="bg-gradient-to-b from-slate-900/95 via-slate-950/90 to-slate-950 border border-emerald-500/30 hover:border-emerald-500/40 transition-colors rounded-2xl sm:rounded-3xl p-2.5 sm:p-3.5 md:p-4 space-y-3 sm:space-y-3.5 shadow-2xl relative overflow-hidden w-full backdrop-blur-md"
     >
       {/* Top Ambient Highlight Gradient */}
       <div className="absolute top-0 right-0 left-0 h-[2.5px] bg-gradient-to-r from-teal-400 via-emerald-400 to-indigo-500" />
 
-      {/* Header Row: Title & UN Radar Action */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800/80 pb-4">
+      {/* Header Row: Title & Active Metrics */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-slate-800/80 pb-3">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 text-lg shadow-[0_0_15px_rgba(16,185,129,0.2)]">
-            <Globe className="w-5 h-5" />
+          <div className="w-9 h-9 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 text-base shadow-[0_0_15px_rgba(16,185,129,0.2)] shrink-0">
+            <Globe className="w-4.5 h-4.5" />
           </div>
           <div className="flex flex-col justify-center space-y-0.5">
             <div className="flex items-center gap-2 flex-wrap">
-              <h3 className="text-sm sm:text-base font-bold text-slate-100 flex items-center gap-1.5 tracking-tight">
+              <h3 className="text-xs sm:text-sm font-bold text-slate-100 flex items-center gap-1.5 tracking-tight">
                 <span className="bg-gradient-to-r from-white via-slate-100 to-slate-300 bg-clip-text text-transparent font-extrabold">
                   {isAr ? 'فرز موطن الدعم الإنساني والشقين الأساسيين للمنصة' : 'Smart Humanitarian & Dual-Pillar Platform Filter'}
                 </span>
               </h3>
+              <span className="bg-slate-800/90 text-slate-300 text-[11px] font-semibold px-2 py-0.5 rounded-full border border-slate-700/60 shadow-inner">
+                {isAr ? `${publisherCount} فرصة متاحة` : `${publisherCount} Available`}
+              </span>
               {activeFiltersCount > 0 && (
-                <span className="bg-emerald-500/20 text-emerald-300 text-[11px] font-bold px-2.5 py-0.5 rounded-full border border-emerald-500/30 shadow-[0_0_8px_rgba(16,185,129,0.2)]">
+                <span className="bg-emerald-500/20 text-emerald-300 text-[11px] font-bold px-2 py-0.5 rounded-full border border-emerald-500/30 shadow-[0_0_8px_rgba(16,185,129,0.2)]">
                   {isAr ? `${activeFiltersCount} فلتر نشط` : `${activeFiltersCount} Active`}
                 </span>
               )}
             </div>
-            <p className="text-[11px] sm:text-xs text-slate-400 font-normal leading-relaxed">
+            <p className="text-[10px] sm:text-[11px] text-slate-400 font-normal leading-relaxed">
               {isAr
                 ? 'فلترة مزدوجة معتمدة: (1) الأفراد ودعم محتواهم للتمكين المستقل | (2) المبادرات والفرق الجماعية التطوعية غير الربحية لتبني الداعمين والمشاهير'
                 : 'Verified Dual-Pillar Filter: (1) Individual Creators & Content Support | (2) Non-Profit Collective Volunteer Initiatives'}
@@ -165,11 +183,14 @@ export const GlobalGeographicFilterBar: React.FC<GlobalGeographicFilterBarProps>
         <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
           {activeFiltersCount > 0 && (
             <button
+              id="global-filter-header-reset-btn"
+              type="button"
               onClick={handleReset}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-medium transition border border-slate-700/60"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800/90 hover:bg-rose-950/50 text-slate-300 hover:text-rose-200 text-xs font-semibold transition-all border border-slate-700/60 hover:border-rose-500/40 shadow-sm cursor-pointer active:scale-95"
+              title={isAr ? 'تصفير كافة الفلاتر الجغرافية والقطاعية والعودة للوضع الافتراضي' : 'Reset All Active Filters to Default'}
             >
               <FilterX className="w-3.5 h-3.5 text-rose-400" />
-              <span>{isAr ? 'إعادة التعيين' : 'Reset'}</span>
+              <span>{isAr ? 'تصفير الفلاتر النشطة' : 'Reset Active Filters'}</span>
             </button>
           )}
         </div>
@@ -197,6 +218,7 @@ export const GlobalGeographicFilterBar: React.FC<GlobalGeographicFilterBarProps>
       <GeographicDropdownsGrid
         lang={lang}
         selectedEntityType={selectedEntityType}
+        onSelectEntityType={onSelectEntityType}
         selectedVolunteerDomain={selectedVolunteerDomain}
         onSelectVolunteerDomain={onSelectVolunteerDomain}
         selectedContentDomain={selectedContentDomain}
@@ -243,4 +265,6 @@ export const GlobalGeographicFilterBar: React.FC<GlobalGeographicFilterBarProps>
       />
     </div>
   );
-};
+});
+
+GlobalGeographicFilterBar.displayName = 'GlobalGeographicFilterBar';

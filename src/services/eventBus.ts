@@ -11,7 +11,8 @@ export type SectorEventType =
   | 'CREATOR_TAXONOMY_UPDATED'
   | 'HUMANITARIAN_TAXONOMY_UPDATED'
   | 'AUDIT_LOG_ADDED'
-  | 'SUPPORTED_CHANNELS_UPDATED';
+  | 'SUPPORTED_CHANNELS_UPDATED'
+  | 'STOPWATCH_STATS_UPDATED';
 
 export interface SectorEvent<T = unknown> {
   type: SectorEventType;

@@ -25,9 +25,36 @@ export const ContentSupporterRegistrationView: React.FC<ContentSupporterRegistra
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    try {
+      localStorage.setItem('noor_supporter_profile', JSON.stringify({
+        name: formData.name || (isLoginMode ? 'داعم إنساني' : 'داعم إنساني جديد'),
+        email: formData.email,
+        covenantAccepted: true,
+        role: 'CONTENT_SUPPORTER',
+        timestamp: new Date().toISOString()
+      }));
+    } catch (err) {
+      console.error("Error saving supporter profile:", err);
+    }
     setTimeout(() => {
       onRegisterSuccess();
-    }, 800);
+    }, 600);
+  };
+
+  const handleGuestContinue = () => {
+    try {
+      localStorage.setItem('noor_supporter_profile', JSON.stringify({
+        name: isAr ? 'داعم زائر فوري' : 'Guest Supporter',
+        email: 'guest@noor-alamani.org',
+        isGuest: true,
+        covenantAccepted: true,
+        role: 'CONTENT_SUPPORTER',
+        timestamp: new Date().toISOString()
+      }));
+    } catch (err) {
+      console.error("Error saving guest supporter profile:", err);
+    }
+    onRegisterSuccess();
   };
 
   return (
@@ -112,17 +139,30 @@ export const ContentSupporterRegistrationView: React.FC<ContentSupporterRegistra
             </div>
           </div>
 
-          <div className="pt-4">
+          {/* ميثاق نور الأماني للداعم الإنساني (Noor Al-Amani Covenant) */}
+          <div className="bg-slate-950/70 border border-emerald-500/20 rounded-xl p-3 text-[11px] space-y-1 text-slate-300">
+            <div className="font-bold text-emerald-400 flex items-center gap-1.5">
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+              <span>{isAr ? 'ميثاق نور الأماني للداعم الإنساني' : 'Noor Al-Amani Humanitarian Covenant'}</span>
+            </div>
+            <p className="text-slate-400 leading-relaxed">
+              {isAr
+                ? 'أوافق على دعم القنوات بالوقت والمشاهدة والتفاعل النزيه في المنصات الأصلية (YouTube, TikTok, Facebook...)، علماً بأن المنصة وسيط معلوماتي لا تجمع تبرعات نقدية.'
+                : 'I agree to support channels with time and ethical engagement on native platforms, acknowledging the platform is an information mediator that collects no monetary donations.'}
+            </p>
+          </div>
+
+          <div className="pt-2">
             <button 
               type="submit"
               className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3.5 rounded-xl shadow-lg transition-all flex items-center justify-center gap-2 group cursor-pointer"
             >
-              <span>{isLoginMode ? (isAr ? 'دخول' : 'Login') : (isAr ? 'إنشاء الحساب' : 'Create Account')}</span>
+              <span>{isLoginMode ? (isAr ? 'موافق ودخول' : 'Accept & Login') : (isAr ? 'موافقة وإنشاء الحساب' : 'Accept & Create Account')}</span>
               <ArrowIcon className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
             </button>
           </div>
           
-          <div className="text-center pt-2">
+          <div className="text-center pt-2 flex flex-col gap-2.5">
             <button 
               type="button"
               onClick={() => setIsLoginMode(!isLoginMode)}
@@ -131,6 +171,13 @@ export const ContentSupporterRegistrationView: React.FC<ContentSupporterRegistra
               {isLoginMode 
                 ? (isAr ? 'لا تملك حساباً؟ أنشئ حساباً جديداً' : "Don't have an account? Create one")
                 : (isAr ? 'لديك حساب بالفعل؟ سجل دخولك' : 'Already have an account? Login')}
+            </button>
+            <button 
+              type="button"
+              onClick={handleGuestContinue}
+              className="text-[11px] font-semibold text-slate-400 hover:text-slate-200 transition-colors cursor-pointer underline underline-offset-4"
+            >
+              {isAr ? 'المتابعة كداعم زائر فوري (دون تسجيل)' : 'Continue as guest supporter (without registration)'}
             </button>
           </div>
           

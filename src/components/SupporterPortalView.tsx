@@ -372,7 +372,7 @@ export const SupporterPortalView: React.FC<SupporterPortalViewProps> = ({
                   <Sliders className="w-4 h-4 text-amber-400" />
                 </div>
                 <div>
-                  <h3 className="text-sm sm:text-base font-black text-white flex items-center gap-2">
+                  <h3 className="text-sm sm:text-base font-black text-emerald-400 flex items-center gap-2">
                     <span>{isAr ? 'لوحة الفلترة والفرز الأكورديون' : 'Accordion Filter & Search Panel'}</span>
                     <span className="text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-mono px-2 py-0.5 rounded-full font-bold">
                       {processedPublishers.length} {isAr ? 'قناة' : 'Channels'}
@@ -786,7 +786,7 @@ export const SupporterPortalView: React.FC<SupporterPortalViewProps> = ({
                 <Info className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-base font-bold text-white">{t.outboundNoticeTitle}</h3>
+                <h3 className="text-base font-bold text-emerald-400">{t.outboundNoticeTitle}</h3>
                 <p className="text-xs text-slate-400">
                   {isAr ? 'سياسات التوجيه المباشر بمنصة نور الأماني' : 'Direct Redirection Policy'}
                 </p>
@@ -814,10 +814,10 @@ export const SupporterPortalView: React.FC<SupporterPortalViewProps> = ({
             <div className="flex items-center gap-3 pt-2">
               <button
                 onClick={handleConfirmOutbound}
-                className="flex-1 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-bold py-2.5 rounded-xl shadow-lg transition flex items-center justify-center gap-1.5 cursor-pointer min-h-[44px]"
+                className="flex-1 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-emerald-300 hover:text-emerald-200 text-xs font-black py-2.5 rounded-xl shadow-lg transition flex items-center justify-center gap-1.5 cursor-pointer min-h-[44px]"
               >
-                <span>{t.confirmOutbound}</span>
-                <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                <span className="text-emerald-300 font-black">{t.confirmOutbound}</span>
+                <ExternalLink className="w-3.5 h-3.5 shrink-0 text-emerald-300" />
               </button>
               <button
                 onClick={() => setActiveOutboundPublisher(null)}

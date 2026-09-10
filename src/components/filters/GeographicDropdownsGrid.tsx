@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useCallback, useMemo } from 'react';
 import { AlertTriangle, ChevronDown, Compass, HeartHandshake, Layers, MapPin, Sparkles } from 'lucide-react';
 
 import {
@@ -15,6 +15,7 @@ import { CONTINENTS, GeopoliticalRegionDefinition, VOLUNTEER_WORK_DOMAINS, INDIV
 interface GeographicDropdownsGridProps {
   lang: Language;
   selectedEntityType: PublisherEntityType | 'ALL';
+  onSelectEntityType?: (type: PublisherEntityType | 'ALL') => void;
   selectedVolunteerDomain: VolunteerWorkDomain | 'ALL';
   onSelectVolunteerDomain: (domain: VolunteerWorkDomain | 'ALL') => void;
   selectedContentDomain?: IndividualContentDomain | 'ALL';
@@ -37,9 +38,10 @@ interface GeographicDropdownsGridProps {
   regionPublisherCounts?: Record<string, number>;
 }
 
-export const GeographicDropdownsGrid: React.FC<GeographicDropdownsGridProps> = ({
+export const GeographicDropdownsGrid: React.FC<GeographicDropdownsGridProps> = React.memo(({
   lang,
   selectedEntityType,
+  onSelectEntityType,
   selectedVolunteerDomain,
   onSelectVolunteerDomain,
   selectedContentDomain = 'ALL',
@@ -63,15 +65,99 @@ export const GeographicDropdownsGrid: React.FC<GeographicDropdownsGridProps> = (
 }) => {
   const isAr = lang === 'ar';
 
-  const activeCreatorDomainsCount = INDIVIDUAL_CONTENT_DOMAINS.filter(
-    (d) => (creatorDomainCounts[d.code] || 0) > 0
-  ).length;
-  const totalCreatorsCount = Object.values(creatorDomainCounts).reduce((a, b) => a + b, 0);
+  const { activeCreatorDomainsCount, totalCreatorsCount } = useMemo(() => {
+    const active = INDIVIDUAL_CONTENT_DOMAINS.filter(
+      (d) => (creatorDomainCounts[d.code] || 0) > 0
+    ).length;
+    const total = Object.values(creatorDomainCounts).reduce((a, b) => a + b, 0);
+    return { activeCreatorDomainsCount: active, totalCreatorsCount: total };
+  }, [creatorDomainCounts]);
 
-  const activeVolunteerDomainsCount = VOLUNTEER_WORK_DOMAINS.filter(
-    (d) => (volunteerDomainCounts[d.code] || 0) > 0
-  ).length;
-  const totalVolunteersCount = Object.values(volunteerDomainCounts).reduce((a, b) => a + b, 0);
+  const { activeVolunteerDomainsCount, totalVolunteersCount } = useMemo(() => {
+    const active = VOLUNTEER_WORK_DOMAINS.filter(
+      (d) => (volunteerDomainCounts[d.code] || 0) > 0
+    ).length;
+    const total = Object.values(volunteerDomainCounts).reduce((a, b) => a + b, 0);
+    return { activeVolunteerDomainsCount: active, totalVolunteersCount: total };
+  }, [volunteerDomainCounts]);
+
+  const crisisGroupsWithActiveItems = useMemo(() => {
+    return getCrisisGroups()
+      .map((grp) => {
+        const groupItems = getCrisisNaturesByGroup(grp.group);
+        const activeGroupItems = groupItems.filter(
+          (crisis) => crisis.code === selectedCrisisNature || (crisisNatureCounts[crisis.code] || 0) > 0
+        );
+        return { grp, activeGroupItems };
+      })
+      .filter((item) => item.activeGroupItems.length > 0);
+  }, [selectedCrisisNature, crisisNatureCounts]);
+
+  const handleCreatorFieldChange = useCallback(
+    (e: React.ChangeEvent<HTMLSelectElement>) => {
+      if (onSelectContentDomain) {
+        onSelectContentDomain(e.target.value as IndividualContentDomain | 'ALL');
+      }
+    },
+    [onSelectContentDomain]
+  );
+
+  const handleVolunteerFieldChange = useCallback(
+    (e: React.ChangeEvent<HTMLSelectElement>) => {
+      onSelectVolunteerDomain(e.target.value as VolunteerWorkDomain | 'ALL');
+    },
+    [onSelectVolunteerDomain]
+  );
+
+  const handleCombinedFieldChange = useCallback(
+    (e: React.ChangeEvent<HTMLSelectElement>) => {
+      const val = e.target.value;
+      if (val === 'ALL') {
+        onSelectVolunteerDomain('ALL');
+        if (onSelectContentDomain) onSelectContentDomain('ALL');
+        if (onSelectEntityType) onSelectEntityType('ALL');
+      } else if (val.startsWith('VOLUNTEER:')) {
+        if (onSelectContentDomain) onSelectContentDomain('ALL');
+        onSelectVolunteerDomain(val.replace('VOLUNTEER:', '') as VolunteerWorkDomain);
+        if (onSelectEntityType) onSelectEntityType('COLLECTIVE_VOLUNTEER_INITIATIVE');
+      } else if (val.startsWith('CREATOR:')) {
+        onSelectVolunteerDomain('ALL');
+        if (onSelectContentDomain) {
+          onSelectContentDomain(val.replace('CREATOR:', '') as IndividualContentDomain);
+        }
+        if (onSelectEntityType) onSelectEntityType('INDIVIDUAL_CREATOR');
+      }
+    },
+    [onSelectVolunteerDomain, onSelectContentDomain, onSelectEntityType]
+  );
+
+  const handleContinentChange = useCallback(
+    (e: React.ChangeEvent<HTMLSelectElement>) => {
+      onSelectContinent(e.target.value as ContinentCode | 'ALL');
+    },
+    [onSelectContinent]
+  );
+
+  const handleRegionChange = useCallback(
+    (e: React.ChangeEvent<HTMLSelectElement>) => {
+      onSelectGeopoliticalRegion(e.target.value as GeopoliticalRegionCode | 'ALL');
+    },
+    [onSelectGeopoliticalRegion]
+  );
+
+  const handleCountryChange = useCallback(
+    (e: React.ChangeEvent<HTMLSelectElement>) => {
+      onSelectCountry(e.target.value);
+    },
+    [onSelectCountry]
+  );
+
+  const handleCrisisChange = useCallback(
+    (e: React.ChangeEvent<HTMLSelectElement>) => {
+      onSelectCrisisNature(e.target.value as CrisisNatureType | 'ALL');
+    },
+    [onSelectCrisisNature]
+  );
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -90,15 +176,11 @@ export const GeographicDropdownsGrid: React.FC<GeographicDropdownsGridProps> = (
             <select
               id="geo-dropdown-select-field-creator"
               value={selectedContentDomain}
-              onChange={(e) => {
-                if (onSelectContentDomain) {
-                  onSelectContentDomain(e.target.value as IndividualContentDomain | 'ALL');
-                }
-              }}
-              className={`w-full appearance-none bg-slate-950 border text-white rounded-xl px-3 py-2.5 text-xs font-medium focus:outline-none transition cursor-pointer pr-9 ${
+              onChange={handleCreatorFieldChange}
+              className={`w-full appearance-none bg-slate-950/90 border text-white rounded-xl px-3.5 py-2.5 text-xs font-medium focus:outline-none transition cursor-pointer pr-9 shadow-inner ${
                 selectedContentDomain !== 'ALL'
-                  ? 'border-blue-500/80 bg-blue-950/20 shadow-[0_0_12px_rgba(59,130,246,0.15)]'
-                  : 'border-slate-700/80 hover:border-blue-500/60 focus:border-blue-500'
+                  ? 'border-blue-400 bg-blue-950/30 text-blue-200 shadow-[0_0_15px_rgba(59,130,246,0.25)] ring-1 ring-blue-500/40'
+                  : 'border-slate-700/80 hover:border-blue-500/60 focus:border-blue-500 text-slate-200'
               }`}
             >
               <option value="ALL">
@@ -130,11 +212,11 @@ export const GeographicDropdownsGrid: React.FC<GeographicDropdownsGridProps> = (
             <select
               id="geo-dropdown-select-field-volunteer"
               value={selectedVolunteerDomain}
-              onChange={(e) => onSelectVolunteerDomain(e.target.value as VolunteerWorkDomain | 'ALL')}
-              className={`w-full appearance-none bg-slate-950 border text-white rounded-xl px-3 py-2.5 text-xs font-medium focus:outline-none transition cursor-pointer pr-9 ${
+              onChange={handleVolunteerFieldChange}
+              className={`w-full appearance-none bg-slate-950/90 border text-white rounded-xl px-3.5 py-2.5 text-xs font-medium focus:outline-none transition cursor-pointer pr-9 shadow-inner ${
                 selectedVolunteerDomain !== 'ALL'
-                  ? 'border-amber-500/80 bg-amber-950/20 shadow-[0_0_12px_rgba(245,158,11,0.15)]'
-                  : 'border-slate-700/80 hover:border-amber-500/60 focus:border-amber-500'
+                  ? 'border-amber-400 bg-amber-950/30 text-amber-200 shadow-[0_0_15px_rgba(245,158,11,0.25)] ring-1 ring-amber-500/40'
+                  : 'border-slate-700/80 hover:border-amber-500/60 focus:border-amber-500 text-slate-200'
               }`}
             >
               <option value="ALL">
@@ -172,25 +254,11 @@ export const GeographicDropdownsGrid: React.FC<GeographicDropdownsGridProps> = (
                   ? `CREATOR:${selectedContentDomain}`
                   : 'ALL'
               }
-              onChange={(e) => {
-                const val = e.target.value;
-                if (val === 'ALL') {
-                  onSelectVolunteerDomain('ALL');
-                  if (onSelectContentDomain) onSelectContentDomain('ALL');
-                } else if (val.startsWith('VOLUNTEER:')) {
-                  if (onSelectContentDomain) onSelectContentDomain('ALL');
-                  onSelectVolunteerDomain(val.replace('VOLUNTEER:', '') as VolunteerWorkDomain);
-                } else if (val.startsWith('CREATOR:')) {
-                  onSelectVolunteerDomain('ALL');
-                  if (onSelectContentDomain) {
-                    onSelectContentDomain(val.replace('CREATOR:', '') as IndividualContentDomain);
-                  }
-                }
-              }}
-              className={`w-full appearance-none bg-slate-950 border text-white rounded-xl px-3 py-2.5 text-xs font-medium focus:outline-none transition cursor-pointer pr-9 ${
+              onChange={handleCombinedFieldChange}
+              className={`w-full appearance-none bg-slate-950/90 border text-white rounded-xl px-3.5 py-2.5 text-xs font-medium focus:outline-none transition cursor-pointer pr-9 shadow-inner ${
                 selectedVolunteerDomain !== 'ALL' || selectedContentDomain !== 'ALL'
-                  ? 'border-emerald-500/80 bg-emerald-950/20 shadow-[0_0_12px_rgba(16,185,129,0.15)]'
-                  : 'border-slate-700/80 hover:border-emerald-500/60 focus:border-emerald-500'
+                  ? 'border-emerald-400 bg-emerald-950/30 text-emerald-200 shadow-[0_0_15px_rgba(16,185,129,0.25)] ring-1 ring-emerald-500/40'
+                  : 'border-slate-700/80 hover:border-emerald-500/60 focus:border-emerald-500 text-slate-200'
               }`}
             >
               <option value="ALL">
@@ -232,7 +300,7 @@ export const GeographicDropdownsGrid: React.FC<GeographicDropdownsGridProps> = (
           <select
             id="geo-dropdown-select-continent"
             value={selectedContinent}
-            onChange={(e) => onSelectContinent(e.target.value as ContinentCode | 'ALL')}
+            onChange={handleContinentChange}
             className={`w-full appearance-none bg-slate-950 border text-white rounded-xl px-3 py-2.5 text-xs font-medium focus:outline-none transition cursor-pointer pr-9 ${
               selectedContinent !== 'ALL'
                 ? 'border-emerald-500/80 bg-emerald-950/20 shadow-[0_0_12px_rgba(16,185,129,0.15)]'
@@ -269,13 +337,11 @@ export const GeographicDropdownsGrid: React.FC<GeographicDropdownsGridProps> = (
           <select
             id="geo-dropdown-select-region"
             value={selectedGeopoliticalRegion}
-            onChange={(e) =>
-              onSelectGeopoliticalRegion(e.target.value as GeopoliticalRegionCode | 'ALL')
-            }
-            className={`w-full appearance-none bg-slate-950 border text-white rounded-xl px-3 py-2.5 text-xs font-medium focus:outline-none transition cursor-pointer pr-9 ${
+            onChange={handleRegionChange}
+            className={`w-full appearance-none bg-slate-950/90 border text-white rounded-xl px-3.5 py-2.5 text-xs font-medium focus:outline-none transition cursor-pointer pr-9 shadow-inner ${
               selectedGeopoliticalRegion !== 'ALL'
-                ? 'border-sky-500/80 bg-sky-950/20 shadow-[0_0_12px_rgba(14,165,233,0.15)]'
-                : 'border-slate-700/80 hover:border-sky-500/60 focus:border-sky-500'
+                ? 'border-sky-400 bg-sky-950/30 text-sky-200 shadow-[0_0_15px_rgba(14,165,233,0.25)] ring-1 ring-sky-500/40'
+                : 'border-slate-700/80 hover:border-sky-500/60 focus:border-sky-500 text-slate-200'
             }`}
           >
             <option value="ALL">
@@ -284,7 +350,7 @@ export const GeographicDropdownsGrid: React.FC<GeographicDropdownsGridProps> = (
             {selectedContinent === 'ALL' ? (
               CONTINENTS.map((cont) => {
                 const regionsInCont = availableRegions.filter(
-                  (r) => r.continentCode === cont.code && (regionPublisherCounts[r.code] || 0) > 0
+                  (r) => r.continentCode === cont.code && (r.code === selectedGeopoliticalRegion || (regionPublisherCounts[r.code] || 0) > 0)
                 );
                 if (regionsInCont.length === 0) return null;
                 return (
@@ -306,7 +372,7 @@ export const GeographicDropdownsGrid: React.FC<GeographicDropdownsGridProps> = (
               })
             ) : (
               availableRegions
-                .filter((r) => (regionPublisherCounts[r.code] || 0) > 0)
+                .filter((r) => r.code === selectedGeopoliticalRegion || (regionPublisherCounts[r.code] || 0) > 0)
                 .map((region) => {
                   const count = regionPublisherCounts[region.code] || 0;
                   return (
@@ -337,11 +403,11 @@ export const GeographicDropdownsGrid: React.FC<GeographicDropdownsGridProps> = (
           <select
             id="geo-dropdown-select-country"
             value={selectedCountry}
-            onChange={(e) => onSelectCountry(e.target.value)}
-            className={`w-full appearance-none bg-slate-950 border text-white rounded-xl px-3 py-2.5 text-xs font-medium focus:outline-none transition cursor-pointer pr-9 ${
+            onChange={handleCountryChange}
+            className={`w-full appearance-none bg-slate-950/90 border text-white rounded-xl px-3.5 py-2.5 text-xs font-medium focus:outline-none transition cursor-pointer pr-9 shadow-inner ${
               selectedCountry !== 'ALL'
-                ? 'border-rose-500/80 bg-rose-950/20 shadow-[0_0_12px_rgba(244,63,94,0.15)]'
-                : 'border-slate-700/80 hover:border-rose-500/60 focus:border-rose-500'
+                ? 'border-rose-400 bg-rose-950/30 text-rose-200 shadow-[0_0_15px_rgba(244,63,94,0.25)] ring-1 ring-rose-500/40'
+                : 'border-slate-700/80 hover:border-rose-500/60 focus:border-rose-500 text-slate-200'
             }`}
           >
             <option value="ALL">
@@ -359,7 +425,7 @@ export const GeographicDropdownsGrid: React.FC<GeographicDropdownsGridProps> = (
                 : 'All Countries & Operations'}
             </option>
             {availableCountries
-              .filter((c) => (countryPublisherCounts[c] || 0) > 0)
+              .filter((c) => c === selectedCountry || (countryPublisherCounts[c] || 0) > 0)
               .map((cName, idx) => {
                 const count = countryPublisherCounts[cName] || 0;
                 return (
@@ -383,47 +449,43 @@ export const GeographicDropdownsGrid: React.FC<GeographicDropdownsGridProps> = (
           <select
             id="geo-dropdown-select-crisis"
             value={selectedCrisisNature}
-            onChange={(e) => onSelectCrisisNature(e.target.value as CrisisNatureType | 'ALL')}
-            className={`w-full appearance-none bg-slate-950 border text-white rounded-xl px-3 py-2.5 text-xs font-medium focus:outline-none transition cursor-pointer pr-9 ${
+            onChange={handleCrisisChange}
+            className={`w-full appearance-none bg-slate-950/90 border text-white rounded-xl px-3.5 py-2.5 text-xs font-medium focus:outline-none transition cursor-pointer pr-9 shadow-inner ${
               selectedCrisisNature !== 'ALL'
-                ? 'border-amber-500/80 bg-amber-950/20 shadow-[0_0_12px_rgba(245,158,11,0.15)]'
-                : 'border-slate-700/80 hover:border-amber-500/60 focus:border-amber-500'
+                ? 'border-amber-400 bg-amber-950/30 text-amber-200 shadow-[0_0_15px_rgba(245,158,11,0.25)] ring-1 ring-amber-500/40'
+                : 'border-slate-700/80 hover:border-amber-500/60 focus:border-amber-500 text-slate-200'
             }`}
           >
             <option value="ALL">
               ✨ {isAr ? 'جميع أشكال وتصنيفات الأزمات' : 'All Crisis Classifications'}
             </option>
-            {getCrisisGroups().map((grp) => {
-              const groupItems = getCrisisNaturesByGroup(grp.group);
-              const activeGroupItems = groupItems.filter(
-                (crisis) => (crisisNatureCounts[crisis.code] || 0) > 0
-              );
-              if (activeGroupItems.length === 0) return null;
-              return (
-                <optgroup
-                  key={grp.group}
-                  label={`${grp.icon} ${isAr ? grp.nameAr : grp.nameEn}`}
-                  className="bg-slate-900 text-slate-200 font-bold"
-                >
-                  {activeGroupItems.map((crisis) => {
-                    const count = crisisNatureCounts[crisis.code] || 0;
-                    return (
-                      <option
-                        key={crisis.code}
-                        value={crisis.code}
-                        className="bg-slate-950 text-white font-normal py-1"
-                      >
-                        {isAr ? crisis.nameAr : crisis.nameEn} ({count})
-                      </option>
-                    );
-                  })}
-                </optgroup>
-              );
-            })}
+            {crisisGroupsWithActiveItems.map(({ grp, activeGroupItems }) => (
+              <optgroup
+                key={grp.group}
+                label={`${grp.icon} ${isAr ? grp.nameAr : grp.nameEn}`}
+                className="bg-slate-900 text-slate-200 font-bold"
+              >
+                {activeGroupItems.map((crisis) => {
+                  const count = crisisNatureCounts[crisis.code] || 0;
+                  return (
+                    <option
+                      key={crisis.code}
+                      value={crisis.code}
+                      className="bg-slate-950 text-white font-normal py-1"
+                    >
+                      {isAr ? crisis.nameAr : crisis.nameEn} ({count})
+                    </option>
+                  );
+                })}
+              </optgroup>
+            ))}
           </select>
           <ChevronDown className="absolute left-3 rtl:left-3 rtl:right-auto ltr:right-3 ltr:left-auto top-3 w-4 h-4 text-slate-400 pointer-events-none" />
         </div>
       </div>
     </div>
   );
-};
+});
+
+GeographicDropdownsGrid.displayName = 'GeographicDropdownsGrid';
+

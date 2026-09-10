@@ -22,21 +22,19 @@ async function startServer() {
   const app = express();
   const PORT = 3000;
 
-    app.use(compression());
+  // OWASP: Hide server technology fingerprint
+  app.disable('x-powered-by');
+
+  app.use(compression());
   app.use(express.json());
-  // Sovereign Cybersecurity Implementation (CSP, HSTS, X-Content-Type-Options)
-  app.use((req, res, next) => {
-    // Content Security Policy (Strict Sovereign Protocol)
-    res.setHeader(
-      'Content-Security-Policy',
-      "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https:;"
-    );
-    // HTTP Strict Transport Security (HSTS)
-    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload');
-    // Prevent MIME-sniffing
+
+  // Security Headers compatible with Cloud Run container ingress and iframe preview
+  app.use((_req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
-    // Prevent Clickjacking
-    res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+    res.setHeader('Pragma', 'no-cache');
+    res.setHeader('Clear-Site-Data', '"cache"');
     next();
   });
 

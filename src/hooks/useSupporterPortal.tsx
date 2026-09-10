@@ -26,6 +26,7 @@ import {
   generateVaultArchiveContent,
 } from '../services/vaultExportService';
 import { INITIAL_GUIDANCE_NOTES, OneWayGuidanceNote } from '../services/jasmineService';
+import { eventBus } from '../services/eventBus';
 import {
   Youtube,
   Send,
@@ -122,6 +123,25 @@ export function useSupporterPortal({
       }
     }
   }, [supporterProfile]);
+
+  // Synchronize with external changes to supported channels
+  useEffect(() => {
+    const unsub = eventBus.subscribe('SUPPORTED_CHANNELS_UPDATED', (event: any) => {
+      const channelIds = event.payload?.channelIds;
+      if (Array.isArray(channelIds)) {
+        setSupporterProfile((prev) => {
+          if (
+            prev.sponsoredPublisherIds.length === channelIds.length &&
+            prev.sponsoredPublisherIds.every((id, idx) => id === channelIds[idx])
+          ) {
+            return prev;
+          }
+          return { ...prev, sponsoredPublisherIds: channelIds };
+        });
+      }
+    });
+    return () => unsub();
+  }, []);
 
   // Target Channel ID selected for guidance when switching tabs
   const [guidanceTargetChannelId, setGuidanceTargetChannelId] = useState<string>('pub-001');
@@ -351,10 +371,12 @@ export function useSupporterPortal({
       if (typeof window !== 'undefined') {
         try {
           localStorage.setItem('noor_supporter_profile', JSON.stringify(updated));
+          localStorage.setItem('noor_supported_channels', JSON.stringify(nextIds));
         } catch (err) {
           console.error("Error in Noor Al-Amani Module:", err);
         }
       }
+      eventBus.publish('SUPPORTED_CHANNELS_UPDATED', { channelIds: nextIds });
       return updated;
     });
 
@@ -394,15 +416,18 @@ export function useSupporterPortal({
       timestamp: new Date().toISOString(),
     });
 
-    apiAdapter.recordOutboundVisit({
-      publisherId: activeOutboundPublisher.id,
-      platform: activeOutboundPublisher.platform,
-      targetUrl: activeOutboundPublisher.externalUrl,
-    }).catch((err) => {
-      console.error("Error in Noor Al-Amani Module:", err);
-    });
+    const targetUrl = activeOutboundPublisher.externalUrl?.trim();
+    if (targetUrl && /^https:\/\//i.test(targetUrl)) {
+      apiAdapter.recordOutboundVisit({
+        publisherId: activeOutboundPublisher.id,
+        platform: activeOutboundPublisher.platform,
+        targetUrl: targetUrl,
+      }).catch((err) => {
+        console.error("Error in Noor Al-Amani Module:", err);
+      });
 
-    window.open(activeOutboundPublisher.externalUrl, '_blank', 'noopener,noreferrer');
+      window.open(targetUrl, '_blank', 'noopener,noreferrer');
+    }
     setActiveOutboundPublisher(null);
   }, [activeOutboundPublisher, onRecordAction, setPublishers]);
 

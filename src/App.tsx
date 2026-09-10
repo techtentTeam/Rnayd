@@ -10,6 +10,7 @@ import { DalalSectorView } from './components/DalalSectorView';
 import { RaedaSectorView } from './components/RaedaSectorView';
 import { PublisherPortalView } from './components/PublisherPortalView';
 import { SupporterPortalView } from './components/SupporterPortalView';
+import { SovereignCelebrityCovenant } from './components/SovereignCelebrityCovenant';
 import { AdminPortalView } from './components/AdminPortalView';
 import { ContentSupporterRegistrationView } from './components/ContentSupporterRegistrationView';
 import { ContentSupporterPortalView } from './components/ContentSupporterPortalView';
@@ -25,6 +26,7 @@ import { BlogArticleModal } from './components/BlogArticleModal';
 import { SectorErrorBoundary } from './components/common/SectorErrorBoundary';
 import { AppSettingsModal } from './components/AppSettingsModal';
 import { ContextualMobileNav } from './components/layout/ContextualMobileNav';
+import { usePwaInstall } from './hooks/usePwaInstall';
 
 export default function App() {
   const {
@@ -52,6 +54,8 @@ export default function App() {
     supporterActions,
     fairEngineWeights,
     setFairEngineWeights,
+    supportedChannelIds,
+    handleToggleSupport,
     isSettingsOpen,
     setIsSettingsOpen,
     isAiDrawerOpen,
@@ -72,6 +76,13 @@ export default function App() {
     totalVisitsCount,
     spotlightPublisher,
   } = useAppState();
+
+  const {
+    canNativeInstall,
+    isStandalone: isAppStandalone,
+    triggerNativeInstall,
+    confirmInstalledLocally,
+  } = usePwaInstall();
 
   const handleOpenPublisherLink = React.useCallback(
     (targetPublisher: Publisher) => {
@@ -113,6 +124,7 @@ export default function App() {
         onOpenSettings={() => setIsSettingsOpen(true)}
         onOpenAiAssistant={() => setIsAiDrawerOpen(true)}
         onOpenFocusMode={() => setIsFocusModeOpen(true)}
+        supportedChannelsCount={supportedChannelIds.length}
       />
 
       {/* Main App Content Viewport */}
@@ -145,6 +157,8 @@ export default function App() {
                 weights={fairEngineWeights}
                 lang={lang}
                 onRecordAction={handleRecordAction}
+                supportedChannelIds={supportedChannelIds}
+                onToggleSupport={handleToggleSupport}
                 onOpenFocusMode={(filteredList) => {
                   setFocusModePublishers(filteredList || null);
                   setIsFocusModeOpen(true);
@@ -212,6 +226,22 @@ export default function App() {
           </SectorErrorBoundary>
         )}
 
+        {currentTab === 'celebrityCovenant' && (
+          <SectorErrorBoundary moduleName="SovereignCelebrityCovenant" fallbackTitleAr="تعثر مؤقت في ميثاق قطاع المتبني والكفيل">
+            <React.Suspense fallback={<div className="flex h-[40vh] items-center justify-center text-slate-400 font-medium animate-pulse border border-slate-800/50 rounded-2xl bg-slate-900/20 mt-4">جاري تحميل ميثاق الكفيل والمتبني السيادي...</div>}>
+              <SovereignCelebrityCovenant
+                lang={lang}
+                onAcceptCovenant={() => {
+                  setRole('CELEBRITY');
+                  handleTabChange('supporter');
+                }}
+                onBackToSupporterPortal={() => handleTabChange('supporter')}
+                onBackToHome={() => handleTabChange('home')}
+              />
+            </React.Suspense>
+          </SectorErrorBoundary>
+        )}
+
         {currentTab === 'impact' && (
           <SectorErrorBoundary moduleName="HybridImpactView" fallbackTitleAr="تعثر مؤقت في شاشة الأثر">
             <React.Suspense fallback={<div className="flex h-[40vh] items-center justify-center text-slate-400 font-medium animate-pulse border border-slate-800/50 rounded-2xl bg-slate-900/20 mt-4">جاري التحميل...</div>}>
@@ -256,6 +286,10 @@ export default function App() {
               <ContentSupporterPortalView
                 lang={lang}
                 publishers={publishers}
+                supportedChannelIds={supportedChannelIds}
+                onToggleSupport={handleToggleSupport}
+                onOpenPublisherLink={handleOpenPublisherLink}
+                supporterActions={supporterActions}
               />
             </React.Suspense>
           </SectorErrorBoundary>
@@ -302,7 +336,18 @@ export default function App() {
       <PwaInstallBanner
         isOpen={isPwaPromptOpen}
         onClose={() => setIsPwaPromptOpen(false)}
-        onInstall={handleConfirmPwaInstall}
+        onInstall={() => {
+          confirmInstalledLocally();
+          handleConfirmPwaInstall();
+        }}
+        canNativeInstall={canNativeInstall}
+        onNativeInstall={async () => {
+          const success = await triggerNativeInstall();
+          if (success) {
+            handleConfirmPwaInstall();
+          }
+        }}
+        isStandalone={isAppStandalone}
         lang={lang}
       />
 
@@ -346,6 +391,9 @@ export default function App() {
         setLang={setLang}
         role={role}
         setRole={setRole}
+        onNavigateTab={handleTabChange}
+        onOpenPwaModal={() => setIsPwaPromptOpen(true)}
+        isPwaInstalled={isAppStandalone}
       />
 
       {/* Contextual Mobile Bottom Navigation Bar [NA-SOVEREIGN-ORDER-057] */}

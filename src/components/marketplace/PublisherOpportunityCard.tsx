@@ -12,7 +12,6 @@ export interface PublisherOpportunityCardProps {
   publisher: Publisher;
   lang: Language;
   isAiUnRankingEnabled: boolean;
-  isContentSupporter: boolean;
   isSupported?: boolean;
   isFocused?: boolean;
   rankIndex?: number;
@@ -24,7 +23,6 @@ export const PublisherOpportunityCard: React.FC<PublisherOpportunityCardProps> =
   publisher,
   lang,
   isAiUnRankingEnabled,
-  isContentSupporter,
   isSupported = false,
   isFocused = false,
   rankIndex,
@@ -472,51 +470,49 @@ export const PublisherOpportunityCard: React.FC<PublisherOpportunityCardProps> =
             <ExternalLink className="w-3.5 h-3.5 shrink-0" />
           </button>
 
-          {isContentSupporter && (
-            <button
-              type="button"
-              onClick={handleSupport}
-              aria-label={
-                isSupported
-                  ? lang === 'ar'
-                    ? `القناة ${publisher.name} مضافة بالفعل إلى مسار الدعم`
-                    : `Channel ${publisher.name} is already in your support track`
-                  : lang === 'ar'
-                  ? `إضافة قناة ${publisher.name} إلى مسار الدعم`
-                  : `Add channel ${publisher.name} to support track`
-              }
-              className={`min-h-[44px] px-3 flex-[0.38] flex items-center justify-center gap-1.5 text-xs font-bold py-2.5 rounded-xl border transition shadow-md cursor-pointer active:scale-[0.98] ${
-                isSupported
-                  ? 'bg-emerald-950/80 hover:bg-emerald-900/90 text-emerald-300 border-emerald-500/60 shadow-[0_0_12px_rgba(16,185,129,0.2)]'
-                  : 'bg-slate-800 hover:bg-slate-700 text-emerald-400 border-emerald-500/30 group-hover:shadow-emerald-950/20'
-              }`}
-              title={
-                isSupported
-                  ? lang === 'ar'
-                    ? 'تمت الإضافة إلى مسار الدعم'
-                    : 'Added to support track'
-                  : lang === 'ar'
-                  ? 'إضافة إلى مسار الدعم'
-                  : 'Add to support track'
-              }
-            >
-              {isSupported ? (
-                <>
-                  <Check className="w-4 h-4 shrink-0 text-emerald-300" />
-                  <span className="hidden sm:inline">
-                    {lang === 'ar' ? 'مُضاف' : 'Added'}
-                  </span>
-                </>
-              ) : (
-                <>
-                  <Plus className="w-4 h-4 shrink-0" />
-                  <span className="hidden sm:inline">
-                    {lang === 'ar' ? 'دعم' : 'Support'}
-                  </span>
-                </>
-              )}
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={handleSupport}
+            aria-label={
+              isSupported
+                ? lang === 'ar'
+                  ? `إلغاء إضافة قناة ${publisher.name} من حسابك`
+                  : `Remove channel ${publisher.name} from your account`
+                : lang === 'ar'
+                ? `إضافة قناة ${publisher.name} إلى حسابك في بوابة الداعم الإنساني`
+                : `Add channel ${publisher.name} to your supporter account`
+            }
+            className={`min-h-[44px] px-3 flex-[0.42] flex items-center justify-center gap-1.5 text-xs font-bold py-2.5 rounded-xl border transition shadow-md cursor-pointer active:scale-[0.98] ${
+              isSupported
+                ? 'bg-emerald-950/80 hover:bg-rose-950/80 hover:border-rose-500/50 hover:text-rose-300 text-emerald-300 border-emerald-500/60 shadow-[0_0_12px_rgba(16,185,129,0.2)]'
+                : 'bg-slate-800 hover:bg-slate-700 text-emerald-400 border-emerald-500/30 group-hover:shadow-emerald-950/20'
+            }`}
+            title={
+              isSupported
+                ? lang === 'ar'
+                  ? 'مُضافة لحسابك في بوابة الداعم (انقر للإلغاء)'
+                  : 'In your supporter account (Click to remove)'
+                : lang === 'ar'
+                ? 'إضافة القناة إلى حسابك في بوابة الداعم الإنساني'
+                : 'Add to your supporter account'
+            }
+          >
+            {isSupported ? (
+              <>
+                <Check className="w-4 h-4 shrink-0 text-emerald-300" />
+                <span className="inline">
+                  {lang === 'ar' ? 'في حسابك' : 'In Account'}
+                </span>
+              </>
+            ) : (
+              <>
+                <Plus className="w-4 h-4 shrink-0" />
+                <span className="inline">
+                  {lang === 'ar' ? 'دعم القناة' : 'Support'}
+                </span>
+              </>
+            )}
+          </button>
         </div>
       </div>
     </div>

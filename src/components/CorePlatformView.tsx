@@ -24,6 +24,8 @@ interface CorePlatformViewProps {
   lang: Language;
   onRecordAction: (action: SupporterAction) => void;
   onOpenFocusMode?: (customPublishers?: Publisher[]) => void;
+  supportedChannelIds?: string[];
+  onToggleSupport?: (id: string) => void;
 }
 
 export const CorePlatformView: React.FC<CorePlatformViewProps> = React.memo(({
@@ -33,6 +35,8 @@ export const CorePlatformView: React.FC<CorePlatformViewProps> = React.memo(({
   lang,
   onRecordAction,
   onOpenFocusMode,
+  supportedChannelIds: externalSupportedChannelIds,
+  onToggleSupport,
 }) => {
   const {
     searchQuery,
@@ -99,25 +103,44 @@ export const CorePlatformView: React.FC<CorePlatformViewProps> = React.memo(({
     return unCrisisIntelligenceService.getCountryProfile(selectedCountry);
   }, [selectedCountry]);
 
-  const supportedChannelIds = useMemo(() => {
+  const activeSupportedIds = useMemo(() => {
+    if (Array.isArray(externalSupportedChannelIds) && externalSupportedChannelIds.length > 0) {
+      return externalSupportedChannelIds;
+    }
     try {
       return JSON.parse(localStorage.getItem('noor_supported_channels') || '[]');
     } catch {
       return [];
     }
-  }, []);
+  }, [externalSupportedChannelIds]);
+
+  const isChannelSupported = useCallback((publisherId: string) => {
+    const formattedId = publisherId.replace(/^pub-(\d)$/, 'pub-00$1');
+    const legacyId = publisherId.replace(/^pub-00/, 'pub-');
+    return (
+      activeSupportedIds.includes(publisherId) ||
+      activeSupportedIds.includes(formattedId) ||
+      activeSupportedIds.includes(legacyId)
+    );
+  }, [activeSupportedIds]);
 
   const handleSupportChannel = useCallback((id: string) => {
-    try {
-      const saved = JSON.parse(localStorage.getItem('noor_supported_channels') || '[]');
-      if (!saved.includes(id)) {
-        localStorage.setItem('noor_supported_channels', JSON.stringify([...saved, id]));
+    if (onToggleSupport) {
+      onToggleSupport(id);
+    } else {
+      try {
+        const saved: string[] = JSON.parse(localStorage.getItem('noor_supported_channels') || '[]');
+        const formattedId = id.replace(/^pub-(\d)$/, 'pub-00$1');
+        const next = saved.includes(formattedId)
+          ? saved.filter((x) => x !== formattedId)
+          : [...saved, formattedId];
+        localStorage.setItem('noor_supported_channels', JSON.stringify(next));
+        eventBus.publish('SUPPORTED_CHANNELS_UPDATED', { channelIds: next });
+      } catch (err) {
+        console.error("Error toggling channel in CorePlatformView:", err);
       }
-      eventBus.publish('SECTOR_TAB_CHANGED', { to: 'contentSupporter' });
-    } catch (err) {
-      console.error(err);
     }
-  }, []);
+  }, [onToggleSupport]);
 
   const handleToggleAiUnRanking = useCallback(() => {
     setIsAiUnRankingEnabled((prev) => !prev);
@@ -130,11 +153,6 @@ export const CorePlatformView: React.FC<CorePlatformViewProps> = React.memo(({
   const handleCloseUnBriefModal = useCallback(() => {
     setIsUnBriefModalOpen(false);
   }, [setIsUnBriefModalOpen]);
-
-  const isContentSupporter = useMemo(
-    () => localStorage.getItem('noor_role') === 'CONTENT_SUPPORTER',
-    []
-  );
 
   return (
     <div className="space-y-8">
@@ -230,8 +248,7 @@ export const CorePlatformView: React.FC<CorePlatformViewProps> = React.memo(({
             publisher={publisher}
             lang={lang}
             isAiUnRankingEnabled={isAiUnRankingEnabled}
-            isContentSupporter={isContentSupporter}
-            isSupported={supportedChannelIds.includes(publisher.id)}
+            isSupported={isChannelSupported(publisher.id)}
             isFocused={focusedPublisherId === publisher.id}
             rankIndex={idx + 1}
             onOpenPublisher={handleOpenPublisher}

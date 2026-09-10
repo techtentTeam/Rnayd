@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { Award, BarChart3, BookOpen, Bot, Compass, FileText, Home, Radio, ShieldAlert, ShieldCheck, Sparkles } from 'lucide-react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { Award, BarChart3, BookOpen, Bot, Compass, Crown, FileText, Home, Radio, ShieldAlert, ShieldCheck, Sparkles } from 'lucide-react';
 
 import { Language } from '../../types';
 import { translations } from '../../lib/i18n';
@@ -41,19 +41,19 @@ export const ContextualMobileNav: React.FC<ContextualMobileNavProps> = ({
     };
   }, []);
 
-  const handleSelectSupporterTab = (tab: string) => {
+  const handleSelectSupporterTab = useCallback((tab: string) => {
     setSupporterActiveTab(tab);
     window.dispatchEvent(new CustomEvent('noor_supporter_tab_change', { detail: tab }));
-  };
+  }, []);
 
-  const handleOpenPortalsSheet = () => {
+  const handleOpenPortalsSheet = useCallback(() => {
     setIsPortalsSheetOpen(true);
-  };
+  }, []);
 
-  const handleNavigatePortal = (tab: string) => {
+  const handleNavigatePortal = useCallback((tab: string) => {
     setCurrentTab(tab);
     setIsPortalsSheetOpen(false);
-  };
+  }, [setCurrentTab]);
 
   return (
     <>
@@ -199,6 +199,19 @@ export const ContextualMobileNav: React.FC<ContextualMobileNavProps> = ({
 
               <button
                 type="button"
+                onClick={() => handleNavigatePortal('contentSupporter')}
+                className={`p-3.5 rounded-xl border text-right flex items-center gap-2.5 transition min-h-[44px] touch-manipulation active:scale-95 ${
+                  currentTab === 'contentSupporter' || currentTab === 'contentSupporterRegister'
+                    ? 'bg-emerald-500/20 border-emerald-500 text-emerald-200 font-bold'
+                    : 'bg-slate-950 border-slate-800 text-slate-300'
+                }`}
+              >
+                <Award className="w-4 h-4 text-emerald-400 shrink-0" />
+                <span>{isAr ? 'بوابة الداعم الإنساني' : 'Supporter Portal'}</span>
+              </button>
+
+              <button
+                type="button"
                 onClick={() => handleNavigatePortal('publisher')}
                 className={`p-3.5 rounded-xl border text-right flex items-center gap-2.5 transition min-h-[44px] touch-manipulation active:scale-95 ${
                   currentTab === 'publisher'
@@ -207,7 +220,7 @@ export const ContextualMobileNav: React.FC<ContextualMobileNavProps> = ({
                 }`}
               >
                 <FileText className="w-4 h-4 text-purple-400 shrink-0" />
-                <span>{isAr ? 'بوابة نداء متابع ودعم المحتوى' : 'Follower Call & Content Support Portal'}</span>
+                <span>{isAr ? 'بوابة الناشر وصناع المحتوى' : 'Publisher & Creators Portal'}</span>
               </button>
 
               <button
@@ -215,12 +228,25 @@ export const ContextualMobileNav: React.FC<ContextualMobileNavProps> = ({
                 onClick={() => handleNavigatePortal('supporter')}
                 className={`p-3.5 rounded-xl border text-right flex items-center gap-2.5 transition min-h-[44px] touch-manipulation active:scale-95 ${
                   currentTab === 'supporter'
+                    ? 'bg-blue-500/20 border-blue-500 text-blue-200 font-bold'
+                    : 'bg-slate-950 border-slate-800 text-slate-300'
+                }`}
+              >
+                <ShieldCheck className="w-4 h-4 text-blue-400 shrink-0" />
+                <span>{isAr ? 'قطاع المتبني والكفيل' : 'Adoption & Sponsorship Sector'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleNavigatePortal('celebrityCovenant')}
+                className={`p-3.5 rounded-xl border text-right flex items-center gap-2.5 transition min-h-[44px] touch-manipulation active:scale-95 ${
+                  currentTab === 'celebrityCovenant'
                     ? 'bg-amber-500/20 border-amber-500 text-amber-200 font-bold'
                     : 'bg-slate-950 border-slate-800 text-slate-300'
                 }`}
               >
-                <ShieldCheck className="w-4 h-4 text-amber-400 shrink-0" />
-                <span>{isAr ? 'بوابة التبني' : 'Supporter Portal'}</span>
+                <Crown className="w-4 h-4 text-amber-400 shrink-0" />
+                <span>{isAr ? 'ميثاق الكفيل والمتبني' : 'Sovereign Covenant'}</span>
               </button>
 
               <button

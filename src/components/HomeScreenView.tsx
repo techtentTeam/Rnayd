@@ -598,6 +598,9 @@ export const HomeScreenViewComponent: React.FC<HomeScreenViewProps> = ({
         lang={lang}
         supportedChannelsCount={totalVisitsCount}
         onRegisterClick={handleNavigateContentSupporterRegister}
+        publishers={publishers}
+        restrictToSupportedOnly={false}
+        onOpenPublisherLink={handlePublisherClick}
       />
 
       {/* 2. Near Monetization Channels (الأقرب لتحقيق شروط الربح) */}

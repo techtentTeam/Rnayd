@@ -84,12 +84,12 @@ export const SupporterOverviewTab: React.FC<SupporterOverviewTabProps> = ({
       {/* SCOPE SELECTOR CONTROL BANNER */}
       <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-3 sm:p-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 shadow-lg">
         <div className="flex items-center gap-3">
-          <div className="p-2 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-400 shrink-0">
+          <div className="p-2 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 shrink-0">
             <Layers className="w-5 h-5" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-xs font-black text-white">
+              <span className="text-xs font-black text-emerald-400">
                 {isAr ? 'نطاق الرؤية المعماري:' : 'Architectural View Scope:'}
               </span>
               <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold border ${
@@ -121,12 +121,12 @@ export const SupporterOverviewTab: React.FC<SupporterOverviewTabProps> = ({
             onClick={() => setScopeMode('NARROW')}
             className={`flex-1 sm:flex-initial px-3.5 py-2 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer min-h-[38px] ${
               scopeMode === 'NARROW'
-                ? 'bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 shadow-md font-black'
-                : 'text-slate-400 hover:text-slate-200'
+                ? 'bg-slate-900 border-2 border-emerald-400 text-emerald-400 shadow-lg shadow-emerald-500/25 font-black'
+                : 'text-slate-400 hover:text-emerald-300'
             }`}
           >
-            <Sliders className="w-3.5 h-3.5 shrink-0" />
-            <span>{isAr ? 'النطاق الضيق' : 'Narrow Scope'}</span>
+            <Sliders className="w-3.5 h-3.5 shrink-0 text-emerald-400" />
+            <span className={scopeMode === 'NARROW' ? 'text-emerald-400 font-black' : ''}>{isAr ? 'النطاق الضيق' : 'Narrow Scope'}</span>
           </button>
 
           <button
@@ -145,15 +145,15 @@ export const SupporterOverviewTab: React.FC<SupporterOverviewTabProps> = ({
       </div>
 
       {/* JASMINE SUPPORTER ONBOARDING & ACTION BAR (POPUP LAUNCHER ONLY) */}
-      <div className="bg-slate-900/90 border border-amber-500/40 rounded-2xl p-4 sm:p-5 shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      <div className="bg-slate-900/90 border border-emerald-500/40 rounded-2xl p-4 sm:p-5 shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div className="flex items-center gap-3 flex-1">
-          <div className="p-2.5 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400 shrink-0">
+          <div className="p-2.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 shrink-0">
             <Crown className="w-5 h-5" />
           </div>
           <div>
             <h4 className="text-sm sm:text-base font-black text-white flex items-center gap-2">
-              <span>{isAr ? 'قطاع الياسمين • إدارة الكفالة والتبني الميداني' : 'Jasmine Sector • Sponsorship & Adoption Control'}</span>
-              <span className="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 text-[10px] font-extrabold border border-amber-500/30">
+              <span className="text-emerald-400">{isAr ? 'قطاع الياسمين • إدارة الكفالة والتبني الميداني' : 'Jasmine Sector • Sponsorship & Adoption Control'}</span>
+              <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 text-[10px] font-extrabold border border-emerald-500/30">
                 {isLoggedIn ? (isAr ? 'كفيل نشط' : 'Active Sponsor') : (isAr ? 'انضمام كفيل' : 'Sponsor Onboarding')}
               </span>
             </h4>
@@ -170,19 +170,19 @@ export const SupporterOverviewTab: React.FC<SupporterOverviewTabProps> = ({
             type="button"
             disabled={isWizardLoading}
             onClick={handleTriggerWizard}
-            className="flex-1 md:flex-initial bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 hover:from-amber-400 hover:to-amber-300 disabled:opacity-80 text-slate-950 text-xs sm:text-sm font-black px-4 py-2.5 rounded-xl shadow-lg hover:shadow-amber-500/20 active:scale-95 transition flex items-center justify-center gap-2 cursor-pointer min-h-[42px] border border-amber-300/50"
+            className="flex-1 md:flex-initial bg-slate-900/95 hover:bg-slate-800/90 disabled:opacity-80 text-emerald-400 hover:text-emerald-300 text-xs sm:text-sm font-black px-4 py-2.5 rounded-xl shadow-lg shadow-emerald-500/25 active:scale-95 transition flex items-center justify-center gap-2 cursor-pointer min-h-[42px] border-2 border-emerald-400"
           >
             {isWizardLoading ? (
               <>
-                <Loader2 className="w-4 h-4 shrink-0 animate-spin text-slate-950" />
-                <span className="whitespace-nowrap">
+                <Loader2 className="w-4 h-4 shrink-0 animate-spin text-emerald-400" />
+                <span className="whitespace-nowrap text-emerald-400 font-black">
                   {isAr ? 'جاري معالجة بيانات الكفالة...' : 'Processing Sponsorship Data...'}
                 </span>
               </>
             ) : (
               <>
-                <Crown className="w-4 h-4 shrink-0" />
-                <span className="whitespace-nowrap">
+                <Crown className="w-4 h-4 shrink-0 text-emerald-400" />
+                <span className="whitespace-nowrap text-emerald-400 font-black">
                   {isAr ? 'تعديل الكفالة وتبني قناة جديدة' : 'Manage Sponsorship & Adopt New Channel'}
                 </span>
               </>
@@ -192,10 +192,10 @@ export const SupporterOverviewTab: React.FC<SupporterOverviewTabProps> = ({
           <button
             type="button"
             onClick={onOpenJasmineGuidance}
-            className="bg-slate-800 hover:bg-slate-700 text-amber-300 hover:text-amber-200 text-xs sm:text-sm font-bold px-3.5 py-2.5 rounded-xl border border-amber-500/30 transition active:scale-95 flex items-center justify-center gap-2 cursor-pointer min-h-[42px]"
+            className="bg-slate-800 hover:bg-slate-700 text-emerald-300 hover:text-emerald-200 text-xs sm:text-sm font-bold px-3.5 py-2.5 rounded-xl border border-emerald-500/30 transition active:scale-95 flex items-center justify-center gap-2 cursor-pointer min-h-[42px]"
             title={isAr ? 'فتح نافذة التوجيه المباشر' : 'Open Direct Guidance'}
           >
-            <MessageSquare className="w-4 h-4 shrink-0 text-amber-400" />
+            <MessageSquare className="w-4 h-4 shrink-0 text-emerald-400" />
             <span className="whitespace-nowrap">{isAr ? 'توجيه أحادي' : 'One-Way Guidance'}</span>
           </button>
         </div>
@@ -282,10 +282,18 @@ export const SupporterOverviewTab: React.FC<SupporterOverviewTabProps> = ({
 
           {/* Cumulative Non-Monetary Impact Metrics Component */}
           <ImpactCalculator
-            totalEngagementHours={1240}
-            totalOutboundVisits={3850}
+            totalEngagementHours={
+              sponsoredPublishers.length > 0
+                ? Math.max(120, Math.round(sponsoredPublishers.reduce((acc, p) => acc + (p.totalVisitsFromPlatform || 0), 0) * 0.35))
+                : 1240
+            }
+            totalOutboundVisits={
+              sponsoredPublishers.length > 0
+                ? Math.max(380, sponsoredPublishers.reduce((acc, p) => acc + (p.totalVisitsFromPlatform || 0), 0))
+                : 3850
+            }
             sponsoredChannelsCount={supporterProfile.sponsoredPublisherIds.length}
-            integrityHealthPercent={100}
+            integrityHealthPercent={overallPurityPercent}
             autonomyGrowthPercent={78}
             lang={lang}
             onExportReport={onExportImpactReport}

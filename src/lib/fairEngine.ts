@@ -17,10 +17,6 @@ export const defaultFairEngineWeights: FairEngineWeights = {
  * 4. Account longevity/seniority
  */
 export function calculateTrustScore(publisher: Publisher): number {
-  if (publisher.trustScore !== undefined) {
-    return publisher.trustScore;
-  }
-
   let baseTrust = 60;
 
   // Verification level bonus
@@ -31,11 +27,18 @@ export function calculateTrustScore(publisher: Publisher): number {
   const completeness = publisher.dataCompletenessScore ?? 85;
   baseTrust += Math.round((completeness / 100) * 10);
 
-  // Clean record deduction
-  const reportDeduction = publisher.reportsCount * 20;
+  // Clean record deduction (20 points per report)
+  const reportDeduction = (publisher.reportsCount || 0) * 20;
   baseTrust = Math.max(0, baseTrust - reportDeduction);
 
-  return Math.min(100, Math.max(10, baseTrust));
+  const dynamicTrust = Math.min(100, Math.max(10, baseTrust));
+
+  // If a static trust score was provided, cap it by the report deduction to prevent state desync
+  if (typeof publisher.trustScore === 'number') {
+    return Math.min(publisher.trustScore, dynamicTrust);
+  }
+
+  return dynamicTrust;
 }
 
 export function calculatePublisherFairScore(publisher: Publisher, weights: FairEngineWeights): number {

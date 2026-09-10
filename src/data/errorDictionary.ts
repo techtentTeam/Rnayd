@@ -1,7 +1,35 @@
 import { SovereignErrorCode } from '../types';
 
 export const initialSovereignErrorDictionary: SovereignErrorCode[] = [
-  // 1. قطاع الداعمين (SUPPORTER)
+  // 0. قطاع السيادة الدستورية والحصانة (SOVEREIGN)
+  {
+    code: 'ERR-SOV-001',
+    sectorKey: 'SOVEREIGN',
+    sectorNameAr: 'السيادة الدستورية والحصانة',
+    titleAr: 'انتهاك حدود الوساطة المعلوماتية والحياد السيادي',
+    titleEn: 'Sovereign Information Mediator Boundary Violation',
+    severity: 'CRITICAL',
+    descriptionAr: 'محاولة خرق العقيدة الهندسية والتشغيلية للمنصة عبر استضافة المحتوى، البث المباشر، أو ممارسة توجيه قسري يخل بحياد نور الأماني كدليل مرجعي محايد (HCDS).',
+    resolutionAr: 'إلزامية العودة الفورية لبروتوكول الدليل المرجعي الإنساني وحظر أي محاولات استضافة أو تسييل داخلي.',
+    preventiveActionAr: 'تفعيل العزل السيادي الفوري على مستوى الحافة (Edge Shield)، وإبطال النداءات غير المتوافقة، وإرجاع الجلسة قسراً لنمط الوساطة المعلوماتية المحايدة.',
+    ssotReference: 'NA-ADR-SSOT-SOV-001',
+  },
+
+  // 1. قطاع النزاهة المالية وحصانة الأرصدة (FINANCE)
+  {
+    code: 'ERR-FIN-101',
+    sectorKey: 'FINANCE',
+    sectorNameAr: 'النزاهة المالية وحصانة الأرصدة',
+    titleAr: 'محاولة جمع تبرعات نقدية أو معاملات مالية مباشرة محظورة',
+    titleEn: 'Direct Cash Donation & Financial Transaction Violation',
+    severity: 'CRITICAL',
+    descriptionAr: 'رصد محاولة استحداث بوابات دفع نقدي أو تحويل أموال داخل المنصة، وهو ما يخالف الدستور السيادي الصارم الذي يحظر جمع الأموال أو إدارة قوافل مادية.',
+    resolutionAr: 'إلغاء المعاملة فوراً والتأكيد الصارم على أن الدعم يتم حصرياً عبر التسييل الذاتي المستدام من المنصات الأصلية مباشرة (YouTube, TikTok...).',
+    preventiveActionAr: 'إغلاق بوابات الدفع على مستوى الحافة فوراً، وتجميد قناة النقل المشبوهة، وضمان الحصانة التامة للأرصدة مع إشعار نظام الحوكمة والرقابة في أجزاء من الثانية.',
+    ssotReference: 'NA-ADR-SSOT-FIN-101',
+  },
+
+  // 2. قطاع الداعمين (SUPPORTER)
   {
     code: 'ERR-SUP-001',
     sectorKey: 'SUPPORTER',
@@ -11,6 +39,7 @@ export const initialSovereignErrorDictionary: SovereignErrorCode[] = [
     severity: 'WARNING',
     descriptionAr: 'حاول المستخدم فتح رابط خارج النطاق الموثق للناشر أو يحتوي على وسائط غير موثوقة.',
     resolutionAr: 'يتم تحويل الطلب إلى بروتوكول العبور الموثق وإعادة قياس الشفافية عبر بوابة محول الخدمات.',
+    preventiveActionAr: 'اعتراض الرابط على مستوى الحافة، والتحقق التلقائي من قائمة النطاقات البيضاء (Allowlist)، وتوجيه الداعم للنطاق الرسمي المعتمد فقط.',
     ssotReference: 'NA-ADR-SSOT-ERR-001',
   },
   {
@@ -22,6 +51,7 @@ export const initialSovereignErrorDictionary: SovereignErrorCode[] = [
     severity: 'WARNING',
     descriptionAr: 'تم رصد متوالية نقرات مكثفة من نفس الجلسة خلال فترة زمنية قصيرة جداً.',
     resolutionAr: 'تفعيل الحماية المناهضة للاحتيال وتسجيل الزيارة مع تحييد التأثير المزدوج على خوارزمية العدالة.',
+    preventiveActionAr: 'كبح التكرار الاحتيالي فورياً عبر نافذة الدقائق المنزلقة في الذاكرة المحلية (Debounce Shield) وتحييد أي تلاعب بوزن FairScore.',
     ssotReference: 'NA-ADR-SSOT-ERR-002',
   },
   {
@@ -33,10 +63,11 @@ export const initialSovereignErrorDictionary: SovereignErrorCode[] = [
     severity: 'INFO',
     descriptionAr: 'عدم توفر معلمات المنصة الأصلية للناشرين الميدانيين أثناء التوجيه.',
     resolutionAr: 'استعادة البيانات من ذاكرة التخزين المحلية الموثقة بالربط الشرياني.',
+    preventiveActionAr: 'إعادة بناء السياق لحظياً من مخزن الطوارئ المشفر محلياً دون الحاجة لطلب جديد من الخادم.',
     ssotReference: 'NA-ADR-SSOT-ERR-003',
   },
 
-  // 2. قطاع الناشرين (PUBLISHER)
+  // 3. قطاع الناشرين (PUBLISHER)
   {
     code: 'ERR-PUB-101',
     sectorKey: 'PUBLISHER',
@@ -46,6 +77,7 @@ export const initialSovereignErrorDictionary: SovereignErrorCode[] = [
     severity: 'WARNING',
     descriptionAr: 'درجة اكتمال البيانات الجغرافية والتحقق الأمني أقل من حد الأمان المحدد (80%).',
     resolutionAr: 'إعادة توجيه الناشر إلى طابور التحقق لاستكمال البيانات والتأكيد مع فريق الرقابة.',
+    preventiveActionAr: 'تعليق شارة التوثيق الذهبية مؤقتاً في كاش الواجهة ومنع نشر القناة في الصدارة حتى استيفاء الوثائق.',
     ssotReference: 'NA-ADR-SSOT-ERR-101',
   },
   {
@@ -57,10 +89,11 @@ export const initialSovereignErrorDictionary: SovereignErrorCode[] = [
     severity: 'CRITICAL',
     descriptionAr: 'وجود بلاغات حوكمية قيد التحقيق تتجاوز العتبة المسموح بها أو مخالفة ميثاق الأثر الإنساني.',
     resolutionAr: 'تجميد المعاملات المؤقت لحين مراجعة لجنة التحقيق والتدقيق وتحديث حالة الناشر.',
+    preventiveActionAr: 'حجب القناة فورياً من دليل الظهور النشط مع حفظ وتجميد كافة بيانات الحساب بسجل التدقيق الحصين.',
     ssotReference: 'NA-ADR-SSOT-ERR-102',
   },
 
-  // 3. قطاع المنصة ومحرك العدالة (FAIR_ENGINE)
+  // 4. قطاع المنصة ومحرك العدالة (FAIR_ENGINE)
   {
     code: 'ERR-FE-201',
     sectorKey: 'FAIR_ENGINE',
@@ -70,6 +103,7 @@ export const initialSovereignErrorDictionary: SovereignErrorCode[] = [
     severity: 'WARNING',
     descriptionAr: 'مجموع أوزان المعايير الحسابية لا يتطابق مع النسبة المئوية المعيارية (100%).',
     resolutionAr: 'إعادة ضبط أوزان العدالة تلقائياً وتطبيق القواعد الموزونة قبل حساب درجات FairScore.',
+    preventiveActionAr: 'إعادة معايرة المعاملات الحسابية محلياً بقيم الأمان المعيارية المعتمدة (Fallback Weights) لضمان استمرار العدالة التنافسية.',
     ssotReference: 'NA-ADR-SSOT-ERR-201',
   },
   {
@@ -79,12 +113,13 @@ export const initialSovereignErrorDictionary: SovereignErrorCode[] = [
     titleAr: 'ظاهرة الصدى المزدوج في الحسابات',
     titleEn: 'Double Echo Calculation Cascade',
     severity: 'CRITICAL',
-    descriptionAr: 'محاولة إعادة إعادة رندر متعددة لتغيرات متزامنة في درجات العدالة.',
+    descriptionAr: 'محاولة إعادة رندر متعددة لتغيرات متزامنة في درجات العدالة تسبب استهلاكاً غير مبرر للطاقة.',
     resolutionAr: 'عزل العمليات بحقن useMemo والتنفيذ الذري للحدث لمنع Cascading Re-renders.',
+    preventiveActionAr: 'كتم الإشعارات الزائدة وتجميع التحديثات في دفعة ذرية واحدة (Batch Processing) مع حفظ 100% من موارد المعالج.',
     ssotReference: 'NA-ADR-SSOT-ERR-202',
   },
 
-  // 4. قطاع الياسمين (JASMINE)
+  // 5. قطاع الياسمين (JASMINE)
   {
     code: 'ERR-JAS-301',
     sectorKey: 'JASMINE',
@@ -94,6 +129,7 @@ export const initialSovereignErrorDictionary: SovereignErrorCode[] = [
     severity: 'CRITICAL',
     descriptionAr: 'محاولة إضافة إعلانات أو روابط ربحية تجارية داخل قطاع الياسمين المخصص للإنسانية.',
     resolutionAr: 'حظر العملية فورياً وتفعيل ميثاق استقلال قطاع الياسمين وفق قرار NA-ADR المعتمد.',
+    preventiveActionAr: 'تجريد المحتوى فورياً على مستوى الحافة من الروابط الإعلانية والتجارية مع إرسال بلاغ فوري لغرفة الحوكمة.',
     ssotReference: 'NA-ADR-SSOT-ERR-301',
   },
   {
@@ -105,10 +141,11 @@ export const initialSovereignErrorDictionary: SovereignErrorCode[] = [
     severity: 'INFO',
     descriptionAr: 'المحتوى المنشور لا يتضمن بيان الإسناد الإنساني الموثق رسمياً.',
     resolutionAr: 'إرسال التنبيه للمشرف لإلحاق الفيديو بالبيان الإنساني المعتمد.',
+    preventiveActionAr: 'تطبيق وسم إرشادي افتراضي غير مكتمل يمنع استغلال الرمز دون توثيق ميداني.',
     ssotReference: 'NA-ADR-SSOT-ERR-302',
   },
 
-  // 5. قطاع دلال (DALAL)
+  // 6. قطاع دلال (DALAL)
   {
     code: 'ERR-DAL-401',
     sectorKey: 'DALAL',
@@ -118,10 +155,11 @@ export const initialSovereignErrorDictionary: SovereignErrorCode[] = [
     severity: 'WARNING',
     descriptionAr: 'نسبة الإنجاز الفعلية للقناة الناشئة لم تتجاوز حد التمكين المحدد.',
     resolutionAr: 'تكثيف أولوية ظهور القناة عبر أوزان محرك العدالة لدعم وصولها للجمهور.',
+    preventiveActionAr: 'ضخ دفعة أولوية مؤقتة (+15% FairBoost) في خوارزمية الترتيب المحلي لتعويض تراجع الظهور العضوي.',
     ssotReference: 'NA-ADR-SSOT-ERR-401',
   },
 
-  // 6. قطاع رائدة (RAEDA)
+  // 7. قطاع رائدة (RAEDA)
   {
     code: 'ERR-RAE-501',
     sectorKey: 'RAEDA',
@@ -131,10 +169,11 @@ export const initialSovereignErrorDictionary: SovereignErrorCode[] = [
     severity: 'INFO',
     descriptionAr: 'قصور في سجل التخرّج المستدام للناشرين الذين حققوا الاكتفاء الذاتي.',
     resolutionAr: 'تأكيد عملية التخرج وإصدار الأرشيف المكتمل بالختم السيادي.',
+    preventiveActionAr: 'قفل تعديل بيانات سجل التخرج محلياً لحين اعتماد المفتاح السيادي من جهة الرقابة.',
     ssotReference: 'NA-ADR-SSOT-ERR-501',
   },
 
-  // 7. قطاع الحوكمة والرقابة (GOVERNANCE)
+  // 8. قطاع الحوكمة والرقابة (GOVERNANCE)
   {
     code: 'ERR-GOV-601',
     sectorKey: 'GOVERNANCE',
@@ -144,6 +183,7 @@ export const initialSovereignErrorDictionary: SovereignErrorCode[] = [
     severity: 'WARNING',
     descriptionAr: 'محاولة تقديم بلاغ عن نفس الناشر بدون مرفقات أو تفاصيل إضافية.',
     resolutionAr: 'دمج البلاغ مع السجل الحالي المفتوح وتفعيل التنبيه للمدقق الإداري.',
+    preventiveActionAr: 'دمج البلاغات المكررة على الحافة لمنع إغراق قواعد البيانات وتنبيه المستخدم بوجود بلاغ سابق قيد المعالجة.',
     ssotReference: 'NA-ADR-SSOT-ERR-601',
   },
   {
@@ -155,6 +195,7 @@ export const initialSovereignErrorDictionary: SovereignErrorCode[] = [
     severity: 'CRITICAL',
     descriptionAr: 'فشل مزامنة عمليات التدقيق بين السحاب والتخزين المحلي.',
     resolutionAr: 'تفعيل بروتوكول الربط الشرياني للحفظ التلقائي المحلي واستعادة التزامن فور عودة الاتصال.',
+    preventiveActionAr: 'تفعيل طابور التخزين غير المتزامن (IndexedDB/Local Vault) مع التشفير السيادي والرفع الذاتي فور عودة الشبكة.',
     ssotReference: 'NA-ADR-SSOT-ERR-602',
   },
 ];

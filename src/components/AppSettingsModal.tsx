@@ -1,15 +1,16 @@
 import React from 'react';
-import { BookOpen, Check, Eye, Globe, Settings, ShieldCheck, Sparkles, UserCheck, X } from 'lucide-react';
+import { BookOpen, Check, Download, ExternalLink, Eye, Globe, Settings, ShieldCheck, Smartphone, Sparkles, UserCheck, Wrench, X } from 'lucide-react';
 
 import { Language, UserRole } from '../types';
 import { translations } from '../lib/i18n';
 
 /*
   =============================================================================
-  [الأمر السيادي رقم 57 - نافذة إعدادات التطبيق ومفتاح وضع القراءة المريح]
-  (App Settings & Eye-Care Reading Mode Configuration Modal)
-  - مفتاح تبديل "وضع القراءة المريح للعين" لتقليل تشتت الألوان ورفع التباين لقراءة السجلات الطويلة
+  [الأمر السيادي رقم 57 - نافذة إعدادات التطبيق ومفتاح وضع القراءة وقمرة التطوير]
+  (App Settings, Eye-Care Reading Mode & Developer Simulation Modal)
+  - مفتاح تبديل "وضع القراءة المريح للعين" لتقليل تشتت الألوان ورفع التباين
   - نمط الواجهات العرضية الملتزم بالـ Dumb UI Pattern (مكون يستقبل الـ Props ويمرر الـ Callbacks)
+  - قمرة محاكاة واختبار أدوار المطورين المنقولة من الهيدر لتطهير واجهة الإنتاج
   =============================================================================
 */
 
@@ -22,6 +23,9 @@ interface AppSettingsModalProps {
   setLang: (lang: Language) => void;
   role: UserRole;
   setRole: (role: UserRole) => void;
+  onNavigateTab?: (tab: string) => void;
+  onOpenPwaModal?: () => void;
+  isPwaInstalled?: boolean;
 }
 
 export const AppSettingsModal: React.FC<AppSettingsModalProps> = ({
@@ -33,6 +37,9 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = ({
   setLang,
   role,
   setRole,
+  onNavigateTab,
+  onOpenPwaModal,
+  isPwaInstalled = false,
 }) => {
   if (!isOpen) return null;
 
@@ -195,15 +202,17 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = ({
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-2 pt-1">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1">
               {[
                 { r: 'SUPPORTER', labelAr: 'داعم إنساني', labelEn: 'Supporter' },
+                { r: 'CONTENT_SUPPORTER', labelAr: 'داعم محتوى', labelEn: 'Content Supporter' },
                 { r: 'PUBLISHER', labelAr: 'ناشر إخباري', labelEn: 'Publisher' },
                 { r: 'AUDITOR', labelAr: 'موثّق وحوكمة', labelEn: 'Auditor' },
                 { r: 'ADMIN', labelAr: 'مدير النظام', labelEn: 'Admin' },
               ].map((item) => (
                 <button
                   key={item.r}
+                  type="button"
                   onClick={() => setRole(item.r as UserRole)}
                   className={`px-3 py-2 rounded-xl text-xs font-bold transition flex items-center justify-between border ${
                     role === item.r
@@ -211,10 +220,115 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = ({
                       : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-white'
                   }`}
                 >
-                  <span>{isAr ? item.labelAr : item.labelEn}</span>
-                  {role === item.r && <ShieldCheck className="w-4 h-4 text-indigo-400" />}
+                  <span className="truncate">{isAr ? item.labelAr : item.labelEn}</span>
+                  {role === item.r && <ShieldCheck className="w-4 h-4 text-indigo-400 shrink-0 ml-1" />}
                 </button>
               ))}
+            </div>
+          </div>
+
+          {/* 4. Sovereign PWA Work Cockpit & Installation Card */}
+          {onOpenPwaModal && (
+            <div className="p-4 rounded-2xl bg-emerald-950/20 border border-emerald-500/30 space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
+                    <Smartphone className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <h3 className="text-sm font-bold text-white">
+                        {isAr ? 'قمرة تشغيل التطبيق المستقل (PWA)' : 'Sovereign PWA Cockpit Setup'}
+                      </h3>
+                      <span className="text-[10px] font-mono px-2 py-0.5 rounded-full font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                        {isPwaInstalled ? (isAr ? 'مستقل 100%' : 'Standalone') : (isAr ? 'جاهز للتثبيت' : 'Ready')}
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-400 mt-0.5">
+                      {isAr
+                        ? 'تشغيل المنصة بوضع ملء الشاشة واستغلال كافة البكسلات مع صمود دون اتصال 0KB WASM.'
+                        : 'Full-screen edge-to-edge layout, offline resilience, and zero-wasted-pixel protocol.'}
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    onOpenPwaModal();
+                    onClose();
+                  }}
+                  className="px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-sm bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer shrink-0 min-h-[44px]"
+                >
+                  <Download className="w-4 h-4" />
+                  <span>{isAr ? 'قمرة التثبيت والإرشاد' : 'Cockpit Setup'}</span>
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* 5. Sovereign Dev & Role Simulation Console (قمرة محاكاة واختبار التطوير السيادية) */}
+          <div className="p-4 rounded-2xl bg-purple-950/30 border border-purple-500/30 space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-purple-500/20 border border-purple-500/30 flex items-center justify-center text-purple-300 shrink-0">
+                  <Wrench className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-sm font-bold text-white">
+                      {isAr ? 'أدوات واختبارات المطورين (Dev Tools)' : 'Developer & Simulation Tools'}
+                    </h3>
+                    <span className="text-[10px] font-mono bg-purple-900/80 text-purple-300 border border-purple-500/30 px-2 py-0.5 rounded-full font-bold">
+                      {isAr ? 'بيئة الفحص' : 'Sandbox'}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    {isAr
+                      ? 'محاكاة الأدوار المتقدمة (داعم المحتوى) لفحص واجهات المنصة دون الحاجة لإجراءات التسجيل.'
+                      : 'Simulate Content Supporter role and test portal behaviors without manual onboarding.'}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 border-t border-purple-900/40">
+              <div className="text-xs text-slate-300 font-medium flex items-center gap-2">
+                <span>{isAr ? 'الحالة المحاكاة:' : 'Simulated Role:'}</span>
+                <span className="font-mono font-bold text-purple-300 bg-purple-950 px-2 py-0.5 rounded border border-purple-700/50 text-[11px]">
+                  {role}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (role !== 'CONTENT_SUPPORTER') {
+                      setRole('CONTENT_SUPPORTER');
+                      if (onNavigateTab) {
+                        onNavigateTab('contentSupporter');
+                        onClose();
+                      }
+                    } else {
+                      setRole('SUPPORTER');
+                      if (onNavigateTab) {
+                        onNavigateTab('home');
+                        onClose();
+                      }
+                    }
+                  }}
+                  className="px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-sm bg-purple-600 hover:bg-purple-500 text-white cursor-pointer"
+                >
+                  <Wrench className="w-3.5 h-3.5" />
+                  <span>
+                    {role === 'CONTENT_SUPPORTER'
+                      ? (isAr ? 'إلغاء المحاكاة (العودة للرئيسية)' : 'Exit Dev (Return Home)')
+                      : (isAr ? 'محاكاة دور داعم المحتوى والانتقال للبوابة' : 'Simulate Content Supporter & Open Portal')}
+                  </span>
+                  <ExternalLink className="w-3 h-3" />
+                </button>
+              </div>
             </div>
           </div>
         </div>

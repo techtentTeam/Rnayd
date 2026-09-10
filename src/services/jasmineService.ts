@@ -186,9 +186,21 @@ export const WHITELIST_REGEX = {
  * Protects against XSS, script injection, and open redirects.
  */
 export const sanitizeAndValidateUrl = (rawUrl: string): { isSafe: boolean; sanitizedUrl: string } => {
+  if (!rawUrl || typeof rawUrl !== 'string') {
+    return { isSafe: false, sanitizedUrl: '' };
+  }
+
+  const trimmed = rawUrl.trim();
+  if (!trimmed) {
+    return { isSafe: false, sanitizedUrl: '' };
+  }
+
   try {
-    const trimmed = rawUrl.trim();
-    const parsedUrl = new URL(trimmed);
+    let urlToParse = trimmed;
+    if (!/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(trimmed)) {
+      urlToParse = `https://${trimmed}`;
+    }
+    const parsedUrl = new URL(urlToParse);
 
     // Only allow http and https protocols
     if (parsedUrl.protocol !== 'http:' && parsedUrl.protocol !== 'https:') {
@@ -224,8 +236,7 @@ export const sanitizeAndValidateUrl = (rawUrl: string): { isSafe: boolean; sanit
       isSafe: isDomainAllowed,
       sanitizedUrl: isDomainAllowed ? parsedUrl.toString() : '',
     };
-  } catch (error) {
-    console.error("Error in Noor Al-Amani Module:", error);
+  } catch {
     return { isSafe: false, sanitizedUrl: '' };
   }
 };
@@ -244,6 +255,12 @@ export const parseAndValidateJasmineVideo = (
   videoId?: string;
   error?: string;
 } => {
+  if (!rawUrl || typeof rawUrl !== 'string' || !rawUrl.trim()) {
+    return {
+      isValid: false,
+    };
+  }
+
   const { isSafe, sanitizedUrl } = sanitizeAndValidateUrl(rawUrl);
   if (!isSafe || !sanitizedUrl) {
     return {
@@ -432,9 +449,15 @@ const APPROVED_EXTERNAL_PLATFORMS = [
 export function sanitizeExternalUrl(rawUrl: string): string | null {
   if (!rawUrl || typeof rawUrl !== 'string') return null;
 
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return null;
+
   try {
-    const trimmed = rawUrl.trim();
-    const parsedUrl = new URL(trimmed);
+    let urlToParse = trimmed;
+    if (!/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(trimmed)) {
+      urlToParse = `https://${trimmed}`;
+    }
+    const parsedUrl = new URL(urlToParse);
 
     // اشتراط بروتوكول آمن
     if (!['http:', 'https:'].includes(parsedUrl.protocol)) {
@@ -448,8 +471,7 @@ export function sanitizeExternalUrl(rawUrl: string): string | null {
     );
 
     return isApproved ? parsedUrl.toString() : null;
-  } catch (error) {
-    console.error("Error in Noor Al-Amani Module:", error);
+  } catch {
     return null; // رابط غير صالح
   }
 }

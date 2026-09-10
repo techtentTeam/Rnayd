@@ -1,8 +1,9 @@
 import React from 'react';
-import { Crown, Eye, EyeOff, HeartHandshake, LogOut, Radio, ShieldCheck } from 'lucide-react';
+import { Crown, Eye, EyeOff, FileCheck2, HeartHandshake, LogOut, Radio, ShieldCheck } from 'lucide-react';
 
 import { SupporterProfileData } from './supporterMockData';
 import { Publisher } from '../../types';
+import { eventBus } from '../../services/eventBus';
 
 interface SupporterHeaderProps {
   supporterProfile: SupporterProfileData;
@@ -170,6 +171,16 @@ export const SupporterHeader: React.FC<SupporterHeaderProps> = React.memo(({
                   ? 'فتح حساب داعم / تسجيل دخول'
                   : 'Register / Sign In as Supporter'}
               </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => eventBus.publish('SECTOR_TAB_CHANGED', { to: 'celebrityCovenant' })}
+              className="px-3 py-2 rounded-xl bg-gradient-to-r from-blue-900/50 via-slate-900 to-indigo-900/50 hover:from-blue-800/70 hover:to-indigo-800/70 text-blue-300 hover:text-white border border-blue-500/40 text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer min-h-[44px] shrink-0 shadow-md active:scale-95"
+              title={isAr ? 'ميثاق الشرف والسيادة لقطاع المتبني والكفيل' : 'Sovereign Celebrity & Sponsor Covenant'}
+            >
+              <FileCheck2 className="w-4 h-4 text-amber-400 shrink-0" />
+              <span className="whitespace-nowrap">{isAr ? 'ميثاق الكفيل السيادي' : 'Sovereign Covenant'}</span>
             </button>
 
             {isLoggedIn && onLogout && (

@@ -1,8 +1,9 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { HelpCircle, Info, X, Zap } from 'lucide-react';
+import { Award, HelpCircle, Info, ShieldCheck, X, Zap } from 'lucide-react';
 
 import { Language } from '../../types';
 import { translations } from '../../lib/i18n';
+import { eventBus } from '../../services/eventBus';
 
 interface MarketplaceConceptBannerProps {
   lang: Language;
@@ -87,6 +88,29 @@ export const MarketplaceConceptBanner: React.FC<MarketplaceConceptBannerProps> =
               </div>
             )}
           </div>
+        </div>
+
+        {/* Arterial Cross-Sector Quick Jumps (الترابط التشعبي والتواصل الشراييني) */}
+        <div className="flex items-center gap-2 shrink-0 pt-2 sm:pt-0 w-full sm:w-auto justify-end flex-wrap">
+          <button
+            type="button"
+            onClick={() => eventBus.publish('SECTOR_TAB_CHANGED', { to: 'contentSupporter' })}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 hover:border-amber-500/50 text-xs font-bold transition shadow-sm cursor-pointer"
+            title={isAr ? 'الانتقال المباشر لبوابة الداعم الإنساني وقنوات حسابك' : 'Go to Supporter Portal'}
+          >
+            <Award className="w-3.5 h-3.5 text-amber-400" />
+            <span>{isAr ? 'بوابة الداعم (حسابك)' : 'Supporter Portal'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => eventBus.publish('SECTOR_TAB_CHANGED', { to: 'supporter' })}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-500/10 hover:bg-blue-500/20 text-blue-300 border border-blue-500/30 hover:border-blue-500/50 text-xs font-bold transition shadow-sm cursor-pointer"
+            title={isAr ? 'الانتقال المباشر لقطاع المتبني والكفيل وميثاق الشرف' : 'Go to Sponsorship Sector'}
+          >
+            <ShieldCheck className="w-3.5 h-3.5 text-blue-400" />
+            <span>{isAr ? 'قطاع المتبني والكفيل' : 'Sponsorship'}</span>
+          </button>
         </div>
       </div>
     </div>

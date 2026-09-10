@@ -393,6 +393,29 @@ export function useAppState() {
     setAuditLogs((prev) => [newAudit, ...prev]);
   }, [lang]);
 
+  const handleToggleSupport = useCallback((publisherId: string) => {
+    const formattedId = publisherId.replace(/^pub-(\d)$/, 'pub-00$1');
+    setSupportedChannelIds((prev) => {
+      const isAlreadySupported = prev.includes(formattedId);
+      const next = isAlreadySupported
+        ? prev.filter((id) => id !== formattedId)
+        : [...prev, formattedId];
+
+      try {
+        localStorage.setItem('noor_supported_channels', JSON.stringify(next));
+        const profileRaw = localStorage.getItem('noor_supporter_profile');
+        const profile = profileRaw ? JSON.parse(profileRaw) : {};
+        profile.sponsoredPublisherIds = next;
+        localStorage.setItem('noor_supporter_profile', JSON.stringify(profile));
+      } catch (e) {
+        console.error("Error syncing supported channels in useAppState:", e);
+      }
+
+      eventBus.publish('SUPPORTED_CHANNELS_UPDATED', { channelIds: next });
+      return next;
+    });
+  }, []);
+
   const totalVisitsCount = useMemo(() => {
     return publishers.reduce((acc, curr) => acc + curr.totalVisitsFromPlatform, 0);
   }, [publishers]);
@@ -427,6 +450,9 @@ export function useAppState() {
     supporterActions,
     fairEngineWeights,
     setFairEngineWeights,
+    supportedChannelIds,
+    setSupportedChannelIds,
+    handleToggleSupport,
     isSettingsOpen,
     setIsSettingsOpen,
     isAiDrawerOpen,
