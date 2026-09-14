@@ -100,6 +100,7 @@ export interface PublisherChannelOption {
   category: string;
   platform: string;
   subscribersCount: string;
+  isDalalCandidate?: boolean;
 }
 
 export const AVAILABLE_PUBLISHER_CHANNELS: PublisherChannelOption[] = [
@@ -110,6 +111,7 @@ export const AVAILABLE_PUBLISHER_CHANNELS: PublisherChannelOption[] = [
     category: 'تغطية ميدانية إنسانية',
     platform: 'YouTube',
     subscribersCount: '12.5K',
+    isDalalCandidate: true,
   },
   {
     id: 'pub-gaza-02',
@@ -126,6 +128,7 @@ export const AVAILABLE_PUBLISHER_CHANNELS: PublisherChannelOption[] = [
     category: 'إيواء وغذاء',
     platform: 'YouTube',
     subscribersCount: '15.1K',
+    isDalalCandidate: true,
   },
   {
     id: 'pub-gaza-04',
@@ -142,8 +145,10 @@ export const AVAILABLE_PUBLISHER_CHANNELS: PublisherChannelOption[] = [
     category: 'شباب وصمود',
     platform: 'TikTok',
     subscribersCount: '19.3K',
+    isDalalCandidate: true,
   },
 ];
+
 
 /**
  * Jasmine Video Link Structure for Phase 1

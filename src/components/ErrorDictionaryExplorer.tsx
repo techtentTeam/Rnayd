@@ -17,31 +17,18 @@ import {
   Zap,
 } from 'lucide-react';
 import { SovereignErrorCode, SovereignSectorKey, Language } from '../types';
-import { initialSovereignErrorDictionary } from '../data/errorDictionary';
+import {
+  initialSovereignErrorDictionary,
+  SOVEREIGN_SECTORS_CATALOG,
+  SOVEREIGN_SEVERITY_OPTIONS,
+} from '../data/errorDictionary';
 
 // ============================================================================
-// SSOT Constants (Article 2 - SSOT Sanctity: Zero duplication across renders)
+// SSOT Constants (Article 2 - SSOT Sanctity: Imported from centralized data layer)
 // ============================================================================
 
-const SECTORS_LIST: readonly { key: SovereignSectorKey; labelAr: string; labelEn: string }[] = [
-  { key: 'ALL', labelAr: 'كافة القطاعات السيادية', labelEn: 'All Sovereign Sectors' },
-  { key: 'SOVEREIGN', labelAr: 'السيادة والحصانة الدستورية', labelEn: 'Sovereign Core' },
-  { key: 'FINANCE', labelAr: 'النزاهة وحصانة الأرصدة', labelEn: 'Financial Immunity' },
-  { key: 'SUPPORTER', labelAr: 'قطاع الداعمين والجمهور', labelEn: 'Supporter Sector' },
-  { key: 'PUBLISHER', labelAr: 'قطاع الناشرين الميدانيين', labelEn: 'Publisher Sector' },
-  { key: 'FAIR_ENGINE', labelAr: 'المنصة ومحرك العدالة', labelEn: 'FairEngine Core' },
-  { key: 'JASMINE', labelAr: 'قطاع الياسمين (المشاهير)', labelEn: 'Jasmine Sector' },
-  { key: 'DALAL', labelAr: 'قطاع دلال (التمكين)', labelEn: 'Dalal Sector' },
-  { key: 'RAEDA', labelAr: 'قطاع رائدة (الأرشيف)', labelEn: 'Raeda Sector' },
-  { key: 'GOVERNANCE', labelAr: 'الحوكمة والرقابة العامة', labelEn: 'Governance & Audit' },
-] as const;
-
-const SEVERITY_OPTIONS = [
-  { key: 'ALL', labelAr: 'الكل', labelEn: 'All' },
-  { key: 'CRITICAL', labelAr: 'حرج سيادياً', labelEn: 'Critical' },
-  { key: 'WARNING', labelAr: 'تحذير حوكمي', labelEn: 'Warning' },
-  { key: 'INFO', labelAr: 'إرشادي', labelEn: 'Info' },
-] as const;
+const SECTORS_LIST = SOVEREIGN_SECTORS_CATALOG;
+const SEVERITY_OPTIONS = SOVEREIGN_SEVERITY_OPTIONS;
 
 // Helper to preserve context integrity from URL (Article 3 - Context Integrity)
 function getInitialFilterState() {
@@ -107,7 +94,7 @@ interface ErrorDictionaryExplorerProps {
   onOpenAssistant?: (code: string) => void;
 }
 
-export const ErrorDictionaryExplorer: React.FC<ErrorDictionaryExplorerProps> = ({
+export const ErrorDictionaryExplorer: React.FC<ErrorDictionaryExplorerProps> = React.memo(({
   lang,
   errorCodes = initialSovereignErrorDictionary,
   onOpenAssistant,
@@ -538,6 +525,7 @@ export const ErrorDictionaryExplorer: React.FC<ErrorDictionaryExplorerProps> = (
       </div>
     </div>
   );
-};
+});
+ErrorDictionaryExplorer.displayName = 'ErrorDictionaryExplorer';
 
 export default ErrorDictionaryExplorer;

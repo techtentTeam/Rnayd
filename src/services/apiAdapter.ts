@@ -120,6 +120,7 @@ async function postJson<T>(url: string, body: unknown, fallback: T): Promise<T> 
  */
 export class SovereignServiceAdapter {
   private static instance: SovereignServiceAdapter;
+  private isFlushingQueue: boolean = false;
 
   private constructor() {
     // Protocol 88 Connection Immunity: Auto-flush offline queue silently upon network recovery
@@ -158,28 +159,34 @@ export class SovereignServiceAdapter {
   }
 
   public async processOfflineQueue(): Promise<void> {
-    if (typeof window === 'undefined' || !navigator.onLine) return;
-    const queue = this.getOfflineQueue();
-    if (queue.length === 0) return;
+    if (this.isFlushingQueue || typeof window === 'undefined' || !navigator.onLine) return;
+    this.isFlushingQueue = true;
 
-    setStoredJson(STORAGE_KEYS.OFFLINE_QUEUE, []);
-    const failedRequests: OfflineQueueItem[] = [];
+    try {
+      const queue = this.getOfflineQueue();
+      if (queue.length === 0) return;
 
-    for (const req of queue) {
-      try {
-        await fetch(req.url, {
-          method: req.method,
-          headers: req.headers,
-          body: JSON.stringify(req.body),
-        });
-      } catch {
-        failedRequests.push(req);
+      setStoredJson(STORAGE_KEYS.OFFLINE_QUEUE, []);
+      const failedRequests: OfflineQueueItem[] = [];
+
+      for (const req of queue) {
+        try {
+          await fetch(req.url, {
+            method: req.method,
+            headers: req.headers,
+            body: JSON.stringify(req.body),
+          });
+        } catch {
+          failedRequests.push(req);
+        }
       }
-    }
 
-    if (failedRequests.length > 0) {
-      const current = this.getOfflineQueue();
-      setStoredJson(STORAGE_KEYS.OFFLINE_QUEUE, [...current, ...failedRequests]);
+      if (failedRequests.length > 0) {
+        const current = this.getOfflineQueue();
+        setStoredJson(STORAGE_KEYS.OFFLINE_QUEUE, [...current, ...failedRequests]);
+      }
+    } finally {
+      this.isFlushingQueue = false;
     }
   }
 

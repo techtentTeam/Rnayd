@@ -42,6 +42,19 @@ export type LifecycleStage =
   | 'RAEDA_SUCCESS'        // 7. الانتقال إلى قطاع رائدة
   | 'GRADUATED';           // 8. الخروج المكتمل من قوائم الدعم
 
+/**
+ * معرفات أقسام مسرح قطاع المتبني والكفالة
+ * [PROP-2026-NQL-ADOPTER-THEATRE-V1]
+ */
+export type AdopterStageId =
+  | 'overview'       // 1. شاشة القيادة وأثر الكفالات
+  | 'guidance'       // 2. إرسال التوجيهات والدفعة المرورية
+  | 'my_media'       // 3. بيانات الإشهار والفيديوهات المرفوعة
+  | 'explore'        // 4. دليل القنوات الميدانية المتاحة
+  | 'vault'          // 5. الخزانة السيادية والشهادات
+  | 'calculator'     // 6. حاسبة الأثر والتبني الفوري
+  | 'radar';         // 7. رادار النقاء وفحص القنوات المتبناة
+
 // ============================================================================
 // 2. Platforms & Distribution Matrix
 // ============================================================================
@@ -319,6 +332,19 @@ export interface Publisher {
   isNearMonetization?: boolean;
 }
 
+/**
+ * Single Source of Truth (SSOT) for determining whether a channel qualifies
+ * as a "Godfather" (Full Sovereign Adoption) sponsorship or Guidance & Support.
+ * [CMD-2026-0828-HCDS-SOVEREIGN-LAW-001]
+ */
+export function isGodfatherSponsorship(pub: Publisher): boolean {
+  return (
+    pub.verificationLevel === 'PLATINUM' ||
+    pub.isGazaPilot === true ||
+    (typeof pub.fairScore === 'number' && pub.fairScore >= 60)
+  );
+}
+
 export interface RescuedStory {
   id: string;
   publisherName: string;
@@ -455,6 +481,9 @@ export type SovereignSectorKey =
   | 'ALL'
   | 'SOVEREIGN'
   | 'FINANCE'
+  | 'GEOSPATIAL'
+  | 'ADVERTISER'
+  | 'KERNEL'
   | 'SUPPORTER'
   | 'PUBLISHER'
   | 'FAIR_ENGINE'

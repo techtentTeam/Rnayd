@@ -1,0 +1,196 @@
+import React from 'react';
+import { Publisher } from '../types';
+import { eventBus } from '../services/eventBus';
+
+interface UseContentSupporterAccountProps {
+  publishers: Publisher[];
+  supportedChannelIds?: string[];
+  onToggleSupport?: (publisherId: string) => void;
+  onOpenPublisherLink?: (publisher: Publisher) => void;
+  isAr: boolean;
+}
+
+export function useContentSupporterAccount({
+  publishers,
+  supportedChannelIds,
+  onToggleSupport,
+  onOpenPublisherLink,
+  isAr,
+}: UseContentSupporterAccountProps) {
+  // 1. Sync internal supported IDs with local storage and props
+  const [internalSupportedIds, setInternalSupportedIds] = React.useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem('noor_supported_channels');
+      if (saved) return JSON.parse(saved);
+    } catch (e) {
+      console.error('Error in ContentSupporterPortalView localStorage:', e);
+    }
+    return publishers.length > 0 ? [publishers[0].id] : [];
+  });
+
+  // Keep in sync with external prop if provided
+  const activeSupportedIds = React.useMemo(() => {
+    if (Array.isArray(supportedChannelIds) && supportedChannelIds.length > 0) {
+      return supportedChannelIds;
+    }
+    return internalSupportedIds;
+  }, [supportedChannelIds, internalSupportedIds]);
+
+  // 2. Frozen Channels State (تجميد الدعم مؤقتاً)
+  const [frozenChannelIds, setFrozenChannelIds] = React.useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem('noor_frozen_channels');
+      return saved ? JSON.parse(saved) : [];
+    } catch (e) {
+      console.error('Error reading frozen channels:', e);
+      return [];
+    }
+  });
+
+  // 3. Supporter Account Profile
+  const [supporterProfile] = React.useState<{
+    id?: string;
+    name?: string;
+    role?: string;
+    joinedAt?: string;
+    isGuest?: boolean;
+  }>(() => {
+    try {
+      const saved = localStorage.getItem('noor_supporter_profile');
+      if (saved) return JSON.parse(saved);
+    } catch (e) {
+      console.error('Error reading supporter profile:', e);
+    }
+    return {
+      id: 'sup-guest',
+      name: isAr ? 'داعم إنساني' : 'Humanitarian Supporter',
+      isGuest: true,
+    };
+  });
+
+  // 4. User Feedback Notification Alert
+  const [feedbackToast, setFeedbackToast] = React.useState<string | null>(null);
+
+  // Auto-dismiss toast
+  React.useEffect(() => {
+    if (!feedbackToast) return;
+    const timer = setTimeout(() => setFeedbackToast(null), 4000);
+    return () => clearTimeout(timer);
+  }, [feedbackToast]);
+
+  const handleDismissToast = React.useCallback(() => {
+    setFeedbackToast(null);
+  }, []);
+
+  // Resolve supported publishers list
+  const supportedPublishers = React.useMemo(() => {
+    const set = new Set(activeSupportedIds.map((id) => id.replace(/^pub-(\d)$/, 'pub-00$1')));
+    return publishers.filter(
+      (p) => set.has(p.id) || set.has(p.id.replace(/^pub-00/, 'pub-'))
+    );
+  }, [publishers, activeSupportedIds]);
+
+  // Count active vs frozen
+  const frozenCount = React.useMemo(() => {
+    return supportedPublishers.filter((p) => frozenChannelIds.includes(p.id)).length;
+  }, [supportedPublishers, frozenChannelIds]);
+
+  const activeCount = supportedPublishers.length - frozenCount;
+
+  const dalalCandidatesCount = React.useMemo(() => {
+    return supportedPublishers.filter(
+      (p) => (p.lifecycleStage === 'DALAL_TRANSITION' || p.lifecycleStage === 'GROWTH' || (p.watchTimeProgressPercent ?? 70) >= 65)
+    ).length;
+  }, [supportedPublishers]);
+
+  const raedaSuccessCount = React.useMemo(() => {
+    return supportedPublishers.filter(
+      (p) => p.lifecycleStage === 'RAEDA_SUCCESS' || p.lifecycleStage === 'GRADUATED' || (p.watchTimeProgressPercent ?? 0) >= 95
+    ).length;
+  }, [supportedPublishers]);
+
+  const handleToggleFreezeChannel = React.useCallback((channelId: string, channelName: string) => {
+    setFrozenChannelIds((prev) => {
+      const isCurrentlyFrozen = prev.includes(channelId);
+      const next = isCurrentlyFrozen
+        ? prev.filter((id) => id !== channelId)
+        : [...prev, channelId];
+      try {
+        localStorage.setItem('noor_frozen_channels', JSON.stringify(next));
+      } catch (e) {
+        console.error('Error saving frozen channels:', e);
+      }
+      setFeedbackToast(
+        isCurrentlyFrozen
+          ? (isAr ? `تم استئناف الدعم لقناة "${channelName}" بنجاح!` : `Support resumed for "${channelName}"!`)
+          : (isAr ? `تم تجميد الدعم مؤقتاً لقناة "${channelName}". يمكنك استئنافه في أي وقت.` : `Support frozen temporarily for "${channelName}".`)
+      );
+      return next;
+    });
+  }, [isAr]);
+
+  const handleRemoveChannel = React.useCallback((channelId: string, channelName: string) => {
+    if (onToggleSupport) {
+      onToggleSupport(channelId);
+    } else {
+      setInternalSupportedIds((prev) => {
+        const next = prev.filter((id) => id !== channelId);
+        try {
+          localStorage.setItem('noor_supported_channels', JSON.stringify(next));
+        } catch (e) {
+          console.error('Error removing channel:', e);
+        }
+        eventBus.publish('SUPPORTED_CHANNELS_UPDATED', { channelIds: next });
+        return next;
+      });
+    }
+
+    // Also remove from frozen if it was there
+    setFrozenChannelIds((prev) => {
+      if (!prev.includes(channelId)) return prev;
+      const next = prev.filter((id) => id !== channelId);
+      try {
+        localStorage.setItem('noor_frozen_channels', JSON.stringify(next));
+      } catch (e) {
+        console.error(e);
+      }
+      return next;
+    });
+
+    setFeedbackToast(
+      isAr ? `تمت إزالة قناة "${channelName}" من حسابك.` : `"${channelName}" removed from your account.`
+    );
+  }, [isAr, onToggleSupport]);
+
+  const handleOpenChannel = React.useCallback((pub: Publisher) => {
+    setFeedbackToast(
+      isAr 
+        ? `جاري فتح قناة "${pub.name}" على ${pub.platform || 'المنصة الأصلية'} لدعمها!` 
+        : `Opening "${pub.name}" on ${pub.platform || 'native platform'}!`
+    );
+    if (onOpenPublisherLink) {
+      onOpenPublisherLink(pub);
+    } else {
+      const url = pub.externalUrl?.trim();
+      if (url && /^https?:\/\//i.test(url)) {
+        window.open(url, '_blank', 'noopener,noreferrer');
+      }
+    }
+  }, [isAr, onOpenPublisherLink]);
+
+  return {
+    activeSupportedIds,
+    frozenChannelIds,
+    supporterProfile,
+    supportedPublishers,
+    frozenCount,
+    activeCount,
+    dalalCandidatesCount,
+    raedaSuccessCount,
+    feedbackToast,
+    handleDismissToast,
+    handleToggleFreezeChannel,
+    handleRemoveChannel,
+    handleOpenChannel,
+  };
+}

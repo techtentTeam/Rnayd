@@ -28,6 +28,13 @@ import { AppSettingsModal } from './components/AppSettingsModal';
 import { ContextualMobileNav } from './components/layout/ContextualMobileNav';
 import { usePwaInstall } from './hooks/usePwaInstall';
 
+/**
+ * Noor Al-Amani Platform - Main Application Component
+ * [Protocol 16: The Diamond Sterilization Code]
+ * - Article 1: Structural Hygiene - No inline closures, explicit interfaces, dead-end amputation.
+ * - Article 2: Data Hygiene - Single Source of Truth (SSOT).
+ * - Article 3: Performance Hygiene - Strict memoization with useCallback/useMemo (Protocol 88).
+ */
 export default function App() {
   const {
     lang,
@@ -84,6 +91,7 @@ export default function App() {
     confirmInstalledLocally,
   } = usePwaInstall();
 
+  // Sterilized Handlers (Protocol 16 & Protocol 88 - Resource Shield)
   const handleOpenPublisherLink = React.useCallback(
     (targetPublisher: Publisher) => {
       const updatedPublisher = {
@@ -109,6 +117,93 @@ export default function App() {
     [setPublishers, handleRecordAction]
   );
 
+  const handleOpenSettings = React.useCallback(() => {
+    setIsSettingsOpen(true);
+  }, [setIsSettingsOpen]);
+
+  const handleCloseSettings = React.useCallback(() => {
+    setIsSettingsOpen(false);
+  }, [setIsSettingsOpen]);
+
+  const handleOpenAiAssistant = React.useCallback(() => {
+    setIsAiDrawerOpen(true);
+  }, [setIsAiDrawerOpen]);
+
+  const handleCloseAiAssistant = React.useCallback(() => {
+    setIsAiDrawerOpen(false);
+  }, [setIsAiDrawerOpen]);
+
+  const handleOpenFocusMode = React.useCallback(
+    (filteredList?: Publisher[] | null) => {
+      setFocusModePublishers(filteredList || null);
+      setIsFocusModeOpen(true);
+    },
+    [setFocusModePublishers, setIsFocusModeOpen]
+  );
+
+  const handleCloseFocusMode = React.useCallback(() => {
+    setIsFocusModeOpen(false);
+    setFocusModePublishers(null);
+  }, [setIsFocusModeOpen, setFocusModePublishers]);
+
+  const handleResetFocusMode = React.useCallback(() => {
+    setFocusModePublishers(null);
+  }, [setFocusModePublishers]);
+
+  const handleOpenBlogModal = React.useCallback(() => {
+    setIsBlogModalOpen(true);
+  }, [setIsBlogModalOpen]);
+
+  const handleCloseBlogModal = React.useCallback(() => {
+    setIsBlogModalOpen(false);
+  }, [setIsBlogModalOpen]);
+
+  const handleOpenPwaModal = React.useCallback(() => {
+    setIsPwaPromptOpen(true);
+  }, [setIsPwaPromptOpen]);
+
+  const handleClosePwaModal = React.useCallback(() => {
+    setIsPwaPromptOpen(false);
+  }, [setIsPwaPromptOpen]);
+
+  const handleInstallPwa = React.useCallback(() => {
+    confirmInstalledLocally();
+    handleConfirmPwaInstall();
+  }, [confirmInstalledLocally, handleConfirmPwaInstall]);
+
+  const handleNativeInstallPwa = React.useCallback(async () => {
+    const success = await triggerNativeInstall();
+    if (success) {
+      handleConfirmPwaInstall();
+    }
+  }, [triggerNativeInstall, handleConfirmPwaInstall]);
+
+  const handleCloseFairEngineModal = React.useCallback(() => {
+    setIsFairEngineModalOpen(false);
+  }, [setIsFairEngineModalOpen]);
+
+  const handleAcceptCelebrityCovenant = React.useCallback(() => {
+    setRole('CELEBRITY');
+    handleTabChange('supporter');
+  }, [setRole, handleTabChange]);
+
+  const handleNavigateToSupporter = React.useCallback(() => {
+    handleTabChange('supporter');
+  }, [handleTabChange]);
+
+  const handleNavigateToHome = React.useCallback(() => {
+    handleTabChange('home');
+  }, [handleTabChange]);
+
+  const handleContentSupporterSuccess = React.useCallback(() => {
+    setRole('CONTENT_SUPPORTER');
+    handleTabChange('contentSupporter');
+  }, [setRole, handleTabChange]);
+
+  const handleOpenErrorAssistant = React.useCallback(() => {
+    setIsAiDrawerOpen(true);
+  }, [setIsAiDrawerOpen]);
+
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-emerald-500/30 selection:text-emerald-200">
       {/* Platform Header */}
@@ -121,9 +216,9 @@ export default function App() {
         setRole={setRole}
         isReadingMode={isReadingMode}
         onToggleReadingMode={setIsReadingMode}
-        onOpenSettings={() => setIsSettingsOpen(true)}
-        onOpenAiAssistant={() => setIsAiDrawerOpen(true)}
-        onOpenFocusMode={() => setIsFocusModeOpen(true)}
+        onOpenSettings={handleOpenSettings}
+        onOpenAiAssistant={handleOpenAiAssistant}
+        onOpenFocusMode={handleOpenFocusMode}
         supportedChannelsCount={supportedChannelIds.length}
       />
 
@@ -141,7 +236,7 @@ export default function App() {
                 raedaCount={raedaArchive.length}
                 spotlightPublisher={spotlightPublisher}
                 publishers={publishers}
-                onOpenBlogModal={() => setIsBlogModalOpen(true)}
+                onOpenBlogModal={handleOpenBlogModal}
                 onOpenPublisherLink={handleOpenPublisherLink}
               />
             </React.Suspense>
@@ -159,10 +254,7 @@ export default function App() {
                 onRecordAction={handleRecordAction}
                 supportedChannelIds={supportedChannelIds}
                 onToggleSupport={handleToggleSupport}
-                onOpenFocusMode={(filteredList) => {
-                  setFocusModePublishers(filteredList || null);
-                  setIsFocusModeOpen(true);
-                }}
+                onOpenFocusMode={handleOpenFocusMode}
               />
             </React.Suspense>
           </SectorErrorBoundary>
@@ -176,7 +268,7 @@ export default function App() {
                 setCelebrities={setCelebrities}
                 lang={lang}
                 isGhostMode={isGhostMode}
-                onNavigateToSupporterPortal={() => handleTabChange('supporter')}
+                onNavigateToSupporterPortal={handleNavigateToSupporter}
               />
             </React.Suspense>
           </SectorErrorBoundary>
@@ -231,12 +323,9 @@ export default function App() {
             <React.Suspense fallback={<div className="flex h-[40vh] items-center justify-center text-slate-400 font-medium animate-pulse border border-slate-800/50 rounded-2xl bg-slate-900/20 mt-4">جاري تحميل ميثاق الكفيل والمتبني السيادي...</div>}>
               <SovereignCelebrityCovenant
                 lang={lang}
-                onAcceptCovenant={() => {
-                  setRole('CELEBRITY');
-                  handleTabChange('supporter');
-                }}
-                onBackToSupporterPortal={() => handleTabChange('supporter')}
-                onBackToHome={() => handleTabChange('home')}
+                onAcceptCovenant={handleAcceptCelebrityCovenant}
+                onBackToSupporterPortal={handleNavigateToSupporter}
+                onBackToHome={handleNavigateToHome}
               />
             </React.Suspense>
           </SectorErrorBoundary>
@@ -261,7 +350,7 @@ export default function App() {
         {currentTab === 'errors' && (
           <SectorErrorBoundary moduleName="ErrorDictionaryExplorer" fallbackTitleAr="تعثر مؤقت في معجم الأخطاء">
             <React.Suspense fallback={<div className="flex h-[40vh] items-center justify-center text-slate-400 font-medium animate-pulse border border-slate-800/50 rounded-2xl bg-slate-900/20 mt-4">جاري التحميل...</div>}>
-              <ErrorDictionaryExplorer lang={lang} onOpenAssistant={(code) => { console.log("AI trigger", code); setIsAiDrawerOpen(true); }} />
+              <ErrorDictionaryExplorer lang={lang} onOpenAssistant={handleOpenErrorAssistant} />
             </React.Suspense>
           </SectorErrorBoundary>
         )}
@@ -271,10 +360,7 @@ export default function App() {
             <React.Suspense fallback={<div className="flex h-[40vh] items-center justify-center text-slate-400 font-medium animate-pulse border border-slate-800/50 rounded-2xl bg-slate-900/20 mt-4">جاري التحميل...</div>}>
               <ContentSupporterRegistrationView
                 lang={lang}
-                onRegisterSuccess={() => {
-                  setRole('CONTENT_SUPPORTER');
-                  handleTabChange('contentSupporter');
-                }}
+                onRegisterSuccess={handleContentSupporterSuccess}
               />
             </React.Suspense>
           </SectorErrorBoundary>
@@ -323,37 +409,29 @@ export default function App() {
 
       {/* Drawers & Modals */}
       <FloatingAIButton
-        onClick={() => setIsAiDrawerOpen(true)}
+        onClick={handleOpenAiAssistant}
         lang={lang}
       />
 
       <AIAssistantDrawer
         isOpen={isAiDrawerOpen}
-        onClose={() => setIsAiDrawerOpen(false)}
+        onClose={handleCloseAiAssistant}
         lang={lang}
       />
 
       <PwaInstallBanner
         isOpen={isPwaPromptOpen}
-        onClose={() => setIsPwaPromptOpen(false)}
-        onInstall={() => {
-          confirmInstalledLocally();
-          handleConfirmPwaInstall();
-        }}
+        onClose={handleClosePwaModal}
+        onInstall={handleInstallPwa}
         canNativeInstall={canNativeInstall}
-        onNativeInstall={async () => {
-          const success = await triggerNativeInstall();
-          if (success) {
-            handleConfirmPwaInstall();
-          }
-        }}
+        onNativeInstall={handleNativeInstallPwa}
         isStandalone={isAppStandalone}
         lang={lang}
       />
 
       <FairEngineConfigModal
         isOpen={isFairEngineModalOpen}
-        onClose={() => setIsFairEngineModalOpen(false)}
+        onClose={handleCloseFairEngineModal}
         weights={fairEngineWeights}
         setWeights={setFairEngineWeights}
         lang={lang}
@@ -366,17 +444,14 @@ export default function App() {
           lang={lang}
           onRecordAction={handleRecordAction}
           isFilteredSubset={Boolean(focusModePublishers)}
-          onResetToAll={() => setFocusModePublishers(null)}
-          onClose={() => {
-            setIsFocusModeOpen(false);
-            setFocusModePublishers(null);
-          }}
+          onResetToAll={handleResetFocusMode}
+          onClose={handleCloseFocusMode}
         />
       )}
 
       <BlogArticleModal
         isOpen={isBlogModalOpen}
-        onClose={() => setIsBlogModalOpen(false)}
+        onClose={handleCloseBlogModal}
         lang={lang}
         isReadingMode={isReadingMode}
         onToggleReadingMode={setIsReadingMode}
@@ -384,7 +459,7 @@ export default function App() {
 
       <AppSettingsModal
         isOpen={isSettingsOpen}
-        onClose={() => setIsSettingsOpen(false)}
+        onClose={handleCloseSettings}
         isReadingMode={isReadingMode}
         onToggleReadingMode={setIsReadingMode}
         lang={lang}
@@ -392,7 +467,7 @@ export default function App() {
         role={role}
         setRole={setRole}
         onNavigateTab={handleTabChange}
-        onOpenPwaModal={() => setIsPwaPromptOpen(true)}
+        onOpenPwaModal={handleOpenPwaModal}
         isPwaInstalled={isAppStandalone}
       />
 

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Award, BarChart3, BookOpen, Bot, Compass, Crown, FileText, Home, Radio, ShieldAlert, ShieldCheck, Sparkles } from 'lucide-react';
+import { Award, BarChart3, BookOpen, Bot, Compass, Crown, FileText, Home, LogIn, Radio, ShieldAlert, ShieldCheck, Sparkles } from 'lucide-react';
 
 import { Language } from '../../types';
 import { translations } from '../../lib/i18n';
@@ -201,13 +201,26 @@ export const ContextualMobileNav: React.FC<ContextualMobileNavProps> = ({
                 type="button"
                 onClick={() => handleNavigatePortal('contentSupporter')}
                 className={`p-3.5 rounded-xl border text-right flex items-center gap-2.5 transition min-h-[44px] touch-manipulation active:scale-95 ${
-                  currentTab === 'contentSupporter' || currentTab === 'contentSupporterRegister'
+                  currentTab === 'contentSupporter'
                     ? 'bg-emerald-500/20 border-emerald-500 text-emerald-200 font-bold'
                     : 'bg-slate-950 border-slate-800 text-slate-300'
                 }`}
               >
                 <Award className="w-4 h-4 text-emerald-400 shrink-0" />
                 <span>{isAr ? 'بوابة الداعم الإنساني' : 'Supporter Portal'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleNavigatePortal('contentSupporterRegister')}
+                className={`p-3.5 rounded-xl border text-right flex items-center gap-2.5 transition min-h-[44px] touch-manipulation active:scale-95 ${
+                  currentTab === 'contentSupporterRegister'
+                    ? 'bg-amber-500/20 border-amber-500 text-amber-200 font-bold'
+                    : 'bg-slate-950 border-slate-800 text-amber-300/90'
+                }`}
+              >
+                <LogIn className="w-4 h-4 text-amber-400 shrink-0" />
+                <span>{isAr ? 'دخول / فتح حساب داعم' : 'Supporter Login / Register'}</span>
               </button>
 
               <button

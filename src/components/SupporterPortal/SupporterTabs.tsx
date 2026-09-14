@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { BarChart3, Check, ChevronDown, ChevronUp, FolderArchive, Globe, Layers, MessageSquare, Video } from 'lucide-react';
+import { BarChart3, Calculator, Check, ChevronDown, ChevronUp, FolderArchive, Globe, Layers, MessageSquare, Radar, Video } from 'lucide-react';
+import { AdopterStageId } from '../../types';
 
-
-export type AccountTabType = 'overview' | 'guidance' | 'my_media' | 'explore' | 'vault';
+export type AccountTabType = AdopterStageId;
 
 interface SupporterTabsProps {
   accountTab: AccountTabType;
@@ -47,6 +47,18 @@ export const SupporterTabs: React.FC<SupporterTabsProps> = React.memo(({
       labelAr: '5. الخزانة السيادية والشهادات',
       labelEn: '5. Sovereign Vault & Certificates',
       icon: <FolderArchive className="w-4 h-4 text-amber-400 shrink-0" />,
+    },
+    {
+      id: 'calculator',
+      labelAr: '6. حاسبة الأثر والتبني الفوري',
+      labelEn: '6. Impact & Adoption Calculator',
+      icon: <Calculator className="w-4 h-4 text-emerald-400 shrink-0" />,
+    },
+    {
+      id: 'radar',
+      labelAr: '7. رادار النقاء وفحص القنوات',
+      labelEn: '7. Purity Health Radar',
+      icon: <Radar className="w-4 h-4 text-cyan-400 shrink-0" />,
     },
   ];
 
@@ -94,8 +106,8 @@ export const SupporterTabs: React.FC<SupporterTabsProps> = React.memo(({
       {isOpen && (
         <div className="w-full bg-slate-950/90 backdrop-blur-xl border border-amber-500/30 rounded-2xl p-3 shadow-2xl space-y-2 animate-fade-in transition-all duration-300">
           <div className="px-2 py-1 text-[10px] text-slate-400 font-extrabold uppercase border-b border-slate-800/80 mb-2 flex items-center justify-between">
-            <span>{isAr ? 'أقسام البوابة (منسدلة أكورديون عمودية)' : 'Portal Sections (Vertical Accordion List)'}</span>
-            <span className="text-amber-400 font-mono font-bold">5 {isAr ? 'أقسام' : 'Sections'}</span>
+            <span>{isAr ? 'أقسام البوابة ومسرح النتائج' : 'Portal Sections & Stage'}</span>
+            <span className="text-amber-400 font-mono font-bold">{tabOptions.length} {isAr ? 'أقسام' : 'Sections'}</span>
           </div>
 
           <div className="flex flex-col gap-2">
@@ -107,6 +119,7 @@ export const SupporterTabs: React.FC<SupporterTabsProps> = React.memo(({
                   type="button"
                   onClick={() => {
                     onSelectTab(option.id);
+                    setIsOpen(false);
                   }}
                   className={`w-full flex items-center justify-between gap-3 px-4 py-3 rounded-xl transition-all duration-200 cursor-pointer min-h-[46px] touch-manipulation active:scale-[0.98] select-none ${
                     isSelected

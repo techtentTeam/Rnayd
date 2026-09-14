@@ -1,11 +1,50 @@
-import { SovereignErrorCode } from '../types';
+import { SovereignErrorCode, SovereignSectorKey } from '../types';
+
+// ============================================================================
+// SSOT Sector Catalog & Severity Options (Article 2 - SSOT Sanctity)
+// ============================================================================
+
+export interface SovereignSectorCatalogItem {
+  readonly key: SovereignSectorKey;
+  readonly labelAr: string;
+  readonly labelEn: string;
+}
+
+export interface SovereignSeverityOption {
+  readonly key: 'ALL' | 'CRITICAL' | 'WARNING' | 'INFO';
+  readonly labelAr: string;
+  readonly labelEn: string;
+}
+
+export const SOVEREIGN_SECTORS_CATALOG: readonly SovereignSectorCatalogItem[] = [
+  { key: 'ALL', labelAr: 'كافة القطاعات السيادية', labelEn: 'All Sovereign Sectors' },
+  { key: 'SOVEREIGN', labelAr: '🛡️ أخطاء السيادة وفصل الصلاحيات', labelEn: 'Sovereign & Clearance' },
+  { key: 'FINANCE', labelAr: '💸 أخطاء المحفظة والنبض المالي', labelEn: 'Financial Dinar Pulse' },
+  { key: 'GEOSPATIAL', labelAr: '🗺️ أخطاء الخرائط والمحكم الرقمي', labelEn: 'Geospatial Distance' },
+  { key: 'ADVERTISER', labelAr: '📢 أخطاء الإعلانات والمعلنين', labelEn: 'Ad Radius & Covenant' },
+  { key: 'KERNEL', labelAr: '🎛️ كوابح السيطرة وقمرة العمليات', labelEn: 'Kernel Kill Switch' },
+  { key: 'SUPPORTER', labelAr: '👥 قطاع الداعمين والجمهور', labelEn: 'Supporter Sector' },
+  { key: 'PUBLISHER', labelAr: '📹 قطاع الناشرين الميدانيين', labelEn: 'Publisher Sector' },
+  { key: 'FAIR_ENGINE', labelAr: '⚖️ المنصة ومحرك العدالة', labelEn: 'FairEngine Core' },
+  { key: 'JASMINE', labelAr: '🌸 قطاع الياسمين (المشاهير)', labelEn: 'Jasmine Sector' },
+  { key: 'DALAL', labelAr: '🌟 قطاع دلال (التمكين)', labelEn: 'Dalal Sector' },
+  { key: 'RAEDA', labelAr: '🏆 قطاع رائدة (الأرشيف)', labelEn: 'Raeda Sector' },
+  { key: 'GOVERNANCE', labelAr: '🏛️ الحوكمة والرقابة العامة', labelEn: 'Governance & Audit' },
+] as const;
+
+export const SOVEREIGN_SEVERITY_OPTIONS: readonly SovereignSeverityOption[] = [
+  { key: 'ALL', labelAr: 'الكل', labelEn: 'All' },
+  { key: 'CRITICAL', labelAr: 'حرج سيادياً', labelEn: 'Critical' },
+  { key: 'WARNING', labelAr: 'تحذير حوكمي', labelEn: 'Warning' },
+  { key: 'INFO', labelAr: 'إرشادي', labelEn: 'Info' },
+] as const;
 
 export const initialSovereignErrorDictionary: SovereignErrorCode[] = [
-  // 0. قطاع السيادة الدستورية والحصانة (SOVEREIGN)
+  // 0. قطاع السيادة وفصل الصلاحيات (SOVEREIGN)
   {
     code: 'ERR-SOV-001',
     sectorKey: 'SOVEREIGN',
-    sectorNameAr: 'السيادة الدستورية والحصانة',
+    sectorNameAr: 'أخطاء السيادة وفصل الصلاحيات',
     titleAr: 'انتهاك حدود الوساطة المعلوماتية والحياد السيادي',
     titleEn: 'Sovereign Information Mediator Boundary Violation',
     severity: 'CRITICAL',
@@ -14,12 +53,24 @@ export const initialSovereignErrorDictionary: SovereignErrorCode[] = [
     preventiveActionAr: 'تفعيل العزل السيادي الفوري على مستوى الحافة (Edge Shield)، وإبطال النداءات غير المتوافقة، وإرجاع الجلسة قسراً لنمط الوساطة المعلوماتية المحايدة.',
     ssotReference: 'NA-ADR-SSOT-SOV-001',
   },
+  {
+    code: 'ERR-SOV-002',
+    sectorKey: 'SOVEREIGN',
+    sectorNameAr: 'أخطاء السيادة وفصل الصلاحيات',
+    titleAr: 'تجاوز حدود تصريح الصلاحيات التشغيلية (Clearance Escalation)',
+    titleEn: 'Role Clearance & Privilege Escalation Breach',
+    severity: 'CRITICAL',
+    descriptionAr: 'محاولة وصول غير مصرح بها إلى مفاتيح العمليات السيادية أو تعديل أوزان العدالة بدون توقيع الختم المعتمد الصادر من سلطة التحقق.',
+    resolutionAr: 'إسقاط الجلسة فورياً وتدوين محاولة التسلل في السجل الثابت المشفر غير القابل للمحو مع تحييد المعرف.',
+    preventiveActionAr: 'عزل فوري للرمز المميز (Token Revocation) على مستوى العقدة الحركية، وقفل قنوات التعديل، ورفع إنذار أحمر لقمرة القيادة السيادية.',
+    ssotReference: 'NA-ADR-SSOT-SOV-002',
+  },
 
-  // 1. قطاع النزاهة المالية وحصانة الأرصدة (FINANCE)
+  // 1. قطاع المحفظة والنبض المالي (FINANCE)
   {
     code: 'ERR-FIN-101',
     sectorKey: 'FINANCE',
-    sectorNameAr: 'النزاهة المالية وحصانة الأرصدة',
+    sectorNameAr: 'أخطاء المحفظة والنبض المالي',
     titleAr: 'محاولة جمع تبرعات نقدية أو معاملات مالية مباشرة محظورة',
     titleEn: 'Direct Cash Donation & Financial Transaction Violation',
     severity: 'CRITICAL',
@@ -27,6 +78,96 @@ export const initialSovereignErrorDictionary: SovereignErrorCode[] = [
     resolutionAr: 'إلغاء المعاملة فوراً والتأكيد الصارم على أن الدعم يتم حصرياً عبر التسييل الذاتي المستدام من المنصات الأصلية مباشرة (YouTube, TikTok...).',
     preventiveActionAr: 'إغلاق بوابات الدفع على مستوى الحافة فوراً، وتجميد قناة النقل المشبوهة، وضمان الحصانة التامة للأرصدة مع إشعار نظام الحوكمة والرقابة في أجزاء من الثانية.',
     ssotReference: 'NA-ADR-SSOT-FIN-101',
+  },
+  {
+    code: 'ERR-FIN-102',
+    sectorKey: 'FINANCE',
+    sectorNameAr: 'أخطاء المحفظة والنبض المالي',
+    titleAr: 'انحراف نبض المحفظة والسيولة الائتمانية (Dinar Pulse Invariant Drift)',
+    titleEn: 'Wallet Pulse & Credit Invariant Drift',
+    severity: 'CRITICAL',
+    descriptionAr: 'اكتشاف تفاوت غير متوازن بين ميزان القيود الدائنة والمدينة في سجل الحركات المالية أو محاولة مضاعفة الأرصدة التقديرية خارج القيد المعتمد.',
+    resolutionAr: 'تجميد العمليات المشبوهة واستعادة آخر حالة إغلاق موثقة بسلسلة التدقيق المعيارية لسلامة النبض المالي.',
+    preventiveActionAr: 'تفعيل المكابح الهيدروليكية للأرصدة (Balance Freeze Shield) على مستوى الحافة، وإلغاء المعاملة غير المطابقة تلقائياً دون لمس رصيد المحفظة الآمن.',
+    ssotReference: 'NA-ADR-SSOT-FIN-102',
+  },
+
+  // 2. قطاع الخرائط والمحكم الرقمي (GEOSPATIAL)
+  {
+    code: 'ERR-GEO-201',
+    sectorKey: 'GEOSPATIAL',
+    sectorNameAr: 'أخطاء الخرائط والمحكم الرقمي',
+    titleAr: 'انحراف الإحداثيات والمسافة المكانية (Geospatial Distance Anomaly)',
+    titleEn: 'Geospatial Distance Anomaly & Teleportation Alert',
+    severity: 'WARNING',
+    descriptionAr: 'قفزة غير منطقية في سرعة التنقل الجغرافي أو تباين غير طبيعي في إحداثيات GPS بين نقطتي التوثيق الميداني والخدمة الفعلية.',
+    resolutionAr: 'تحويل الحساب إلى بروتوكول التدقيق الجغرافي الثلاثي وتأكيد النطاق المكاني الحقيقي عبر المحكم الرقمي السيادي.',
+    preventiveActionAr: 'اعتراض بيانات الموقع الزائفة فورياً، تفعيل حاجز السرعة الواقعية (Haversine Reality Clamp) على مستوى الحافة، واعتماد الإحداثيات الموثوقة ذات الدقة الهندسية العالية.',
+    ssotReference: 'NA-ADR-SSOT-GEO-201',
+  },
+  {
+    code: 'ERR-GEO-202',
+    sectorKey: 'GEOSPATIAL',
+    sectorNameAr: 'أخطاء الخرائط والمحكم الرقمي',
+    titleAr: 'اختراق نطاق السياج الجغرافي الميداني (Field Geofence Breach)',
+    titleEn: 'Field Geofence Boundary Violation',
+    severity: 'WARNING',
+    descriptionAr: 'محاولة تسجيل خدمات أو تقديم تقارير توثيق خارج النطاق الجغرافي المعتمد للبؤرة الإنسانية أو مسار المهمة الموثق في خرائط الرادار.',
+    resolutionAr: 'إيقاف قبول السجلات الجغرافية غير المطابقة وتوجيه المشغل نحو محيط العمليات المصرح به بموجب الترخيص الميداني.',
+    preventiveActionAr: 'تطبيق الإحصار الجغرافي الفوري (Zero-Footprint Geoblock) على مستوى الحافة لمنع تسجيل أي أثر غير مصرح به خارج الدائرة المعتمدة مع تثبيت إشعار تنبيه للمشغل.',
+    ssotReference: 'NA-ADR-SSOT-GEO-202',
+  },
+
+  // 3. قطاع الإعلانات والمعلنين (ADVERTISER)
+  {
+    code: 'ERR-ADV-301',
+    sectorKey: 'ADVERTISER',
+    sectorNameAr: 'أخطاء الإعلانات والمعلنين',
+    titleAr: 'تجاوز نصف قطر النطاق الإعلاني المصرح (Ad Radius Overflow)',
+    titleEn: 'Ad Radius & Geo-Targeting Overflow',
+    severity: 'WARNING',
+    descriptionAr: 'محاولة بث أو ترويج حملات إعلانية تتخطى نصف القطر الجغرافي المحدد في العقد أو تنافي النطاق الترويجي المتفق عليه مع صناع المحتوى.',
+    resolutionAr: 'إعادة ضبط المحيط الإعلاني للحدود المتعاقد عليها وتنبيه المعلن بالنطاق الجغرافي الفعلي المصرح به.',
+    preventiveActionAr: 'كبح التوزيع الإعلاني المخالف فورياً عند أطراف النطاق (Edge Radius Clamp) لضمان عدم وصول الحملة لبؤر خارج الالتزام التعاقدي.',
+    ssotReference: 'NA-ADR-SSOT-ADV-301',
+  },
+  {
+    code: 'ERR-ADV-302',
+    sectorKey: 'ADVERTISER',
+    sectorNameAr: 'أخطاء الإعلانات والمعلنين',
+    titleAr: 'انتهاك ميثاق ونقاء المحتوى الإنساني (Ethical Ad Covenant Breach)',
+    titleEn: 'Ethical Advertising Covenant Breach',
+    severity: 'CRITICAL',
+    descriptionAr: 'رصد مواد ترويجية تحتوي على عناصر استغلالية أو منتجات تخالف ميثاق الشرف الإنساني ومبادئ المنظومة السيادية.',
+    resolutionAr: 'الحظر الفوري للحملة الإعلانية وسحب المواد الترويجية وإحالة الحساب للجنة الأخلاقيات والرقابة العامة.',
+    preventiveActionAr: 'إسقاط وتطهير المحتوى الإعلاني فورياً على مستوى الحافة (Content Purge Shield)، ومنع ظهوره لأي مستخدم مع إصدار بلاغ سيادي فوري لقمرة الحوكمة.',
+    ssotReference: 'NA-ADR-SSOT-ADV-302',
+  },
+
+  // 4. قطاع كوابح السيطرة وقمرة العمليات (KERNEL)
+  {
+    code: 'ERR-KRN-401',
+    sectorKey: 'KERNEL',
+    sectorNameAr: 'كوابح السيطرة وقمرة العمليات',
+    titleAr: 'تفعيل كابح الطوارئ السيادي الشامل (Kernel Master Kill Switch)',
+    titleEn: 'Kernel Emergency Kill Switch Activated',
+    severity: 'CRITICAL',
+    descriptionAr: 'تشغيل كابح السيطرة المركزي لتعليق العمليات الحساسة عند استشعار تهديد أمني عالي المخاطر أو اختلال في توازن المنظومة الكلي.',
+    resolutionAr: 'وضع المنظومة في نمط القراءة والحماية المحصنة (Read-Only Immunity Mode) لحين اكتمال التدقيق الشامل وإصدار تصريح الاستئناف.',
+    preventiveActionAr: 'فصل قنوات التعديل الحركية لحظياً على الحافة (Zero-Write Isolation)، وقفل مفاتيح التغيير، وتأمين كافة الحسابات والأرصدة دون توقف خدمات الاستعلام.',
+    ssotReference: 'NA-ADR-SSOT-KRN-401',
+  },
+  {
+    code: 'ERR-KRN-402',
+    sectorKey: 'KERNEL',
+    sectorNameAr: 'كوابح السيطرة وقمرة العمليات',
+    titleAr: 'انطلاق قاطع الدائرة الحركي وقفل التراكم (Circuit Breaker Timeout)',
+    titleEn: 'Operations Cockpit Circuit Breaker Trigger',
+    severity: 'WARNING',
+    descriptionAr: 'تأخر استجابة إحدى الخدمات الفرعية مما قد يؤدي إلى تراكم الطلبات وتهديد استقرار قمرة العمليات التشغيلية وسرعة المعالجة.',
+    resolutionAr: 'فتح صمام الأمان الفرعي وتحويل المسار إلى وضع النسخ الاحتياطي المحلي المباشر الموفر للموارد.',
+    preventiveActionAr: 'عزل الخدمة المتعثرة فورياً (Instant Circuit Tripping) وتوفير الاستجابة البديلة محلياً (Zero-Latency Fallback) لمنع أي انقطاع بالخدمة أو إهدار للطاقة.',
+    ssotReference: 'NA-ADR-SSOT-KRN-402',
   },
 
   // 2. قطاع الداعمين (SUPPORTER)

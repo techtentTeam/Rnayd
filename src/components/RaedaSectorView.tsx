@@ -1,10 +1,10 @@
-import React from 'react';
+import React, { useState, useCallback } from 'react';
 import { Award, CheckCircle2, ExternalLink } from 'lucide-react';
-import { RaedaSuccessArchive, Language } from '../types';
+import { RaedaSuccessArchive, Language, Publisher } from '../types';
 import { sectorInterconnector } from '../services/sectorInterconnector';
 import { translations } from '../lib/i18n';
 import { TrustBadge } from './TrustBadge';
-
+import { OutboundNoticeModal } from './SupporterPortal/SupporterModals';
 
 interface RaedaSectorViewProps {
   setCurrentTab?: (tab: string) => void;
@@ -14,6 +14,58 @@ interface RaedaSectorViewProps {
 
 export const RaedaSectorView: React.FC<RaedaSectorViewProps> = ({ archiveList, lang, setCurrentTab }) => {
   const t = translations[lang];
+  const isAr = lang === 'ar';
+  const [activeOutboundPublisher, setActiveOutboundPublisher] = useState<Publisher | null>(null);
+
+  const handleVisitClick = useCallback((item: RaedaSuccessArchive) => {
+    const pub: Publisher = {
+      id: item.id,
+      name: item.publisherName,
+      platform: 'YouTube' as any,
+      externalUrl: item.externalUrl,
+      category: 'قصة نجاح وتمكين' as any,
+      subscribersCount: String(item.totalOutboundVisitsAchieved),
+      avatar: item.avatar,
+      location: 'فلسطين',
+      description: item.successStorySummary,
+      verificationLevel: 'PLATINUM',
+      status: 'VERIFIED',
+      lifecycleStage: 'STABILIZATION',
+      totalVisitsFromPlatform: item.totalOutboundVisitsAchieved,
+      lastImpressionTime: new Date().toISOString(),
+      reportsCount: 0,
+      joinedDate: '2026-01-01',
+      contactPhone: '',
+      contactEmail: '',
+      isGazaPilot: true,
+    };
+    setActiveOutboundPublisher(pub);
+  }, []);
+
+  const handleCloseOutboundModal = useCallback(() => {
+    setActiveOutboundPublisher(null);
+  }, []);
+
+  const handleConfirmOutbound = useCallback(() => {
+    if (!activeOutboundPublisher) return;
+    const targetUrl = activeOutboundPublisher.externalUrl || '#';
+    try {
+      const saved = localStorage.getItem('noor_supporter_actions');
+      const actions = saved ? JSON.parse(saved) : [];
+      actions.unshift({
+        id: `act-raeda-${Date.now()}`,
+        publisherId: activeOutboundPublisher.id,
+        publisherName: activeOutboundPublisher.name,
+        platform: activeOutboundPublisher.platform || 'YouTube',
+        timestamp: new Date().toISOString(),
+      });
+      localStorage.setItem('noor_supporter_actions', JSON.stringify(actions.slice(0, 50)));
+    } catch (e) {
+      console.error('Error recording raeda outbound action:', e);
+    }
+    setActiveOutboundPublisher(null);
+    window.open(targetUrl, '_blank', 'noopener,noreferrer');
+  }, [activeOutboundPublisher]);
 
   return (
     <div className="space-y-8">
@@ -89,19 +141,19 @@ export const RaedaSectorView: React.FC<RaedaSectorViewProps> = ({ archiveList, l
             </div>
 
             <div className="flex gap-2">
-              <a
-                href={item.externalUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="flex-1 flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-700 text-indigo-300 text-xs font-bold py-2.5 rounded-xl border border-slate-700 transition"
+              <button
+                type="button"
+                onClick={() => handleVisitClick(item)}
+                className="flex-1 flex items-center justify-center gap-2 bg-indigo-950/80 hover:bg-indigo-900 text-indigo-300 hover:text-indigo-200 text-xs font-bold py-2.5 rounded-xl border border-indigo-500/30 transition cursor-pointer min-h-[44px] active:scale-98"
               >
                 <span>{lang === 'ar' ? 'زيارة القناة المكتفية' : 'Visit Graduated Channel'}</span>
                 <ExternalLink className="w-3.5 h-3.5" />
-              </a>
+              </button>
               {setCurrentTab && (
                 <button
+                  type="button"
                   onClick={() => sectorInterconnector.navigateCrossSector({ sourceSector: 'raeda', targetTab: 'core', contextData: { focusPublisher: item.publisherName } }, setCurrentTab)}
-                  className="flex items-center justify-center gap-1.5 px-3 bg-indigo-900/50 hover:bg-indigo-800 text-indigo-100 text-xs font-bold rounded-xl border border-indigo-700/50 transition"
+                  className="flex items-center justify-center gap-1.5 px-3 bg-indigo-900/50 hover:bg-indigo-800 text-indigo-100 text-xs font-bold rounded-xl border border-indigo-700/50 transition cursor-pointer min-h-[44px]"
                   title={lang === 'ar' ? 'فحص عبر المنصة المركزية' : 'Inspect via Core Platform'}
                 >
                   <Award className="w-3.5 h-3.5" />
@@ -111,6 +163,24 @@ export const RaedaSectorView: React.FC<RaedaSectorViewProps> = ({ archiveList, l
           </div>
         ))}
       </div>
+
+      {/* Outbound Notice Modal for Sovereign Compliance */}
+      {activeOutboundPublisher && (
+        <OutboundNoticeModal
+          publisher={activeOutboundPublisher}
+          onClose={handleCloseOutboundModal}
+          onConfirm={handleConfirmOutbound}
+          isAr={isAr}
+          title={isAr ? 'سياسة زيارة قنوات قصص النجاح في قطاع رائدة' : 'Outbound Policy for Raeda Success Stories'}
+          desc={
+            isAr
+              ? 'أنت الآن تتجه لزيارة إحدى القنوات التي حققت الاستقرار الذاتي وأفسحت المجال لصناع محتوى جدد. المنصة دليل معلوماتي ومسؤوليتها تنتهي عند فهرسة الروابط وتوجيه الزيارات.'
+              : 'You are now visiting an autonomous channel that graduated from priority queues. Noor Al-Amani Platform is a directory mediator whose role ends at outbound routing.'
+          }
+          confirmText={isAr ? 'متابعة إلى المنصة الأصلية' : 'Proceed to Platform'}
+          cancelText={isAr ? 'إلغاء' : 'Cancel'}
+        />
+      )}
     </div>
   );
 };

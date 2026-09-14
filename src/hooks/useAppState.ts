@@ -210,13 +210,6 @@ export function useAppState() {
     }
   });
 
-  // Offline queue processor
-  useEffect(() => {
-    const handleOnline = () => apiAdapter.processOfflineQueue();
-    window.addEventListener('online', handleOnline);
-    return () => window.removeEventListener('online', handleOnline);
-  }, []);
-
   // Arterial Sync to localStorage with strict debounced persistence
   useEffect(() => {
     const syncTimeout = setTimeout(() => {

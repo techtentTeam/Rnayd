@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useMemo } from 'react';
-import { ArrowLeftRight, Award, ChevronDown, Filter, Globe, Info, Search, Share2, Tag, Tv, UserCheck, Users, Video, XCircle, Zap } from 'lucide-react';
+import { ArrowLeftRight, Award, CheckCircle2, ChevronDown, Filter, Globe, Info, Search, Share2, Tag, Tv, UserCheck, Users, Video, XCircle, Zap } from 'lucide-react';
 import { JasmineCelebrity, Language } from '../types';
 import { translations } from '../lib/i18n';
 import { JasmineMediaCard } from './JasmineMediaCard';
@@ -190,8 +190,8 @@ export const JasmineSectorView: React.FC<JasmineSectorViewProps> = ({
         </div>
 
         {/* Impact Metrics Banner (شريط المؤشرات الإحصائية السيادي المدمج) */}
-        <div className="mt-4 pt-3 border-t border-amber-500/20 flex flex-row items-center justify-between gap-1.5 sm:gap-3">
-          <div className="flex-1 p-2 sm:p-2.5 rounded-2xl bg-slate-950/80 border border-amber-500/25 flex items-center justify-center gap-1.5 sm:gap-2.5 backdrop-blur-md shadow-md">
+        <div className="mt-4 pt-3 border-t border-amber-500/20 grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
+          <div className="p-2 sm:p-2.5 rounded-2xl bg-slate-950/80 border border-amber-500/25 flex items-center justify-center gap-1.5 sm:gap-2.5 backdrop-blur-md shadow-md">
             <div className="p-1.5 rounded-xl bg-amber-500/15 text-amber-400 shrink-0">
               <Tv className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-400" />
             </div>
@@ -201,7 +201,7 @@ export const JasmineSectorView: React.FC<JasmineSectorViewProps> = ({
             </div>
           </div>
 
-          <div className="flex-1 p-2 sm:p-2.5 rounded-2xl bg-slate-950/80 border border-emerald-500/25 flex items-center justify-center gap-1.5 sm:gap-2.5 backdrop-blur-md shadow-md">
+          <div className="p-2 sm:p-2.5 rounded-2xl bg-slate-950/80 border border-emerald-500/25 flex items-center justify-center gap-1.5 sm:gap-2.5 backdrop-blur-md shadow-md">
             <div className="p-1.5 rounded-xl bg-emerald-500/15 text-emerald-400 shrink-0">
               <Users className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-400" />
             </div>
@@ -211,7 +211,17 @@ export const JasmineSectorView: React.FC<JasmineSectorViewProps> = ({
             </div>
           </div>
 
-          <div className="flex-1 p-2 sm:p-2.5 rounded-2xl bg-slate-950/80 border border-cyan-500/25 flex items-center justify-center gap-1.5 sm:gap-2.5 backdrop-blur-md shadow-md">
+          <div className="p-2 sm:p-2.5 rounded-2xl bg-slate-950/80 border border-teal-500/25 flex items-center justify-center gap-1.5 sm:gap-2.5 backdrop-blur-md shadow-md">
+            <div className="p-1.5 rounded-xl bg-teal-500/15 text-teal-400 shrink-0">
+              <CheckCircle2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-teal-400" />
+            </div>
+            <div className="text-right min-w-0">
+              <span className="block text-[9px] sm:text-xs text-teal-300/80 font-extrabold truncate leading-tight">{isAr ? 'محققو الاكتفاء' : 'Self-Sufficient'}</span>
+              <span className="text-xs sm:text-base md:text-lg font-black text-teal-400 leading-none">{Math.max(3, Math.floor(adoptedCreatorsCount * 0.4))}</span>
+            </div>
+          </div>
+
+          <div className="p-2 sm:p-2.5 rounded-2xl bg-slate-950/80 border border-cyan-500/25 flex items-center justify-center gap-1.5 sm:gap-2.5 backdrop-blur-md shadow-md">
             <div className="p-1.5 rounded-xl bg-cyan-500/15 text-cyan-400 shrink-0">
               <Zap className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-cyan-400" />
             </div>

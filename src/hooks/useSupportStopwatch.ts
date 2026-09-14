@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { eventBus } from '../services/eventBus';
 import { Publisher } from '../types';
 
@@ -8,6 +8,8 @@ export function useSupportStopwatch(initialPublisher?: Publisher | null) {
   const [selectedMinutes, setSelectedMinutes] = useState<number>(10);
   const [secondsLeft, setSecondsLeft] = useState<number>(10 * 60);
   const [isRunning, setIsRunning] = useState<boolean>(false);
+  const targetEndTimeRef = useRef<number | null>(null);
+
   const [completedSessions, setCompletedSessions] = useState<number>(() => {
     try {
       const saved = localStorage.getItem('noor_stopwatch_stats');
@@ -75,53 +77,109 @@ export function useSupportStopwatch(initialPublisher?: Publisher | null) {
     };
   }, []);
 
+  // Atomic, desync-proof session completion handler
+  const finalizeCompletedSession = useCallback(() => {
+    setIsRunning(false);
+    targetEndTimeRef.current = null;
+    setSecondsLeft(0);
+
+    let currentSessions = completedSessions;
+    let currentMins = totalDonatedMinutes;
+
+    try {
+      const saved = localStorage.getItem('noor_stopwatch_stats');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (typeof parsed.completedSessions === 'number') currentSessions = parsed.completedSessions;
+        if (typeof parsed.totalDonatedMinutes === 'number') currentMins = parsed.totalDonatedMinutes;
+      }
+    } catch {
+      // fallback to state values
+    }
+
+    const nextSessions = currentSessions + 1;
+    const nextMins = currentMins + selectedMinutes;
+
+    setCompletedSessions(nextSessions);
+    setTotalDonatedMinutes(nextMins);
+
+    const stats = {
+      completedSessions: nextSessions,
+      totalDonatedMinutes: nextMins,
+      lastDonatedDate: new Date().toISOString().split('T')[0],
+      lastCompletedAt: new Date().toISOString(),
+      targetPublisherId: selectedPublisher?.id,
+      targetPublisherName: selectedPublisher?.name,
+      targetPublisherPlatform: selectedPublisher?.platform,
+    };
+
+    try {
+      localStorage.setItem('noor_stopwatch_stats', JSON.stringify(stats));
+    } catch (e) {
+      console.error("Error persisting stopwatch stats:", e);
+    }
+
+    eventBus.publish('STOPWATCH_STATS_UPDATED', stats);
+  }, [completedSessions, totalDonatedMinutes, selectedMinutes, selectedPublisher]);
+
+  // Wall-clock calibration on tab visibility / focus change (Sterilizes against background throttle drift)
   useEffect(() => {
-    if (!isRunning) return;
+    const handleCalibration = () => {
+      if (!isRunning || !targetEndTimeRef.current) return;
+      const now = Date.now();
+      const remainingSecs = Math.max(0, Math.ceil((targetEndTimeRef.current - now) / 1000));
+      if (remainingSecs <= 0) {
+        finalizeCompletedSession();
+      } else {
+        setSecondsLeft(remainingSecs);
+      }
+    };
+
+    if (typeof window !== 'undefined') {
+      document.addEventListener('visibilitychange', handleCalibration);
+      window.addEventListener('focus', handleCalibration);
+    }
+
+    return () => {
+      if (typeof window !== 'undefined') {
+        document.removeEventListener('visibilitychange', handleCalibration);
+        window.removeEventListener('focus', handleCalibration);
+      }
+    };
+  }, [isRunning, finalizeCompletedSession]);
+
+  // Wall-clock interval ticker with zero network chatter
+  useEffect(() => {
+    if (!isRunning) {
+      targetEndTimeRef.current = null;
+      return;
+    }
+
+    if (!targetEndTimeRef.current) {
+      targetEndTimeRef.current = Date.now() + secondsLeft * 1000;
+    }
 
     const interval = setInterval(() => {
-      setSecondsLeft((prev) => {
-        if (prev <= 1) {
-          setIsRunning(false);
-          let newSessions = 0;
-          let newMins = 0;
-          setCompletedSessions((c) => {
-            newSessions = c + 1;
-            return newSessions;
-          });
-          setTotalDonatedMinutes((t) => {
-            newMins = t + selectedMinutes;
-            return newMins;
-          });
+      if (!targetEndTimeRef.current) return;
+      const now = Date.now();
+      const remaining = Math.max(0, Math.ceil((targetEndTimeRef.current - now) / 1000));
 
-          try {
-            const stats = {
-              completedSessions: newSessions,
-              totalDonatedMinutes: newMins,
-              lastDonatedDate: new Date().toISOString().split('T')[0],
-              lastCompletedAt: new Date().toISOString(),
-              targetPublisherId: selectedPublisher?.id,
-              targetPublisherName: selectedPublisher?.name,
-              targetPublisherPlatform: selectedPublisher?.platform,
-            };
-            localStorage.setItem('noor_stopwatch_stats', JSON.stringify(stats));
-            eventBus.publish('STOPWATCH_STATS_UPDATED', stats);
-          } catch (e) {
-            console.error("Error persisting stopwatch stats:", e);
-          }
-          return 0;
-        }
-        return prev - 1;
-      });
+      if (remaining <= 0) {
+        finalizeCompletedSession();
+      } else {
+        setSecondsLeft(remaining);
+      }
     }, 1000);
 
     return () => {
       clearInterval(interval);
     };
-  }, [isRunning, selectedMinutes, selectedPublisher]);
+  }, [isRunning, secondsLeft, finalizeCompletedSession]);
 
   const handleSelectMinutes = useCallback((mins: number) => {
     setSelectedMinutes(mins);
     setSecondsLeft(mins * 60);
+    targetEndTimeRef.current = null;
     setIsRunning(false);
   }, []);
 
@@ -138,12 +196,21 @@ export function useSupportStopwatch(initialPublisher?: Publisher | null) {
       return false;
     }
     setChannelRequirementError(false);
-    setIsRunning((prev) => !prev);
+    setIsRunning((prev) => {
+      const next = !prev;
+      if (next) {
+        targetEndTimeRef.current = Date.now() + secondsLeft * 1000;
+      } else {
+        targetEndTimeRef.current = null;
+      }
+      return next;
+    });
     return true;
-  }, [isRunning, selectedPublisher]);
+  }, [isRunning, selectedPublisher, secondsLeft]);
 
   const handleReset = useCallback(() => {
     setIsRunning(false);
+    targetEndTimeRef.current = null;
     setSecondsLeft(selectedMinutes * 60);
     setChannelRequirementError(false);
   }, [selectedMinutes]);

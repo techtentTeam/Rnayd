@@ -239,7 +239,7 @@ export const JasmineStep1Identity: React.FC<JasmineStep1IdentityProps> = ({
                   >
                     {AVAILABLE_PUBLISHER_CHANNELS.map((ch) => (
                       <option key={ch.id} value={ch.id}>
-                        {ch.name} ({ch.platform} - {ch.subscribersCount})
+                        {ch.name} ({ch.platform} - {ch.subscribersCount}) {ch.isDalalCandidate ? (isAr ? '★ [جاهزة للاستقرار - دلال]' : '★ [Dalal Candidate]') : ''}
                       </option>
                     ))}
                   </select>
@@ -262,52 +262,52 @@ export const JasmineStep1Identity: React.FC<JasmineStep1IdentityProps> = ({
                 <button
                   type="button"
                   onClick={() => handleToggleSupportType(idx, 'isGodfather')}
-                  className={`p-2.5 rounded-lg border text-right transition cursor-pointer flex items-center gap-2 ${
+                  className={`p-2.5 rounded-xl border text-right transition cursor-pointer flex items-center gap-2 min-h-[44px] active:scale-98 ${
                     slot.supportTypes.isGodfather
                       ? 'bg-amber-500/15 border-amber-500 text-amber-300 font-bold'
                       : 'bg-slate-950/60 border-slate-800/80 text-slate-400 hover:border-slate-700'
                   }`}
                 >
-                  <Award className="w-3.5 h-3.5 shrink-0 text-amber-400" />
+                  <Award className="w-4 h-4 shrink-0 text-amber-400" />
                   <span className="text-[11px]">{isAr ? 'العرّاب (لوجستي)' : 'Godfather'}</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => handleToggleSupportType(idx, 'isOrientation')}
-                  className={`p-2.5 rounded-lg border text-right transition cursor-pointer flex items-center gap-2 ${
+                  className={`p-2.5 rounded-xl border text-right transition cursor-pointer flex items-center gap-2 min-h-[44px] active:scale-98 ${
                     slot.supportTypes.isOrientation
                       ? 'bg-amber-500/15 border-amber-500 text-amber-300 font-bold'
                       : 'bg-slate-950/60 border-slate-800/80 text-slate-400 hover:border-slate-700'
                   }`}
                 >
-                  <Globe className="w-3.5 h-3.5 shrink-0 text-amber-400" />
+                  <Globe className="w-4 h-4 shrink-0 text-amber-400" />
                   <span className="text-[11px]">{isAr ? 'توجيه الجمهور' : 'Orientation'}</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => handleToggleSupportType(idx, 'isMentorship')}
-                  className={`p-2.5 rounded-lg border text-right transition cursor-pointer flex items-center gap-2 ${
+                  className={`p-2.5 rounded-xl border text-right transition cursor-pointer flex items-center gap-2 min-h-[44px] active:scale-98 ${
                     slot.supportTypes.isMentorship
                       ? 'bg-amber-500/15 border-amber-500 text-amber-300 font-bold'
                       : 'bg-slate-950/60 border-slate-800/80 text-slate-400 hover:border-slate-700'
                   }`}
                 >
-                  <HelpCircle className="w-3.5 h-3.5 shrink-0 text-amber-400" />
+                  <HelpCircle className="w-4 h-4 shrink-0 text-amber-400" />
                   <span className="text-[11px]">{isAr ? 'إرشاد وتقني' : 'Mentorship'}</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => handleToggleSupportType(idx, 'isCoCreation')}
-                  className={`p-2.5 rounded-lg border text-right transition cursor-pointer flex items-center gap-2 ${
+                  className={`p-2.5 rounded-xl border text-right transition cursor-pointer flex items-center gap-2 min-h-[44px] active:scale-98 ${
                     slot.supportTypes.isCoCreation
                       ? 'bg-amber-500/15 border-amber-500 text-amber-300 font-bold'
                       : 'bg-slate-950/60 border-slate-800/80 text-slate-400 hover:border-slate-700'
                   }`}
                 >
-                  <Video className="w-3.5 h-3.5 shrink-0 text-amber-400" />
+                  <Video className="w-4 h-4 shrink-0 text-amber-400" />
                   <span className="text-[11px]">{isAr ? 'إنتاج مشترك' : 'Co-Creation'}</span>
                 </button>
               </div>

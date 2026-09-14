@@ -1,10 +1,10 @@
-import React from 'react';
-import { BookOpen, ExternalLink, Target } from 'lucide-react';
-import { DalalTransitionChannel, Language } from '../types';
+import React, { useState, useCallback } from 'react';
+import { BookOpen, ExternalLink, Target, Award, Sparkles } from 'lucide-react';
+import { DalalTransitionChannel, Language, Publisher } from '../types';
 import { sectorInterconnector } from '../services/sectorInterconnector';
 import { translations, getCategoryLabel } from '../lib/i18n';
 import { TrustBadge } from './TrustBadge';
-
+import { OutboundNoticeModal } from './SupporterPortal/SupporterModals';
 
 interface DalalSectorViewProps {
   setCurrentTab?: (tab: string) => void;
@@ -14,11 +14,64 @@ interface DalalSectorViewProps {
 
 export const DalalSectorView: React.FC<DalalSectorViewProps> = ({ channels, lang, setCurrentTab }) => {
   const t = translations[lang];
+  const isAr = lang === 'ar';
+  const [activeOutboundPublisher, setActiveOutboundPublisher] = useState<Publisher | null>(null);
+
+  const handleSupportClick = useCallback((channel: DalalTransitionChannel) => {
+    // Wrap channel into a standard Publisher representation for OutboundNoticeModal
+    const pub: Publisher = {
+      id: channel.id,
+      name: channel.publisherName,
+      platform: 'YouTube' as any,
+      externalUrl: channel.externalUrl,
+      category: channel.category as any,
+      subscribersCount: String(channel.growthTargetVisits),
+      avatar: channel.avatar,
+      location: 'فلسطين',
+      description: channel.supportNeedsDescription,
+      verificationLevel: 'PLATINUM',
+      status: 'VERIFIED',
+      lifecycleStage: 'STABILIZATION',
+      totalVisitsFromPlatform: channel.currentVisitsAchieved,
+      lastImpressionTime: new Date().toISOString(),
+      reportsCount: 0,
+      joinedDate: '2026-01-01',
+      contactPhone: '',
+      contactEmail: '',
+      isGazaPilot: true,
+    };
+    setActiveOutboundPublisher(pub);
+  }, []);
+
+  const handleCloseOutboundModal = useCallback(() => {
+    setActiveOutboundPublisher(null);
+  }, []);
+
+  const handleConfirmOutbound = useCallback(() => {
+    if (!activeOutboundPublisher) return;
+    const targetUrl = activeOutboundPublisher.externalUrl || '#';
+    try {
+      const saved = localStorage.getItem('noor_supporter_actions');
+      const actions = saved ? JSON.parse(saved) : [];
+      actions.unshift({
+        id: `act-dalal-${Date.now()}`,
+        publisherId: activeOutboundPublisher.id,
+        publisherName: activeOutboundPublisher.name,
+        platform: activeOutboundPublisher.platform || 'YouTube',
+        timestamp: new Date().toISOString(),
+      });
+      localStorage.setItem('noor_supporter_actions', JSON.stringify(actions.slice(0, 50)));
+    } catch (e) {
+      console.error('Error saving dalal supporter action:', e);
+    }
+    setActiveOutboundPublisher(null);
+    window.open(targetUrl, '_blank', 'noopener,noreferrer');
+  }, [activeOutboundPublisher]);
 
   return (
     <div className="space-y-8">
       {/* Header Banner */}
-      <div className="bg-gradient-to-r from-teal-950/80 via-slate-900 to-teal-950/50 border border-teal-500/30 rounded-2xl p-6 shadow-xl relative overflow-hidden">
+      <div className="bg-gradient-to-r from-teal-950/80 via-slate-900 to-teal-950/50 border border-teal-500/30 rounded-2xl p-6 shadow-xl relative overflow-hidden flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="space-y-2">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-500/10 text-teal-400 text-xs font-semibold border border-teal-500/20">
             <BookOpen className="w-3.5 h-3.5" />
@@ -31,6 +84,29 @@ export const DalalSectorView: React.FC<DalalSectorViewProps> = ({ channels, lang
             {t.dalalDesc}
           </p>
         </div>
+        {setCurrentTab && (
+          <div className="flex flex-wrap items-center gap-2.5 self-start md:self-center shrink-0">
+            <button
+              type="button"
+              onClick={() => setCurrentTab('jasmine')}
+              className="flex items-center gap-2 px-3.5 py-2.5 bg-amber-950/90 hover:bg-amber-900 text-amber-300 hover:text-amber-100 rounded-xl border border-amber-500/40 text-xs font-bold transition shadow-md active:scale-95 cursor-pointer min-h-[44px]"
+              title={lang === 'ar' ? 'الانتقال إلى لوحة شرف المشاهير والكفلاء في قطاع الياسمين' : 'View Jasmine Celebrity Honor Wall'}
+            >
+              <Sparkles className="w-4 h-4 text-amber-400" />
+              <span>{lang === 'ar' ? 'لوحة شرف الياسمين' : 'Jasmine Honor Wall'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setCurrentTab('raeda')}
+              className="flex items-center gap-2 px-3.5 py-2.5 bg-indigo-950/90 hover:bg-indigo-900 text-indigo-300 hover:text-indigo-100 rounded-xl border border-indigo-500/40 text-xs font-bold transition shadow-md active:scale-95 cursor-pointer min-h-[44px]"
+              title={lang === 'ar' ? 'الانتقال إلى أرشيف قصص النجاح في قطاع رائدة' : 'View Raeda Graduated Success Stories'}
+            >
+              <Award className="w-4 h-4 text-indigo-400" />
+              <span>{lang === 'ar' ? 'أرشيف رائدة' : 'Raeda Archive'}</span>
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Dalal Channels List */}
@@ -93,19 +169,19 @@ export const DalalSectorView: React.FC<DalalSectorViewProps> = ({ channels, lang
               {/* Action Button */}
               
               <div className="flex gap-2">
-                <a
-                  href={channel.externalUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex-1 flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-700 text-teal-300 text-xs font-bold py-2.5 rounded-xl border border-slate-700 transition"
+                <button
+                  type="button"
+                  onClick={() => handleSupportClick(channel)}
+                  className="flex-1 flex items-center justify-center gap-2 bg-teal-950/80 hover:bg-teal-900 text-teal-300 hover:text-teal-200 text-xs font-bold py-2.5 rounded-xl border border-teal-500/30 transition cursor-pointer min-h-[44px] active:scale-98"
                 >
                   <span>{lang === 'ar' ? 'مساندة القناة للانتقال' : 'Support Channel Stabilization'}</span>
                   <ExternalLink className="w-3.5 h-3.5" />
-                </a>
+                </button>
                 {setCurrentTab && (
                   <button
+                    type="button"
                     onClick={() => sectorInterconnector.navigateCrossSector({ sourceSector: 'dalal', targetTab: 'core', contextData: { focusPublisher: channel.publisherName } }, setCurrentTab)}
-                    className="flex items-center justify-center gap-1.5 px-3 bg-teal-900/50 hover:bg-teal-800 text-teal-100 text-xs font-bold rounded-xl border border-teal-700/50 transition"
+                    className="flex items-center justify-center gap-1.5 px-3 bg-teal-900/50 hover:bg-teal-800 text-teal-100 text-xs font-bold rounded-xl border border-teal-700/50 transition cursor-pointer min-h-[44px]"
                     title={lang === 'ar' ? 'فحص عبر المنصة المركزية' : 'Inspect via Core Platform'}
                   >
                     <Target className="w-3.5 h-3.5" />
@@ -117,6 +193,25 @@ export const DalalSectorView: React.FC<DalalSectorViewProps> = ({ channels, lang
           );
         })}
       </div>
+
+      {/* Outbound Notice Modal for Sovereign Compliance */}
+      {activeOutboundPublisher && (
+        <OutboundNoticeModal
+          publisher={activeOutboundPublisher}
+          onClose={handleCloseOutboundModal}
+          onConfirm={handleConfirmOutbound}
+          isAr={isAr}
+          title={isAr ? 'سياسة الانتقال المباشر لدعم قناة دلال' : 'Direct Redirection Policy for Dalal Channel'}
+          desc={
+            isAr
+              ? 'أنت الآن تغادر منصة نور الأماني باتجاه المنصة الأصلية المالكة للمحتوى لدعم القناة ومساعدتها في تحقيق الاكتفاء الذاتي. المنصة وسيط معلوماتي ولا تستضيف المحتوى ولا تجمع تبرعات.'
+              : 'You are now leaving Noor Al-Amani Platform to the original hosting platform to support this channel toward self-reliance. Noor Al-Amani does not host videos or collect funds.'
+          }
+          confirmText={isAr ? 'متابعة إلى المنصة الأصلية' : 'Proceed to Platform'}
+          cancelText={isAr ? 'إلغاء' : 'Cancel'}
+        />
+      )}
     </div>
   );
 };
+
