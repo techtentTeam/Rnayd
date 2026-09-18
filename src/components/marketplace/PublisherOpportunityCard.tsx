@@ -1,6 +1,6 @@
 import React from 'react';
 import { Check, CheckCircle2, ExternalLink, HeartHandshake, MapPin, Plus, ShieldCheck, Target, TrendingUp, User, Users, Zap } from 'lucide-react';
-import { Publisher, Language } from '../../types';
+import { Publisher, Language, PublisherCardProps } from '../../types';
 import { translations, getCategoryLabel, getLifecycleLabel } from '../../lib/i18n';
 import { TrustBadge } from '../TrustBadge';
 import { getCrisisNatureDefinition, getContinentIcon, getVolunteerDomainDefinition, getIndividualDomainDefinition, getCategoryStyle } from '../../lib/geoData';
@@ -8,27 +8,27 @@ import { getPlatformIcon } from '../../lib/platformIcons';
 import { unCrisisIntelligenceService } from '../../services/unCrisisIntelligenceService';
 
 
-export interface PublisherOpportunityCardProps {
-  publisher: Publisher;
-  lang: Language;
-  isAiUnRankingEnabled: boolean;
-  isSupported?: boolean;
-  isFocused?: boolean;
-  rankIndex?: number;
-  onOpenPublisher: (publisher: Publisher) => void;
-  onSupportChannel: (id: string) => void;
-}
+/**
+ * Unified Card Props for Marketplace Sector
+ * [الأمر السيادي رقم 1.1] [CMD-2026-0915-UNIFIED-CARD-CONTRACT-001]
+ */
+export type PublisherOpportunityCardProps = PublisherCardProps;
 
 export const PublisherOpportunityCard: React.FC<PublisherOpportunityCardProps> = React.memo(({
-  publisher,
-  lang,
-  isAiUnRankingEnabled,
+  publisher: rawPublisher,
+  pub,
+  lang = 'ar',
+  isAiUnRankingEnabled = false,
   isSupported = false,
   isFocused = false,
   rankIndex,
   onOpenPublisher,
+  onOpen,
   onSupportChannel,
 }) => {
+  const publisher = (rawPublisher || pub) as Publisher;
+  if (!publisher) return null;
+
   const t = translations[lang];
 
   const crisisDef = React.useMemo(() => getCrisisNatureDefinition(publisher.crisisNature), [publisher.crisisNature]);
@@ -89,11 +89,15 @@ export const PublisherOpportunityCard: React.FC<PublisherOpportunityCardProps> =
   }, [publisher]);
 
   const handleOpen = React.useCallback(() => {
-    onOpenPublisher(publisher);
-  }, [onOpenPublisher, publisher]);
+    if (onOpenPublisher) {
+      onOpenPublisher(publisher);
+    } else if (onOpen) {
+      onOpen(publisher);
+    }
+  }, [onOpenPublisher, onOpen, publisher]);
 
   const handleSupport = React.useCallback(() => {
-    onSupportChannel(publisher.id);
+    onSupportChannel?.(publisher.id);
   }, [onSupportChannel, publisher.id]);
 
   return (

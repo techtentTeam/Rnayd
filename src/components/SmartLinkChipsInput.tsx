@@ -26,11 +26,20 @@ export const SmartLinkChipsInput: React.FC<SmartLinkChipsInputProps> = ({
   const [inputValue, setInputValue] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  // Automatic Platform Detection via URL Regex Pattern
+  // Automatic Platform Detection via Strict URL Hostname Verification (Anti-Spoofing Shield)
   const detectPlatform = (url: string): Omit<SocialLink, 'id' | 'url'> => {
-    const cleanUrl = url.trim().toLowerCase();
+    let hostname = '';
+    try {
+      const normalized = url.trim().startsWith('http') ? url.trim() : `https://${url.trim()}`;
+      const parsed = new URL(normalized);
+      hostname = parsed.hostname.toLowerCase();
+    } catch {
+      hostname = url.trim().toLowerCase();
+    }
 
-    if (cleanUrl.includes('youtube.com') || cleanUrl.includes('youtu.be')) {
+    const matchesDomain = (domain: string) => hostname === domain || hostname.endsWith('.' + domain);
+
+    if (matchesDomain('youtube.com') || matchesDomain('youtu.be')) {
       return {
         platform: 'youtube',
         label: 'YouTube',
@@ -38,7 +47,7 @@ export const SmartLinkChipsInput: React.FC<SmartLinkChipsInputProps> = ({
         borderColor: 'border-red-500',
       };
     }
-    if (cleanUrl.includes('tiktok.com')) {
+    if (matchesDomain('tiktok.com')) {
       return {
         platform: 'tiktok',
         label: 'TikTok',
@@ -46,7 +55,7 @@ export const SmartLinkChipsInput: React.FC<SmartLinkChipsInputProps> = ({
         borderColor: 'border-cyan-400',
       };
     }
-    if (cleanUrl.includes('instagram.com')) {
+    if (matchesDomain('instagram.com')) {
       return {
         platform: 'instagram',
         label: 'Instagram',
@@ -54,7 +63,7 @@ export const SmartLinkChipsInput: React.FC<SmartLinkChipsInputProps> = ({
         borderColor: 'border-pink-500',
       };
     }
-    if (cleanUrl.includes('twitter.com') || cleanUrl.includes('x.com')) {
+    if (matchesDomain('twitter.com') || matchesDomain('x.com')) {
       return {
         platform: 'x',
         label: 'X (Twitter)',
@@ -62,7 +71,7 @@ export const SmartLinkChipsInput: React.FC<SmartLinkChipsInputProps> = ({
         borderColor: 'border-slate-300',
       };
     }
-    if (cleanUrl.includes('facebook.com') || cleanUrl.includes('fb.watch')) {
+    if (matchesDomain('facebook.com') || matchesDomain('fb.watch') || matchesDomain('fb.com')) {
       return {
         platform: 'facebook',
         label: 'Facebook',
@@ -70,7 +79,7 @@ export const SmartLinkChipsInput: React.FC<SmartLinkChipsInputProps> = ({
         borderColor: 'border-blue-500',
       };
     }
-    if (cleanUrl.includes('vimeo.com')) {
+    if (matchesDomain('vimeo.com')) {
       return {
         platform: 'vimeo',
         label: 'Vimeo',

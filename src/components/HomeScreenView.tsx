@@ -7,6 +7,7 @@ import { initialRescuedStories } from '../data/initialData';
 import { SupportStopwatchWidget } from './SupportStopwatchWidget';
 import { NearMonetizationChannelsWidget } from './NearMonetizationChannelsWidget';
 import { RescuedLivelihoodsSection } from './RescuedLivelihoodsSection';
+import { UnifiedPublisherCard } from './UnifiedPublisherCard';
 import { eventBus } from '../services/eventBus';
 
 interface HomeScreenViewProps {
@@ -255,78 +256,16 @@ export const HomeScreenViewComponent: React.FC<HomeScreenViewProps> = ({
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.45, delay: 0.18, ease: [0.16, 1, 0.3, 1] }}
-          className="bg-slate-900/95 border border-emerald-500/30 hover:border-emerald-500/60 rounded-3xl p-5 sm:p-6 space-y-4 shadow-xl relative overflow-hidden"
         >
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
-            <div className="flex items-center gap-2.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-300 text-xs font-bold border border-emerald-500/30">
-                <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
-                <span>{isAr ? 'الفرصة الأوفر استحقاقاً في المنصة الأساسية (FairEngine Spotlight)' : 'Top Priority Spotlight in Core Platform'}</span>
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={handleNavigateCore}
-              className="text-xs font-bold text-emerald-400 hover:text-emerald-300 flex items-center gap-1 transition cursor-pointer"
-            >
-              <span>{isAr ? 'تصفح جميع القنوات في المنصة الأساسية' : 'Explore All in Core Platform'}</span>
-              <ArrowIcon className="w-3.5 h-3.5" />
-            </button>
-          </div>
-
-          <div className="flex flex-col md:flex-row items-center justify-between gap-4">
-            <div className="flex items-center gap-3.5 w-full md:w-auto">
-              <img
-                src={spotlightPublisher.avatar}
-                alt={spotlightPublisher.name}
-                className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl object-cover border-2 border-emerald-500/40 shadow-lg shrink-0"
-              />
-              <div className="space-y-1 min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h3 className="text-base font-black text-white truncate">
-                    {spotlightPublisher.name}
-                  </h3>
-                  <span className="text-[10px] font-mono font-bold bg-slate-800 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-md">
-                    {spotlightPublisher.platform}
-                  </span>
-                  <span className="text-[10px] font-bold bg-emerald-950/80 text-emerald-400 border border-emerald-700/50 px-2 py-0.5 rounded-md">
-                    {spotlightPublisher.verificationLevel}
-                  </span>
-                </div>
-                <p className="text-xs text-slate-300 line-clamp-2 max-w-xl">
-                  {spotlightPublisher.description}
-                </p>
-                <div className="flex items-center gap-4 text-[11px] text-slate-400 pt-0.5">
-                  <span className="flex items-center gap-1">
-                    <MapPin className="w-3 h-3 text-emerald-400" />
-                    <span>{spotlightPublisher.location}</span>
-                  </span>
-                  <span className="font-bold text-amber-300">
-                    {isAr ? 'درجة العدالة:' : 'FairScore:'} {spotlightPublisher.fairScore}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2.5 w-full md:w-auto shrink-0 justify-end">
-              <button
-                type="button"
-                onClick={() => handleViewPublisherInCore(spotlightPublisher.id)}
-                className="px-4 py-2.5 bg-slate-800 hover:bg-slate-750 text-slate-200 font-bold text-xs rounded-xl border border-slate-700 transition cursor-pointer min-h-[40px]"
-              >
-                {isAr ? 'عرض في المنصة الأساسية' : 'View in Core'}
-              </button>
-              <button
-                type="button"
-                onClick={handleSpotlightVisit}
-                className="px-5 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-yellow-400 font-bold text-xs rounded-xl shadow-lg transition flex items-center gap-1.5 cursor-pointer min-h-[40px]"
-              >
-                <span>{isAr ? 'انتقال للقناة الموثقة' : 'Visit Official Channel'}</span>
-                <ExternalLink className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </div>
+          <UnifiedPublisherCard
+            variant="spotlight"
+            publisher={spotlightPublisher}
+            lang={lang}
+            isAr={isAr}
+            onOpen={handleSpotlightVisit}
+            onViewInCore={handleViewPublisherInCore}
+            onNavigateCore={handleNavigateCore}
+          />
         </motion.section>
       )}
 

@@ -40,7 +40,7 @@ interface CreatorTaxonomySelectorProps {
   subtitle?: string;
 }
 
-export const CreatorTaxonomySelector: React.FC<CreatorTaxonomySelectorProps> = ({
+export const CreatorTaxonomySelector: React.FC<CreatorTaxonomySelectorProps> = React.memo(({
   searchQuery,
   onSearchChange,
   searchResults,
@@ -515,4 +515,4 @@ export const CreatorTaxonomySelector: React.FC<CreatorTaxonomySelectorProps> = (
       )}
     </div>
   );
-};
+});

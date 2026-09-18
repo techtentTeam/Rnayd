@@ -1,0 +1,120 @@
+import React, { useMemo } from 'react';
+import { AlertCircle, ShieldCheck } from 'lucide-react';
+import { PlatformType } from '../../types';
+import { PublisherFormData } from '../../hooks/usePublisherPortalLogic';
+import { GEOGRAPHIC_ZONES, PLATFORMS_REGISTRY } from '../../lib/geoData';
+import { getPlatformPlaceholder, validateUrlInline } from '../../services/publisherValidationService';
+
+interface PublisherPlatformUrlSectionProps {
+  platform: PlatformType;
+  externalUrl: string;
+  platformSelect: string;
+  externalUrlInput: string;
+  onUpdateField: <K extends keyof PublisherFormData>(field: K, value: PublisherFormData[K]) => void;
+  isAr: boolean;
+}
+
+/**
+ * PublisherPlatformUrlSection
+ * Sovereign UI Component - Handles platform selection by geographic zone
+ * and real-time URL security & domain verification according to Protocols 18 & 88.
+ */
+export const PublisherPlatformUrlSection: React.FC<PublisherPlatformUrlSectionProps> = ({
+  platform,
+  externalUrl,
+  platformSelect,
+  externalUrlInput,
+  onUpdateField,
+  isAr,
+}) => {
+  // Instant real-time URL security and platform alignment validation
+  const urlValidation = useMemo(
+    () => validateUrlInline(externalUrl, platform),
+    [externalUrl, platform]
+  );
+
+  return (
+    <div
+      id="publisher-platform-url-section"
+      className="grid grid-cols-1 sm:grid-cols-2 gap-4"
+    >
+      <div>
+        <label className="block text-xs font-medium text-slate-300 mb-1">
+          {platformSelect} *
+        </label>
+        <select
+          value={platform}
+          onChange={(e) => onUpdateField('platform', e.target.value as PlatformType)}
+          className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-emerald-300 focus:outline-none focus:border-emerald-500 font-medium cursor-pointer"
+        >
+          {GEOGRAPHIC_ZONES.map((zone) => {
+            const zonePlatforms = PLATFORMS_REGISTRY.filter((p) => p.geographicZone === zone.id);
+            if (zonePlatforms.length === 0) return null;
+            return (
+              <optgroup
+                key={zone.id}
+                label={`${zone.icon} ${isAr ? zone.nameAr : zone.nameEn}`}
+                className="bg-slate-900 text-slate-200 font-bold"
+              >
+                {zonePlatforms.map((plt) => (
+                  <option
+                    key={plt.type}
+                    value={plt.type}
+                    className="bg-slate-950 text-white font-normal py-1"
+                  >
+                    {isAr ? plt.nameAr : plt.nameEn} ({plt.representativeCountries.slice(0, 3).join('، ')})
+                  </option>
+                ))}
+              </optgroup>
+            );
+          })}
+        </select>
+      </div>
+
+      <div>
+        <div className="flex items-center justify-between mb-1">
+          <label className="block text-xs font-medium text-slate-300">
+            {externalUrlInput} *
+          </label>
+          {urlValidation.status === 'VALID' && (
+            <span className="text-[10px] text-emerald-400 font-bold flex items-center gap-1">
+              <ShieldCheck className="w-3 h-3 text-emerald-400" />
+              {isAr ? 'نطاق موثق' : 'Verified'}
+            </span>
+          )}
+        </div>
+        <input
+          type="url"
+          required
+          value={externalUrl}
+          onChange={(e) => onUpdateField('externalUrl', e.target.value)}
+          placeholder={getPlatformPlaceholder(platform)}
+          className={`w-full bg-slate-950 border rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none font-mono transition ${
+            urlValidation.status === 'VALID'
+              ? 'border-emerald-500/60 focus:border-emerald-400'
+              : urlValidation.status === 'EMPTY'
+              ? 'border-slate-800 focus:border-emerald-500'
+              : 'border-amber-500/60 focus:border-amber-400'
+          }`}
+        />
+        {urlValidation.status === 'VALID' ? (
+          <div className="flex items-center gap-1.5 mt-1.5 text-[11px] text-emerald-400 font-medium animate-fade-in">
+            <ShieldCheck className="w-3.5 h-3.5 shrink-0 text-emerald-400" />
+            <span>{isAr ? urlValidation.messageAr : urlValidation.messageEn}</span>
+          </div>
+        ) : urlValidation.status !== 'EMPTY' ? (
+          <div className="flex items-center gap-1.5 mt-1.5 text-[11px] text-amber-400 font-medium animate-fade-in">
+            <AlertCircle className="w-3.5 h-3.5 shrink-0 text-amber-400" />
+            <span>{isAr ? urlValidation.messageAr : urlValidation.messageEn}</span>
+          </div>
+        ) : (
+          <span className="block mt-1 text-[10px] text-slate-500 font-mono">
+            {isAr
+              ? `الصيغة المعتمدة: ${getPlatformPlaceholder(platform)}`
+              : `Pattern: ${getPlatformPlaceholder(platform)}`}
+          </span>
+        )}
+      </div>
+    </div>
+  );
+};

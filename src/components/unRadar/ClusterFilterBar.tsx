@@ -12,7 +12,7 @@ interface ClusterFilterBarProps {
   onSelectCluster: (cluster: HumanitarianClusterType | 'ALL') => void;
 }
 
-export const ClusterFilterBar: React.FC<ClusterFilterBarProps> = ({
+export const ClusterFilterBar: React.FC<ClusterFilterBarProps> = React.memo(({
   isAr,
   totalAlerts,
   selectedCluster,
@@ -79,4 +79,4 @@ export const ClusterFilterBar: React.FC<ClusterFilterBarProps> = ({
       })}
     </div>
   </div>
-);
+));

@@ -1,9 +1,14 @@
-import React from 'react';
-import { AlertCircle, CheckCircle2, Globe, HeartHandshake, Plus, Send, User } from 'lucide-react';
+import React, { useMemo } from 'react';
+import { AlertCircle, CheckCircle2, Globe, HeartHandshake, Plus, Send, User, ShieldCheck } from 'lucide-react';
 
 import { PlatformType, Language, ContinentCode, GeopoliticalRegionCode, CrisisNatureType, PublisherEntityType } from '../../types';
 
 import { PublisherFormData } from '../../hooks/usePublisherPortalLogic';
+import {
+  getPlatformPlaceholder,
+  validateUrlInline,
+  suggestLocationFromCountry,
+} from '../../services/publisherValidationService';
 import { useCreatorTaxonomy } from '../../hooks/useCreatorTaxonomy';
 import { CreatorTaxonomySelector } from '../common/CreatorTaxonomySelector';
 import { useHumanitarianTaxonomy } from '../../hooks/useHumanitarianTaxonomy';
@@ -105,12 +110,18 @@ export const PublisherRegisterForm: React.FC<PublisherRegisterFormProps> = ({
 
   const entityType: PublisherEntityType = formData.entityType || 'INDIVIDUAL_CREATOR';
 
+  // Instant real-time URL security and platform alignment validation (Protocol 18 & 88)
+  const urlValidation = useMemo(
+    () => validateUrlInline(formData.externalUrl, formData.platform),
+    [formData.externalUrl, formData.platform]
+  );
+
   return (
     <div
       id="publisher-register-form"
-      className="bg-slate-900 border border-emerald-500/30 rounded-2xl p-6 space-y-5 shadow-2xl animate-fade-in"
+      className="bg-slate-900 border border-emerald-500/30 rounded-xl sm:rounded-2xl p-4 sm:p-5 space-y-4 shadow-2xl animate-fade-in w-full"
     >
-      <div className="flex items-center justify-between border-b border-slate-800 pb-4">
+      <div className="flex items-center justify-between border-b border-slate-800 pb-3">
         <div>
           <h3 className="text-base font-bold text-white flex items-center gap-2">
             <Plus className="w-5 h-5 text-emerald-400" />
@@ -142,44 +153,30 @@ export const PublisherRegisterForm: React.FC<PublisherRegisterFormProps> = ({
       )}
 
       <form onSubmit={onSubmit} className="space-y-4">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1">
-              {publisherNameInput} *
-            </label>
-            <input
-              type="text"
-              required
-              value={formData.name}
-              onChange={(e) => onUpdateField('name', e.target.value)}
-              placeholder={isAr ? 'مثال: فريق الإغاثة الميداني' : 'e.g. Field Relief Team'}
-              className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1">
-              {locationInput} *{' '}
-              <span className="text-[10px] text-emerald-400">
-                ({isAr ? 'التحديد الميداني الدقيق' : 'Precise Field Location'})
-              </span>
-            </label>
-            <input
-              type="text"
-              required
-              value={formData.location}
-              onChange={(e) => onUpdateField('location', e.target.value)}
-              placeholder={isAr ? 'مثال: غزة - خانيونس / أو الخرطوم - بحري' : 'e.g. North Gaza - Jabalia / Khartoum'}
-              className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500"
-            />
-          </div>
+        <div>
+          <label className="block text-xs font-medium text-slate-300 mb-1">
+            {publisherNameInput} *
+          </label>
+          <input
+            type="text"
+            required
+            value={formData.name}
+            onChange={(e) => onUpdateField('name', e.target.value)}
+            placeholder={isAr ? 'مثال: فريق الإغاثة الميداني / صوت مخيم جباليا' : 'e.g. Field Relief Team / Gaza Voice'}
+            className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500"
+          />
         </div>
 
-        {/* Global Geopolitical & Crisis Nature Selectors */}
+        {/* Global Geopolitical & Crisis Nature Selectors + Unified Precision Location */}
         <div className="bg-slate-950/80 p-4 rounded-xl border border-slate-800 space-y-3">
-          <div className="flex items-center gap-2 text-xs font-semibold text-emerald-400 border-b border-slate-800/80 pb-2">
-            <Globe className="w-4 h-4 text-emerald-400" />
-            <span>{isAr ? 'التصنيف الجغرافي الدولي وطبيعة الأزمة الإنسانية' : 'Global Geopolitical & Crisis Nature Classification'}</span>
+          <div className="flex items-center justify-between border-b border-slate-800/80 pb-2">
+            <div className="flex items-center gap-2 text-xs font-semibold text-emerald-400">
+              <Globe className="w-4 h-4 text-emerald-400" />
+              <span>{isAr ? 'التصنيف الجغرافي الدولي وطبيعة الأزمة الإنسانية' : 'Global Geopolitical & Crisis Nature Classification'}</span>
+            </div>
+            <span className="text-[10px] text-slate-400 font-medium">
+              📍 {formData.countryName?.replace(/\s*\(.*?\)/, '').trim() || (isAr ? 'فلسطين' : 'Palestine')}
+            </span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -244,7 +241,14 @@ export const PublisherRegisterForm: React.FC<PublisherRegisterFormProps> = ({
               </label>
               <select
                 value={formData.countryName || 'فلسطين (غزة والضفة)'}
-                onChange={(e) => onUpdateField('countryName', e.target.value)}
+                onChange={(e) => {
+                  const selectedCountry = e.target.value;
+                  onUpdateField('countryName', selectedCountry);
+                  const suggestedLoc = suggestLocationFromCountry(selectedCountry, formData.location);
+                  if (suggestedLoc && (!formData.location || formData.location.includes(' - '))) {
+                    onUpdateField('location', suggestedLoc);
+                  }
+                }}
                 className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-rose-300 focus:outline-none focus:border-emerald-500 font-medium cursor-pointer"
               >
                 {(GEOPOLITICAL_REGIONS[formData.geopoliticalRegion || 'MIDDLE_EAST_LEVANT']?.countries || ['فلسطين (غزة والضفة)']).map((c, idx) => (
@@ -287,6 +291,35 @@ export const PublisherRegisterForm: React.FC<PublisherRegisterFormProps> = ({
                 })}
               </select>
             </div>
+          </div>
+
+          {/* Unified Precision Field Location (City / Neighborhood / Camp) */}
+          <div className="pt-2.5 border-t border-slate-800/80">
+            <div className="flex items-center justify-between mb-1">
+              <label className="block text-[11px] font-medium text-slate-300">
+                {isAr ? 'المدينة / الحي أو المخيم الميداني (التحديد الميداني الدقيق)' : 'City / Neighborhood / Camp (Field Precision)'} *
+              </label>
+              <span className="text-[10px] text-emerald-400 font-medium">
+                {isAr ? '📍 يدمج مع الدولة ويظهر على بطاقة القناة' : '📍 Linked to country & displayed on card'}
+              </span>
+            </div>
+            <input
+              type="text"
+              required
+              value={formData.location}
+              onChange={(e) => onUpdateField('location', e.target.value)}
+              placeholder={
+                isAr
+                  ? `مثال: ${formData.countryName ? formData.countryName.replace(/\s*\(.*?\)/, '').trim() : 'فلسطين'} - خانيونس / مخيم جباليا / أو بحري`
+                  : 'e.g. North Gaza - Jabalia Camp / Khartoum - Bahri'
+              }
+              className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500 font-medium transition"
+            />
+            <p className="text-[10px] text-slate-400 mt-1">
+              {isAr
+                ? 'يستخدم هذا التحديد الميداني لتوجيه الداعمين بدقة للبؤر الساخنة، ولتمكين لجان التدقيق الميداني من مطابقة التغطية.'
+                : 'Used to guide supporters to active hotspots and enable verification auditors to confirm field coverage.'}
+            </p>
           </div>
         </div>
 
@@ -503,17 +536,48 @@ export const PublisherRegisterForm: React.FC<PublisherRegisterFormProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1">
-              {externalUrlInput} *
-            </label>
+            <div className="flex items-center justify-between mb-1">
+              <label className="block text-xs font-medium text-slate-300">
+                {externalUrlInput} *
+              </label>
+              {urlValidation.status === 'VALID' && (
+                <span className="text-[10px] text-emerald-400 font-bold flex items-center gap-1">
+                  <ShieldCheck className="w-3 h-3 text-emerald-400" />
+                  {isAr ? 'نطاق موثق' : 'Verified'}
+                </span>
+              )}
+            </div>
             <input
               type="url"
               required
               value={formData.externalUrl}
               onChange={(e) => onUpdateField('externalUrl', e.target.value)}
-              placeholder="https://t.me/your_channel"
-              className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500 font-mono"
+              placeholder={getPlatformPlaceholder(formData.platform)}
+              className={`w-full bg-slate-950 border rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none font-mono transition ${
+                urlValidation.status === 'VALID'
+                  ? 'border-emerald-500/60 focus:border-emerald-400'
+                  : urlValidation.status === 'EMPTY'
+                  ? 'border-slate-800 focus:border-emerald-500'
+                  : 'border-amber-500/60 focus:border-amber-400'
+              }`}
             />
+            {urlValidation.status === 'VALID' ? (
+              <div className="flex items-center gap-1.5 mt-1.5 text-[11px] text-emerald-400 font-medium animate-fade-in">
+                <ShieldCheck className="w-3.5 h-3.5 shrink-0 text-emerald-400" />
+                <span>{isAr ? urlValidation.messageAr : urlValidation.messageEn}</span>
+              </div>
+            ) : urlValidation.status !== 'EMPTY' ? (
+              <div className="flex items-center gap-1.5 mt-1.5 text-[11px] text-amber-400 font-medium animate-fade-in">
+                <AlertCircle className="w-3.5 h-3.5 shrink-0 text-amber-400" />
+                <span>{isAr ? urlValidation.messageAr : urlValidation.messageEn}</span>
+              </div>
+            ) : (
+              <span className="block mt-1 text-[10px] text-slate-500 font-mono">
+                {isAr
+                  ? `الصيغة المعتمدة: ${getPlatformPlaceholder(formData.platform)}`
+                  : `Pattern: ${getPlatformPlaceholder(formData.platform)}`}
+              </span>
+            )}
           </div>
         </div>
 

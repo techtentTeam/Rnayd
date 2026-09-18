@@ -12,8 +12,9 @@ import {
 import { Publisher, Language, SupporterAction } from '../types';
 import { eventBus } from '../services/eventBus';
 import { useContentSupporterAccount } from '../hooks/useContentSupporterAccount';
-import { SupporterAccountChannelCard } from './SupporterPortal/SupporterAccountChannelCard';
+import { UnifiedPublisherCard } from './UnifiedPublisherCard';
 import { SupporterCockpitHeader } from './SupporterPortal/SupporterCockpitHeader';
+import { isDalalCandidate, isRaedaSuccess } from '../lib/monetizationEngine';
 
 type FilterTabType = 'ALL' | 'ACTIVE' | 'FROZEN' | 'DALAL' | 'RAEDA';
 
@@ -84,14 +85,8 @@ export const ContentSupporterPortalView: React.FC<ContentSupporterPortalViewProp
       const isFrozen = frozenChannelIds.includes(pub.id);
       if (filterTab === 'ACTIVE' && isFrozen) return false;
       if (filterTab === 'FROZEN' && !isFrozen) return false;
-      if (filterTab === 'DALAL') {
-        const isDalal = pub.lifecycleStage === 'DALAL_TRANSITION' || pub.lifecycleStage === 'GROWTH' || (pub.watchTimeProgressPercent ?? 70) >= 65;
-        if (!isDalal) return false;
-      }
-      if (filterTab === 'RAEDA') {
-        const isRaeda = pub.lifecycleStage === 'RAEDA_SUCCESS' || pub.lifecycleStage === 'GRADUATED' || (pub.watchTimeProgressPercent ?? 0) >= 95;
-        if (!isRaeda) return false;
-      }
+      if (filterTab === 'DALAL' && !isDalalCandidate(pub)) return false;
+      if (filterTab === 'RAEDA' && !isRaedaSuccess(pub)) return false;
 
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
@@ -248,9 +243,11 @@ export const ContentSupporterPortalView: React.FC<ContentSupporterPortalViewProp
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {displayedPublishers.map((pub) => (
-            <SupporterAccountChannelCard
+            <UnifiedPublisherCard
               key={pub.id}
+              variant="supporter-portfolio"
               pub={pub}
+              publisher={pub}
               isAr={isAr}
               isFrozen={frozenChannelIds.includes(pub.id)}
               onOpen={handleOpenChannel}

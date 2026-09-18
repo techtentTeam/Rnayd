@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Compass, FileText, Icon, PlusCircle, ShieldCheck, TrendingUp } from 'lucide-react';
+import { Compass, FileText, PlusCircle, ShieldCheck, TrendingUp } from 'lucide-react';
 
 import { Language } from '../../types';
 
@@ -10,7 +10,7 @@ export interface PublisherMobileNavProps {
   lang: Language;
 }
 
-export const PublisherMobileNav: React.FC<PublisherMobileNavProps> = ({
+export const PublisherMobileNav: React.FC<PublisherMobileNavProps> = React.memo(({
   activeTab = 'channels',
   onSelectTab,
   onOpenPortalsSheet,
@@ -106,4 +106,4 @@ export const PublisherMobileNav: React.FC<PublisherMobileNavProps> = ({
       </button>
     </nav>
   );
-};
+});

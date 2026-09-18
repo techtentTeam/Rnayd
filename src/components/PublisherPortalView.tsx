@@ -1,4 +1,5 @@
 import React, { Suspense, lazy } from 'react';
+import { Sparkles } from 'lucide-react';
 import { Publisher, Language } from '../types';
 import { translations } from '../lib/i18n';
 import { usePublisherPortalLogic } from '../hooks/usePublisherPortalLogic';
@@ -10,6 +11,7 @@ import { PublisherLoginForm } from './PublisherPortal/PublisherLoginForm';
 import { PublisherLifecyclePipeline } from './PublisherPortal/PublisherLifecyclePipeline';
 import { PublisherRegisterForm } from './PublisherPortal/PublisherRegisterForm';
 import { PublisherOwnerDevModal } from './PublisherPortal/PublisherOwnerDevModal';
+import { UnifiedPublisherCard } from './UnifiedPublisherCard';
 
 const PredictiveGrowthChart = lazy(() =>
   import('./features/PredictiveGrowthChart').then((module) => ({
@@ -57,6 +59,10 @@ export const PublisherPortalView: React.FC<PublisherPortalViewProps> = ({
     formError,
     isSubmitting,
     formData,
+    setFormData,
+    publisherChannels,
+    activeChannel,
+    setActiveChannel,
     handleUpdateFormField,
     showOwnerDevModal,
     setShowOwnerDevModal,
@@ -98,13 +104,60 @@ export const PublisherPortalView: React.FC<PublisherPortalViewProps> = ({
         }}
       />
 
-      {/* 2. Active Publisher Session Banner if Logged In */}
+      {/* 2. Active Publisher Session Banner & Live Reference Card if Logged In */}
       {isPublisherLoggedIn && loggedInPublisher && (
-        <PublisherSessionBanner
-          isAr={isAr}
-          publisher={loggedInPublisher}
-          onLogout={handleLogout}
-        />
+        <div className="space-y-4">
+          <PublisherSessionBanner
+            isAr={isAr}
+            publisher={activeChannel || loggedInPublisher}
+            publisherChannels={publisherChannels}
+            onSelectChannel={setActiveChannel}
+            onAddChannel={() => {
+              setFormData((prev) => ({
+                ...prev,
+                name: '',
+                externalUrl: '',
+                phone: (activeChannel || loggedInPublisher).contactPhone || prev.phone,
+                email: (activeChannel || loggedInPublisher).contactEmail || prev.email,
+              }));
+              setAuthMode('REGISTER');
+              setTimeout(() => {
+                const formElem = document.getElementById('publisher-register-form');
+                if (formElem) formElem.scrollIntoView({ behavior: 'smooth' });
+              }, 50);
+            }}
+            onLogout={handleLogout}
+          />
+
+          {/* معاينة البطاقة المرجعية الحية لقناة الناشر (Live Reference Card Preview) */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between px-1">
+              <h3 className="text-xs font-bold text-slate-300 flex items-center gap-2">
+                <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                <span>
+                  {isAr
+                    ? 'معاينة البطاقة المرجعية لقناتك في المنصة (كما تظهر للداعمين):'
+                    : 'Live Channel Reference Card (As seen by supporters):'}
+                </span>
+              </h3>
+              <span className="text-[11px] text-emerald-400 font-mono font-bold">
+                {isAr ? 'تحديث لحظي محايد' : 'Real-time SSOT'}
+              </span>
+            </div>
+
+            <UnifiedPublisherCard
+              publisher={activeChannel || loggedInPublisher}
+              variant="spotlight"
+              lang={lang}
+              isAr={isAr}
+              onOpenPublisherLink={(pub) => {
+                if (pub.externalUrl) {
+                  window.open(pub.externalUrl, '_blank', 'noopener,noreferrer');
+                }
+              }}
+            />
+          </div>
+        </div>
       )}
 
       {/* 3. Interactive Login Form Box */}
@@ -123,10 +176,11 @@ export const PublisherPortalView: React.FC<PublisherPortalViewProps> = ({
         />
       )}
 
-      {/* 4. Visual Lifecycle Pipeline */}
+      {/* 4. Visual 5-Stage Sovereign Lifecycle Pipeline */}
       <PublisherLifecyclePipeline
         lifecycleTitle={t.lifecycleTitle}
-        stages={stagesList}
+        currentStage={activeChannel?.lifecycleStage || loggedInPublisher?.lifecycleStage}
+        isAr={isAr}
       />
 
       {/* 5. Near Monetization Channels for Publishers */}

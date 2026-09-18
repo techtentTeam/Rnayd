@@ -10,7 +10,7 @@ export interface GeneralMobileNavProps {
   lang: Language;
 }
 
-export const GeneralMobileNav: React.FC<GeneralMobileNavProps> = ({
+export const GeneralMobileNav: React.FC<GeneralMobileNavProps> = React.memo(({
   currentTab,
   setCurrentTab,
   onOpenPortalsSheet,
@@ -89,4 +89,4 @@ export const GeneralMobileNav: React.FC<GeneralMobileNavProps> = ({
       </button>
     </nav>
   );
-};
+});

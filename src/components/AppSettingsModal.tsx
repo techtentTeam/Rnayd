@@ -2,7 +2,6 @@ import React from 'react';
 import { BookOpen, Check, Download, ExternalLink, Eye, Globe, Settings, ShieldCheck, Smartphone, Sparkles, UserCheck, Wrench, X } from 'lucide-react';
 
 import { Language, UserRole } from '../types';
-import { translations } from '../lib/i18n';
 
 /*
   =============================================================================
@@ -43,7 +42,6 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = ({
 }) => {
   if (!isOpen) return null;
 
-  const t = translations[lang];
   const isAr = lang === 'ar';
 
   return (

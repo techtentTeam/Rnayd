@@ -8,7 +8,7 @@ interface CountryProfileCardProps {
   profile: UNCountryEmergencyProfile;
 }
 
-export const CountryProfileCard: React.FC<CountryProfileCardProps> = ({ isAr, profile }) => (
+export const CountryProfileCard: React.FC<CountryProfileCardProps> = React.memo(({ isAr, profile }) => (
   <div
     id={`un-country-profile-${profile.countryName.replace(/\s+/g, '-').toLowerCase()}`}
     className="bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 p-4 rounded-2xl border border-emerald-500/40 space-y-3"
@@ -84,4 +84,4 @@ export const CountryProfileCard: React.FC<CountryProfileCardProps> = ({ isAr, pr
       {isAr ? profile.latestBriefSummaryAr : profile.latestBriefSummaryEn}
     </p>
   </div>
-);
+));

@@ -23,6 +23,7 @@ import {
 } from '../lib/geoData';
 import { unCrisisIntelligenceService } from '../services/unCrisisIntelligenceService';
 import { eventBus } from '../services/eventBus';
+import { calculateMonetizationProgress } from '../lib/monetizationEngine';
 
 // Protocol 16 & SSOT: Weights and rank constants
 const LOGISTICS_CATEGORIES: Record<string, number> = {
@@ -120,16 +121,8 @@ function getPublisherComparator(sortBy: SortByType): (a: Publisher, b: Publisher
       return (a, b) => {
         const nearA = a.isNearMonetization ? 1 : 0;
         const nearB = b.isNearMonetization ? 1 : 0;
-        const progA =
-          a.watchTimeProgressPercent ??
-          a.monetizationProgressPercent ??
-          a.subscribersProgressPercent ??
-          0;
-        const progB =
-          b.watchTimeProgressPercent ??
-          b.monetizationProgressPercent ??
-          b.subscribersProgressPercent ??
-          0;
+        const progA = calculateMonetizationProgress(a);
+        const progB = calculateMonetizationProgress(b);
         return (
           nearB - nearA ||
           progB - progA ||

@@ -9,7 +9,7 @@ interface MarketplaceEmptyStateProps {
   onResetFilters?: () => void;
 }
 
-export const MarketplaceEmptyState: React.FC<MarketplaceEmptyStateProps> = ({
+export const MarketplaceEmptyState: React.FC<MarketplaceEmptyStateProps> = React.memo(({
   lang,
   hasActiveFilters = false,
   onResetFilters,
@@ -53,5 +53,5 @@ export const MarketplaceEmptyState: React.FC<MarketplaceEmptyStateProps> = ({
       )}
     </div>
   );
-};
+});
 

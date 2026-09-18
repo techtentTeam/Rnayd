@@ -17,7 +17,7 @@ export interface AccordionEmptyStateProps {
   lang: Language;
 }
 
-export const AccordionEmptyState: React.FC<AccordionEmptyStateProps> = ({
+export const AccordionEmptyState: React.FC<AccordionEmptyStateProps> = React.memo(({
   titleAr,
   titleEn,
   descriptionAr,
@@ -76,4 +76,4 @@ export const AccordionEmptyState: React.FC<AccordionEmptyStateProps> = ({
       )}
     </div>
   );
-};
+});

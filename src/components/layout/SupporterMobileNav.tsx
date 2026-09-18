@@ -1,5 +1,5 @@
 import React from 'react';
-import { BarChart3, Compass, FolderArchive, Globe, Icon, MessageSquare, Video } from 'lucide-react';
+import { BarChart3, Compass, FolderArchive, Globe, MessageSquare, Video } from 'lucide-react';
 
 import { Language } from '../../types';
 
@@ -10,7 +10,7 @@ export interface SupporterMobileNavProps {
   lang: Language;
 }
 
-export const SupporterMobileNav: React.FC<SupporterMobileNavProps> = ({
+export const SupporterMobileNav: React.FC<SupporterMobileNavProps> = React.memo(({
   activeTab = 'overview',
   onSelectTab,
   onOpenPortalsSheet,
@@ -91,4 +91,4 @@ export const SupporterMobileNav: React.FC<SupporterMobileNavProps> = ({
       </button>
     </nav>
   );
-};
+});

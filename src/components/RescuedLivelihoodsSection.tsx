@@ -10,7 +10,7 @@ interface RescuedLivelihoodsSectionProps {
   onOpenStoryUrl?: (url: string) => void;
 }
 
-export const RescuedLivelihoodsSection: React.FC<RescuedLivelihoodsSectionProps> = ({
+export const RescuedLivelihoodsSection: React.FC<RescuedLivelihoodsSectionProps> = React.memo(({
   lang,
   stories,
   onOpenStoryUrl,
@@ -118,4 +118,4 @@ export const RescuedLivelihoodsSection: React.FC<RescuedLivelihoodsSectionProps>
       </div>
     </motion.section>
   );
-};
+});

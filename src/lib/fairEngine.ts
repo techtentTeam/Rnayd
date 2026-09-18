@@ -143,3 +143,6 @@ export function recordFairScoreChange(
     timestamp: new Date().toISOString(),
   };
 }
+
+// Re-export Monetization & Dignity Threshold Engine (SSOT)
+export * from './monetizationEngine';

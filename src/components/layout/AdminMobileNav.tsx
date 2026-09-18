@@ -8,7 +8,7 @@ export interface AdminMobileNavProps {
   lang: Language;
 }
 
-export const AdminMobileNav: React.FC<AdminMobileNavProps> = ({
+export const AdminMobileNav: React.FC<AdminMobileNavProps> = React.memo(({
   onOpenPortalsSheet,
   lang,
 }) => {
@@ -52,4 +52,4 @@ export const AdminMobileNav: React.FC<AdminMobileNavProps> = ({
       </button>
     </nav>
   );
-};
+});

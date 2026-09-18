@@ -12,7 +12,7 @@ interface AgencyFilterBarProps {
   onSelectAgency: (agency: UNAgencyCode | 'ALL') => void;
 }
 
-export const AgencyFilterBar: React.FC<AgencyFilterBarProps> = ({
+export const AgencyFilterBar: React.FC<AgencyFilterBarProps> = React.memo(({
   isAr,
   totalAlerts,
   selectedAgency,
@@ -84,4 +84,4 @@ export const AgencyFilterBar: React.FC<AgencyFilterBarProps> = ({
       })}
     </div>
   </div>
-);
+));

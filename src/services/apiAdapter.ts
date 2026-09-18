@@ -198,18 +198,31 @@ export class SovereignServiceAdapter {
    * Record Outbound Visit (Supporter Sector)
    */
   public async recordOutboundVisit(payload: RecordVisitPayload): Promise<RecordVisitResponse> {
+    // Protocol Integrity & Anti-Spoofing Check
+    let safeTargetUrl = payload.targetUrl;
+    try {
+      const parsed = new URL(payload.targetUrl);
+      if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+        return { success: false, message: 'Invalid URL protocol' };
+      }
+      safeTargetUrl = parsed.toString();
+    } catch {
+      return { success: false, message: 'Malformed target URL' };
+    }
+
+    const sanitizedPayload = { ...payload, targetUrl: safeTargetUrl };
     const idempotencyKey = `visit-${payload.publisherId}-${Date.now()}`;
     const requestConfig = {
       url: '/api/visits/record',
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-Idempotency-Key': idempotencyKey },
-      body: { ...payload, idempotencyKey },
+      body: { ...sanitizedPayload, idempotencyKey },
       idempotencyKey,
     };
 
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
       this.saveToOfflineQueue(requestConfig);
-      return { success: true, outboundUrl: payload.targetUrl };
+      return { success: true, outboundUrl: safeTargetUrl };
     }
 
     try {
@@ -219,10 +232,10 @@ export class SovereignServiceAdapter {
         body: JSON.stringify(requestConfig.body),
       });
       void this.processOfflineQueue();
-      return res.ok ? await res.json() : { success: true, outboundUrl: payload.targetUrl };
+      return res.ok ? await res.json() : { success: true, outboundUrl: safeTargetUrl };
     } catch {
       this.saveToOfflineQueue(requestConfig);
-      return { success: true, outboundUrl: payload.targetUrl };
+      return { success: true, outboundUrl: safeTargetUrl };
     }
   }
 

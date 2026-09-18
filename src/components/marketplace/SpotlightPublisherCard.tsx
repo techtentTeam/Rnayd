@@ -1,0 +1,267 @@
+import React from 'react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
+  ExternalLink,
+  MapPin,
+  Milestone,
+  ShieldCheck,
+  Sparkles,
+  TrendingUp,
+} from 'lucide-react';
+import { Publisher, PublisherCardProps } from '../../types';
+import { calculateMonetizationProgress } from '../../lib/monetizationEngine';
+import { getCategoryLabel, getLifecycleLabel } from '../../lib/i18n';
+
+/**
+ * SPOTLIGHT PUBLISHER CARD
+ * بطاقة الفرصة الأوفر استحقاقاً في المنصة الأساسية (FairEngine Spotlight Opportunity)
+ * 
+ * Features:
+ * - Direct outbound link with tracking and fraud-prevention safeguards
+ * - Visual 5-Stage Lifecycle Stepper to self-reliance
+ * - Dignity Monetization Readiness Progress Bar (SSOT engine)
+ * - Protocols: Protocol 18 (Dumb UI), Protocol 43 (Loose Coupling), Protocol 88 (Resource Shield)
+ */
+export const SpotlightPublisherCard: React.FC<PublisherCardProps> = React.memo((props) => {
+  const {
+    publisher: rawPublisher,
+    pub,
+    lang = 'ar',
+    isAr: customIsAr,
+    onOpen,
+    onOpenPublisher,
+    onOpenPublisherLink,
+    onViewInCore,
+    onViewPublisherInCore,
+    onNavigateCore,
+  } = props;
+
+  const publisher = (rawPublisher || pub) as Publisher | undefined;
+  if (!publisher) return null;
+
+  const isAr = customIsAr !== undefined ? customIsAr : lang === 'ar';
+  const ArrowIcon = isAr ? ArrowLeft : ArrowRight;
+
+  const handleOpen = React.useCallback(() => {
+    if (onOpenPublisher) {
+      onOpenPublisher(publisher);
+    } else if (onOpen) {
+      onOpen(publisher);
+    } else if (onOpenPublisherLink) {
+      onOpenPublisherLink(publisher);
+    }
+  }, [onOpenPublisher, onOpen, onOpenPublisherLink, publisher]);
+
+  const handleViewInCore = React.useCallback(() => {
+    if (onViewInCore) {
+      onViewInCore(publisher.id);
+    } else if (onViewPublisherInCore) {
+      onViewPublisherInCore(publisher.id);
+    }
+  }, [onViewInCore, onViewPublisherInCore, publisher.id]);
+
+  const progress = calculateMonetizationProgress(publisher, 80);
+  const lifecycleLabel = getLifecycleLabel(publisher.lifecycleStage, lang);
+  const categoryLabel = getCategoryLabel(publisher.category, lang);
+
+  const currentStageStep = (() => {
+    switch (publisher.lifecycleStage) {
+      case 'REGISTRATION':
+      case 'VERIFICATION_PENDING':
+        return 1;
+      case 'ACTIVE_SUPPORT':
+      case 'GROWTH':
+        return 2;
+      case 'DALAL_TRANSITION':
+        return 3;
+      case 'STABILIZATION':
+      case 'RAEDA_SUCCESS':
+        return 4;
+      case 'GRADUATED':
+        return 5;
+      default:
+        return 2;
+    }
+  })();
+
+  const lifecycleSteps = [
+    { step: 1, titleAr: '1. التحقق والاعتماد', titleEn: '1. Verification' },
+    { step: 2, titleAr: '2. الدعم النشط', titleEn: '2. Active Support' },
+    { step: 3, titleAr: '3. قطاع دلال (التمكين)', titleEn: '3. Dalal Transition' },
+    { step: 4, titleAr: '4. قطاع رائدة (النجاح)', titleEn: '4. Raeda Success' },
+    { step: 5, titleAr: '5. التخرج والاكتفاء', titleEn: '5. Graduated' },
+  ];
+
+  return (
+    <div
+      id={`unified-card-spotlight-${publisher.id}`}
+      className="bg-slate-900/95 border border-emerald-500/30 hover:border-emerald-500/60 rounded-3xl p-5 sm:p-6 space-y-5 shadow-xl relative overflow-hidden transition-all duration-300"
+    >
+      {/* Top Header Bar */}
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
+        <div className="flex items-center gap-2.5 flex-wrap">
+          <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping" />
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-300 text-xs font-bold border border-emerald-500/30">
+            <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
+            <span>{isAr ? 'الفرصة الأوفر استحقاقاً في المنصة الأساسية (FairEngine Spotlight)' : 'Top Priority Spotlight in Core Platform'}</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 text-[11px] font-semibold border border-slate-700">
+            <Milestone className="w-3 h-3 text-amber-400" />
+            <span>{isAr ? `المرحلة: ${lifecycleLabel}` : `Stage: ${lifecycleLabel}`}</span>
+          </span>
+        </div>
+        {onNavigateCore && (
+          <button
+            type="button"
+            onClick={onNavigateCore}
+            className="text-xs font-bold text-emerald-400 hover:text-emerald-300 flex items-center gap-1 transition cursor-pointer"
+          >
+            <span>{isAr ? 'تصفح جميع القنوات في المنصة الأساسية' : 'Explore All in Core Platform'}</span>
+            <ArrowIcon className="w-3.5 h-3.5" />
+          </button>
+        )}
+      </div>
+
+      {/* Creator Identity & Results Row */}
+      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+        <div className="flex items-start sm:items-center gap-3.5 w-full md:w-auto">
+          <img
+            src={publisher.avatar}
+            alt={publisher.name}
+            className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl object-cover border-2 border-emerald-500/40 shadow-lg shrink-0"
+          />
+          <div className="space-y-1.5 min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h3 className="text-base sm:text-lg font-black text-white truncate">
+                {publisher.name}
+              </h3>
+              <span className="text-[10px] font-mono font-bold bg-slate-800 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-md">
+                {publisher.platform}
+              </span>
+              <span className="text-[10px] font-bold bg-emerald-950/80 text-emerald-400 border border-emerald-700/50 px-2 py-0.5 rounded-md flex items-center gap-1">
+                <ShieldCheck className="w-3 h-3 text-emerald-400" />
+                <span>{publisher.verificationLevel}</span>
+              </span>
+              <span className="text-[10px] font-medium bg-slate-800/80 text-slate-300 border border-slate-700 px-2 py-0.5 rounded-md">
+                {categoryLabel}
+              </span>
+            </div>
+            <p className="text-xs text-slate-300 line-clamp-2 max-w-2xl leading-relaxed">
+              {publisher.description}
+            </p>
+            <div className="flex items-center gap-4 text-[11px] text-slate-400 pt-0.5 flex-wrap">
+              <span className="flex items-center gap-1 text-slate-300">
+                <MapPin className="w-3.5 h-3.5 text-emerald-400" />
+                <span>{publisher.location}</span>
+              </span>
+              <span className="font-bold text-amber-300 flex items-center gap-1">
+                <TrendingUp className="w-3.5 h-3.5 text-amber-400" />
+                <span>{isAr ? 'درجة العدالة:' : 'FairScore:'} {publisher.fairScore}/100</span>
+              </span>
+              <span className="text-slate-400 flex items-center gap-1">
+                <ExternalLink className="w-3 h-3 text-teal-400" />
+                <span>{publisher.totalVisitsFromPlatform?.toLocaleString() || 0} {isAr ? 'توجيه موثق' : 'Outbound visits'}</span>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* Action Buttons */}
+        <div className="flex items-center gap-2.5 w-full md:w-auto shrink-0 justify-end pt-2 md:pt-0">
+          {(onViewInCore || onViewPublisherInCore) && (
+            <button
+              type="button"
+              onClick={handleViewInCore}
+              className="px-4 py-2.5 bg-slate-800 hover:bg-slate-750 text-slate-200 font-bold text-xs rounded-xl border border-slate-700 transition cursor-pointer min-h-[42px]"
+            >
+              {isAr ? 'عرض في المنصة الأساسية' : 'View in Core'}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={handleOpen}
+            className="px-5 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-yellow-400 font-bold text-xs rounded-xl shadow-lg transition flex items-center gap-2 cursor-pointer min-h-[42px]"
+          >
+            <span>{isAr ? 'انتقال للقناة الموثقة' : 'Visit Official Channel'}</span>
+            <ExternalLink className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </div>
+
+      {/* Lifecycle Governance Role & Dignity Progress Board */}
+      <div className="bg-slate-950/70 border border-slate-800 rounded-2xl p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Milestone className="w-4 h-4 text-emerald-400 shrink-0" />
+            <span className="text-xs font-bold text-white">
+              {isAr ? 'مسار دورة حياة القناة نحو الاكتفاء:' : 'Channel Lifecycle to Self-Reliance:'}
+            </span>
+            <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-950/90 text-emerald-300 border border-emerald-500/40">
+              {lifecycleLabel}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <span className="text-[11px] text-slate-400 font-medium">
+              {isAr ? 'الجاهزية للتسييل وعتبة الكرامة:' : 'Dignity Monetization Readiness:'}
+            </span>
+            <span className="text-xs font-mono font-black text-amber-400">{progress}%</span>
+          </div>
+        </div>
+
+        {/* Progress Bar */}
+        <div className="w-full h-2 bg-slate-900 rounded-full overflow-hidden p-0.5 border border-slate-800">
+          <div
+            className="h-full bg-gradient-to-r from-emerald-500 via-teal-400 to-amber-400 rounded-full transition-all duration-500"
+            style={{ width: `${progress}%` }}
+          />
+        </div>
+
+        {/* 5-Step Visual Lifecycle Stepper */}
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 pt-1">
+          {lifecycleSteps.map((s) => {
+            const isCompleted = currentStageStep > s.step;
+            const isCurrent = currentStageStep === s.step;
+            return (
+              <div
+                key={s.step}
+                className={`flex flex-col items-center text-center p-2 rounded-xl border transition-all ${
+                  isCurrent
+                    ? 'bg-emerald-950/80 border-emerald-500/80 text-emerald-200 shadow-[0_0_12px_rgba(16,185,129,0.25)]'
+                    : isCompleted
+                    ? 'bg-slate-900/90 border-slate-700 text-slate-300'
+                    : 'bg-slate-950/40 border-slate-800/60 text-slate-500'
+                }`}
+              >
+                <div className="flex items-center justify-center w-5 h-5 rounded-full text-[10px] font-bold mb-1 border shrink-0">
+                  {isCompleted ? (
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                  ) : isCurrent ? (
+                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
+                  ) : (
+                    <span className="text-[9px] text-slate-500">{s.step}</span>
+                  )}
+                </div>
+                <span className="text-[10.5px] font-bold leading-tight">
+                  {isAr ? s.titleAr : s.titleEn}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Governance Explanation of the Lifecycle's Purpose */}
+        <p className="text-[11px] text-slate-300/90 leading-relaxed pt-1.5 border-t border-slate-800/80">
+          <span className="text-emerald-400 font-bold">{isAr ? 'دور دورة حياة البطاقة: ' : 'Card Lifecycle Role: '}</span>
+          {isAr
+            ? 'توجيه الداعمين بنزاهة نحو المنصات الأصلية لتوليد ساعات مشاهدة واشتراكات حقيقية، لنقل صانع المحتوى تدريجياً من التحقق والدعم إلى قطاع دلال ثم قطاع رائدة، وتحقيق الاكتفاء الذاتي والتسييل المستدام دون استجداء مالي مباشر.'
+            : 'Directing supporters to original platforms to generate genuine watch hours and subscribers, progressively moving the creator from verification to Dalal, Raeda, and complete self-reliance with dignity.'}
+        </p>
+      </div>
+    </div>
+  );
+});
+
+SpotlightPublisherCard.displayName = 'SpotlightPublisherCard';

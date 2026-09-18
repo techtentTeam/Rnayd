@@ -14,7 +14,7 @@ import { eventBus } from '../services/eventBus';
 import { MarketplaceConceptBanner } from './marketplace/MarketplaceConceptBanner';
 import { MarketplaceSearchBar } from './marketplace/MarketplaceSearchBar';
 import { MarketplaceResultsHeader } from './marketplace/MarketplaceResultsHeader';
-import { PublisherOpportunityCard } from './marketplace/PublisherOpportunityCard';
+import { UnifiedPublisherCard } from './UnifiedPublisherCard';
 import { MarketplaceEmptyState } from './marketplace/MarketplaceEmptyState';
 
 interface CorePlatformViewProps {
@@ -243,8 +243,9 @@ export const CorePlatformView: React.FC<CorePlatformViewProps> = React.memo(({
       {/* Publishers Opportunities Marketplace Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {processedPublishers.map((publisher, idx) => (
-          <PublisherOpportunityCard
+          <UnifiedPublisherCard
             key={publisher.id}
+            variant="marketplace"
             publisher={publisher}
             lang={lang}
             isAiUnRankingEnabled={isAiUnRankingEnabled}

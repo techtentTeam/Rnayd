@@ -16,7 +16,7 @@ interface AlertCardProps {
   onAdoptAlert: (alert: UNAgencyAlert) => void;
 }
 
-export const AlertCard: React.FC<AlertCardProps> = ({
+export const AlertCard: React.FC<AlertCardProps> = React.memo(({
   isAr,
   alert,
   isCopied,
@@ -182,4 +182,4 @@ export const AlertCard: React.FC<AlertCardProps> = ({
       </div>
     </div>
   );
-};
+});

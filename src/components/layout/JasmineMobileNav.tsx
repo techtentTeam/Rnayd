@@ -8,7 +8,7 @@ export interface JasmineMobileNavProps {
   lang: Language;
 }
 
-export const JasmineMobileNav: React.FC<JasmineMobileNavProps> = ({
+export const JasmineMobileNav: React.FC<JasmineMobileNavProps> = React.memo(({
   onOpenPortalsSheet,
   lang,
 }) => {
@@ -52,4 +52,4 @@ export const JasmineMobileNav: React.FC<JasmineMobileNavProps> = ({
       </button>
     </nav>
   );
-};
+});

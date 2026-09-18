@@ -15,7 +15,7 @@ export interface ContextualMobileNavProps {
   lang: Language;
 }
 
-export const ContextualMobileNav: React.FC<ContextualMobileNavProps> = ({
+export const ContextualMobileNav: React.FC<ContextualMobileNavProps> = React.memo(({
   currentTab,
   setCurrentTab,
   lang,
@@ -306,4 +306,4 @@ export const ContextualMobileNav: React.FC<ContextualMobileNavProps> = ({
       )}
     </>
   );
-};
+});

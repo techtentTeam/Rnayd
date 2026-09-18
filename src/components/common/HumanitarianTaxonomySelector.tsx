@@ -77,7 +77,7 @@ export interface HumanitarianTaxonomySelectorProps {
   onCategorySearchChange: (q: string) => void;
 }
 
-export const HumanitarianTaxonomySelector: React.FC<HumanitarianTaxonomySelectorProps> = ({
+export const HumanitarianTaxonomySelector: React.FC<HumanitarianTaxonomySelectorProps> = React.memo(({
   naturalStatement,
   onNaturalStatementChange,
   isAnalyzing,
@@ -960,4 +960,4 @@ export const HumanitarianTaxonomySelector: React.FC<HumanitarianTaxonomySelector
       </div>
     </div>
   );
-};
+});

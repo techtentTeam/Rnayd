@@ -9,7 +9,7 @@ interface MarketplaceConceptBannerProps {
   lang: Language;
 }
 
-export const MarketplaceConceptBanner: React.FC<MarketplaceConceptBannerProps> = ({ lang }) => {
+export const MarketplaceConceptBanner: React.FC<MarketplaceConceptBannerProps> = React.memo(({ lang }) => {
   const t = translations[lang];
   const isAr = lang === 'ar';
   const [showInfoPopup, setShowInfoPopup] = useState(false);
@@ -115,4 +115,4 @@ export const MarketplaceConceptBanner: React.FC<MarketplaceConceptBannerProps> =
       </div>
     </div>
   );
-};
+});

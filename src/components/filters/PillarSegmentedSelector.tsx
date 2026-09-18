@@ -117,7 +117,7 @@ export const PillarSegmentedSelector: React.FC<PillarSegmentedSelectorProps> = R
             id="pillar-selector-all-btn"
             type="button"
             onClick={handleSelectAll}
-            className="flex items-center gap-1.5 min-w-0 flex-1 justify-center sm:justify-start text-start h-full py-1 focus:outline-none cursor-pointer"
+            className="flex items-center gap-1.5 min-w-0 flex-1 justify-center sm:justify-start text-start h-full py-1.5 px-1 focus:outline-none cursor-pointer select-none active:scale-[0.98] transition-transform"
           >
             <Globe
               className={`w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 transition-colors ${
@@ -162,7 +162,7 @@ export const PillarSegmentedSelector: React.FC<PillarSegmentedSelectorProps> = R
             id="pillar-selector-individual-btn"
             type="button"
             onClick={handleSelectIndividual}
-            className="flex items-center gap-1.5 min-w-0 flex-1 justify-center sm:justify-start text-start h-full py-1 focus:outline-none cursor-pointer"
+            className="flex items-center gap-1.5 min-w-0 flex-1 justify-center sm:justify-start text-start h-full py-1.5 px-1 focus:outline-none cursor-pointer select-none active:scale-[0.98] transition-transform"
           >
             <User
               className={`w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 transition-colors ${
@@ -207,7 +207,7 @@ export const PillarSegmentedSelector: React.FC<PillarSegmentedSelectorProps> = R
             id="pillar-selector-collective-btn"
             type="button"
             onClick={handleSelectCollective}
-            className="flex items-center gap-1.5 min-w-0 flex-1 justify-center sm:justify-start text-start h-full py-1 focus:outline-none cursor-pointer"
+            className="flex items-center gap-1.5 min-w-0 flex-1 justify-center sm:justify-start text-start h-full py-1.5 px-1 focus:outline-none cursor-pointer select-none active:scale-[0.98] transition-transform"
           >
             <HeartHandshake
               className={`w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 transition-colors ${

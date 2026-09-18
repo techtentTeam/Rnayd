@@ -8,37 +8,44 @@ import {
   Trash2,
   Tv,
 } from 'lucide-react';
-import { Publisher } from '../../types';
+import { Publisher, PublisherCardProps } from '../../types';
+import { calculateMonetizationProgress } from '../../lib/monetizationEngine';
 
-export interface SupporterAccountChannelCardProps {
-  pub: Publisher;
-  isAr: boolean;
-  isFrozen: boolean;
-  onOpen: (pub: Publisher) => void;
-  onToggleFreeze: (channelId: string, channelName: string) => void;
-  onRemove: (channelId: string, channelName: string) => void;
-}
+/**
+ * Unified Card Props for Supporter Portfolio Sector
+ * [الأمر السيادي رقم 1.1] [CMD-2026-0915-UNIFIED-CARD-CONTRACT-001]
+ */
+export type SupporterAccountChannelCardProps = PublisherCardProps;
 
 export const SupporterAccountChannelCard: React.FC<SupporterAccountChannelCardProps> = React.memo(({
-  pub,
-  isAr,
-  isFrozen,
+  pub: rawPub,
+  publisher,
+  isAr = true,
+  isFrozen = false,
   onOpen,
+  onOpenPublisher,
   onToggleFreeze,
   onRemove,
 }) => {
-  const progress = pub.watchTimeProgressPercent ?? pub.monetizationProgressPercent ?? pub.subscribersProgressPercent ?? 75;
+  const pub = (rawPub || publisher) as Publisher;
+  if (!pub) return null;
+
+  const progress = calculateMonetizationProgress(pub, 75);
 
   const handleCardOpen = React.useCallback(() => {
-    onOpen(pub);
-  }, [onOpen, pub]);
+    if (onOpen) {
+      onOpen(pub);
+    } else if (onOpenPublisher) {
+      onOpenPublisher(pub);
+    }
+  }, [onOpen, onOpenPublisher, pub]);
 
   const handleCardToggleFreeze = React.useCallback(() => {
-    onToggleFreeze(pub.id, pub.name);
+    onToggleFreeze?.(pub.id, pub.name);
   }, [onToggleFreeze, pub.id, pub.name]);
 
   const handleCardRemove = React.useCallback(() => {
-    onRemove(pub.id, pub.name);
+    onRemove?.(pub.id, pub.name);
   }, [onRemove, pub.id, pub.name]);
 
   return (

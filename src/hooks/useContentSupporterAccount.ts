@@ -1,6 +1,7 @@
 import React from 'react';
 import { Publisher } from '../types';
 import { eventBus } from '../services/eventBus';
+import { isDalalCandidate, isRaedaSuccess } from '../lib/monetizationEngine';
 
 interface UseContentSupporterAccountProps {
   publishers: Publisher[];
@@ -98,15 +99,11 @@ export function useContentSupporterAccount({
   const activeCount = supportedPublishers.length - frozenCount;
 
   const dalalCandidatesCount = React.useMemo(() => {
-    return supportedPublishers.filter(
-      (p) => (p.lifecycleStage === 'DALAL_TRANSITION' || p.lifecycleStage === 'GROWTH' || (p.watchTimeProgressPercent ?? 70) >= 65)
-    ).length;
+    return supportedPublishers.filter(isDalalCandidate).length;
   }, [supportedPublishers]);
 
   const raedaSuccessCount = React.useMemo(() => {
-    return supportedPublishers.filter(
-      (p) => p.lifecycleStage === 'RAEDA_SUCCESS' || p.lifecycleStage === 'GRADUATED' || (p.watchTimeProgressPercent ?? 0) >= 95
-    ).length;
+    return supportedPublishers.filter(isRaedaSuccess).length;
   }, [supportedPublishers]);
 
   const handleToggleFreezeChannel = React.useCallback((channelId: string, channelName: string) => {

@@ -18,7 +18,7 @@ export interface TrustBadgeProps {
  * with an optional warning indicator for pending reports in the Verification Queue.
  * (NA-DUMB-UI-CONSTRAINT-001 Compliant)
  */
-export const TrustBadge: React.FC<TrustBadgeProps> = ({
+export const TrustBadge: React.FC<TrustBadgeProps> = React.memo(({
   score,
   size = 'sm',
   showText = true,
@@ -101,4 +101,4 @@ export const TrustBadge: React.FC<TrustBadgeProps> = ({
       )}
     </span>
   );
-};
+});
