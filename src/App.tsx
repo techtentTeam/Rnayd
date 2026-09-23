@@ -296,6 +296,7 @@ export default function App() {
               <PublisherPortalView
                 publishers={publishers}
                 setPublishers={setPublishers}
+                setVerificationQueue={setVerificationQueue}
                 lang={lang}
               />
             </React.Suspense>

@@ -1,10 +1,8 @@
-import React, { Suspense, lazy } from 'react';
+import React from 'react';
 import { Sparkles } from 'lucide-react';
-import { Publisher, Language } from '../types';
+import { Publisher, Language, VerificationQueueItem } from '../types';
 import { translations } from '../lib/i18n';
 import { usePublisherPortalLogic } from '../hooks/usePublisherPortalLogic';
-import { usePredictiveGrowth } from '../hooks/usePredictiveGrowth';
-import { NearMonetizationChannelsWidget } from './NearMonetizationChannelsWidget';
 import { PublisherHeaderEntryCard } from './PublisherPortal/PublisherHeaderEntryCard';
 import { PublisherSessionBanner } from './PublisherPortal/PublisherSessionBanner';
 import { PublisherLoginForm } from './PublisherPortal/PublisherLoginForm';
@@ -12,12 +10,6 @@ import { PublisherLifecyclePipeline } from './PublisherPortal/PublisherLifecycle
 import { PublisherRegisterForm } from './PublisherPortal/PublisherRegisterForm';
 import { PublisherOwnerDevModal } from './PublisherPortal/PublisherOwnerDevModal';
 import { UnifiedPublisherCard } from './UnifiedPublisherCard';
-
-const PredictiveGrowthChart = lazy(() =>
-  import('./features/PredictiveGrowthChart').then((module) => ({
-    default: module.PredictiveGrowthChart,
-  }))
-);
 
 /*
   =============================================================================
@@ -32,17 +24,18 @@ const PredictiveGrowthChart = lazy(() =>
 interface PublisherPortalViewProps {
   publishers: Publisher[];
   setPublishers: React.Dispatch<React.SetStateAction<Publisher[]>>;
+  setVerificationQueue?: React.Dispatch<React.SetStateAction<VerificationQueueItem[]>>;
   lang: Language;
 }
 
 export const PublisherPortalView: React.FC<PublisherPortalViewProps> = ({
   publishers,
   setPublishers,
+  setVerificationQueue,
   lang,
 }) => {
   const t = translations[lang];
   const isAr = lang === 'ar';
-  const predictiveGrowthData = usePredictiveGrowth();
 
   const {
     authMode,
@@ -73,6 +66,7 @@ export const PublisherPortalView: React.FC<PublisherPortalViewProps> = ({
   } = usePublisherPortalLogic({
     publishers,
     setPublishers,
+    setVerificationQueue,
     lang,
   });
 
@@ -113,12 +107,14 @@ export const PublisherPortalView: React.FC<PublisherPortalViewProps> = ({
             publisherChannels={publisherChannels}
             onSelectChannel={setActiveChannel}
             onAddChannel={() => {
+              const currentPub = activeChannel || loggedInPublisher;
               setFormData((prev) => ({
                 ...prev,
                 name: '',
                 externalUrl: '',
-                phone: (activeChannel || loggedInPublisher).contactPhone || prev.phone,
-                email: (activeChannel || loggedInPublisher).contactEmail || prev.email,
+                phone: currentPub.contactPhone || prev.phone,
+                email: currentPub.contactEmail || prev.email,
+                ownerIdentityId: currentPub.ownerIdentityId || currentPub.contactEmail || currentPub.contactPhone || currentPub.id,
               }));
               setAuthMode('REGISTER');
               setTimeout(() => {
@@ -176,36 +172,7 @@ export const PublisherPortalView: React.FC<PublisherPortalViewProps> = ({
         />
       )}
 
-      {/* 4. Visual 5-Stage Sovereign Lifecycle Pipeline */}
-      <PublisherLifecyclePipeline
-        lifecycleTitle={t.lifecycleTitle}
-        currentStage={activeChannel?.lifecycleStage || loggedInPublisher?.lifecycleStage}
-        isAr={isAr}
-      />
-
-      {/* 5. Near Monetization Channels for Publishers */}
-      <NearMonetizationChannelsWidget
-        publishers={publishers}
-        lang={lang}
-        onOpenPublisherLink={(pub) => {
-          if (pub.externalUrl) {
-            window.open(pub.externalUrl, '_blank', 'noopener,noreferrer');
-          }
-        }}
-      />
-
-      {/* 6. AI-driven Predictive Support Growth Chart (Lazy Loaded) */}
-      <Suspense
-        fallback={
-          <div className="h-48 bg-slate-900/50 rounded-2xl animate-pulse border border-slate-800 flex items-center justify-center text-xs text-slate-500">
-            {isAr ? 'جاري تحميل مخطط النمو...' : 'Loading growth chart...'}
-          </div>
-        }
-      >
-        <PredictiveGrowthChart lang={lang} data={predictiveGrowthData} />
-      </Suspense>
-
-      {/* 7. Register New Channel Form (Shown when authMode === 'REGISTER') */}
+      {/* 4. Register New Channel Form (Focused display when authMode === 'REGISTER') */}
       {authMode === 'REGISTER' && (
         <PublisherRegisterForm
           isAr={isAr}
@@ -229,6 +196,17 @@ export const PublisherPortalView: React.FC<PublisherPortalViewProps> = ({
           onUpdateField={handleUpdateFormField}
           onClose={() => setAuthMode('OVERVIEW')}
           onSubmit={handleSubmit}
+          existingChannelsCount={publisherChannels?.length || 0}
+        />
+      )}
+
+      {/* 5. Overview Cards & Widgets (Adaptive Lifecycle Nomenclature based on entityType) */}
+      {authMode !== 'REGISTER' && (
+        <PublisherLifecyclePipeline
+          lifecycleTitle={t.lifecycleTitle}
+          currentStage={activeChannel?.lifecycleStage || loggedInPublisher?.lifecycleStage}
+          entityType={activeChannel?.entityType || loggedInPublisher?.entityType || formData.entityType}
+          isAr={isAr}
         />
       )}
 

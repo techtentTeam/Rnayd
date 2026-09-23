@@ -1,4 +1,4 @@
-import { LifecycleStage } from '../types';
+import { LifecycleStage, PublisherEntityType } from '../types';
 
 /**
  * SOVEREIGN STAGE DEFINITION INTERFACE
@@ -15,7 +15,7 @@ export interface SovereignStageDefinition {
 }
 
 /**
- * Sovereign 5-Stage Lifecycle Sequence for Humanitarian Content Creators
+ * Sovereign 5-Stage Lifecycle Sequence for Humanitarian Content Creators (Default / Individual)
  */
 export const SOVEREIGN_STAGES: readonly SovereignStageDefinition[] = [
   {
@@ -59,6 +59,67 @@ export const SOVEREIGN_STAGES: readonly SovereignStageDefinition[] = [
     descEn: 'Complete financial self-reliance achieved, transitioning into an inspirational giving initiative.',
   },
 ];
+
+/**
+ * Sovereign 5-Stage Lifecycle Sequence for Collective Volunteer Initiatives (مبادرات العمل الإنساني الجماعي)
+ * Adapts lifecycle text towards field sustainability, team documentation, and impact scale
+ * [CMD-2026-0919-ADAPTIVE-LIFECYCLE-NOMENCLATURE-024]
+ */
+export const SOVEREIGN_INITIATIVE_STAGES: readonly SovereignStageDefinition[] = [
+  {
+    stageCode: 'VERIFICATION_PENDING',
+    stepNumber: 1,
+    titleAr: '1. اعتماد الفريق الميداني',
+    titleEn: '1. Field Team Verification',
+    descAr: 'تدقيق وثائق المبادرة التطوعية، نطاق التدخل الإغاثي، وتأكيد هوية أعضاء الفريق الميداني.',
+    descEn: 'Verification of volunteer team credentials, relief intervention scope, and field crew audit.',
+  },
+  {
+    stageCode: 'ACTIVE_SUPPORT',
+    stepNumber: 2,
+    titleAr: '2. الإسناد المجتمعي الميداني',
+    titleEn: '2. Community Relief Support',
+    descAr: 'توجيه الداعمين لمتابعة وتوثيق أنشطة المبادرة وتكثيف التفاعل الرقمي الداعم للحملات.',
+    descEn: 'Routing supporters to witness field relief operations and amplify organic campaign engagement.',
+  },
+  {
+    stageCode: 'DALAL_TRANSITION',
+    stepNumber: 3,
+    titleAr: '3. قطاع دلال (تسريع الاستدامة)',
+    titleEn: '3. Dalal Sustainability Gap',
+    descAr: 'سد فجوة الوصول الرقمي وعتبات التسييل لتمكين الفريق من تغطية تكاليف المعدات والمواد.',
+    descEn: 'Bridging the digital reach and monetization gap to sustain logistics, relief gear, and resources.',
+  },
+  {
+    stageCode: 'RAEDA_SUCCESS',
+    stepNumber: 4,
+    titleAr: '4. قطاع رائدة (التمكين والاستقرار)',
+    titleEn: '4. Raeda Impact Stability',
+    descAr: 'تحقيق دخل رقمي مستدام من تسييل القناة يسهم في دعم المطابخ وتدخلات المأوى والإغاثة.',
+    descEn: 'Achieving continuous channel monetization proceeds to support field kitchens and relief shelters.',
+  },
+  {
+    stageCode: 'GRADUATED',
+    stepNumber: 5,
+    titleAr: '5. الاستدامة المؤسسية المكتفية',
+    titleEn: '5. Institutional Self-Reliance',
+    descAr: 'التحول إلى مبادرة تطوعية مؤسسية مستدامة ذاتياً بالكامل ورافعة للعمل الإنساني الميداني.',
+    descEn: 'Full transition into a self-sustaining institutional humanitarian initiative inspiring the field.',
+  },
+];
+
+/**
+ * Returns adaptive lifecycle stages based on publisher entity type
+ * [CMD-2026-0919-ADAPTIVE-LIFECYCLE-NOMENCLATURE-024]
+ */
+export function getLifecycleStagesForEntity(
+  entityType?: PublisherEntityType
+): readonly SovereignStageDefinition[] {
+  if (entityType === 'COLLECTIVE_VOLUNTEER_INITIATIVE') {
+    return SOVEREIGN_INITIATIVE_STAGES;
+  }
+  return SOVEREIGN_STAGES;
+}
 
 /**
  * Calculates current step number (1 to 5) from active lifecycle stage

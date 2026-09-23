@@ -1,14 +1,26 @@
 import React, { useState } from 'react';
-import { AlertTriangle, Check, CheckCircle2, ShieldAlert, ShieldCheck, UserCheck, XCircle } from 'lucide-react';
+import {
+  AlertTriangle,
+  Award,
+  Check,
+  CheckCircle2,
+  ExternalLink,
+  FileText,
+  ShieldAlert,
+  ShieldCheck,
+  Sliders,
+  UserCheck,
+  XCircle,
+} from 'lucide-react';
 
-import { VerificationQueueItem, Publisher } from '../../types';
+import { VerificationQueueItem, Publisher, RubricScores } from '../../types';
 import { SupervisorLinksReview } from '../SupervisorLinksReview';
 
 interface VerificationQueueTabProps {
   verificationQueue: VerificationQueueItem[];
   publishers?: Publisher[];
   lang: 'ar' | 'en';
-  onApproveVerification: (item: VerificationQueueItem, note?: string) => void;
+  onApproveVerification: (item: VerificationQueueItem, note?: string, rubricScores?: RubricScores) => void;
   onRejectVerification: (item: VerificationQueueItem, note: string) => void;
   onRequestInfoVerification: (item: VerificationQueueItem, note: string) => void;
 }
@@ -26,6 +38,24 @@ export const VerificationQueueTab: React.FC<VerificationQueueTabProps> = React.m
     'APPROVE_STANDARD' | 'APPROVE_EXCEPTION' | 'REJECT' | 'NEEDS_INFO' | null
   >(null);
   const [verificationNoteInput, setVerificationNoteInput] = useState('');
+  const [rubricScores, setRubricScores] = useState<RubricScores>({
+    identityAuthenticity: 20,
+    fieldPresenceProof: 20,
+    channelIntegrity: 20,
+    humanitarianAlignment: 20,
+  });
+
+  const totalRubricScore =
+    rubricScores.identityAuthenticity +
+    rubricScores.fieldPresenceProof +
+    rubricScores.channelIntegrity +
+    rubricScores.humanitarianAlignment;
+
+  const getRubricTier = (score: number) => {
+    if (score >= 90) return { tier: 'PLATINUM', label: 'شارة بلاتينية سيادية (Platinum)', color: 'text-cyan-300 border-cyan-500/40 bg-cyan-500/10' };
+    if (score >= 70) return { tier: 'GOLD', label: 'شارة ذهبية سيادية (Gold)', color: 'text-amber-300 border-amber-500/40 bg-amber-500/10' };
+    return { tier: 'BASIC', label: 'شارة أساسية (Basic)', color: 'text-slate-300 border-slate-600/40 bg-slate-800/10' };
+  };
 
   return (
     <div className="space-y-6">
@@ -220,6 +250,59 @@ export const VerificationQueueTab: React.FC<VerificationQueueTabProps> = React.m
                     </div>
                   </div>
 
+                  {/* Field Verification & Evidence Dossier (Protocol 12) */}
+                  {(item.fieldProofType || (item.evidenceLinks && item.evidenceLinks.length > 0) || item.evidenceNotes || item.totalRubricScore !== undefined) && (
+                    <div className="p-3.5 bg-slate-900/90 border border-slate-800 rounded-xl space-y-2 text-xs">
+                      <div className="flex items-center justify-between flex-wrap gap-2">
+                        <span className="font-bold text-emerald-400 text-[11px] flex items-center gap-1.5">
+                          <FileText className="w-3.5 h-3.5" />
+                          <span>ملف التوثيق الميداني والأدلة الثبوتية (Evidence Dossier):</span>
+                        </span>
+                        {item.totalRubricScore !== undefined && (
+                          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+                            درجة التقييم الرباعي: {item.totalRubricScore}/100
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                        {item.fieldProofType && (
+                          <div className="bg-slate-950 px-3 py-1.5 rounded-lg border border-slate-800 text-slate-300 flex items-center justify-between">
+                            <span className="text-slate-500">نوع الإثبات الميداني:</span>
+                            <span className="font-bold text-white">
+                              {item.fieldProofType === 'GEO_VIDEO' && '📹 توثيق مرئي ميداني مباشر'}
+                              {item.fieldProofType === 'COORDINATOR_ENDORSEMENT' && '🤝 تزكية منسق ميداني / إغاثي'}
+                              {item.fieldProofType === 'RELIEF_LICENSE' && '📜 ترخيص أو إشهار عمل تطوعي'}
+                              {item.fieldProofType === 'SOCIAL_PRESENCE' && '🌐 سجل نشر مجتمعي موثق'}
+                            </span>
+                          </div>
+                        )}
+
+                        {item.evidenceLinks && item.evidenceLinks.length > 0 && (
+                          <div className="bg-slate-950 px-3 py-1.5 rounded-lg border border-slate-800 text-slate-300 flex items-center justify-between">
+                            <span className="text-slate-500">رابط الإثبات المباشر:</span>
+                            <a
+                              href={item.evidenceLinks[0]}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="font-bold text-sky-400 hover:text-sky-300 underline flex items-center gap-1 max-w-[200px] truncate"
+                            >
+                              <ExternalLink className="w-3 h-3 shrink-0" />
+                              <span className="truncate">{item.evidenceLinks[0]}</span>
+                            </a>
+                          </div>
+                        )}
+                      </div>
+
+                      {item.evidenceNotes && (
+                        <div className="bg-slate-950 px-3 py-2 rounded-lg border border-slate-800 text-slate-300">
+                          <span className="text-slate-500 font-bold ml-1">إيضاح الناشر الميداني:</span>
+                          <span>{item.evidenceNotes}</span>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
                   {isIncomplete && (
                     <div className="p-3 bg-amber-500/10 border border-amber-500/30 rounded-xl text-amber-300 text-xs flex items-center gap-2">
                       <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
@@ -268,6 +351,14 @@ export const VerificationQueueTab: React.FC<VerificationQueueTabProps> = React.m
                       type="button"
                       onClick={() => {
                         setActiveVerificationItem(item);
+                        setRubricScores(
+                          item.rubricScores || {
+                            identityAuthenticity: 20,
+                            fieldPresenceProof: 20,
+                            channelIntegrity: 20,
+                            humanitarianAlignment: 20,
+                          }
+                        );
                         if (isIncomplete) {
                           setVerificationModalType('APPROVE_EXCEPTION');
                           setVerificationNoteInput('');
@@ -342,7 +433,7 @@ export const VerificationQueueTab: React.FC<VerificationQueueTabProps> = React.m
                 </label>
 
                 <textarea
-                  rows={4}
+                  rows={3}
                   value={verificationNoteInput}
                   onChange={(e) => setVerificationNoteInput(e.target.value)}
                   placeholder="اكتب الملاحظات التفصيلية هنا ليتم تسجيلها بسجل التدقيق والحوكمة المباشر..."
@@ -353,6 +444,112 @@ export const VerificationQueueTab: React.FC<VerificationQueueTabProps> = React.m
                     <AlertTriangle className="w-3.5 h-3.5" />
                     <span>تنبيه حوكمي: يلزم كتابة المبرر أو الملاحظات قبل تفعيل زر تأكيد الإجراء بسجل التدقيق.</span>
                   </p>
+                )}
+
+                {/* Rubric Assessment Matrix (Protocol 12 - Field Verification Gateways) */}
+                {(verificationModalType === 'APPROVE_STANDARD' || verificationModalType === 'APPROVE_EXCEPTION') && (
+                  <div className="p-3.5 bg-slate-950 border border-slate-800 rounded-xl space-y-3 mt-3">
+                    <div className="flex items-center justify-between border-b border-slate-800/80 pb-2">
+                      <span className="text-xs font-bold text-white flex items-center gap-1.5">
+                        <Sliders className="w-4 h-4 text-emerald-400" />
+                        <span>شبكة التقييم الرباعية للتحقق الميداني (Rubric Matrix)</span>
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-mono font-bold text-white">
+                          {totalRubricScore} / 100
+                        </span>
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-black border ${getRubricTier(totalRubricScore).color}`}>
+                          {getRubricTier(totalRubricScore).label}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                      {/* Axis 1 */}
+                      <div className="space-y-1 bg-slate-900/60 p-2 rounded-lg border border-slate-800/80">
+                        <div className="flex justify-between items-center text-[10px]">
+                          <span className="text-slate-300 font-bold">1. أصالة الهوية والناشر:</span>
+                          <span className="font-mono text-emerald-400 font-bold">{rubricScores.identityAuthenticity}/25</span>
+                        </div>
+                        <input
+                          type="range"
+                          min={0}
+                          max={25}
+                          value={rubricScores.identityAuthenticity}
+                          onChange={(e) =>
+                            setRubricScores((prev) => ({
+                              ...prev,
+                              identityAuthenticity: Number(e.target.value),
+                            }))
+                          }
+                          className="w-full accent-emerald-500 cursor-pointer h-1.5 bg-slate-800 rounded-lg"
+                        />
+                      </div>
+
+                      {/* Axis 2 */}
+                      <div className="space-y-1 bg-slate-900/60 p-2 rounded-lg border border-slate-800/80">
+                        <div className="flex justify-between items-center text-[10px]">
+                          <span className="text-slate-300 font-bold">2. ثبوتية الوجود الميداني:</span>
+                          <span className="font-mono text-emerald-400 font-bold">{rubricScores.fieldPresenceProof}/25</span>
+                        </div>
+                        <input
+                          type="range"
+                          min={0}
+                          max={25}
+                          value={rubricScores.fieldPresenceProof}
+                          onChange={(e) =>
+                            setRubricScores((prev) => ({
+                              ...prev,
+                              fieldPresenceProof: Number(e.target.value),
+                            }))
+                          }
+                          className="w-full accent-emerald-500 cursor-pointer h-1.5 bg-slate-800 rounded-lg"
+                        />
+                      </div>
+
+                      {/* Axis 3 */}
+                      <div className="space-y-1 bg-slate-900/60 p-2 rounded-lg border border-slate-800/80">
+                        <div className="flex justify-between items-center text-[10px]">
+                          <span className="text-slate-300 font-bold">3. نزاهة القناة واستقرارها:</span>
+                          <span className="font-mono text-emerald-400 font-bold">{rubricScores.channelIntegrity}/25</span>
+                        </div>
+                        <input
+                          type="range"
+                          min={0}
+                          max={25}
+                          value={rubricScores.channelIntegrity}
+                          onChange={(e) =>
+                            setRubricScores((prev) => ({
+                              ...prev,
+                              channelIntegrity: Number(e.target.value),
+                            }))
+                          }
+                          className="w-full accent-emerald-500 cursor-pointer h-1.5 bg-slate-800 rounded-lg"
+                        />
+                      </div>
+
+                      {/* Axis 4 */}
+                      <div className="space-y-1 bg-slate-900/60 p-2 rounded-lg border border-slate-800/80">
+                        <div className="flex justify-between items-center text-[10px]">
+                          <span className="text-slate-300 font-bold">4. المواءمة الإنسانية والحياد:</span>
+                          <span className="font-mono text-emerald-400 font-bold">{rubricScores.humanitarianAlignment}/25</span>
+                        </div>
+                        <input
+                          type="range"
+                          min={0}
+                          max={25}
+                          value={rubricScores.humanitarianAlignment}
+                          onChange={(e) =>
+                            setRubricScores((prev) => ({
+                              ...prev,
+                              humanitarianAlignment: Number(e.target.value),
+                            }))
+                          }
+                          className="w-full accent-emerald-500 cursor-pointer h-1.5 bg-slate-800 rounded-lg"
+                        />
+                      </div>
+                    </div>
+                  </div>
                 )}
               </div>
 
@@ -374,7 +571,11 @@ export const VerificationQueueTab: React.FC<VerificationQueueTabProps> = React.m
                   onClick={() => {
                     if (verificationModalType !== 'APPROVE_STANDARD' && !verificationNoteInput.trim()) return;
                     if (verificationModalType === 'APPROVE_STANDARD' || verificationModalType === 'APPROVE_EXCEPTION') {
-                      onApproveVerification(activeVerificationItem, verificationNoteInput.trim() || undefined);
+                      onApproveVerification(
+                        activeVerificationItem,
+                        verificationNoteInput.trim() || undefined,
+                        rubricScores
+                      );
                     } else if (verificationModalType === 'REJECT') {
                       onRejectVerification(activeVerificationItem, verificationNoteInput);
                     } else if (verificationModalType === 'NEEDS_INFO') {

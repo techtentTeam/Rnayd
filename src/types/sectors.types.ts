@@ -50,6 +50,19 @@ export interface RaedaSuccessArchive {
   platform: PlatformType;
 }
 
+export type FieldProofType =
+  | 'GEO_VIDEO'
+  | 'COORDINATOR_ENDORSEMENT'
+  | 'RELIEF_LICENSE'
+  | 'SOCIAL_PRESENCE';
+
+export interface RubricScores {
+  identityAuthenticity: number;  // 0-25
+  fieldPresenceProof: number;    // 0-25
+  channelIntegrity: number;      // 0-25
+  humanitarianAlignment: number; // 0-25
+}
+
 export interface VerificationQueueItem {
   id: string;
   publisherId: string;
@@ -61,6 +74,11 @@ export interface VerificationQueueItem {
   reviewStatus: 'PENDING' | 'APPROVED' | 'REJECTED' | 'NEEDS_INFO';
   reviewerNotes?: string;
   submittedAt: string;
+  evidenceLinks?: string[];
+  fieldProofType?: FieldProofType;
+  evidenceNotes?: string;
+  rubricScores?: RubricScores;
+  totalRubricScore?: number;
 }
 
 export interface ReportHistoryItem {

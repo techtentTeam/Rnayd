@@ -6,13 +6,7 @@ import {
   CrisisNatureType,
 } from '../../types';
 import { PublisherFormData } from '../../hooks/usePublisherPortalLogic';
-import {
-  CONTINENTS,
-  GEOPOLITICAL_REGIONS,
-  getRegionsForContinent,
-  getCrisisGroups,
-  getCrisisNaturesByGroup,
-} from '../../lib/geoData';
+import { useGeoHierarchy } from '../../hooks/useGeoHierarchy';
 import { suggestLocationFromCountry } from '../../services/publisherValidationService';
 
 interface PublisherGeoCrisisSectionProps {
@@ -25,12 +19,25 @@ interface PublisherGeoCrisisSectionProps {
  * PublisherGeoCrisisSection
  * Sovereign UI Component - Handles Geopolitical classification, crisis categorization,
  * and field precision location mapping according to HCDS directives.
+ * [CMD-2026-0919-CASCADING-GEO-HIERARCHY-RESILIENCE-025]
+ * Features: Cascading State Resilience, Visual Neutral Polish, Full WCAG 2.1 AA (A11y).
  */
 export const PublisherGeoCrisisSection: React.FC<PublisherGeoCrisisSectionProps> = ({
   formData,
   onUpdateField,
   isAr,
 }) => {
+  const {
+    continents,
+    availableRegions,
+    availableCountries,
+    crisisGroups,
+    getRegionsForContinent,
+  } = useGeoHierarchy({
+    continent: formData.continent || 'ASIA',
+    geopoliticalRegion: formData.geopoliticalRegion || 'MIDDLE_EAST_LEVANT',
+  });
+
   return (
     <div
       id="publisher-geo-crisis-section"
@@ -53,26 +60,37 @@ export const PublisherGeoCrisisSection: React.FC<PublisherGeoCrisisSectionProps>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         {/* Continent */}
         <div>
-          <label className="block text-[11px] font-medium text-slate-400 mb-1">
+          <label
+            htmlFor="geo-select-continent"
+            className="block text-[11px] font-medium text-slate-400 mb-1"
+          >
             {isAr ? 'القارة' : 'Continent'} *
           </label>
           <select
+            id="geo-select-continent"
             value={formData.continent || 'ASIA'}
             onChange={(e) => {
               const newContinent = e.target.value as ContinentCode;
               onUpdateField('continent', newContinent);
-              const validRegions = getRegionsForContinent(newContinent);
-              if (validRegions.length > 0) {
-                onUpdateField('geopoliticalRegion', validRegions[0].code);
-                const regionCountries = validRegions[0].countries;
-                if (regionCountries.length > 0) {
-                  onUpdateField('countryName', regionCountries[0]);
+              // Handle cascading region update with instant synchronization
+              const newContinentRegions = getRegionsForContinent(newContinent);
+              const regionExists = newContinentRegions.some(
+                (r) => r.code === formData.geopoliticalRegion
+              );
+              if (!regionExists && newContinentRegions.length > 0) {
+                const firstRegion = newContinentRegions[0];
+                onUpdateField('geopoliticalRegion', firstRegion.code);
+                if (
+                  firstRegion.countries.length > 0 &&
+                  !firstRegion.countries.includes(formData.countryName || '')
+                ) {
+                  onUpdateField('countryName', firstRegion.countries[0]);
                 }
               }
             }}
-            className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-emerald-300 focus:outline-none focus:border-emerald-500 font-medium cursor-pointer"
+            className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-emerald-500 font-medium cursor-pointer transition"
           >
-            {CONTINENTS.map((cont) => (
+            {continents.map((cont) => (
               <option key={cont.code} value={cont.code}>
                 {cont.icon} {isAr ? cont.nameAr : cont.nameEn}
               </option>
@@ -82,22 +100,30 @@ export const PublisherGeoCrisisSection: React.FC<PublisherGeoCrisisSectionProps>
 
         {/* Geopolitical Region */}
         <div>
-          <label className="block text-[11px] font-medium text-slate-400 mb-1">
+          <label
+            htmlFor="geo-select-region"
+            className="block text-[11px] font-medium text-slate-400 mb-1"
+          >
             {isAr ? 'الإقليم الجيوسياسي' : 'Geopolitical Region'} *
           </label>
           <select
+            id="geo-select-region"
             value={formData.geopoliticalRegion || 'MIDDLE_EAST_LEVANT'}
             onChange={(e) => {
               const newRegion = e.target.value as GeopoliticalRegionCode;
               onUpdateField('geopoliticalRegion', newRegion);
-              const regionCountries = GEOPOLITICAL_REGIONS[newRegion]?.countries || [];
+              // Cascading State Resilience: Preserve current country if it exists in the new region!
+              const regionMatch = availableRegions.find((r) => r.code === newRegion);
+              const regionCountries = regionMatch?.countries || [];
               if (regionCountries.length > 0) {
-                onUpdateField('countryName', regionCountries[0]);
+                if (!regionCountries.includes(formData.countryName || '')) {
+                  onUpdateField('countryName', regionCountries[0]);
+                }
               }
             }}
-            className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-emerald-300 focus:outline-none focus:border-emerald-500 font-medium cursor-pointer"
+            className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-emerald-500 font-medium cursor-pointer transition"
           >
-            {getRegionsForContinent(formData.continent || 'ASIA').map((reg) => (
+            {availableRegions.map((reg) => (
               <option key={reg.code} value={reg.code}>
                 {isAr ? reg.nameAr : reg.nameEn}
               </option>
@@ -107,10 +133,14 @@ export const PublisherGeoCrisisSection: React.FC<PublisherGeoCrisisSectionProps>
 
         {/* Cascading Country */}
         <div>
-          <label className="block text-[11px] font-medium text-slate-400 mb-1">
+          <label
+            htmlFor="geo-select-country"
+            className="block text-[11px] font-medium text-slate-400 mb-1"
+          >
             {isAr ? 'الدولة / الموطن' : 'Country / Territory'} *
           </label>
           <select
+            id="geo-select-country"
             value={formData.countryName || 'فلسطين (غزة والضفة)'}
             onChange={(e) => {
               const selectedCountry = e.target.value;
@@ -120,9 +150,9 @@ export const PublisherGeoCrisisSection: React.FC<PublisherGeoCrisisSectionProps>
                 onUpdateField('location', suggestedLoc);
               }
             }}
-            className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-rose-300 focus:outline-none focus:border-emerald-500 font-medium cursor-pointer"
+            className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-emerald-500 font-medium cursor-pointer transition"
           >
-            {(GEOPOLITICAL_REGIONS[formData.geopoliticalRegion || 'MIDDLE_EAST_LEVANT']?.countries || ['فلسطين (غزة والضفة)']).map((c, idx) => (
+            {availableCountries.map((c, idx) => (
               <option key={idx} value={c}>
                 📍 {c}
               </option>
@@ -132,34 +162,35 @@ export const PublisherGeoCrisisSection: React.FC<PublisherGeoCrisisSectionProps>
 
         {/* Crisis Nature */}
         <div>
-          <label className="block text-[11px] font-medium text-slate-400 mb-1">
+          <label
+            htmlFor="geo-select-crisis"
+            className="block text-[11px] font-medium text-slate-400 mb-1"
+          >
             {isAr ? 'طبيعة الأزمة / سبب الدعم' : 'Crisis Nature / Cause'} *
           </label>
           <select
+            id="geo-select-crisis"
             value={formData.crisisNature || 'WAR_CONFLICT'}
             onChange={(e) => onUpdateField('crisisNature', e.target.value as CrisisNatureType)}
-            className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-amber-300 focus:outline-none focus:border-emerald-500 font-medium cursor-pointer"
+            className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-emerald-500 font-medium cursor-pointer transition"
           >
-            {getCrisisGroups().map((grp) => {
-              const groupItems = getCrisisNaturesByGroup(grp.group);
-              return (
-                <optgroup
-                  key={grp.group}
-                  label={`${grp.icon} ${isAr ? grp.nameAr : grp.nameEn}`}
-                  className="bg-slate-900 text-slate-200 font-bold"
-                >
-                  {groupItems.map((cr) => (
-                    <option
-                      key={cr.code}
-                      value={cr.code}
-                      className="bg-slate-950 text-white font-normal py-1"
-                    >
-                      {isAr ? cr.nameAr : cr.nameEn}
-                    </option>
-                  ))}
-                </optgroup>
-              );
-            })}
+            {crisisGroups.map((grp) => (
+              <optgroup
+                key={grp.group}
+                label={`${grp.icon} ${isAr ? grp.nameAr : grp.nameEn}`}
+                className="bg-slate-900 text-slate-300 font-bold"
+              >
+                {grp.items.map((cr) => (
+                  <option
+                    key={cr.code}
+                    value={cr.code}
+                    className="bg-slate-950 text-white font-normal py-1"
+                  >
+                    {isAr ? cr.nameAr : cr.nameEn}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
           </select>
         </div>
       </div>
@@ -167,7 +198,10 @@ export const PublisherGeoCrisisSection: React.FC<PublisherGeoCrisisSectionProps>
       {/* Unified Precision Field Location (City / Neighborhood / Camp) */}
       <div className="pt-2.5 border-t border-slate-800/80">
         <div className="flex items-center justify-between mb-1">
-          <label className="block text-[11px] font-medium text-slate-300">
+          <label
+            htmlFor="geo-input-location"
+            className="block text-[11px] font-medium text-slate-300"
+          >
             {isAr ? 'المدينة / الحي أو المخيم الميداني (التحديد الميداني الدقيق)' : 'City / Neighborhood / Camp (Field Precision)'} *
           </label>
           <span className="text-[10px] text-emerald-400 font-medium">
@@ -175,6 +209,7 @@ export const PublisherGeoCrisisSection: React.FC<PublisherGeoCrisisSectionProps>
           </span>
         </div>
         <input
+          id="geo-input-location"
           type="text"
           required
           value={formData.location}

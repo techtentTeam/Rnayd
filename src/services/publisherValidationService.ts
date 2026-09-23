@@ -29,6 +29,9 @@ export const INITIAL_PUBLISHER_FORM_DATA: PublisherFormData = {
   geopoliticalRegion: 'MIDDLE_EAST_LEVANT',
   crisisNature: 'WAR_CONFLICT',
   countryName: 'فلسطين',
+  fieldProofType: 'GEO_VIDEO',
+  evidenceLink: '',
+  evidenceNotes: '',
 };
 
 export interface FormValidationResult {
@@ -167,6 +170,30 @@ export function validatePublisherForm(
     };
   }
 
+  // 7. Optional Field Evidence Link Validation (Protocol 12)
+  const evidenceLinkClean = formData.evidenceLink?.trim() || '';
+  if (evidenceLinkClean) {
+    if (!evidenceLinkClean.toLowerCase().startsWith('https://')) {
+      return {
+        isValid: false,
+        error: isAr
+          ? 'خطأ في رابط الإثبات الميداني: يُشترط استخدام رابط آمن يبدأ بـ HTTPS'
+          : 'Evidence link must start with secure HTTPS',
+      };
+    }
+    const isEvidenceShortened = UNALLOWED_SHORTENERS.some((s) =>
+      evidenceLinkClean.toLowerCase().includes(s)
+    );
+    if (isEvidenceShortened) {
+      return {
+        isValid: false,
+        error: isAr
+          ? 'خطأ في رابط الإثبات الميداني: يُحظر استخدام الروابط المختصرة في إثباتات الميدان'
+          : 'Shortened links are prohibited in field evidence',
+      };
+    }
+  }
+
   return {
     isValid: true,
     error: null,
@@ -177,6 +204,9 @@ export function validatePublisherForm(
       phone: phoneClean,
       location: locationClean,
       description: descriptionClean,
+      evidenceLink: evidenceLinkClean || undefined,
+      fieldProofType: formData.fieldProofType,
+      evidenceNotes: formData.evidenceNotes?.trim() || undefined,
     },
   };
 }

@@ -10,6 +10,8 @@ import {
 } from 'lucide-react';
 import { Publisher, PublisherCardProps } from '../../types';
 import { calculateMonetizationProgress } from '../../lib/monetizationEngine';
+import { getCrisisNatureDefinition, getVolunteerDomainDefinition, getIndividualDomainDefinition } from '../../lib/geoData';
+import { getPlatformIcon } from '../../lib/platformIcons';
 
 /**
  * Unified Card Props for Supporter Portfolio Sector
@@ -30,7 +32,11 @@ export const SupporterAccountChannelCard: React.FC<SupporterAccountChannelCardPr
   const pub = (rawPub || publisher) as Publisher;
   if (!pub) return null;
 
-  const progress = calculateMonetizationProgress(pub, 75);
+  const progress = React.useMemo(() => calculateMonetizationProgress(pub, 75), [pub]);
+
+  const crisisDef = React.useMemo(() => getCrisisNatureDefinition(pub.crisisNature), [pub.crisisNature]);
+  const volunteerDef = React.useMemo(() => pub.volunteerDomain ? getVolunteerDomainDefinition(pub.volunteerDomain) : null, [pub.volunteerDomain]);
+  const contentDef = React.useMemo(() => pub.contentDomain ? getIndividualDomainDefinition(pub.contentDomain) : null, [pub.contentDomain]);
 
   const handleCardOpen = React.useCallback(() => {
     if (onOpen) {
@@ -88,7 +94,10 @@ export const SupporterAccountChannelCard: React.FC<SupporterAccountChannelCardPr
                 )}
               </div>
               <div className="flex items-center gap-1.5 mt-0.5 text-[11px] text-slate-400">
-                <span className="font-semibold text-slate-300">{pub.platform}</span>
+                <span className="font-semibold text-slate-300 flex items-center gap-1">
+                  {getPlatformIcon(pub.platform, 'w-3 h-3')}
+                  <span>{pub.platform}</span>
+                </span>
                 <span>•</span>
                 <span>{pub.location}</span>
               </div>
@@ -114,6 +123,34 @@ export const SupporterAccountChannelCard: React.FC<SupporterAccountChannelCardPr
           </div>
         </div>
 
+        {/* Crisis & Domain Specialization Badges (Protocol 88 Memoized) */}
+        {(crisisDef || volunteerDef || contentDef || pub.crisisNature === 'SIEGE_MANUFACTURED_FAMINE') && (
+          <div className="flex flex-wrap items-center gap-1.5 text-[10px] mb-3">
+            {crisisDef && (
+              <span className={`px-2 py-0.5 rounded-md font-semibold border ${crisisDef.badgeBg} ${crisisDef.badgeText} ${crisisDef.badgeBorder}`}>
+                {isAr ? crisisDef.nameAr : crisisDef.nameEn}
+              </span>
+            )}
+            {volunteerDef && (
+              <span className="bg-amber-950/70 text-amber-300 px-2 py-0.5 rounded-md border border-amber-500/40 font-bold flex items-center gap-1">
+                <span>{volunteerDef.icon}</span>
+                <span>{isAr ? volunteerDef.nameAr : volunteerDef.nameEn}</span>
+              </span>
+            )}
+            {contentDef && (
+              <span className="bg-sky-950/70 text-sky-300 px-2 py-0.5 rounded-md border border-sky-500/40 font-bold flex items-center gap-1">
+                <span>{contentDef.icon}</span>
+                <span>{isAr ? contentDef.nameAr : contentDef.nameEn}</span>
+              </span>
+            )}
+            {pub.crisisNature === 'SIEGE_MANUFACTURED_FAMINE' && (
+              <span className="bg-amber-500/25 text-amber-300 font-extrabold px-1.5 py-0.5 rounded-md border border-amber-500/50">
+                🌾 {isAr ? 'أولوية قصوى IPC-5' : 'Top Priority IPC-5'}
+              </span>
+            )}
+          </div>
+        )}
+
         {/* Progress towards Dignity & Self-Sufficiency Threshold */}
         <div className="mb-4 bg-slate-950/70 border border-slate-800/90 rounded-2xl p-3">
           <div className="flex justify-between items-center text-[11px] font-bold mb-1.5">
@@ -136,6 +173,16 @@ export const SupporterAccountChannelCard: React.FC<SupporterAccountChannelCardPr
           <p className="text-[10px] text-slate-400 mt-1.5 leading-snug">
             {pub.monetizationNeedsNote || (isAr ? 'القناة قريبة من كسر شروط التسييل والاعتماد على دخلها المستقل.' : 'Channel is close to independent monetization.')}
           </p>
+
+          {/* Adoption Goal Callout */}
+          {pub.adoptionGoalText && (
+            <div className="mt-2 pt-2 border-t border-slate-800/80 text-[11px] leading-snug">
+              <span className="font-bold text-amber-300 block mb-0.5">
+                {isAr ? 'هدف التبني الإنساني المكفول:' : 'Sponsored Adoption Goal:'}
+              </span>
+              <span className="text-amber-100/90">{pub.adoptionGoalText}</span>
+            </div>
+          )}
         </div>
 
         {/* Ad Watching Guidance Tip */}

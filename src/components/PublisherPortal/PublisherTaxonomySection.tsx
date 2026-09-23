@@ -94,6 +94,7 @@ export const PublisherTaxonomySection: React.FC<PublisherTaxonomySectionProps> =
         onRemoveSecondary={removeSecondary}
         onStartAddSecondary={() => setIsAddingSecondary(true)}
         onCancelAddSecondary={() => setIsAddingSecondary(false)}
+        entityType={entityType}
       />
     );
   }
@@ -170,6 +171,7 @@ export const PublisherTaxonomySection: React.FC<PublisherTaxonomySectionProps> =
       orgStructures={humanitarian.orgStructures}
       categorySearchQuery={humanitarian.categorySearchQuery}
       onCategorySearchChange={humanitarian.setCategorySearchQuery}
+      hideDigitalLayer={true}
     />
   );
 };

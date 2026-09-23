@@ -1,5 +1,5 @@
 import { useState, useCallback, useMemo } from 'react';
-import { Publisher, Language } from '../types';
+import { Publisher, Language, VerificationQueueItem } from '../types';
 import { translations } from '../lib/i18n';
 import { supervisorLinksService } from '../services/supervisorLinksService';
 import { useFairEngine } from './useFairEngine';
@@ -17,6 +17,7 @@ export type { PublisherFormData };
 interface UsePublisherPortalLogicProps {
   publishers: Publisher[];
   setPublishers: React.Dispatch<React.SetStateAction<Publisher[]>>;
+  setVerificationQueue?: React.Dispatch<React.SetStateAction<VerificationQueueItem[]>>;
   lang: Language;
 }
 
@@ -30,6 +31,7 @@ interface UsePublisherPortalLogicProps {
 export function usePublisherPortalLogic({
   publishers,
   setPublishers,
+  setVerificationQueue,
   lang,
 }: UsePublisherPortalLogicProps) {
   const { calculateScore, calculateTrust } = useFairEngine(publishers);
@@ -226,6 +228,28 @@ export function usePublisherPortalLogic({
         };
 
         setPublishers((prev) => [newPub, ...prev]);
+
+        // Protocol 12 (Field Verification & Evidence Gateways):
+        // Automatically link submitted publisher to the sovereign VerificationQueue
+        const queueItem: VerificationQueueItem = {
+          id: `vq-${newPub.id}`,
+          publisherId: newPub.id,
+          publisherName: newPub.name,
+          phoneVerified: Boolean(clean.phone && clean.phone.trim().length > 6),
+          emailVerified: Boolean(clean.email && clean.email.includes('@')),
+          channelUrlValid: Boolean(clean.url && clean.url.startsWith('https://')),
+          dataCompletenessScore: newPub.dataCompletenessScore || 75,
+          reviewStatus: 'PENDING',
+          submittedAt: new Date().toISOString(),
+          evidenceLinks: clean.evidenceLink ? [clean.evidenceLink] : undefined,
+          fieldProofType: clean.fieldProofType || formData.fieldProofType,
+          evidenceNotes: clean.evidenceNotes || formData.evidenceNotes,
+        };
+
+        if (setVerificationQueue) {
+          setVerificationQueue((prev) => [queueItem, ...prev]);
+        }
+
         setSubmittedSuccess(true);
         setIsPublisherLoggedIn(true);
         setLoggedInPublisher(newPub);
@@ -247,7 +271,7 @@ export function usePublisherPortalLogic({
         setIsSubmitting(false);
       }
     },
-    [calculateScore, calculateTrust, formData, isAr, publishers, setPublishers, t.verificationPendingSubscribers]
+    [calculateScore, calculateTrust, formData, isAr, publishers, setPublishers, setVerificationQueue, t.verificationPendingSubscribers]
   );
 
   // 8. Session Logout

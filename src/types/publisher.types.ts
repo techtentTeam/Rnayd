@@ -17,6 +17,8 @@ import {
   IndividualContentDomain,
 } from './taxonomy.types';
 
+import { FieldProofType, RubricScores } from './sectors.types';
+
 export interface FairScoreHistoryRecord {
   id: string;
   publisherId: string;
@@ -59,6 +61,13 @@ export interface Publisher {
   primaryCategoryId?: string;
   primaryCategoryPath?: string[];
   secondaryCategoryIds?: string[];
+  // Humanitarian initiative profile multi-axis taxonomy fields
+  humanitarianPrimaryCategoryId?: string;
+  humanitarianSecondaryCategoryIds?: string[];
+  humanitarianInterventionIds?: string[];
+  humanitarianBeneficiaryIds?: string[];
+  humanitarianContextIds?: string[];
+  humanitarianPhaseId?: string;
   teamMembersCount?: string;
   operationsScopeCountries?: string[];
   adoptionGoalText?: string;
@@ -72,6 +81,10 @@ export interface Publisher {
   monetizationNeedsNote?: string;
   isNearMonetization?: boolean;
   ownerIdentityId?: string;
+  evidenceLinks?: string[];
+  fieldProofType?: FieldProofType;
+  evidenceNotes?: string;
+  rubricScores?: RubricScores;
 }
 
 /**

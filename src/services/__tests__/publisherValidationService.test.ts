@@ -61,8 +61,9 @@ describe('Publisher Validation & Security Services Suite', () => {
         phone: '+970599123456',
         location: 'غزة',
         description: 'تغطية إعلامية حية لأوضاع الميدان في غزة',
+        evidenceLink: 'https://proof.example.com/field-doc',
       });
-      // 50 (base) + 15 (location) + 15 (email) + 10 (phone) + 10 (desc > 15) = 100
+      // 40 (base) + 15 (location) + 15 (email) + 10 (phone) + 10 (desc > 15) + 10 (evidenceLink) = 100
       expect(score).toBe(100);
     });
 

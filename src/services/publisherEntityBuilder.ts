@@ -5,6 +5,9 @@ import {
   ContinentCode,
   GeopoliticalRegionCode,
   CrisisNatureType,
+  VolunteerWorkDomain,
+  IndividualContentDomain,
+  FieldProofType,
 } from '../types';
 
 /**
@@ -37,6 +40,10 @@ export interface PublisherFormData {
   crisisNature?: CrisisNatureType;
   countryName?: string;
   ownerIdentityId?: string;
+  // Field Verification & Evidence Gateways (Protocol 12)
+  fieldProofType?: FieldProofType;
+  evidenceLink?: string;
+  evidenceNotes?: string;
 }
 
 export interface FormCleanData {
@@ -46,6 +53,9 @@ export interface FormCleanData {
   phone: string;
   location: string;
   description: string;
+  evidenceLink?: string;
+  fieldProofType?: FieldProofType;
+  evidenceNotes?: string;
 }
 
 /**
@@ -66,15 +76,76 @@ export function suggestLocationFromCountry(countryName: string, currentLoc: stri
 }
 
 /**
- * Computes the profile data completeness score (50% base + field contributions)
+ * Computes the profile data completeness score (40% base + field contributions + evidence bonus)
  */
 export function calculateProfileCompleteness(clean: FormCleanData): number {
-  let score = 50;
+  let score = 40;
   if (clean.location) score += 15;
   if (clean.email) score += 15;
   if (clean.phone) score += 10;
-  if (clean.description.length > 15) score += 10;
-  return score;
+  if (clean.description && clean.description.length > 15) score += 10;
+  if (clean.evidenceLink && clean.evidenceLink.trim().length > 0) score += 10;
+  return Math.min(100, score);
+}
+
+/**
+ * Maps humanitarian root category ID to VolunteerWorkDomain (SSOT Taxonomy Convergence)
+ * [CMD-2026-0919-SSOT-TAXONOMY-CONVERGENCE-023]
+ */
+export function deriveVolunteerDomainFromTaxonomy(
+  humanitarianPrimaryCatId?: string
+): VolunteerWorkDomain {
+  switch (humanitarianPrimaryCatId) {
+    case 'hum-cat-01': // HEALTH_AND_CARE
+      return 'EMERGENCY_RESCUE_MEDICAL';
+    case 'hum-cat-02': // FOOD_NUTRITION_SECURITY
+      return 'FOOD_COMMUNITY_KITCHENS';
+    case 'hum-cat-03': // WASH_WATER_SANITATION
+      return 'WATER_WELLS_INFRASTRUCTURE';
+    case 'hum-cat-04': // SHELTER_SETTLEMENTS
+    case 'hum-cat-05': // EMERGENCY_RESPONSE
+      return 'SHELTER_WARMTH_DISPLACED';
+    case 'hum-cat-06': // CHILD_PROTECTION_EDUCATION
+    case 'hum-cat-07': // EDUCATION_EMERGENCIES
+      return 'ORPHAN_EDUCATION_CHILDREN';
+    case 'hum-cat-08': // PSYCHOSOCIAL_MENTAL_HEALTH
+      return 'PSYCHOSOCIAL_COMMUNITY_CARE';
+    case 'hum-cat-09': // PROTECTION_HUMAN_RIGHTS
+      return 'HOUSING_COMMUNITY_RIGHTS';
+    default:
+      return 'FOOD_COMMUNITY_KITCHENS';
+  }
+}
+
+/**
+ * Maps creator primary category ID to IndividualContentDomain (SSOT Taxonomy Convergence)
+ * [CMD-2026-0919-SSOT-TAXONOMY-CONVERGENCE-023]
+ */
+export function deriveIndividualDomainFromTaxonomy(
+  primaryCategoryId?: string
+): IndividualContentDomain {
+  switch (primaryCategoryId) {
+    case 'cat-media-info':
+      return 'INDEPENDENT_JOURNALISM_PODCAST';
+    case 'cat-vlogs-lifestyle':
+      return 'DAILY_VLOG_FIELD_DIARY';
+    case 'cat-education-culture':
+      return 'EDUCATION_CULTURE';
+    case 'cat-entertainment-comedy':
+      return 'ENTERTAINMENT_COMEDY';
+    case 'cat-arts-creativity':
+      return 'ARTS_MUSIC_DRAWING';
+    case 'cat-tech-digital':
+      return 'TECH_DIGITAL_INNOVATION';
+    case 'cat-gaming-esports':
+      return 'GAMING_INTERACTIVE';
+    case 'cat-culinary-food':
+      return 'COOKING_LIFESTYLE_SKILLS';
+    case 'cat-sports-health':
+      return 'SPORTS_FITNESS_HEALTH';
+    default:
+      return 'DAILY_VLOG_FIELD_DIARY';
+  }
 }
 
 /**
@@ -123,6 +194,25 @@ export function buildRegisteredPublisher(
     primaryCategoryId: formData.primaryCategoryId || 'cat-media-info',
     primaryCategoryPath: formData.primaryCategoryPath || ['صانع الأخبار والمعلومات الميدانية'],
     secondaryCategoryIds: formData.secondaryCategoryIds || [],
+    // Ingestion of humanitarian multi-axis taxonomy fields for collective volunteer initiatives
+    humanitarianPrimaryCategoryId: formData.humanitarianPrimaryCategoryId,
+    humanitarianSecondaryCategoryIds: formData.humanitarianSecondaryCategoryIds || [],
+    humanitarianInterventionIds: formData.humanitarianInterventionIds || [],
+    humanitarianBeneficiaryIds: formData.humanitarianBeneficiaryIds || [],
+    humanitarianContextIds: formData.humanitarianContextIds || [],
+    humanitarianPhaseId: formData.humanitarianPhaseId,
+    // SSOT Taxonomy Convergence (Protocol 18): automatically bridge domains to eliminate redundancy
+    volunteerDomain:
+      formData.entityType === 'COLLECTIVE_VOLUNTEER_INITIATIVE'
+        ? deriveVolunteerDomainFromTaxonomy(formData.humanitarianPrimaryCategoryId)
+        : undefined,
+    contentDomain:
+      formData.entityType !== 'COLLECTIVE_VOLUNTEER_INITIATIVE'
+        ? deriveIndividualDomainFromTaxonomy(formData.primaryCategoryId)
+        : undefined,
     ownerIdentityId: formData.ownerIdentityId || clean.email || clean.phone || `owner-${now.getTime()}`,
+    evidenceLinks: clean.evidenceLink ? [clean.evidenceLink] : undefined,
+    fieldProofType: clean.fieldProofType || formData.fieldProofType,
+    evidenceNotes: clean.evidenceNotes || formData.evidenceNotes,
   };
 }

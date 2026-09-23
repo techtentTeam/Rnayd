@@ -6,6 +6,8 @@ import {
   ReportItem,
   AuditLog,
   AuditActionCategory,
+  RubricScores,
+  VerificationTier,
 } from '../types';
 import { defaultFairEngineWeights } from '../lib/fairEngine';
 import { runDormantChannelSweeper } from '../lib/dormantSweeper';
@@ -286,68 +288,96 @@ export function useAdminOperations({
   }, [setAuditLogs, setWeights]);
 
   // Verification Queue Decision Handlers
-  const handleApproveVerification = useCallback((item: VerificationQueueItem, customNote?: string) => {
-    const isIncomplete =
-      item.dataCompletenessScore < 70 || !item.phoneVerified || !item.emailVerified || !item.channelUrlValid;
+  const handleApproveVerification = useCallback(
+    (item: VerificationQueueItem, customNote?: string, rubricScores?: RubricScores) => {
+      const isIncomplete =
+        item.dataCompletenessScore < 70 || !item.phoneVerified || !item.emailVerified || !item.channelUrlValid;
 
-    const updatedQueue = verificationQueue.map((v) => {
-      if (v.id === item.id) {
-        return {
-          ...v,
-          reviewStatus: 'APPROVED' as const,
-          reviewerNotes: customNote || (isIncomplete ? 'اعتماد استثنائي تجاوز نسبة اكتمال البيانات' : 'تم التدقيق والاعتماد القياسي'),
-        };
-      }
-      return v;
-    });
-    setVerificationQueue(updatedQueue);
-    try {
-      apiAdapter.syncVerificationQueue(updatedQueue);
-    } catch (err) {
-      console.error("Error in Noor Al-Amani Module:", err);
-    }
+      const totalRubric = rubricScores
+        ? rubricScores.identityAuthenticity +
+          rubricScores.fieldPresenceProof +
+          rubricScores.channelIntegrity +
+          rubricScores.humanitarianAlignment
+        : undefined;
 
-    setPublishers((prev) =>
-      prev.map((p) => {
-        if (p.id === item.publisherId) {
+      const updatedQueue = verificationQueue.map((v) => {
+        if (v.id === item.id) {
           return {
-            ...p,
-            status: 'VERIFIED',
-            verificationLevel: 'GOLD',
-            lifecycleStage: 'ACTIVE_SUPPORT',
+            ...v,
+            reviewStatus: 'APPROVED' as const,
+            reviewerNotes:
+              customNote ||
+              (isIncomplete
+                ? 'اعتماد استثنائي تجاوز نسبة اكتمال البيانات'
+                : 'تم التدقيق والاعتماد القياسي'),
+            rubricScores: rubricScores || v.rubricScores,
+            totalRubricScore: totalRubric !== undefined ? totalRubric : v.totalRubricScore,
           };
         }
-        return p;
-      })
-    );
+        return v;
+      });
+      setVerificationQueue(updatedQueue);
+      try {
+        apiAdapter.syncVerificationQueue(updatedQueue);
+      } catch (err) {
+        console.error('Error in Noor Al-Amani Module:', err);
+      }
 
-    const logAction = isIncomplete
-      ? '⚠️ اعتماد توثيق ناشر [استثناء إداري حوكمي - اكتمال منخفض]'
-      : 'اعتماد توثيق ناشر وترقية شارة التوثيق';
+      setPublishers((prev) =>
+        prev.map((p) => {
+          if (p.id === item.publisherId) {
+            let verificationLevel: VerificationTier = 'GOLD';
+            if (totalRubric !== undefined) {
+              if (totalRubric >= 90) verificationLevel = 'PLATINUM';
+              else if (totalRubric >= 70) verificationLevel = 'GOLD';
+              else verificationLevel = 'BASIC';
+            }
+            return {
+              ...p,
+              status: 'VERIFIED',
+              verificationLevel,
+              lifecycleStage: 'ACTIVE_SUPPORT',
+              trustScore: totalRubric !== undefined ? totalRubric : p.trustScore || 85,
+              rubricScores: rubricScores || p.rubricScores,
+            };
+          }
+          return p;
+        })
+      );
 
-    const logDetails = isIncomplete
-      ? `تمت الموافقة الاستثنائية على طلب الناشر (${item.publisherName}) بنسبة اكتمال بيانات (${item.dataCompletenessScore}%). ملاحظات المراجع: ${customNote || 'تجاوز استثنائي بقرار سيادي مبرر'}.`
-      : `تمت الموافقة الرسمية والاعتماد القياسي لطلب الناشر (${item.publisherName}) وترقيته للقوائم النشطة بقطاع دلال/رائدة.`;
+      const logAction = isIncomplete
+        ? '⚠️ اعتماد توثيق ناشر [استثناء إداري حوكمي - اكتمال منخفض]'
+        : `اعتماد توثيق ناشر وترقية الشارة (${totalRubric !== undefined ? `تقييم رباعي: ${totalRubric}/100` : 'قياسي'})`;
 
-    const log: AuditLog = {
-      id: `aud-${Date.now()}`,
-      timestamp: new Date().toISOString(),
-      actor: 'لجنة التحقق والحوكمة (Reviewer Committee)',
-      role: 'REVIEWER',
-      action: logAction,
-      details: logDetails,
-      category: isIncomplete ? 'SECURITY' : 'PROCEDURAL',
-      targetId: item.publisherId || item.id,
-      targetType: 'VERIFICATION_QUEUE',
-    };
+      const logDetails = isIncomplete
+        ? `تمت الموافقة الاستثنائية على طلب الناشر (${item.publisherName}) بنسبة اكتمال بيانات (${item.dataCompletenessScore}%). ملاحظات المراجع: ${customNote || 'تجاوز استثنائي بقرار سيادي مبرر'}.`
+        : `تمت الموافقة الرسمية والاعتماد لطلب الناشر (${item.publisherName}) وترقيته للقوائم النشطة بقطاع دلال/رائدة. ${
+            totalRubric !== undefined
+              ? `التقييم الرباعي: أصالة الهوية (${rubricScores?.identityAuthenticity}/25)، التوثيق الميداني (${rubricScores?.fieldPresenceProof}/25)، نزاهة القناة (${rubricScores?.channelIntegrity}/25)، المواءمة الإنسانية (${rubricScores?.humanitarianAlignment}/25). المجموع: ${totalRubric}/100.`
+              : ''
+          }`;
 
-    setAuditLogs((prev) => [log, ...prev]);
-    try {
-      apiAdapter.syncAuditLog(log);
-    } catch (err) {
-      console.error("Error in Noor Al-Amani Module:", err);
-    }
-  }, [verificationQueue, setVerificationQueue, setPublishers, setAuditLogs]);
+      const log: AuditLog = {
+        id: `aud-${Date.now()}`,
+        timestamp: new Date().toISOString(),
+        actor: 'لجنة التحقق والحوكمة (Reviewer Committee)',
+        role: 'REVIEWER',
+        action: logAction,
+        details: logDetails,
+        category: isIncomplete ? 'SECURITY' : 'PROCEDURAL',
+        targetId: item.publisherId || item.id,
+        targetType: 'VERIFICATION_QUEUE',
+      };
+
+      setAuditLogs((prev) => [log, ...prev]);
+      try {
+        apiAdapter.syncAuditLog(log);
+      } catch (err) {
+        console.error('Error in Noor Al-Amani Module:', err);
+      }
+    },
+    [verificationQueue, setVerificationQueue, setPublishers, setAuditLogs]
+  );
 
   const handleRejectVerification = useCallback((item: VerificationQueueItem, reason: string) => {
     const updatedQueue = verificationQueue.map((v) => {
