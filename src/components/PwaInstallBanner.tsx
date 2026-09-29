@@ -1,11 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import {
   Apple,
-  BatteryCharging,
   CheckCircle2,
-  ChevronRight,
   Download,
-  Info,
   Monitor,
   ShieldCheck,
   Smartphone,

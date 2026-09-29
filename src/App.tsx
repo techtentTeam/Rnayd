@@ -27,6 +27,8 @@ import { SectorErrorBoundary } from './components/common/SectorErrorBoundary';
 import { AppSettingsModal } from './components/AppSettingsModal';
 import { ContextualMobileNav } from './components/layout/ContextualMobileNav';
 import { usePwaInstall } from './hooks/usePwaInstall';
+import { sanitizeAndVerifyOutboundUrl } from './lib/outboundSecurity';
+import { apiAdapter } from './services/apiAdapter';
 
 /**
  * Noor Al-Amani Platform - Main Application Component
@@ -82,6 +84,8 @@ export default function App() {
     handleAddReport,
     totalVisitsCount,
     spotlightPublisher,
+    navigationContext,
+    clearNavigationContext,
   } = useAppState();
 
   const {
@@ -91,27 +95,60 @@ export default function App() {
     confirmInstalledLocally,
   } = usePwaInstall();
 
+  // Local click cooldown memory (Map<publisherId, lastClickTimestamp>) to shield against click spamming (Protocol 88)
+  const lastClickMapRef = React.useRef<Map<string, number>>(new Map());
+
   // Sterilized Handlers (Protocol 16 & Protocol 88 - Resource Shield)
   const handleOpenPublisherLink = React.useCallback(
-    (targetPublisher: Publisher) => {
-      const updatedPublisher = {
-        ...targetPublisher,
-        totalVisitsFromPlatform: (targetPublisher.totalVisitsFromPlatform || 0) + 1,
-      };
-      setPublishers((prev) =>
-        prev.map((p) => (p.id === targetPublisher.id ? updatedPublisher : p))
-      );
-      handleRecordAction({
-        id: `act-${Date.now()}`,
-        publisherId: targetPublisher.id,
-        publisherName: targetPublisher.name,
-        platform: targetPublisher.platform,
-        timestamp: new Date().toISOString(),
-      });
+    async (targetPublisher: Publisher) => {
+      // 1. SOVP-SEC-OUTBOUND-URL-INTEGRITY-002: Click-time Forensic Verification & Sanitization
+      const validation = sanitizeAndVerifyOutboundUrl(targetPublisher.externalUrl, targetPublisher.platform);
+      if (!validation.isValid || !validation.safeUrl) {
+        console.error('[SECURITY BLOCK] Outbound navigation aborted: Tampered or malicious URL detected', validation.violationType);
+        return;
+      }
 
-      const url = targetPublisher.externalUrl?.trim();
-      if (url && /^https?:\/\//i.test(url)) {
-        window.open(url, '_blank', 'noopener,noreferrer');
+      // Always open link safely for the supporter (Zero-Friction Sovereign Mediator)
+      window.open(validation.safeUrl, '_blank', 'noopener,noreferrer');
+
+      // 2. Client-Side Click Spam Gate (5-second local cooldown per specification)
+      const now = Date.now();
+      const lastClick = lastClickMapRef.current.get(targetPublisher.id) || 0;
+      if (now - lastClick < 5000) {
+        console.warn(`[ANTI-SPAM SHIELD] Suppressing rapid consecutive click on "${targetPublisher.name}"`);
+        return;
+      }
+      lastClickMapRef.current.set(targetPublisher.id, now);
+
+      // 3. Server-Authoritative Anti-Fraud Registration
+      try {
+        const visitResult = await apiAdapter.recordOutboundVisit({
+          publisherId: targetPublisher.id,
+          platform: targetPublisher.platform,
+          targetUrl: validation.safeUrl,
+        });
+
+        // Increment local counter and create audit log ONLY if server approves or verifies
+        if (visitResult.incrementCount !== false) {
+          const updatedPublisher = {
+            ...targetPublisher,
+            totalVisitsFromPlatform: (targetPublisher.totalVisitsFromPlatform || 0) + 1,
+          };
+          setPublishers((prev) =>
+            prev.map((p) => (p.id === targetPublisher.id ? updatedPublisher : p))
+          );
+          handleRecordAction({
+            id: `act-${Date.now()}`,
+            publisherId: targetPublisher.id,
+            publisherName: targetPublisher.name,
+            platform: targetPublisher.platform,
+            timestamp: new Date().toISOString(),
+          });
+        } else {
+          console.info(`[ANTI-FRAUD] Duplicate visit throttled by server for "${targetPublisher.name}"`);
+        }
+      } catch (err) {
+        console.error('[ANTI-FRAUD] Failed to dispatch visit verification', err);
       }
     },
     [setPublishers, handleRecordAction]
@@ -314,6 +351,8 @@ export default function App() {
                 lang={lang}
                 onRecordAction={handleRecordAction}
                 onAddReport={handleAddReport}
+                navigationContext={navigationContext}
+                onClearNavigationContext={clearNavigationContext}
               />
             </React.Suspense>
           </SectorErrorBoundary>

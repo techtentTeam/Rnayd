@@ -1,33 +1,9 @@
 import React, { useState } from 'react';
 import { Award, CheckCircle2, ChevronDown, Download, Eye, FileCheck, FolderArchive, History, Lock, QrCode, ShieldCheck, Sparkles, Zap } from 'lucide-react';
 import { AccordionEmptyState } from '../layout/AccordionEmptyState';
-import { Language } from '../../types';
+import { Language, SovereignCertificate, SovereignVaultRecord } from '../../types';
 
-
-export interface SovereignCertificate {
-  id: string;
-  certificateNo: string;
-  title: string;
-  issueDate: string;
-  issuer: string;
-  status: 'verified' | 'archived' | 'active';
-  category: string;
-  hashSignature: string;
-  type?: 'HONORARY' | 'JASMINE_ENDORSEMENT' | 'TRAFFIC_BOOST' | string;
-  endorsedChannelId?: string;
-  watermarkSeal?: string;
-}
-
-export interface SovereignVaultRecord {
-  id: string;
-  recordNo: string;
-  type: string;
-  targetChannel: string;
-  impactMetrics: string;
-  timestamp: string;
-  ghostShielded: boolean;
-  watermarkSeal: string;
-}
+export type { SovereignCertificate, SovereignVaultRecord };
 
 export interface SovereignVaultProps {
   certificates: SovereignCertificate[];
@@ -41,11 +17,11 @@ export interface SovereignVaultProps {
 
 /**
  * SovereignVault Component
- * Sovereign Unified Protocol: [Protocol No. 19 / Record No. 109]
+ * Sovereign Unified Protocol: [Protocol No. 19 / Record No. 109 / Protocol 110]
  * Governance Constraint: Pure Dumb Presentational UI (NA-DUMB-UI-CONSTRAINT-001 v1.0)
  * - Zero network calls, zero side effects
  * - 100% Props-driven data rendering for certificates & digital impact archives
- * - Completely free of financial complexity or monetary metrics
+ * - Non-monetary impact documentation strictly isolated from currency/financial metrics
  */
 export const SovereignVault: React.FC<SovereignVaultProps> = React.memo(({
   certificates,
@@ -57,14 +33,10 @@ export const SovereignVault: React.FC<SovereignVaultProps> = React.memo(({
   onExportVaultArchive,
 }) => {
   const isAr = lang === 'ar';
-  const [isOpen, setIsOpen] = useState<boolean>(false);
+  const [isOpen, setIsOpen] = useState<boolean>(true);
 
   return (
-    <div
-      id="sovereign-vault-pure-container"
-      className="w-full bg-slate-900/90 border border-slate-800/80 rounded-2xl md:rounded-3xl p-4 md:p-6 shadow-2xl space-y-4 relative overflow-hidden backdrop-blur-xl transition-all duration-300"
-    >
-      {/* Background Subtle Ambient Aura */}
+    <div id="sovereign-vault-pure-container" className="w-full bg-slate-900/90 border border-slate-800/80 rounded-2xl md:rounded-3xl p-4 md:p-6 shadow-2xl space-y-4 relative overflow-hidden backdrop-blur-xl transition-all duration-300">
       <div className="absolute top-0 right-0 w-80 h-80 bg-amber-500/5 rounded-full blur-3xl pointer-events-none -mr-28 -mt-28" />
 
       {/* Vault Header Bar */}
@@ -96,14 +68,12 @@ export const SovereignVault: React.FC<SovereignVaultProps> = React.memo(({
               </span>
             </div>
             <p className="text-xs text-slate-400 mt-0.5">
-              {isAr
-                ? 'توثيق شرفي سيادي غير مالي للشهادات وتوجيهات الدفعة المرورية محمي حواكمياً بوضعية الشبح'
-                : 'Honorary sovereign non-monetary certificates and traffic boost logs under Ghost Shield.'}
+              {isAr ? 'توثيق شرفي سيادي غير مالي للشهادات وتوجيهات الدفعة المرورية محمي حواكمياً بوضعية الشبح' : 'Honorary sovereign non-monetary certificates and traffic boost logs under Ghost Shield.'}
             </p>
           </div>
         </div>
 
-        {/* Export & Ghost Shield Badge & Accordion Toggle */}
+        {/* Action Controls & Ghost Badge */}
         <div className="flex items-center gap-2.5 shrink-0 self-start sm:self-auto flex-wrap sm:flex-nowrap">
           {isGhostMode && (
             <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-purple-500/10 text-purple-300 border border-purple-500/30 text-xs font-bold min-h-[44px]">
@@ -134,177 +104,134 @@ export const SovereignVault: React.FC<SovereignVaultProps> = React.memo(({
         </div>
       </div>
 
-      {/* Accordion Collapsible Body */}
-      <div
-        className={`grid transition-[grid-template-rows,opacity,margin] duration-300 ease-out ${
-          isOpen ? 'grid-rows-[1fr] opacity-100 mt-4' : 'grid-rows-[0fr] opacity-0 mt-0'
-        }`}
-      >
-        <div className="overflow-hidden space-y-6">
-
-      {/* SECTION 1: HONORARY SOVEREIGN CERTIFICATES */}
-      <div className="space-y-3 relative z-10">
-        <div className="flex items-center justify-between text-xs font-bold text-slate-300 px-1">
-          <span className="flex items-center gap-2">
-            <Award className="w-4 h-4 text-amber-400" />
-            <span>{isAr ? 'الشهادات الشرفية والتوثيق السيادي المعتمد' : 'Honorary Sovereign Certificates'}</span>
-          </span>
-          <span className="text-slate-500 text-[11px]">
-            {isAr ? `إجمالي الشهادات: ${certificates.length}` : `Total Certificates: ${certificates.length}`}
-          </span>
-        </div>
-
-        {certificates.length === 0 ? (
-          <AccordionEmptyState
-            titleAr="لا توجد شهادات توثيق سيادية مسجلة بعد"
-            titleEn="No Sovereign Certificates Issued Yet"
-            descriptionAr="قم بتأكيد تبني قناتين ميدانيتين على الأقل وإرسال أول توجيه رسمي لإصدار شهادة التوثيق الشرفية وختمها بختم المائية الرقمية."
-            descriptionEn="Adopt at least 2 field channels and send official guidance to earn your official watermarked sovereign certificate."
-            icon={Award}
-            badgeTextAr="الخزانة الرقمية"
-            badgeTextEn="Digital Vault"
-            lang={isAr ? 'ar' : 'en'}
-          />
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {certificates.map((cert) => (
-              <div
-                key={cert.id}
-                id={`sovereign-cert-${cert.id}`}
-                className="bg-slate-950/80 border border-slate-800 hover:border-amber-500/40 p-4 rounded-2xl space-y-3 transition group relative overflow-hidden"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <div className="p-2.5 bg-amber-500/10 border border-amber-500/20 rounded-xl text-amber-400">
-                      <FileCheck className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <h4 className="text-sm font-bold text-white group-hover:text-amber-300 transition">
-                        {cert.title}
-                      </h4>
-                      <p className="text-[11px] text-slate-400 mt-0.5 flex items-center gap-1.5 flex-wrap">
-                        <span>{cert.issuer}</span>
-                        <span>•</span>
-                        <span className="text-slate-500">{cert.certificateNo}</span>
-                        {cert.type === 'JASMINE_ENDORSEMENT' && (
-                          <>
-                            <span>•</span>
-                            <span className="px-1.5 py-0.2 text-[9px] rounded bg-purple-500/20 text-purple-300 border border-purple-500/30">
-                              {isAr ? 'تزكية ياسمين' : 'Jasmine Endorsement'}
-                            </span>
-                          </>
-                        )}
-                      </p>
-                    </div>
-                  </div>
-
-                  <span className="px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 text-[10px] font-extrabold flex items-center gap-1 shrink-0">
-                    <CheckCircle2 className="w-3 h-3 text-emerald-400" />
-                    <span>{isAr ? 'مختومة 100%' : 'Sealed'}</span>
-                  </span>
-                </div>
-
-                {/* Hash Signature & Interactive Callbacks */}
-                <div className="flex items-center justify-between pt-2 border-t border-slate-800/80 text-[11px]">
-                  <span className="text-slate-500 font-mono text-[10px] truncate max-w-[180px]" title={cert.hashSignature}>
-                    {cert.hashSignature}
-                  </span>
-
-                  <div className="flex items-center gap-2">
-                    {onPreviewCertificate && (
-                      <button
-                        type="button"
-                        onClick={() => onPreviewCertificate(cert.id)}
-                        className="p-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg transition border border-slate-700 flex items-center gap-1 cursor-pointer text-[10px]"
-                      >
-                        <Eye className="w-3.5 h-3.5 text-amber-400" />
-                        <span>{isAr ? 'معاينة' : 'View'}</span>
-                      </button>
-                    )}
-
-                    {onDownloadCertificate && (
-                      <button
-                        type="button"
-                        onClick={() => onDownloadCertificate(cert.id)}
-                        className="p-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg transition border border-slate-700 flex items-center gap-1 cursor-pointer text-[10px]"
-                      >
-                        <Download className="w-3.5 h-3.5 text-emerald-400" />
-                        <span>{isAr ? 'تحميل' : 'Download'}</span>
-                      </button>
-                    )}
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* SECTION 2: NON-MONETARY TRAFFIC SURGE AUDIT LOGS */}
-      <div className="space-y-3 relative z-10 pt-2 border-t border-slate-800/80">
-        <div className="flex items-center justify-between text-xs font-bold text-slate-300 px-1">
-          <span className="flex items-center gap-2">
-            <History className="w-4 h-4 text-cyan-400" />
-            <span>{isAr ? 'أرشيف التوجيه المروري غير المالي الموثق' : 'Non-Monetary Traffic Boost Audit Archive'}</span>
-          </span>
-          <span className="text-xs text-emerald-400 font-semibold flex items-center gap-1">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>{isAr ? 'أثر سيادي مستدام' : 'Sovereign Impact'}</span>
-          </span>
-        </div>
-
-        <div className="grid grid-cols-1 gap-3">
-          {vaultRecords.map((rec) => (
-            <div
-              key={rec.id}
-              className="bg-slate-950/70 border border-slate-800 hover:border-cyan-500/30 p-3.5 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
-            >
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-slate-900 border border-slate-800 rounded-xl text-cyan-400">
-                  <Zap className="w-4 h-4" />
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold text-white">{rec.targetChannel}</span>
-                    <span className="text-[10px] px-2 py-0.5 bg-slate-900 text-cyan-300 rounded-full border border-slate-800">
-                      {rec.recordNo}
-                    </span>
-                  </div>
-                  <p className="text-[11px] text-slate-400 mt-0.5">
-                    {rec.type} • {rec.impactMetrics}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-3 text-right sm:text-left justify-between sm:justify-end border-t sm:border-t-0 border-slate-800 pt-2 sm:pt-0">
-                <div className="flex flex-col">
-                  <span className="text-[10px] text-slate-500">{rec.timestamp}</span>
-                  <span className="text-[10px] font-mono text-emerald-400">{rec.watermarkSeal}</span>
-                </div>
-
-                <div
-                  className="p-1.5 bg-slate-900 border border-slate-800 rounded-lg text-slate-400"
-                  title={isAr ? 'ختم مائي غير قابل للتزوير' : 'Non-tamperable watermark seal'}
-                >
-                  <QrCode className="w-4 h-4 text-amber-400" />
-                </div>
-              </div>
+      {/* Accordion Body */}
+      {isOpen && (
+        <div className="overflow-hidden space-y-6 pt-2 animate-fade-in">
+          {/* SECTION 1: HONORARY SOVEREIGN CERTIFICATES */}
+          <div className="space-y-3 relative z-10">
+            <div className="flex items-center justify-between text-xs font-bold text-slate-300 px-1">
+              <span className="flex items-center gap-2">
+                <Award className="w-4 h-4 text-amber-400" />
+                <span>{isAr ? 'الشهادات الشرفية والتوثيق السيادي المعتمد' : 'Honorary Sovereign Certificates'}</span>
+              </span>
+              <span className="text-slate-500 text-[11px]">{isAr ? `إجمالي الشهادات: ${certificates.length}` : `Total Certificates: ${certificates.length}`}</span>
             </div>
-          ))}
-        </div>
-      </div>
 
-      {/* FOOTER GOVERNANCE STATEMENT */}
-      <div className="p-3.5 rounded-xl bg-slate-950/90 border border-slate-800/80 flex items-center gap-3 text-xs text-slate-300 relative z-10">
-        <Lock className="w-4 h-4 text-amber-400 shrink-0" />
-        <p className="text-[11px]">
-          {isAr
-            ? 'تضمن الخزانة السيادية حفظ الشهادات والأرشيف غير المالي بأعلى مستويات الخصوصية والتشفير المائي. يخضع المكون حواكمياً لقيد الواجهات الصامتة (NA-DUMB-UI-CONSTRAINT-001 v1.0) والبروتوكول السيادي [NA-SOVEREIGN-PROTOCOL-VAULT-ENFORCEMENT-018].'
-            : 'Sovereign Vault ensures non-monetary impact logs and certificates are watermarked and cryptographically preserved under NA-DUMB-UI-CONSTRAINT-001 v1.0 and Protocol 018.'}
-        </p>
-      </div>
+            {certificates.length === 0 ? (
+              <AccordionEmptyState
+                titleAr="لا توجد شهادات توثيق سيادية مسجلة بعد"
+                titleEn="No Sovereign Certificates Issued Yet"
+                descriptionAr="قم بتأكيد تبني قناتين ميدانيتين على الأقل وإرسال أول توجيه رسمي لإصدار شهادة التوثيق الشرفية وختمها بختم المائية الرقمية."
+                descriptionEn="Adopt at least 2 field channels and send official guidance to earn your official watermarked sovereign certificate."
+                icon={Award}
+                badgeTextAr="الخزانة الرقمية"
+                badgeTextEn="Digital Vault"
+                lang={isAr ? 'ar' : 'en'}
+              />
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {certificates.map((cert) => (
+                  <div key={cert.id} id={`sovereign-cert-${cert.id}`} className="bg-slate-950/80 border border-slate-800 hover:border-amber-500/40 p-4 rounded-2xl space-y-3 transition group relative overflow-hidden">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-3">
+                        <div className="p-2.5 bg-amber-500/10 border border-amber-500/20 rounded-xl text-amber-400">
+                          <FileCheck className="w-5 h-5" />
+                        </div>
+                        <div>
+                          <h4 className="text-sm font-bold text-white group-hover:text-amber-300 transition">{cert.title}</h4>
+                          <p className="text-[11px] text-slate-400 mt-0.5 flex items-center gap-1.5 flex-wrap">
+                            <span>{cert.issuer}</span>
+                            <span>•</span>
+                            <span className="text-slate-500">{cert.certificateNo}</span>
+                            {cert.type === 'JASMINE_ENDORSEMENT' && (
+                              <span className="px-1.5 py-0.2 text-[9px] rounded bg-purple-500/20 text-purple-300 border border-purple-500/30">
+                                {isAr ? 'تزكية ياسمين' : 'Jasmine Endorsement'}
+                              </span>
+                            )}
+                          </p>
+                        </div>
+                      </div>
+                      <span className="px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 text-[10px] font-extrabold flex items-center gap-1 shrink-0">
+                        <CheckCircle2 className="w-3 h-3 text-emerald-400" />
+                        <span>{isAr ? 'مختومة 100%' : 'Sealed'}</span>
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between pt-2 border-t border-slate-800/80 text-[11px]">
+                      <span className="text-slate-500 font-mono text-[10px] truncate max-w-[180px]" title={cert.hashSignature}>{cert.hashSignature}</span>
+                      <div className="flex items-center gap-2">
+                        {onPreviewCertificate && (
+                          <button type="button" onClick={() => onPreviewCertificate(cert.id)} className="p-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg transition border border-slate-700 flex items-center gap-1 cursor-pointer text-[10px]">
+                            <Eye className="w-3.5 h-3.5 text-amber-400" />
+                            <span>{isAr ? 'معاينة' : 'View'}</span>
+                          </button>
+                        )}
+                        {onDownloadCertificate && (
+                          <button type="button" onClick={() => onDownloadCertificate(cert.id)} className="p-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg transition border border-slate-700 flex items-center gap-1 cursor-pointer text-[10px]">
+                            <Download className="w-3.5 h-3.5 text-emerald-400" />
+                            <span>{isAr ? 'تحميل' : 'Download'}</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* SECTION 2: NON-MONETARY TRAFFIC SURGE AUDIT LOGS */}
+          <div className="space-y-3 relative z-10 pt-2 border-t border-slate-800/80">
+            <div className="flex items-center justify-between text-xs font-bold text-slate-300 px-1">
+              <span className="flex items-center gap-2">
+                <History className="w-4 h-4 text-cyan-400" />
+                <span>{isAr ? 'أرشيف التوجيه المروري غير المالي الموثق' : 'Non-Monetary Traffic Boost Audit Archive'}</span>
+              </span>
+              <span className="text-xs text-emerald-400 font-semibold flex items-center gap-1">
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>{isAr ? 'أثر سيادي مستدام' : 'Sovereign Impact'}</span>
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3">
+              {vaultRecords.map((rec) => (
+                <div key={rec.id} className="bg-slate-950/70 border border-slate-800 hover:border-cyan-500/30 p-3.5 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 bg-slate-900 border border-slate-800 rounded-xl text-cyan-400"><Zap className="w-4 h-4" /></div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-white">{rec.targetChannel}</span>
+                        <span className="text-[10px] px-2 py-0.5 bg-slate-900 text-cyan-300 rounded-full border border-slate-800">{rec.recordNo}</span>
+                      </div>
+                      <p className="text-[11px] text-slate-400 mt-0.5">{rec.type} • {rec.impactMetrics}</p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-3 text-right sm:text-left justify-between sm:justify-end border-t sm:border-t-0 border-slate-800 pt-2 sm:pt-0">
+                    <div className="flex flex-col">
+                      <span className="text-[10px] text-slate-500">{rec.timestamp}</span>
+                      <span className="text-[10px] font-mono text-emerald-400">{rec.watermarkSeal}</span>
+                    </div>
+                    <div className="p-1.5 bg-slate-900 border border-slate-800 rounded-lg text-slate-400" title={isAr ? 'ختم مائي غير قابل للتزوير' : 'Non-tamperable watermark seal'}>
+                      <QrCode className="w-4 h-4 text-amber-400" />
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* FOOTER GOVERNANCE STATEMENT */}
+          <div className="p-3.5 rounded-xl bg-slate-950/90 border border-slate-800/80 flex items-center gap-3 text-xs text-slate-300 relative z-10">
+            <Lock className="w-4 h-4 text-amber-400 shrink-0" />
+            <p className="text-[11px]">
+              {isAr
+                ? 'تضمن الخزانة السيادية حفظ الشهادات والأرشيف غير المالي بأعلى مستويات الخصوصية والتشفير المائي. يخضع المكون حواكمياً لقيد الواجهات الصامتة (NA-DUMB-UI-CONSTRAINT-001 v1.0) وبروتوكول 110.'
+                : 'Sovereign Vault ensures non-monetary impact logs and certificates are watermarked and cryptographically preserved under Protocol 110.'}
+            </p>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 });

@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { AlertTriangle, Award, Check, ChevronDown, Clock, ExternalLink, Pause, Play, RotateCcw, Search, Sparkles, Target, X } from 'lucide-react';
+import { AlertTriangle, Award, Check, ChevronDown, Clock, ExternalLink, Pause, Play, RotateCcw, Search, Target, X } from 'lucide-react';
 import { useSupportStopwatch } from '../hooks/useSupportStopwatch';
 import { useSupporterBadges } from '../hooks/useSupporterBadges';
 import { motion, AnimatePresence } from 'motion/react';
@@ -45,7 +45,7 @@ export const SupportStopwatchWidget: React.FC<SupportStopwatchWidgetProps> = ({
     formatTime,
   } = useSupportStopwatch();
 
-  const { calculatedViews, badgeTitle, badgeIcon, progressToNextBadge } = useSupporterBadges(totalDonatedMinutes, completedSessions, supportedChannelsCount, isAr);
+  const { calculatedViews, badgeTitle, progressToNextBadge } = useSupporterBadges(totalDonatedMinutes, completedSessions, supportedChannelsCount, isAr);
   const [showPostSessionPrompt, setShowPostSessionPrompt] = useState(false);
   const [isChannelPickerOpen, setIsChannelPickerOpen] = useState(false);
   const [channelSearchQuery, setChannelSearchQuery] = useState('');

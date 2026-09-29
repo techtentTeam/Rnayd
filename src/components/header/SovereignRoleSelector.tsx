@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { UserRole } from '../../types';
 import { RoleConfigItem, SOVEREIGN_ROLES } from '../../config/headerNavConfig';
+import { governanceAuthService } from '../../services/governanceAuthService';
 
 export interface SovereignRoleSelectorProps {
   role: UserRole;
@@ -33,7 +34,11 @@ export const SovereignRoleSelector: React.FC<SovereignRoleSelectorProps> = React
   const [pinError, setPinError] = useState(false);
 
   const handleRoleClick = useCallback((item: RoleConfigItem) => {
-    if ((item.role === 'ADMIN' || item.role === 'AUDITOR') && role !== item.role) {
+    if (governanceAuthService.isProtectedRole(item.role) && role !== item.role) {
+      if (governanceAuthService.isAuthorizedSession(item.role)) {
+        onSelectRole(item.role, item.targetTab);
+        return;
+      }
       setSecurityPromptRole({ role: item.role, targetTab: item.targetTab });
       setEnteredPin('');
       setPinError(false);
@@ -44,7 +49,8 @@ export const SovereignRoleSelector: React.FC<SovereignRoleSelectorProps> = React
 
   const handleVerifyPinAndProceed = useCallback(() => {
     if (!securityPromptRole) return;
-    if (enteredPin.trim() === '2026' || enteredPin.trim() === '') {
+    const isValid = governanceAuthService.verifyGovernancePin(securityPromptRole.role, enteredPin);
+    if (isValid) {
       onSelectRole(securityPromptRole.role, securityPromptRole.targetTab);
       setSecurityPromptRole(null);
       setEnteredPin('');

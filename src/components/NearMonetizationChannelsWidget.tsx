@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, ArrowRight, ExternalLink, Flame, MapPin, Sparkles, TrendingUp } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Flame } from 'lucide-react';
 import { motion } from 'motion/react';
 
 import { Publisher, Language } from '../types';

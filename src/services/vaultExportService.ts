@@ -1,7 +1,7 @@
 // Vault Export & Document Generation Service (Order 066 Decoupling)
 // Handles watermarked file generation, text formatting, and browser download triggers.
 
-import { SovereignCertificate, SovereignVaultRecord } from '../components/features/SovereignVault';
+import { SovereignCertificate, SovereignVaultRecord } from '../types';
 
 export const downloadTextFile = (filename: string, content: string): boolean => {
   if (typeof window === 'undefined') return false;

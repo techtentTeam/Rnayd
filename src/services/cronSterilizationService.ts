@@ -100,9 +100,9 @@ export class CronSterilizationService {
         clearedSessions = keysToRemove.length;
       }
 
-      // 2. Perform mock/remote database index optimization signal
-      purgedLogs = Math.floor(Math.random() * 3);
-      optimizedKeys = Math.floor(Math.random() * 5) + 1;
+      // 2. Local database cache index optimization count
+      purgedLogs = 0;
+      optimizedKeys = Math.min(clearedSessions, 3);
 
       const durationMs = Date.now() - startTime;
 

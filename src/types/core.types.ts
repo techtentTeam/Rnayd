@@ -48,3 +48,26 @@ export type AdopterStageId =
   | 'vault'          // 5. الخزانة السيادية والشهادات
   | 'calculator'     // 6. حاسبة الأثر والتبني الفوري
   | 'radar';         // 7. رادار النقاء وفحص القنوات المتبناة
+
+/**
+ * نموذج سلطة البيانات السيادية الخماسي (SOVP-SEC-DATA-002)
+ * The 5-Tier State Authority Architecture
+ */
+export type StateAuthorityTier =
+  | 'SOURCE_OF_TRUTH'        // 1. الخادم المركزي الحصري (Server Memory / Persistent DB)
+  | 'CACHED_REPRESENTATION'  // 2. كاش القراءة المؤقت في الذاكرة (Read-Only UI State)
+  | 'OFFLINE_INTENT'         // 3. طابور النوايا المعلقة في LocalStorage (Pending Mutation Intents)
+  | 'DERIVED_STATE'          // 4. الحالة المشتقة رياضياً (Pure Calculation e.g., FairScore)
+  | 'AUDIT_REPRESENTATION';  // 5. سجل التدقيق السحابي غير القابل للتراجع (Immutable Append-Only Log)
+
+/**
+ * الغلاف الحوكمي لسلطة البيانات ومطابقة النسخ (Optimistic Concurrency Envelope)
+ */
+export interface StateAuthorityEnvelope<T> {
+  data: T;
+  revision: number;
+  authoritySource: StateAuthorityTier;
+  updatedAt: string;
+  isStale?: boolean;
+}
+

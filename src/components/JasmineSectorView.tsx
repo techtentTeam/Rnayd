@@ -326,9 +326,9 @@ export const JasmineSectorView: React.FC<JasmineSectorViewProps> = ({
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder={isAr ? 'ابحث عن داعم، مشهور، أو قناة ميدانية...' : 'Search supporter or channel...'}
-                  className="w-full bg-slate-950 text-slate-100 text-xs sm:text-sm rounded-xl pl-3 pr-9 py-2.5 border border-emerald-500/20 hover:border-emerald-500/40 focus:border-amber-500 outline-none transition min-h-[44px] shadow-inner"
+                  className="w-full bg-slate-950 text-slate-100 text-xs sm:text-sm rounded-xl ps-9 pe-3 rtl:pr-9 rtl:pl-3 ltr:pl-9 ltr:pr-3 py-2.5 border border-emerald-500/20 hover:border-emerald-500/40 focus:border-amber-500 outline-none transition min-h-[44px] shadow-inner"
                 />
-                <Search className="w-4 h-4 absolute right-3 top-3 text-slate-500" />
+                <Search className="w-4 h-4 absolute top-3.5 start-3 rtl:right-3 rtl:left-auto ltr:left-3 ltr:right-auto text-slate-500 pointer-events-none" />
               </div>
             </div>
 

@@ -277,13 +277,13 @@ export const SupporterTimeline: React.FC<SupporterTimelineProps> = ({
       <div className="bg-slate-950/80 p-3.5 rounded-xl border border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
         {/* Search */}
         <div className="relative w-full sm:w-72">
-          <Search className="absolute right-3 top-3.5 w-3.5 h-3.5 text-slate-500" />
+          <Search className="absolute top-3.5 start-3 rtl:right-3 rtl:left-auto ltr:left-3 ltr:right-auto w-3.5 h-3.5 text-slate-500 pointer-events-none" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={isAr ? 'بحث باسم الناشر أو المنصة أو المعرّف...' : 'Search channel name, platform...'}
-            className="w-full bg-slate-900 border border-slate-800 rounded-lg pr-9 pl-3 py-2 text-base md:text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 transition min-h-[44px] touch-manipulation"
+            className="w-full bg-slate-900 border border-slate-800 rounded-lg ps-9 pe-3 rtl:pr-9 rtl:pl-3 ltr:pl-9 ltr:pr-3 py-2 text-base md:text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 transition min-h-[44px] touch-manipulation"
           />
         </div>
 

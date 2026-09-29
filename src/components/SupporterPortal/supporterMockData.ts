@@ -1,6 +1,4 @@
-import { SovereignCertificate, SovereignVaultRecord } from '../features/SovereignVault';
-import { IntegrityChannelItem } from '../features/IntegrityHealthRadar';
-import { Publisher } from '../../types';
+import { Publisher, SovereignCertificate, SovereignVaultRecord, IntegrityChannelItem } from '../../types';
 
 export interface SupporterProfileData {
   id: string;

@@ -4,7 +4,7 @@ import { RaedaSuccessArchive, Language, Publisher } from '../types';
 import { sectorInterconnector } from '../services/sectorInterconnector';
 import { translations } from '../lib/i18n';
 import { TrustBadge } from './TrustBadge';
-import { OutboundNoticeModal } from './SupporterPortal/SupporterModals';
+import { OutboundNoticeModal } from './common/OutboundNoticeModal';
 
 interface RaedaSectorViewProps {
   setCurrentTab?: (tab: string) => void;

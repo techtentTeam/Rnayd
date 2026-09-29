@@ -1,5 +1,14 @@
 import React from 'react';
-import { Publisher, Language, CategoryType, PlatformType } from '../../types';
+import {
+  Publisher,
+  Language,
+  CategoryType,
+  PlatformType,
+  GeopoliticalRegionCode,
+  VolunteerWorkDomain,
+  IndividualContentDomain,
+  CrisisNatureType,
+} from '../../types';
 import { SupporterProfileData } from './supporterMockData';
 import { SupporterExploreFilterPanel } from './SupporterExploreFilterPanel';
 import { SupporterExploreChannelCard } from './SupporterExploreChannelCard';
@@ -16,6 +25,16 @@ interface SupporterExploreTabProps {
     setSelectedPlatform?: (p: PlatformType | 'ALL') => void;
     selectedRegion: string;
     setSelectedRegion: (r: string) => void;
+    selectedGeopoliticalRegion?: GeopoliticalRegionCode | 'ALL';
+    setSelectedGeopoliticalRegion?: (r: GeopoliticalRegionCode | 'ALL') => void;
+    selectedVolunteerDomain?: VolunteerWorkDomain | 'ALL';
+    setSelectedVolunteerDomain?: (v: VolunteerWorkDomain | 'ALL') => void;
+    selectedContentDomain?: IndividualContentDomain | 'ALL';
+    setSelectedContentDomain?: (c: IndividualContentDomain | 'ALL') => void;
+    selectedCrisisNature?: CrisisNatureType | 'ALL';
+    setSelectedCrisisNature?: (cr: CrisisNatureType | 'ALL') => void;
+    isIpc5Only?: boolean;
+    setIsIpc5Only?: React.Dispatch<React.SetStateAction<boolean>> | ((b: boolean | ((prev: boolean) => boolean)) => void);
     sortBy: string;
     setSortBy: (s: any) => void;
     showDormantChannels: boolean;
@@ -48,6 +67,16 @@ export const SupporterExploreTab: React.FC<SupporterExploreTabProps> = React.mem
     setSelectedPlatform,
     selectedRegion,
     setSelectedRegion,
+    selectedGeopoliticalRegion = 'ALL',
+    setSelectedGeopoliticalRegion,
+    selectedVolunteerDomain = 'ALL',
+    setSelectedVolunteerDomain,
+    selectedContentDomain = 'ALL',
+    setSelectedContentDomain,
+    selectedCrisisNature = 'ALL',
+    setSelectedCrisisNature,
+    isIpc5Only = false,
+    setIsIpc5Only,
     sortBy,
     setSortBy,
     showDormantChannels,
@@ -65,10 +94,28 @@ export const SupporterExploreTab: React.FC<SupporterExploreTabProps> = React.mem
       if (setSelectedCategory) setSelectedCategory('ALL');
       if (setSelectedPlatform) setSelectedPlatform('ALL');
       setSelectedRegion('ALL');
+      if (setSelectedGeopoliticalRegion) setSelectedGeopoliticalRegion('ALL');
+      if (setSelectedVolunteerDomain) setSelectedVolunteerDomain('ALL');
+      if (setSelectedContentDomain) setSelectedContentDomain('ALL');
+      if (setSelectedCrisisNature) setSelectedCrisisNature('ALL');
+      if (setIsIpc5Only) setIsIpc5Only(false);
       setSortBy('FAIR');
       setShowDormantChannels(false);
     }
-  }, [resetFilters, setSearchQuery, setSelectedCategory, setSelectedPlatform, setSelectedRegion, setSortBy, setShowDormantChannels]);
+  }, [
+    resetFilters,
+    setSearchQuery,
+    setSelectedCategory,
+    setSelectedPlatform,
+    setSelectedRegion,
+    setSelectedGeopoliticalRegion,
+    setSelectedVolunteerDomain,
+    setSelectedContentDomain,
+    setSelectedCrisisNature,
+    setIsIpc5Only,
+    setSortBy,
+    setShowDormantChannels,
+  ]);
 
   const sponsoredSet = React.useMemo(() => {
     return new Set(supporterProfile.sponsoredPublisherIds || []);
@@ -88,6 +135,16 @@ export const SupporterExploreTab: React.FC<SupporterExploreTabProps> = React.mem
         setSelectedPlatform={setSelectedPlatform}
         selectedRegion={selectedRegion}
         setSelectedRegion={setSelectedRegion}
+        selectedGeopoliticalRegion={selectedGeopoliticalRegion}
+        setSelectedGeopoliticalRegion={setSelectedGeopoliticalRegion}
+        selectedVolunteerDomain={selectedVolunteerDomain}
+        setSelectedVolunteerDomain={setSelectedVolunteerDomain}
+        selectedContentDomain={selectedContentDomain}
+        setSelectedContentDomain={setSelectedContentDomain}
+        selectedCrisisNature={selectedCrisisNature}
+        setSelectedCrisisNature={setSelectedCrisisNature}
+        isIpc5Only={isIpc5Only}
+        setIsIpc5Only={setIsIpc5Only}
         sortBy={sortBy}
         setSortBy={setSortBy}
         showDormantChannels={showDormantChannels}

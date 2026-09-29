@@ -54,6 +54,8 @@ interface SupporterPortalViewProps {
   onRecordAction: (action: SupporterAction) => void;
   onAddReport?: (report: any) => void;
   isLoading?: boolean;
+  navigationContext?: Record<string, unknown> | null;
+  onClearNavigationContext?: () => void;
 }
 
 export const SupporterPortalView: React.FC<SupporterPortalViewProps> = React.memo(({
@@ -65,6 +67,8 @@ export const SupporterPortalView: React.FC<SupporterPortalViewProps> = React.mem
   onRecordAction,
   onAddReport,
   isLoading = false,
+  navigationContext,
+  onClearNavigationContext,
 }) => {
   const t = translations[lang];
   const { recordActionWithCooldown } = useSupporterActions(onRecordAction);
@@ -125,6 +129,21 @@ export const SupporterPortalView: React.FC<SupporterPortalViewProps> = React.mem
     onRecordAction: recordActionWithCooldown,
     onAddReport,
   });
+
+  // Consume Arterial Cross-Sector Context (Protocol 18 & Protocol 43)
+  React.useEffect(() => {
+    if (navigationContext) {
+      if (navigationContext.targetSubTab && typeof navigationContext.targetSubTab === 'string') {
+        setAccountTab(navigationContext.targetSubTab as any);
+      }
+      if (navigationContext.targetChannelId && typeof navigationContext.targetChannelId === 'string') {
+        setGuidanceTargetChannelId(navigationContext.targetChannelId);
+      }
+      if (onClearNavigationContext) {
+        onClearNavigationContext();
+      }
+    }
+  }, [navigationContext, setAccountTab, setGuidanceTargetChannelId, onClearNavigationContext]);
 
   // Protocol 16 / Protocol 88: Memoized performance hygiene & SSOT calculations
   const totalEngagementHours = useMemo(() => {
@@ -198,6 +217,16 @@ export const SupporterPortalView: React.FC<SupporterPortalViewProps> = React.mem
   const handleCloseOutboundModal = useCallback(() => {
     setActiveOutboundPublisher(null);
   }, [setActiveOutboundPublisher]);
+
+  // SOVEREIGN-PROTOCOL-110 (Clause 2): Mandatory memoization of Props arrays for PWA mobile performance
+  const memoizedVaultCertificates = useMemo(
+    () => supporterCertificates || [],
+    [supporterCertificates]
+  );
+  const memoizedVaultRecords = useMemo(
+    () => supporterVaultRecords || [],
+    [supporterVaultRecords]
+  );
 
   const handleCloseReportModal = useCallback(() => {
     setReportingPublisher(null);
@@ -436,18 +465,26 @@ export const SupporterPortalView: React.FC<SupporterPortalViewProps> = React.mem
         />
       )}
 
-      {/* TAB 5: SOVEREIGN VAULT & CERTIFICATES LAYER */}
+      {/* TAB 5: SOVEREIGN VAULT & CERTIFICATES LAYER (Protocol 19 / Record 109 & Protocol 110) */}
       {accountTab === 'vault' && (
         <div className="space-y-6" id="sovereign-vault-injection-container">
-          <SovereignVault
-            certificates={supporterCertificates}
-            vaultRecords={supporterVaultRecords}
-            isGhostMode={isGhostMode}
-            lang={lang}
-            onPreviewCertificate={handlePreviewCertificate}
-            onDownloadCertificate={handleDownloadCertificate}
-            onExportVaultArchive={handleExportVaultArchive}
-          />
+          {isLoading ? (
+            <div className="w-full bg-slate-900/60 border border-slate-800 rounded-2xl md:rounded-3xl p-6 animate-pulse space-y-4">
+              <div className="h-10 bg-slate-800/80 rounded-xl w-1/3" />
+              <div className="h-32 bg-slate-800/50 rounded-2xl w-full" />
+              <div className="h-24 bg-slate-800/40 rounded-2xl w-full" />
+            </div>
+          ) : (
+            <SovereignVault
+              certificates={memoizedVaultCertificates}
+              vaultRecords={memoizedVaultRecords}
+              isGhostMode={isGhostMode}
+              lang={lang}
+              onPreviewCertificate={handlePreviewCertificate}
+              onDownloadCertificate={handleDownloadCertificate}
+              onExportVaultArchive={handleExportVaultArchive}
+            />
+          )}
         </div>
       )}
 

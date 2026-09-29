@@ -4,7 +4,7 @@ import { DalalTransitionChannel, Language, Publisher } from '../types';
 import { sectorInterconnector } from '../services/sectorInterconnector';
 import { translations, getCategoryLabel } from '../lib/i18n';
 import { TrustBadge } from './TrustBadge';
-import { OutboundNoticeModal } from './SupporterPortal/SupporterModals';
+import { OutboundNoticeModal } from './common/OutboundNoticeModal';
 
 interface DalalSectorViewProps {
   setCurrentTab?: (tab: string) => void;

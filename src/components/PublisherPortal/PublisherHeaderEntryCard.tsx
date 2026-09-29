@@ -38,46 +38,46 @@ export const PublisherHeaderEntryCard: React.FC<PublisherHeaderEntryCardProps> =
           </p>
         </div>
 
-        {/* Action Buttons Group (تسجيل الدخول، فتح حساب جديد، ودخول مالك المشروع للتطوير) */}
+        {/* Action Buttons Group (إعادة ضبط التراتب الهرمي السيادي: إجراء أولي فتح حساب، إجراء ثانوي تسجيل دخول، إجراء فرعي متواضع للمطور) */}
         <div className="flex flex-col sm:flex-row lg:flex-col xl:flex-row items-stretch sm:items-center gap-2.5 w-full lg:w-auto shrink-0 bg-slate-950/80 p-2.5 rounded-2xl border border-slate-800">
-          {/* Dev Owner Login Button (دخول مالك المشروع للتطوير) */}
+          {/* 1. Primary CTA: Register Button (الإجراء الأولي البارز: فتح حساب جديد - أبيض على زمردي) */}
           <button
             type="button"
-            onClick={onOpenOwnerDevModal}
-            className="px-4 py-3 rounded-xl text-xs font-black bg-slate-900 hover:bg-slate-800 border border-cyan-500/50 hover:border-cyan-400 transition shadow-[0_0_10px_rgba(34,211,238,0.3)] flex items-center justify-center gap-2 cursor-pointer touch-manipulation min-h-[44px] active:scale-95"
-            title={isAr ? 'فتح نافذة الدخول الفوري لمالك المشروع للتسهيل والتطوير' : 'Dev Owner Quick Login'}
+            onClick={onOpenRegister}
+            className="px-5 py-3 rounded-xl text-xs font-black bg-gradient-to-r from-emerald-600 via-emerald-500 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white border border-emerald-400/50 shadow-lg shadow-emerald-950/60 ring-1 ring-emerald-400/30 transition flex items-center justify-center gap-2 cursor-pointer touch-manipulation min-h-[44px] active:scale-95"
+            title={isAr ? 'فتح حساب ناشر ميداني جديد في المنظومة' : 'Register New Field Publisher'}
           >
-            <Crown className="w-4 h-4 text-cyan-400 shrink-0 animate-pulse drop-shadow-[0_0_5px_rgba(34,211,238,0.5)]" />
-            <span className="text-yellow-400 drop-shadow-[0_0_5px_rgba(250,204,21,0.5)]">
-              {isAr ? 'دخول مالك المشروع (تطوير)' : 'Owner Dev Login'}
-            </span>
-            <span className="text-[9px] bg-slate-950 text-cyan-400 px-1.5 py-0.5 rounded font-mono border border-cyan-500/50 shadow-[0_0_5px_rgba(34,211,238,0.3)]">
-              DEV
-            </span>
+            <UserPlus className="w-4 h-4 text-white shrink-0" />
+            <span>{isAr ? 'فتح حساب جديد' : 'Register'}</span>
           </button>
 
-          {/* Login Button (تسجيل الدخول لحساب قائم) */}
+          {/* 2. Secondary CTA: Login Button (الإجراء الثانوي: تسجيل الدخول لحساب قائم) */}
           <button
             type="button"
             onClick={onToggleLogin}
             className={`px-4 py-3 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-2 cursor-pointer touch-manipulation min-h-[44px] active:scale-95 ${
               authMode === 'LOGIN'
                 ? 'bg-slate-800 text-emerald-300 border border-emerald-500/50 shadow-inner'
-                : 'bg-slate-900 text-slate-200 border border-slate-800 hover:text-emerald-300 hover:border-emerald-500/30'
+                : 'bg-slate-900 text-slate-200 border border-slate-700/80 hover:text-white hover:border-emerald-500/40 hover:bg-slate-850'
             }`}
+            title={isAr ? 'تسجيل الدخول لحساب ناشر مسجل مسبقاً' : 'Login to existing account'}
           >
             <LogIn className="w-4 h-4 text-emerald-400 shrink-0" />
             <span>{isAr ? 'تسجيل الدخول' : 'Login'}</span>
           </button>
 
-          {/* Register Button (فتح حساب ناشر جديد) */}
+          {/* 3. Tertiary CTA: Dev Owner Login (إجراء فرعي متواضع مرحلي لغايات التطوير والاختبار) */}
           <button
             type="button"
-            onClick={onOpenRegister}
-            className="px-4 py-3 rounded-xl text-xs font-extrabold bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-600 hover:from-emerald-400 hover:to-teal-400 text-yellow-400 transition shadow-lg flex items-center justify-center gap-2 cursor-pointer touch-manipulation min-h-[44px] active:scale-95"
+            onClick={onOpenOwnerDevModal}
+            className="px-3 py-2 rounded-xl text-[11px] font-medium bg-slate-950/90 hover:bg-slate-900 border border-slate-800/80 hover:border-slate-700 text-slate-400 hover:text-slate-200 transition flex items-center justify-center gap-1.5 cursor-pointer touch-manipulation min-h-[38px] active:scale-95"
+            title={isAr ? 'أداة اختبار وتطوير مرحلية ومؤقتة لمالك المشروع' : 'Temporary Dev Testing Tool'}
           >
-            <UserPlus className="w-4 h-4 text-cyan-400 shrink-0 animate-pulse drop-shadow-[0_0_5px_rgba(34,211,238,0.5)]" />
-            <span>{isAr ? 'فتح حساب جديد' : 'Register'}</span>
+            <Crown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+            <span>{isAr ? 'دخول المطور (مؤقت)' : 'Dev Testing'}</span>
+            <span className="text-[9px] bg-slate-900 text-slate-400 px-1 py-0.5 rounded font-mono border border-slate-800">
+              DEV
+            </span>
           </button>
         </div>
       </div>

@@ -8,6 +8,7 @@ import {
   validatePublisherForm,
   INITIAL_PUBLISHER_FORM_DATA,
   PublisherFormData,
+  sanitizeAndVerifyOutboundUrl,
 } from '../publisherValidationService';
 import { Publisher } from '../../types';
 
@@ -138,6 +139,59 @@ describe('Publisher Validation & Security Services Suite', () => {
       const res = validatePublisherForm(form, existing, true);
       expect(res.isValid).toBe(false);
       expect(res.error).toContain('تم تجاوز الحد الأقصى');
+    });
+  });
+
+  describe('SOVP-SEC-OUTBOUND-URL-INTEGRITY-002: Sovereign 6-Invariant Link Sanitizer', () => {
+    it('approves legitimate platform URLs and canonicalizes them', () => {
+      const res = sanitizeAndVerifyOutboundUrl('https://youtube.com/@gaza_relief', 'YouTube');
+      expect(res.isValid).toBe(true);
+      expect(res.safeUrl).toBe('https://youtube.com/@gaza_relief');
+      expect(res.canonicalUrl).toBe('https://youtube.com/@gaza_relief');
+    });
+
+    it('rejects schemes other than https: (e.g. http:, javascript:, data:)', () => {
+      expect(sanitizeAndVerifyOutboundUrl('http://youtube.com/@test', 'YouTube').violationType).toBe('INVALID_SCHEME');
+      expect(sanitizeAndVerifyOutboundUrl('javascript:alert(1)', 'YouTube').violationType).toBe('INVALID_SCHEME');
+      expect(sanitizeAndVerifyOutboundUrl('data:text/html,hack', 'YouTube').violationType).toBe('INVALID_SCHEME');
+    });
+
+    it('intercepts and blocks embedded credentials (userinfo phishing)', () => {
+      const res = sanitizeAndVerifyOutboundUrl('https://admin:pass123@youtube.com/@channel', 'YouTube');
+      expect(res.isValid).toBe(false);
+      expect(res.violationType).toBe('CREDENTIALS_FORBIDDEN');
+    });
+
+    it('blocks non-standard ports (internal network SSRF protection)', () => {
+      const res = sanitizeAndVerifyOutboundUrl('https://youtube.com:8080/@channel', 'YouTube');
+      expect(res.isValid).toBe(false);
+      expect(res.violationType).toBe('NON_STANDARD_PORT');
+    });
+
+    it('detects and blocks open redirect patterns (e.g., /redirect?q=, l.php)', () => {
+      const res1 = sanitizeAndVerifyOutboundUrl('https://youtube.com/redirect?q=https://evil.com', 'YouTube');
+      expect(res1.isValid).toBe(false);
+      expect(res1.violationType).toBe('OPEN_REDIRECT_SUSPECTED');
+
+      const res2 = sanitizeAndVerifyOutboundUrl('https://facebook.com/l.php?u=https://phishing.site', 'Facebook');
+      expect(res2.isValid).toBe(false);
+      expect(res2.violationType).toBe('OPEN_REDIRECT_SUSPECTED');
+    });
+
+    it('purges tracking and telemetry parameters (privacy shield)', () => {
+      const dirtyUrl = 'https://youtube.com/@channel?utm_source=ad&fbclid=xyz123&si=tracker&normalParam=keepMe';
+      const res = sanitizeAndVerifyOutboundUrl(dirtyUrl, 'YouTube');
+      expect(res.isValid).toBe(true);
+      expect(res.safeUrl).not.toContain('utm_source');
+      expect(res.safeUrl).not.toContain('fbclid');
+      expect(res.safeUrl).not.toContain('si=');
+      expect(res.safeUrl).toContain('normalParam=keepMe');
+    });
+
+    it('enforces platform domain alignment', () => {
+      const res = sanitizeAndVerifyOutboundUrl('https://evil-site.com/@channel', 'YouTube');
+      expect(res.isValid).toBe(false);
+      expect(res.violationType).toBe('DOMAIN_MISMATCH');
     });
   });
 });

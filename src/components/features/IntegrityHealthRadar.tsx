@@ -1,16 +1,8 @@
 import React, { useState } from 'react';
 import { Activity, AlertTriangle, CheckCircle2, ChevronDown, Eye, FileCheck2, Lock, ShieldCheck } from 'lucide-react';
-import { Language } from '../../types';
+import { Language, IntegrityChannelItem } from '../../types';
 
-
-export interface IntegrityChannelItem {
-  id: string;
-  name: string;
-  status: 'clean' | 'shielded' | 'review' | 'warning';
-  purityScore: number; // e.g. 100, 98, 85
-  lastAuditDate: string;
-  violationsCount: number;
-}
+export type { IntegrityChannelItem };
 
 export interface IntegrityHealthRadarProps {
   channels: IntegrityChannelItem[];

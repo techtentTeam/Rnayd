@@ -46,6 +46,9 @@ export interface Publisher {
   reportsCount: number;
   trustScore?: number;
   dataCompletenessScore?: number;
+  version?: number;
+  updatedAt?: string;
+  lastStateTransitionTimestamp?: string;
   joinedDate: string;
   contactPhone: string;
   contactEmail: string;

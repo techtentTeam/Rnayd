@@ -26,16 +26,20 @@ export const ContextualMobileNav: React.FC<ContextualMobileNavProps> = React.mem
   const [isPortalsSheetOpen, setIsPortalsSheetOpen] = useState(false);
   const [supporterActiveTab, setSupporterActiveTab] = useState('overview');
 
-  // Sync with Supporter Portal active tab via event bus (Protocol 43)
+  // Sync with Supporter Portal active tab via event bus (Protocol 43 & Anti-Echo Guard)
   useEffect(() => {
     const handleActiveTab = (e: Event) => {
       const customEvent = e as CustomEvent<string>;
       if (customEvent.detail) {
-        setSupporterActiveTab(customEvent.detail);
+        // Law 99 & Anti-Echo: Prevent reflective re-renders if tab value is already identical
+        setSupporterActiveTab((prev) => (prev === customEvent.detail ? prev : customEvent.detail));
       }
     };
 
     window.addEventListener('noor_supporter_active_tab', handleActiveTab);
+    // Arterial Ping: Ask supporter portal for its current active tab on mount
+    window.dispatchEvent(new CustomEvent('noor_supporter_ping_active_tab'));
+
     return () => {
       window.removeEventListener('noor_supporter_active_tab', handleActiveTab);
     };

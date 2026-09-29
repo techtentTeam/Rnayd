@@ -339,4 +339,16 @@ export const initialSovereignErrorDictionary: SovereignErrorCode[] = [
     preventiveActionAr: 'تفعيل طابور التخزين غير المتزامن (IndexedDB/Local Vault) مع التشفير السيادي والرفع الذاتي فور عودة الشبكة.',
     ssotReference: 'NA-ADR-SSOT-ERR-602',
   },
+  {
+    code: 'ERR-GOV-603',
+    sectorKey: 'GOVERNANCE',
+    sectorNameAr: 'قطاع التحليل والرقابة والحوكمة',
+    titleAr: 'تعثر متكرر في طابور عدم الاتصال (SOVP-4 Dead-Letter Trigger)',
+    titleEn: 'Offline Queue Dead-Letter Fallback',
+    severity: 'WARNING',
+    descriptionAr: 'تجاوز طلب معلق في طابور عدم الاتصال الحد الأقصى لمحاولات الإرسال (3 محاولات) أو رفضه من الخادم بخطأ عميل دائم.',
+    resolutionAr: 'إسقاط الطلب بأمان من الطابور النشط لمنع حلقة التكرار اللانهائي، وأرشفته محلياً مع تسجيل كود الخطأ.',
+    preventiveActionAr: 'تطبيق معمارية SOVP-4 لطابور عدم الاتصال المحدود (Bounded Queue) مع انتهاء الصلاحية الآلي (TTL 24h).',
+    ssotReference: 'NA-ADR-SSOT-ERR-603',
+  },
 ];

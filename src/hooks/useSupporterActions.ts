@@ -9,8 +9,8 @@ export const useSupporterActions = (
   const [successActionId, setSuccessActionId] = useState<string | null>(null);
   const lastActionTimeRef = useRef<number>(0);
 
-  // جدار منع النقرات المتكررة الوهمية (Anti-Spam & Cooldown)
-  const COOLDOWN_MS = 2000;
+  // جدار منع النقرات المتكررة الوهمية (Anti-Spam & 5-Second Cooldown Shield - Law 99)
+  const COOLDOWN_MS = 5000;
 
   const recordActionWithCooldown = useCallback(
     (action: SupporterAction) => {

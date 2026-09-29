@@ -2,6 +2,9 @@ import React from 'react';
 import { Publisher } from '../types';
 import { eventBus } from '../services/eventBus';
 import { isDalalCandidate, isRaedaSuccess } from '../lib/monetizationEngine';
+import { matchesUnifiedPublisherSearch } from '../lib/publisherSearchUtils';
+
+export type SupporterFilterTab = 'ALL' | 'ACTIVE' | 'FROZEN' | 'DALAL' | 'RAEDA';
 
 interface UseContentSupporterAccountProps {
   publishers: Publisher[];
@@ -106,6 +109,30 @@ export function useContentSupporterAccount({
     return supportedPublishers.filter(isRaedaSuccess).length;
   }, [supportedPublishers]);
 
+  // 5. Toolbar Filter & Search Query State
+  const [filterTab, setFilterTab] = React.useState<SupporterFilterTab>('ALL');
+  const [searchQuery, setSearchQuery] = React.useState('');
+
+  const handleSearchChange = React.useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    setSearchQuery(e.target.value);
+  }, []);
+
+  // 6. Memoized Displayed Publishers (Decoupled from UI)
+  const displayedPublishers = React.useMemo(() => {
+    return supportedPublishers.filter((pub) => {
+      const isFrozen = frozenChannelIds.includes(pub.id);
+      if (filterTab === 'ACTIVE' && isFrozen) return false;
+      if (filterTab === 'FROZEN' && !isFrozen) return false;
+      if (filterTab === 'DALAL' && !isDalalCandidate(pub)) return false;
+      if (filterTab === 'RAEDA' && !isRaedaSuccess(pub)) return false;
+
+      if (searchQuery.trim()) {
+        return matchesUnifiedPublisherSearch(pub, searchQuery);
+      }
+      return true;
+    });
+  }, [supportedPublishers, frozenChannelIds, filterTab, searchQuery]);
+
   const handleToggleFreezeChannel = React.useCallback((channelId: string, channelName: string) => {
     setFrozenChannelIds((prev) => {
       const isCurrentlyFrozen = prev.includes(channelId);
@@ -184,6 +211,12 @@ export function useContentSupporterAccount({
     activeCount,
     dalalCandidatesCount,
     raedaSuccessCount,
+    filterTab,
+    setFilterTab,
+    searchQuery,
+    setSearchQuery,
+    handleSearchChange,
+    displayedPublishers,
     feedbackToast,
     handleDismissToast,
     handleToggleFreezeChannel,

@@ -11,12 +11,14 @@ import {
 } from 'lucide-react';
 import { Publisher, Language, SupporterAction } from '../types';
 import { eventBus } from '../services/eventBus';
-import { useContentSupporterAccount } from '../hooks/useContentSupporterAccount';
+import {
+  useContentSupporterAccount,
+  SupporterFilterTab,
+} from '../hooks/useContentSupporterAccount';
 import { UnifiedPublisherCard } from './UnifiedPublisherCard';
 import { SupporterCockpitHeader } from './SupporterPortal/SupporterCockpitHeader';
-import { isDalalCandidate, isRaedaSuccess } from '../lib/monetizationEngine';
 
-type FilterTabType = 'ALL' | 'ACTIVE' | 'FROZEN' | 'DALAL' | 'RAEDA';
+type FilterTabType = SupporterFilterTab;
 
 interface ContentSupporterPortalViewProps {
   lang: Language;
@@ -36,8 +38,13 @@ export const ContentSupporterPortalView: React.FC<ContentSupporterPortalViewProp
 }) => {
   const isAr = lang === 'ar';
 
-  // 1. Sovereign Hook for State and Persistence
+  // 1. Sovereign Hook for State, Persistence, and Decoupled Filtering
   const {
+    filterTab,
+    setFilterTab,
+    searchQuery,
+    handleSearchChange,
+    displayedPublishers,
     frozenChannelIds,
     supporterProfile,
     supportedPublishers,
@@ -58,19 +65,14 @@ export const ContentSupporterPortalView: React.FC<ContentSupporterPortalViewProp
     isAr,
   });
 
-  // 2. Toolbar State: Quick filters & Search
-  const [filterTab, setFilterTab] = React.useState<FilterTabType>('ALL');
-  const [searchQuery, setSearchQuery] = React.useState('');
+  const handleSetTab = React.useCallback(
+    (tab: FilterTabType) => {
+      setFilterTab(tab);
+    },
+    [setFilterTab]
+  );
 
-  const handleSetTab = React.useCallback((tab: FilterTabType) => {
-    setFilterTab(tab);
-  }, []);
-
-  const handleSearchChange = React.useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    setSearchQuery(e.target.value);
-  }, []);
-
-  // 3. Navigation Events
+  // 2. Navigation Events
   const handleNavigateToDirectory = React.useCallback(() => {
     eventBus.publish('SECTOR_TAB_CHANGED', { to: 'core' });
   }, []);
@@ -78,26 +80,6 @@ export const ContentSupporterPortalView: React.FC<ContentSupporterPortalViewProp
   const handleNavigateToSponsorship = React.useCallback(() => {
     eventBus.publish('SECTOR_TAB_CHANGED', { to: 'supporter' });
   }, []);
-
-  // 4. Memoized Filtered Channels
-  const displayedPublishers = React.useMemo(() => {
-    return supportedPublishers.filter((pub) => {
-      const isFrozen = frozenChannelIds.includes(pub.id);
-      if (filterTab === 'ACTIVE' && isFrozen) return false;
-      if (filterTab === 'FROZEN' && !isFrozen) return false;
-      if (filterTab === 'DALAL' && !isDalalCandidate(pub)) return false;
-      if (filterTab === 'RAEDA' && !isRaedaSuccess(pub)) return false;
-
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase();
-        const matchesName = pub.name.toLowerCase().includes(q);
-        const matchesCat = pub.category.toLowerCase().includes(q);
-        const matchesPlatform = pub.platform?.toLowerCase().includes(q);
-        return matchesName || matchesCat || matchesPlatform;
-      }
-      return true;
-    });
-  }, [supportedPublishers, frozenChannelIds, filterTab, searchQuery]);
 
   return (
     <div className="w-full max-w-6xl mx-auto py-6 px-3 sm:px-4" dir={isAr ? 'rtl' : 'ltr'}>
@@ -202,13 +184,13 @@ export const ContentSupporterPortalView: React.FC<ContentSupporterPortalViewProp
 
         {/* Search */}
         <div className="relative flex-1 max-w-xs">
-          <Search className="w-4 h-4 text-slate-500 absolute top-1/2 -translate-y-1/2 right-3 pointer-events-none" />
+          <Search className="w-4 h-4 text-slate-500 absolute top-1/2 -translate-y-1/2 start-3 rtl:right-3 rtl:left-auto ltr:left-3 ltr:right-auto pointer-events-none" />
           <input
             type="text"
             value={searchQuery}
             onChange={handleSearchChange}
             placeholder={isAr ? 'بحث في قنوات حسابك...' : 'Search your channels...'}
-            className="w-full bg-slate-900 border border-slate-800 rounded-2xl py-2 pr-9 pl-4 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 transition-colors"
+            className="w-full bg-slate-900 border border-slate-800 rounded-2xl py-2 ps-9 pe-4 rtl:pr-9 rtl:pl-4 ltr:pl-9 ltr:pr-4 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 transition-colors"
           />
         </div>
       </div>

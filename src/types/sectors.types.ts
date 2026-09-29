@@ -116,4 +116,48 @@ export interface AuditLog {
   category?: AuditActionCategory;
   targetId?: string;
   targetType?: 'PUBLISHER' | 'VERIFICATION_QUEUE' | 'FAIR_ENGINE' | 'SECURITY' | 'SECTOR' | 'REPORT';
+  sequenceNumber?: number;
+  previousHash?: string;
+  recordHash?: string;
+  serverTimestamp?: string;
 }
+
+// ---------------------------------------------------------------------------
+// Protocol 18 & 43: Decoupled Sovereign Feature Contracts
+// ---------------------------------------------------------------------------
+
+export interface SovereignCertificate {
+  id: string;
+  certificateNo: string;
+  title: string;
+  issueDate: string;
+  issuer: string;
+  status: 'verified' | 'archived' | 'active';
+  category: string;
+  hashSignature: string;
+  type?: 'HONORARY' | 'JASMINE_ENDORSEMENT' | 'TRAFFIC_BOOST' | string;
+  endorsedChannelId?: string;
+  watermarkSeal?: string;
+}
+
+export interface SovereignVaultRecord {
+  id: string;
+  recordNo: string;
+  type: string;
+  targetChannel: string;
+  impactMetrics: string;
+  timestamp: string;
+  ghostShielded: boolean;
+  watermarkSeal: string;
+}
+
+export interface IntegrityChannelItem {
+  id: string;
+  name: string;
+  status: 'clean' | 'shielded' | 'review' | 'warning';
+  purityScore: number;
+  lastAuditDate: string;
+  violationsCount: number;
+}
+
+export type AccountTabType = import('./core.types').AdopterStageId;

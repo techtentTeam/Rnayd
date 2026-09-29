@@ -1,5 +1,15 @@
 import { useState, useMemo } from 'react';
-import { Publisher, CategoryType, PlatformType } from '../types';
+import {
+  Publisher,
+  CategoryType,
+  PlatformType,
+  GeopoliticalRegionCode,
+  VolunteerWorkDomain,
+  IndividualContentDomain,
+  CrisisNatureType,
+} from '../types';
+import { normalizeArabicText } from '../lib/contentCategorySearch';
+import { matchesUnifiedPublisherSearch } from '../lib/publisherSearchUtils';
 
 interface UseSupporterFiltersOptions {
   publishers: Publisher[];
@@ -15,6 +25,11 @@ export function useSupporterFilters({
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<CategoryType | 'ALL'>('ALL');
   const [selectedRegion, setSelectedRegion] = useState<string>('ALL');
+  const [selectedGeopoliticalRegion, setSelectedGeopoliticalRegion] = useState<GeopoliticalRegionCode | 'ALL'>('ALL');
+  const [selectedVolunteerDomain, setSelectedVolunteerDomain] = useState<VolunteerWorkDomain | 'ALL'>('ALL');
+  const [selectedContentDomain, setSelectedContentDomain] = useState<IndividualContentDomain | 'ALL'>('ALL');
+  const [selectedCrisisNature, setSelectedCrisisNature] = useState<CrisisNatureType | 'ALL'>('ALL');
+  const [isIpc5Only, setIsIpc5Only] = useState(false);
   const [selectedPlatform, setSelectedPlatform] = useState<PlatformType | 'ALL'>('ALL');
   const [selectedStage, setSelectedStage] = useState<string>('ALL');
   const [sortBy, setSortBy] = useState<'FAIR' | 'VISITS_ASC' | 'VERIFICATION'>('FAIR');
@@ -33,13 +48,7 @@ export function useSupporterFilters({
     }));
 
     if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
-      list = list.filter(
-        (p) =>
-          p.name.toLowerCase().includes(q) ||
-          p.location.toLowerCase().includes(q) ||
-          p.description.toLowerCase().includes(q)
-      );
+      list = list.filter((p) => matchesUnifiedPublisherSearch(p, searchQuery));
     }
 
     if (selectedCategory !== 'ALL') {
@@ -47,7 +56,40 @@ export function useSupporterFilters({
     }
 
     if (selectedRegion !== 'ALL') {
-      list = list.filter((p) => p.location.includes(selectedRegion));
+      const normRegion = normalizeArabicText(selectedRegion);
+      list = list.filter((p) => {
+        const inLocation = p.location ? normalizeArabicText(p.location).includes(normRegion) : false;
+        const inCountry = p.countryName ? normalizeArabicText(p.countryName).includes(normRegion) : false;
+        const inGovernorate = (p as any).governorate ? normalizeArabicText((p as any).governorate).includes(normRegion) : false;
+        const inScope = p.operationsScopeCountries?.some((c) => normalizeArabicText(c).includes(normRegion)) ?? false;
+        return inLocation || inCountry || inGovernorate || inScope;
+      });
+    }
+
+    if (selectedGeopoliticalRegion !== 'ALL') {
+      list = list.filter((p) => p.geopoliticalRegion === selectedGeopoliticalRegion);
+    }
+
+    if (selectedVolunteerDomain !== 'ALL') {
+      list = list.filter((p) => p.volunteerDomain === selectedVolunteerDomain);
+    }
+
+    if (selectedContentDomain !== 'ALL') {
+      list = list.filter((p) => p.contentDomain === selectedContentDomain);
+    }
+
+    if (selectedCrisisNature !== 'ALL') {
+      list = list.filter((p) => p.crisisNature === selectedCrisisNature);
+    }
+
+    if (isIpc5Only) {
+      list = list.filter(
+        (p) =>
+          p.crisisNature === 'SIEGE_MANUFACTURED_FAMINE' ||
+          p.crisisNature === 'FAMINE_FOOD_CRISIS' ||
+          p.crisisNature === 'WAR_CONFLICT' ||
+          (p.fairScore || 0) >= 95
+      );
     }
 
     if (selectedPlatform !== 'ALL') {
@@ -77,6 +119,11 @@ export function useSupporterFilters({
     searchQuery,
     selectedCategory,
     selectedRegion,
+    selectedGeopoliticalRegion,
+    selectedVolunteerDomain,
+    selectedContentDomain,
+    selectedCrisisNature,
+    isIpc5Only,
     selectedPlatform,
     selectedStage,
     showDormantChannels,
@@ -89,6 +136,11 @@ export function useSupporterFilters({
     setSearchQuery('');
     setSelectedCategory('ALL');
     setSelectedRegion('ALL');
+    setSelectedGeopoliticalRegion('ALL');
+    setSelectedVolunteerDomain('ALL');
+    setSelectedContentDomain('ALL');
+    setSelectedCrisisNature('ALL');
+    setIsIpc5Only(false);
     setSelectedPlatform('ALL');
     setSelectedStage('ALL');
     setSortBy('FAIR');
@@ -102,6 +154,16 @@ export function useSupporterFilters({
     setSelectedCategory,
     selectedRegion,
     setSelectedRegion,
+    selectedGeopoliticalRegion,
+    setSelectedGeopoliticalRegion,
+    selectedVolunteerDomain,
+    setSelectedVolunteerDomain,
+    selectedContentDomain,
+    setSelectedContentDomain,
+    selectedCrisisNature,
+    setSelectedCrisisNature,
+    isIpc5Only,
+    setIsIpc5Only,
     selectedPlatform,
     setSelectedPlatform,
     selectedStage,

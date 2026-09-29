@@ -1,5 +1,5 @@
 import React, { memo, useCallback } from 'react';
-import { ArrowLeft, ArrowRight, Award, BookOpen, CheckCircle2, Compass, ExternalLink, Feather, Heart, Lock, MapPin, Radio, ShieldCheck, Sparkles, Users } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Award, BookOpen, CheckCircle2, Compass, ExternalLink, Feather, Heart, Lock, Radio, ShieldCheck, Sparkles, Users } from 'lucide-react';
 import { motion } from 'motion/react';
 import { Language, Publisher } from '../types';
 import { translations } from '../lib/i18n';

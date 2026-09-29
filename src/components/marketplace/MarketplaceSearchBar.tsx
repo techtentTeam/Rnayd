@@ -238,7 +238,7 @@ export const MarketplaceSearchBar: React.FC<MarketplaceSearchBarProps> = React.m
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-center">
         {/* Search Bar (Expanded to 6 columns) */}
         <div className="relative lg:col-span-6">
-          <Search className="absolute right-3.5 top-2.5 w-4 h-4 text-slate-400" />
+          <Search className="absolute top-2.5 start-3.5 rtl:right-3.5 rtl:left-auto ltr:left-3.5 ltr:right-auto w-4 h-4 text-slate-400 pointer-events-none" />
           <input
             type="text"
             value={searchQuery}
@@ -248,13 +248,13 @@ export const MarketplaceSearchBar: React.FC<MarketplaceSearchBarProps> = React.m
                 ? 'ابحث باسم الناشر، المبادرة، الدولة، التخصص، أو المنصة...'
                 : 'Search by publisher, initiative, country, field, or platform...'
             }
-            className="w-full bg-slate-950 border border-slate-800 rounded-xl pr-10 pl-8 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 transition shadow-inner"
+            className="w-full bg-slate-950 border border-slate-800 rounded-xl ps-10 pe-8 rtl:pr-10 rtl:pl-8 ltr:pl-10 ltr:pr-8 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 transition shadow-inner"
           />
           {searchQuery && (
             <button
               type="button"
               onClick={() => onSearchChange('')}
-              className="absolute left-2.5 top-2.5 text-slate-400 hover:text-white"
+              className="absolute top-2.5 end-2.5 rtl:left-2.5 rtl:right-auto ltr:right-2.5 ltr:left-auto text-slate-400 hover:text-white"
             >
               <X className="w-3.5 h-3.5" />
             </button>

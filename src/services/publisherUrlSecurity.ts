@@ -1,55 +1,26 @@
 import { PlatformType } from '../types';
+import {
+  PLATFORM_PLACEHOLDERS,
+  getPlatformPlaceholder,
+  PLATFORM_DOMAIN_MAP,
+  UNALLOWED_SHORTENERS,
+  OPEN_REDIRECT_PATTERNS,
+  TRACKING_PARAMS,
+  OutboundVerificationResult,
+  sanitizeAndVerifyOutboundUrl,
+} from '../lib/outboundSecurity';
 
-/**
- * Platform URL Placeholder Templates
- * [CMD-2026-0828-HCDS-SOVEREIGN-LAW-001]
- */
-export const PLATFORM_PLACEHOLDERS: Record<string, string> = {
-  Telegram: 'https://t.me/your_channel',
-  YouTube: 'https://youtube.com/@your_channel',
-  TikTok: 'https://tiktok.com/@your_creator',
-  Facebook: 'https://facebook.com/your_page',
-  Instagram: 'https://instagram.com/your_handle',
-  X: 'https://x.com/your_handle',
-  WhatsApp: 'https://whatsapp.com/channel/your_channel_code',
-  Twitch: 'https://twitch.tv/your_channel',
-  Kick: 'https://kick.com/your_channel',
-  Rumble: 'https://rumble.com/c/your_channel',
+// Re-export SSOT for backward compatibility and Protocol 18/19 loose coupling
+export {
+  PLATFORM_PLACEHOLDERS,
+  getPlatformPlaceholder,
+  PLATFORM_DOMAIN_MAP,
+  UNALLOWED_SHORTENERS,
+  OPEN_REDIRECT_PATTERNS,
+  TRACKING_PARAMS,
+  sanitizeAndVerifyOutboundUrl,
 };
-
-export function getPlatformPlaceholder(platform: PlatformType): string {
-  return PLATFORM_PLACEHOLDERS[platform] || 'https://';
-}
-
-/**
- * Platform-to-URL Address Alignment Verification (Anti-Address-Spoofing Shield)
- */
-export const PLATFORM_DOMAIN_MAP: Record<string, string[]> = {
-  YouTube: ['youtube.com', 'youtu.be'],
-  TikTok: ['tiktok.com'],
-  Facebook: ['facebook.com', 'fb.watch', 'fb.com'],
-  Instagram: ['instagram.com'],
-  X: ['x.com', 'twitter.com'],
-  Twitch: ['twitch.tv'],
-  Kick: ['kick.com'],
-  Rumble: ['rumble.com'],
-  Telegram: ['t.me', 'telegram.me'],
-  WhatsApp: ['whatsapp.com', 'chat.whatsapp.com'],
-};
-
-/**
- * Deceptive / Shortened Link Protocol Blacklist
- */
-export const UNALLOWED_SHORTENERS: readonly string[] = [
-  'bit.ly',
-  'tinyurl.com',
-  'is.gd',
-  'cutt.ly',
-  'buff.ly',
-  't.co',
-  'goo.gl',
-  'shorturl.at',
-];
+export type { OutboundVerificationResult };
 
 /**
  * Real-time Inline URL Validation Result

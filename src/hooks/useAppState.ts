@@ -71,18 +71,27 @@ export function useAppState() {
     }
   });
 
-  // 5. Navigation Tab (Arterial Sync)
+  // 5. Navigation Tab & Ephemeral Context (Arterial Sync)
   const [currentTab, setCurrentTab] = useState<string>(() => {
     try {
-      return localStorage.getItem('noor_current_tab') || 'admin';
+      return localStorage.getItem('noor_current_tab') || 'home';
     } catch (error) {
       console.error("Error in Noor Al-Amani Module:", error);
-      return 'admin';
+      return 'home';
     }
   });
 
-  const handleTabChange = useCallback((tab: string) => {
+  const [navigationContext, setNavigationContext] = useState<Record<string, unknown> | null>(null);
+
+  const clearNavigationContext = useCallback(() => {
+    setNavigationContext(null);
+  }, []);
+
+  const handleTabChange = useCallback((tab: string, context?: Record<string, unknown>) => {
     setCurrentTab(tab);
+    if (context) {
+      setNavigationContext(context);
+    }
     try {
       localStorage.setItem('noor_current_tab', tab);
     } catch (err) {
@@ -309,7 +318,7 @@ export function useAppState() {
     const unsub = eventBus.subscribe('SECTOR_TAB_CHANGED', (event: any) => {
       const data = event.payload;
       if (data && data.to) {
-        handleTabChange(data.to);
+        handleTabChange(data.to, data.context);
       }
     });
     return () => unsub();
@@ -428,6 +437,8 @@ export function useAppState() {
     isGhostMode,
     currentTab,
     handleTabChange,
+    navigationContext,
+    clearNavigationContext,
     publishers,
     setPublishers,
     celebrities,

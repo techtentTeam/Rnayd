@@ -1,7 +1,7 @@
 import React from 'react';
 import { Publisher, PublisherCardProps } from '../types';
 import { PublisherOpportunityCard } from './marketplace/PublisherOpportunityCard';
-import { SupporterAccountChannelCard } from './SupporterPortal/SupporterAccountChannelCard';
+import { SupporterAccountChannelCard } from './common/SupporterAccountChannelCard';
 import { SpotlightPublisherCard } from './marketplace/SpotlightPublisherCard';
 import { CompactNearMonetizationCard } from './marketplace/CompactNearMonetizationCard';
 

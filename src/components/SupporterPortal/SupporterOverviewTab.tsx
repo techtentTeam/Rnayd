@@ -1,9 +1,8 @@
 import React, { useState, useCallback, useEffect, useRef, useMemo } from 'react';
 import { Activity, ChevronLeft, Crown, Loader2, MessageSquare, ShieldCheck, Sparkles, TrendingUp } from 'lucide-react';
-import { Publisher, PlatformType } from '../../types';
+import { Publisher, PlatformType, AccountTabType } from '../../types';
 import { SponsoredChannelsGrid } from './SponsoredChannelsGrid';
 import { SupporterProfileData } from './supporterMockData';
-import { AccountTabType } from './SupporterTabs';
 
 interface SupporterOverviewTabProps {
   isAr: boolean;

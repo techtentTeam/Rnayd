@@ -10,6 +10,7 @@ import {
   buildRegisteredPublisher,
 } from '../services/publisherValidationService';
 import { createOwnerDevMockProfile } from '../services/publisherDevProfiles';
+import { normalizeArabicText } from '../lib/contentCategorySearch';
 
 // Re-export type for consumers (e.g. PublisherRegisterForm)
 export type { PublisherFormData };
@@ -119,19 +120,22 @@ export function usePublisherPortalLogic({
       e.preventDefault();
       setLoginError(null);
 
-      const query = loginIdentifier.trim().toLowerCase();
-      if (!query) {
+      const rawQuery = loginIdentifier.trim();
+      if (!rawQuery) {
         setLoginError(
           isAr ? 'يرجى إدخال البريد الإلكتروني أو اسم القناة' : 'Please enter email or channel name'
         );
         return;
       }
 
+      const queryLower = rawQuery.toLowerCase();
+      const queryNorm = normalizeArabicText(rawQuery);
+
       const matched = publishers.find(
         (p) =>
-          p.contactEmail?.toLowerCase() === query ||
-          p.name.toLowerCase().includes(query) ||
-          p.externalUrl.toLowerCase().includes(query)
+          p.contactEmail?.toLowerCase() === queryLower ||
+          normalizeArabicText(p.name).includes(queryNorm) ||
+          p.externalUrl.toLowerCase().includes(queryLower)
       );
 
       if (matched) {
@@ -142,47 +146,19 @@ export function usePublisherPortalLogic({
             ? `تم تسجيل الدخول بنجاح! مرحباً بك في لوحة تحكم القناة الميدانية: ${matched.name}`
             : `Login successful! Welcome to publisher portal: ${matched.name}`
         );
+        setTimeout(() => {
+          setAuthMode('OVERVIEW');
+          setLoginSuccessMsg(null);
+        }, 2000);
       } else {
-        const fallbackPub: Publisher = {
-          id: `pub-login-${Date.now()}`,
-          name: query.includes('@') ? query.split('@')[0] : loginIdentifier.trim(),
-          avatar:
-            'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=200',
-          location: t.defaultLocationGaza,
-          description: isAr
-            ? 'قناة إعلامية ميدانية مسجلة عبر بوابة المصادقة المباشرة.'
-            : 'Field media channel authenticated via portal login.',
-          category: 'FIELD_REPORTING',
-          platform: 'Telegram',
-          externalUrl: 'https://t.me/gaza_live_news',
-          verificationLevel: 'BASIC',
-          status: 'VERIFIED',
-          lifecycleStage: 'ACTIVE_SUPPORT',
-          totalVisitsFromPlatform: 120,
-          lastImpressionTime: new Date().toISOString(),
-          reportsCount: 0,
-          joinedDate: new Date().toISOString().split('T')[0],
-          contactPhone: '+970599000000',
-          contactEmail: query,
-          isGazaPilot: true,
-          subscribersCount: '1.2k',
-        };
-
-        setIsPublisherLoggedIn(true);
-        setLoggedInPublisher(fallbackPub);
-        setLoginSuccessMsg(
+        setLoginError(
           isAr
-            ? 'تم تسجيل الدخول بنجاح وتفعيل جلسة الناشر الميداني!'
-            : 'Login successful! Publisher session active.'
+            ? 'لم يتم العثور على أي قناة أو حساب مسجل بهذه البيانات. يرجى التحقق من صحة المدخلات أو الضغط على "فتح حساب جديد" لتسجيل قناتك رسمياً في المنظومة.'
+            : 'No registered channel or account found with these credentials. Please verify your inputs or click "Register" to register your channel officially.'
         );
       }
-
-      setTimeout(() => {
-        setAuthMode('OVERVIEW');
-        setLoginSuccessMsg(null);
-      }, 2000);
     },
-    [isAr, loginIdentifier, publishers, t.defaultLocationGaza]
+    [isAr, loginIdentifier, publishers]
   );
 
   // 7. Handle Registration Submit with Sovereign Verification Pipeline
