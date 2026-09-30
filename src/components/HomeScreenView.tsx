@@ -150,37 +150,40 @@ export const HomeScreenViewComponent: React.FC<HomeScreenViewProps> = ({
       <motion.section
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-        className="bg-[#0290F0] border border-slate-800/80 rounded-3xl p-6 md:p-10 shadow-2xl relative overflow-hidden group hover:border-emerald-500/30 transition-colors duration-500"
+        transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+        className="bg-gradient-to-b from-slate-900/95 via-slate-900/90 to-slate-950 border border-emerald-500/25 rounded-3xl p-6 md:p-12 shadow-2xl shadow-emerald-950/20 relative overflow-hidden group hover:border-emerald-500/40 transition-all duration-700"
       >
-        {/* Glow Accent */}
-        <div className="absolute -top-24 -right-24 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none group-hover:bg-emerald-500/15 transition-all duration-700"></div>
-        <div className="absolute -bottom-24 -left-24 w-96 h-96 bg-teal-500/10 rounded-full blur-3xl pointer-events-none group-hover:bg-teal-500/15 transition-all duration-700"></div>
+        {/* Atmospheric Glow Accents */}
+        <div className="absolute -top-32 -right-32 w-[28rem] h-[28rem] bg-emerald-500/15 rounded-full blur-[100px] pointer-events-none group-hover:bg-emerald-500/20 transition-all duration-1000"></div>
+        <div className="absolute -bottom-32 -left-32 w-[28rem] h-[28rem] bg-teal-500/15 rounded-full blur-[100px] pointer-events-none group-hover:bg-teal-500/20 transition-all duration-1000"></div>
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full h-full bg-[radial-gradient(circle_at_center,rgba(16,185,129,0.06)_0%,transparent_70%)] pointer-events-none"></div>
 
         <div className="max-w-4xl mx-auto text-center space-y-6 relative z-10">
-          {/* Badge */}
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white text-black text-xs font-semibold shadow-sm">
-            <ShieldCheck className="w-4 h-4 text-black" />
+          {/* Sovereign Glass Badge */}
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/30 text-xs font-bold shadow-sm backdrop-blur-md">
+            <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
             <span>{t.platformSubtitle}</span>
           </div>
 
-          {/* Heading */}
-          <h1 id="main-hero-title" className="text-xl md:text-3xl lg:text-4xl font-black tracking-tight leading-snug text-black drop-shadow-sm flex items-center justify-center gap-2">
-<Sparkles className="w-8 h-8 text-yellow-400" />
-            {t.heroTitle}
+          {/* Heading with Luminous Gradient */}
+          <h1 id="main-hero-title" className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-black tracking-tight leading-snug drop-shadow-sm flex items-center justify-center gap-3">
+            <Sparkles className="w-8 h-8 text-amber-400 shrink-0 animate-pulse" />
+            <span className="bg-gradient-to-r from-white via-slate-100 to-emerald-200 bg-clip-text text-transparent">
+              {t.heroTitle}
+            </span>
           </h1>
 
-          {/* Core Human Statement */}
-          <p className="text-slate-200 text-sm md:text-base leading-relaxed max-w-3xl mx-auto font-medium bg-slate-950/50 p-5 rounded-2xl border border-emerald-500/20 shadow-inner whitespace-pre-line">
+          {/* Core Human Statement in Frosted Glass Container */}
+          <p className="text-slate-200 text-sm md:text-base leading-relaxed max-w-3xl mx-auto font-medium bg-slate-950/60 backdrop-blur-md p-6 rounded-2xl border border-slate-800/80 shadow-inner whitespace-pre-line">
             {t.heroDescription}
           </p>
 
           {/* Action Buttons */}
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5 pt-4 w-full">
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4 w-full">
             <button
               type="button"
               onClick={handleNavigateCore}
-              className="w-full sm:w-auto flex items-center justify-center gap-2.5 bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 hover:from-emerald-500 hover:to-teal-500 text-yellow-400 font-bold text-sm px-8 py-3.5 rounded-2xl shadow-xl shadow-emerald-950/40 transition hover:scale-[1.02] active:scale-95 cursor-pointer min-h-[44px]"
+              className="w-full sm:w-auto flex items-center justify-center gap-2.5 bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-sm px-8 py-3.5 rounded-2xl shadow-xl shadow-emerald-950/50 hover:shadow-emerald-500/20 border border-emerald-400/30 transition hover:scale-[1.02] active:scale-95 cursor-pointer min-h-[44px]"
             >
               <Radio className="w-4 h-4 text-emerald-300 animate-pulse" />
               <span>{isAr ? 'استكشف المنصة الأساسية والدليل' : 'Explore Core Platform & Directory'}</span>
@@ -189,15 +192,15 @@ export const HomeScreenViewComponent: React.FC<HomeScreenViewProps> = ({
             <button
               type="button"
               onClick={handleNavigateSupporter}
-              className="w-full sm:w-auto flex items-center justify-center gap-2 bg-slate-900/90 hover:bg-slate-850 text-slate-200 border border-slate-700/80 hover:border-slate-600 font-bold text-sm px-6 py-3.5 rounded-2xl transition hover:scale-[1.02] active:scale-95 cursor-pointer min-h-[44px]"
+              className="w-full sm:w-auto flex items-center justify-center gap-2 bg-slate-900/90 hover:bg-slate-800 text-rose-200 border border-rose-500/30 hover:border-rose-400/60 font-bold text-sm px-6 py-3.5 rounded-2xl transition hover:scale-[1.02] active:scale-95 cursor-pointer min-h-[44px] shadow-lg shadow-rose-950/20"
             >
-              <Heart className="w-4 h-4 text-rose-400 fill-rose-400/30" />
+              <Heart className="w-4 h-4 text-rose-400 fill-rose-400/40" />
               <span>{isAr ? 'بوابة التبني والدعم الإنساني' : 'Supporter Portal'}</span>
             </button>
           </div>
 
           {/* Non-Hosting Disclaimer */}
-          <div className="pt-2 flex items-center justify-center gap-2 text-xs text-slate-400 bg-slate-950/60 py-2 px-4 rounded-xl max-w-xl mx-auto border border-slate-800/60">
+          <div className="pt-2 flex items-center justify-center gap-2 text-xs text-slate-400 bg-slate-950/60 backdrop-blur-md py-2.5 px-5 rounded-xl max-w-xl mx-auto border border-slate-800/80">
             <Lock className="w-3.5 h-3.5 text-amber-400 shrink-0" />
             <span>
               {isAr

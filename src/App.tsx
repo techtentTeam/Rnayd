@@ -201,6 +201,11 @@ export default function App() {
 
   const handleClosePwaModal = React.useCallback(() => {
     setIsPwaPromptOpen(false);
+    try {
+      sessionStorage.setItem('noor_pwa_dismissed', 'true');
+    } catch {
+      // Ignore storage error
+    }
   }, [setIsPwaPromptOpen]);
 
   const handleInstallPwa = React.useCallback(() => {
@@ -479,7 +484,7 @@ export default function App() {
 
       {isFocusModeOpen && (
         <FocusedModeView
-          publishers={focusModePublishers || publishers}
+          publishers={Array.isArray(focusModePublishers) && focusModePublishers.length > 0 ? focusModePublishers : (Array.isArray(publishers) ? publishers : [])}
           weights={fairEngineWeights}
           lang={lang}
           onRecordAction={handleRecordAction}

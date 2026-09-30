@@ -260,13 +260,18 @@ export function useAppState() {
     }
   }, [isReadingMode]);
 
-  // Sovereign Rule: PWA Prompt triggers on Home Screen if not installed
+  // Sovereign Rule: PWA Prompt triggers on Home Screen if not installed and not dismissed in this session
   useEffect(() => {
     if (pwaInstalled) {
       setIsPwaPromptOpen(false);
       return;
     }
-    setIsPwaPromptOpen(currentTab === 'home');
+    const hasDismissed = sessionStorage.getItem('noor_pwa_dismissed') === 'true';
+    if (!hasDismissed && currentTab === 'home') {
+      // Gentle delayed reveal or keep closed until user interaction
+      // We do not force-block the home screen hero card
+      setIsPwaPromptOpen(false);
+    }
   }, [currentTab, pwaInstalled]);
 
   // PWA Lifecycle Event Listeners

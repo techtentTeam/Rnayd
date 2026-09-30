@@ -351,4 +351,16 @@ export const initialSovereignErrorDictionary: SovereignErrorCode[] = [
     preventiveActionAr: 'تطبيق معمارية SOVP-4 لطابور عدم الاتصال المحدود (Bounded Queue) مع انتهاء الصلاحية الآلي (TTL 24h).',
     ssotReference: 'NA-ADR-SSOT-ERR-603',
   },
+  {
+    code: 'ERR-GOV-604',
+    sectorKey: 'GOVERNANCE',
+    sectorNameAr: 'قطاع التحليل والرقابة والحوكمة',
+    titleAr: 'تطبيع دفاعي لمصفوفة نمط التركيز (Focus Mode Array Desync Protection)',
+    titleEn: 'Focus Mode Array Normalization Shield',
+    severity: 'INFO',
+    descriptionAr: 'رصد تدفق غير مصفوفي أو قائمة فارغة قادمة إلى مكون نمط التركيز (FocusedModeView)، مما قد يسبب خطأ TypeError أثناء استدعاء map.',
+    resolutionAr: 'تفعيل القفل الدفاعي وتطبيع المدخلات فورياً إلى مصفوفة سالمة (Array.isArray Fallback) لمنع أي انهيار في شجرة العرض.',
+    preventiveActionAr: 'إلزام كافة مكونات العرض العرضية بقيد الدفاع الذاتي المسبق (Prop Defensiveness) قبل تنفيذ أي تكرار أو فرز.',
+    ssotReference: 'NA-ADR-SSOT-ERR-604',
+  },
 ];

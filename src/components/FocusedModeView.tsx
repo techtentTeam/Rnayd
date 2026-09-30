@@ -28,7 +28,7 @@ interface FocusedModeViewProps {
 }
 
 export const FocusedModeView: React.FC<FocusedModeViewProps> = ({
-  publishers,
+  publishers = [],
   lang,
   onRecordAction,
   onClose,
@@ -75,8 +75,9 @@ export const FocusedModeView: React.FC<FocusedModeViewProps> = ({
 
   // Publishers list dynamically memoized to prevent unnecessary re-renders (Protocol 88)
   const focusedPublishers = useMemo(() => {
-    if (internalGoalFocus === 'DEFAULT') return publishers;
-    const list = [...publishers];
+    const safePublishers = Array.isArray(publishers) ? publishers : [];
+    if (internalGoalFocus === 'DEFAULT') return safePublishers;
+    const list = [...safePublishers];
     if (internalGoalFocus === 'LOGISTICS_VERINAQL') {
       const logisticsCategories: Record<string, number> = {
         RELIEF_AND_MEDICAL: 5,
@@ -324,9 +325,9 @@ export const FocusedModeView: React.FC<FocusedModeViewProps> = ({
           {/* Close Focus Mode */}
           <button
             onClick={onClose}
-            className="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white px-3 py-1.5 rounded-xl border border-slate-700 transition text-xs font-medium cursor-pointer"
+            className="flex items-center gap-1.5 bg-gradient-to-r from-amber-600 via-orange-600 to-amber-700 hover:from-amber-500 hover:to-orange-500 text-white px-3 py-1.5 rounded-xl border border-amber-500/50 shadow-md shadow-orange-950/40 transition text-xs font-bold cursor-pointer"
           >
-            <X className="w-4 h-4" />
+            <X className="w-4 h-4 text-white" />
             <span className="hidden sm:inline">{t.exitFocusedMode}</span>
           </button>
         </div>
@@ -455,10 +456,10 @@ export const FocusedModeView: React.FC<FocusedModeViewProps> = ({
                 {/* Action Support Button */}
                 <button
                   onClick={() => setActiveOutboundPublisher(currentPublisher)}
-                  className="w-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black text-base py-4 px-6 rounded-2xl transition shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-3 group/btn cursor-pointer"
+                  className="w-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white font-black text-base py-4 px-6 rounded-2xl transition shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-3 group/btn cursor-pointer"
                 >
-                  <span>{t.supportDirectly}</span>
-                  <ExternalLink className="w-5 h-5 transition-transform group-hover/btn:translate-x-1" />
+                  <span className="text-white">{t.supportDirectly}</span>
+                  <ExternalLink className="w-5 h-5 text-white transition-transform group-hover/btn:translate-x-1" />
                 </button>
               </motion.div>
             </AnimatePresence>
@@ -508,7 +509,7 @@ export const FocusedModeView: React.FC<FocusedModeViewProps> = ({
               transition={{ duration: 0.3 }}
               className="grid grid-cols-1 md:grid-cols-2 gap-3 group/grid"
             >
-              {focusedPublishers.map((publisher, idx) => (
+              {Array.isArray(focusedPublishers) && focusedPublishers.map((publisher, idx) => (
                 <motion.div
                   key={publisher.id}
                   initial={{ opacity: 0, y: 12 }}

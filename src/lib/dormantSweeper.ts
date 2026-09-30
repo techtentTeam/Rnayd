@@ -1,4 +1,5 @@
 import { Publisher, AuditLog } from '../types';
+import { transitionPublisherState } from './publisherStateMachine';
 
 /**
  * Sovereign Dormant Channel Sweeper Protocol
@@ -56,11 +57,21 @@ export function runDormantChannelSweeper(publishers: Publisher[]): SweeperExecut
   const updatedPublishers = publishers.map((pub) => {
     const evaluation = evaluateChannelDormancy(pub);
 
-    // Case 1: Channel is active/verified but exceeds 45-day inactivity limit -> Demote to DORMANT_CHANNEL
-    if (pub.status === 'VERIFIED' && evaluation.isDormant) {
-      demotedCount++;
+    // Case 1: Channel is active/verified but exceeds 45-day inactivity limit -> Demote to DORMANT_CHANNEL via FSM
+    if ((pub.status === 'VERIFIED' || (pub.status as string) === 'APPROVED') && evaluation.isDormant) {
       const reason = `تخفيض عادل تلقائي: عدم نشر محتوى جديد لمدة ${evaluation.daysInactive} يوماً (يتجاوز عتبة 45 يوماً المعيارية).`;
-      
+      const transition = transitionPublisherState(pub, 'DORMANT_CHANNEL', {
+        reason,
+        actorRole: 'SYSTEM',
+      });
+
+      if (!transition.isLegal || !transition.updatedPublisher) {
+        // Suppressed by Grace Period or FSM guard
+        unaffectedCount++;
+        return pub;
+      }
+
+      demotedCount++;
       auditLogs.push({
         id: `aud-dorm-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
         timestamp: nowStr,
@@ -73,11 +84,7 @@ export function runDormantChannelSweeper(publishers: Publisher[]): SweeperExecut
         targetType: 'PUBLISHER',
       });
 
-      return {
-        ...pub,
-        status: 'DORMANT_CHANNEL' as const,
-        dormantReason: reason,
-      };
+      return transition.updatedPublisher;
     }
 
     // Case 2: Channel is DORMANT_CHANNEL but has published new content within last 45 days -> Auto Reactivate

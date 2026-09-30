@@ -11,6 +11,7 @@ interface NotificationBellProps {
 
 export const NotificationBell: React.FC<NotificationBellProps> = ({ lang }) => {
   const [isOpen, setIsOpen] = useState(false);
+  const [roleFilter, setRoleFilter] = useState<'ALL' | 'SUPPORTER' | 'PUBLISHER' | 'SPONSOR'>('ALL');
   const containerRef = useRef<HTMLDivElement>(null);
   const isAr = lang === 'ar';
 
@@ -19,13 +20,18 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ lang }) => {
     unreadCount,
     permission,
     isSoundEnabled,
-    requestPermission,
     markAsRead,
     markAllAsRead,
     clearAll,
     toggleSound,
     sendTestNotification,
   } = useNotifications();
+
+  // Filtered notifications by target role
+  const filteredNotifications = React.useMemo(() => {
+    if (roleFilter === 'ALL') return notifications;
+    return notifications.filter((n) => n.targetRole === roleFilter || n.targetRole === 'ALL' || !n.targetRole);
+  }, [notifications, roleFilter]);
 
   // Dismiss on outside click
   useEffect(() => {
@@ -141,14 +147,37 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ lang }) => {
             </div>
           )}
 
+          {/* Micro Role Separation Filter Bar */}
+          <div className="px-3 py-1.5 bg-slate-900/90 border-b border-slate-800/80 flex items-center justify-between gap-1 text-[10px]">
+            {[
+              { id: 'ALL', labelAr: 'الكل', labelEn: 'All' },
+              { id: 'SUPPORTER', labelAr: 'إسناد الداعم', labelEn: 'Supporter' },
+              { id: 'PUBLISHER', labelAr: 'الناشر', labelEn: 'Publisher' },
+              { id: 'SPONSOR', labelAr: 'الكفيل', labelEn: 'Sponsor' },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setRoleFilter(tab.id as any)}
+                className={`px-2 py-0.5 rounded-md font-bold transition cursor-pointer ${
+                  roleFilter === tab.id
+                    ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                    : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                {isAr ? tab.labelAr : tab.labelEn}
+              </button>
+            ))}
+          </div>
+
           {/* Action Toolbar */}
-          <div className="px-3 py-2 bg-slate-900/40 border-b border-slate-800/60 flex items-center justify-between gap-1 text-[10px]">
+          <div className="px-3 py-1.5 bg-slate-900/40 border-b border-slate-800/60 flex items-center justify-between gap-1 text-[10px]">
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
                 onClick={markAllAsRead}
                 disabled={unreadCount === 0}
-                className="px-2 py-1 rounded-lg bg-slate-900 border border-slate-800 hover:border-emerald-500/40 disabled:opacity-40 text-emerald-400 transition flex items-center gap-1 cursor-pointer"
+                className="px-2 py-0.5 rounded-lg bg-slate-900 border border-slate-800 hover:border-emerald-500/40 disabled:opacity-40 text-emerald-400 transition flex items-center gap-1 cursor-pointer"
               >
                 <CheckCheck className="w-3 h-3" />
                 <span>{isAr ? 'قراءة الكل' : 'Mark all read'}</span>
@@ -157,10 +186,10 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ lang }) => {
               <button
                 type="button"
                 onClick={sendTestNotification}
-                className="px-2 py-1 rounded-lg bg-slate-900 border border-slate-800 hover:border-purple-500/40 text-purple-300 transition flex items-center gap-1 cursor-pointer"
+                className="px-2 py-0.5 rounded-lg bg-slate-900 border border-slate-800 hover:border-purple-500/40 text-purple-300 transition flex items-center gap-1 cursor-pointer"
               >
                 <Sparkles className="w-3 h-3 text-purple-400" />
-                <span>{isAr ? 'اختبار إشعار' : 'Test Msg'}</span>
+                <span>{isAr ? 'اختبار' : 'Test'}</span>
               </button>
             </div>
 
@@ -177,16 +206,16 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ lang }) => {
           </div>
 
           {/* Messages Scroll Area */}
-          <div className="max-h-[300px] overflow-y-auto divide-y divide-slate-800/50">
-            {notifications.length === 0 ? (
+          <div className="max-h-[290px] overflow-y-auto divide-y divide-slate-800/50">
+            {filteredNotifications.length === 0 ? (
               <div className="p-8 text-center text-slate-500 space-y-2">
                 <BellOff className="w-8 h-8 mx-auto text-slate-600 opacity-60" />
                 <p className="text-xs font-medium">
-                  {isAr ? 'لا توجد رسائل أو إشعارات حالياً' : 'No messages or notifications'}
+                  {isAr ? 'لا توجد رسائل مطابقة لهذا التصنيف' : 'No messages matching this category'}
                 </p>
               </div>
             ) : (
-              notifications.map((msg) => (
+              filteredNotifications.map((msg) => (
                 <div
                   key={msg.id}
                   onClick={() => markAsRead(msg.id)}
@@ -200,13 +229,22 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ lang }) => {
 
                   <div className="flex-1 min-w-0 space-y-1">
                     <div className="flex items-center justify-between gap-1">
-                      <h4
-                        className={`text-xs font-bold truncate ${
-                          msg.isRead ? 'text-slate-300' : 'text-white'
-                        }`}
-                      >
-                        {msg.title}
-                      </h4>
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <h4 className={`text-xs font-bold truncate ${msg.isRead ? 'text-slate-300' : 'text-white'}`}>
+                          {msg.title}
+                        </h4>
+                        {msg.targetRole && msg.targetRole !== 'ALL' && (
+                          <span className={`text-[8px] px-1 py-0.2 rounded font-mono shrink-0 border ${
+                            msg.targetRole === 'SUPPORTER'
+                              ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'
+                              : msg.targetRole === 'PUBLISHER'
+                              ? 'bg-teal-500/10 text-teal-300 border-teal-500/30'
+                              : 'bg-purple-500/10 text-purple-300 border-purple-500/30'
+                          }`}>
+                            {msg.targetRole === 'SUPPORTER' ? (isAr ? 'داعم' : 'Supporter') : msg.targetRole === 'PUBLISHER' ? (isAr ? 'ناشر' : 'Publisher') : (isAr ? 'كفيل' : 'Sponsor')}
+                          </span>
+                        )}
+                      </div>
                       <span className="text-[9px] text-slate-500 font-mono shrink-0">
                         {formatTime(msg.timestamp)}
                       </span>

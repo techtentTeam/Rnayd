@@ -6,20 +6,40 @@ const SOUND_PREF_KEY = 'noor_amani_notification_sound_enabled';
 
 const INITIAL_NOTIFICATIONS: SovereignNotification[] = [
   {
-    id: 'msg-101',
-    title: 'مرحباً بك في بوابة رسائل نور الأماني',
-    body: 'تم تفعيل بوابة استقبال الرسائل والإشعارات السيادية بنجاح. ستصلك التحديثات الميدانية وإشعارات الدعم فوراً.',
+    id: 'msg-supporter-101',
+    title: 'تأكيد إسناد القنوات الميدانية',
+    body: 'سجل إسنادك لقنوات الأمل نشط. تم احتساب فتح الروابط المحايدة ضمن مؤشر التمكين الذاتي.',
     timestamp: new Date().toISOString(),
     isRead: false,
     type: 'SUCCESS',
+    targetRole: 'SUPPORTER',
   },
   {
-    id: 'msg-102',
-    title: 'تحديث حوكمة القنوات الميدانية',
-    body: 'تم اعتماد خوارزمية العدالة (FairEngine 3.0) لفهرسة وتصنيف القنوات الميدانية تلقائياً.',
-    timestamp: new Date(Date.now() - 3600000).toISOString(),
+    id: 'msg-publisher-102',
+    title: 'حوكمة فهرسة القناة الميدانية',
+    body: 'تمت مطابقة معايير التوثيق الميداني لقناتك، وخوارزمية العدالة FairScore تمنحك أولوية الظهور العادل.',
+    timestamp: new Date(Date.now() - 1800000).toISOString(),
     isRead: false,
     type: 'SYSTEM',
+    targetRole: 'PUBLISHER',
+  },
+  {
+    id: 'msg-sponsor-103',
+    title: 'فرصة تبني واحتضان بمسار دلال',
+    body: 'تم إدراج مبادرة نسائية تعليمية جديدة في مسرح الكفالة بانتظار الرعاية والإسناد المباشر.',
+    timestamp: new Date(Date.now() - 3600000).toISOString(),
+    isRead: false,
+    type: 'INFO',
+    targetRole: 'SPONSOR',
+  },
+  {
+    id: 'msg-general-104',
+    title: 'رادار الأزمات الإنسانية الدولية (UN Radar)',
+    body: 'إنذار جديد من تقارير OCHA و IPC لرصد بؤر الاحتياج في غزة والسودان وتوجيه الدعم المرجعي إليها.',
+    timestamp: new Date(Date.now() - 7200000).toISOString(),
+    isRead: true,
+    type: 'WARNING',
+    targetRole: 'ALL',
   },
 ];
 

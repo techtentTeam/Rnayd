@@ -1,6 +1,5 @@
 import React from 'react';
 import {
-  BookOpen,
   Globe,
   Settings,
   Sparkles,
@@ -12,8 +11,8 @@ import { NotificationBell } from '../NotificationBell';
 export interface HeaderControlsToolbarProps {
   lang: Language;
   setLang: (lang: Language) => void;
-  isReadingMode: boolean;
-  onToggleReadingMode: () => void;
+  isReadingMode?: boolean;
+  onToggleReadingMode?: () => void;
   onOpenSettings: () => void;
   onOpenAiAssistant?: () => void;
   onOpenFocusMode?: () => void;
@@ -24,8 +23,8 @@ export interface HeaderControlsToolbarProps {
 export const HeaderControlsToolbar: React.FC<HeaderControlsToolbarProps> = React.memo(({
   lang,
   setLang,
-  isReadingMode,
-  onToggleReadingMode,
+  isReadingMode: _isReadingMode,
+  onToggleReadingMode: _onToggleReadingMode,
   onOpenSettings,
   onOpenAiAssistant,
   onOpenFocusMode,
@@ -56,25 +55,14 @@ export const HeaderControlsToolbar: React.FC<HeaderControlsToolbarProps> = React
           <button
             type="button"
             onClick={onOpenFocusMode}
-            className="p-2 rounded-xl bg-slate-900 border border-slate-800 text-cyan-400 hover:text-cyan-300 cursor-pointer"
-            title={isAr ? 'نمط التركيز والإسناد' : 'Focus Mode'}
+            aria-haspopup="dialog"
+            className="p-2 rounded-xl bg-slate-900 border border-slate-800 text-cyan-400 hover:text-cyan-300 hover:border-cyan-500/40 transition-colors cursor-pointer"
+            title={isAr ? 'جلسة التركيز والإسناد الفوري' : 'Focus & Instant Support Session'}
           >
             <Target className="w-4 h-4" />
+            <span className="sr-only">{isAr ? 'فتح جلسة التركيز والإسناد الفوري' : 'Open Focus and Instant Support Session'}</span>
           </button>
         )}
-
-        <button
-          type="button"
-          onClick={onToggleReadingMode}
-          className={`p-2 rounded-xl text-xs font-bold border transition flex items-center gap-1 cursor-pointer ${
-            isReadingMode
-              ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
-              : 'bg-slate-900 text-slate-400 border-slate-800'
-          }`}
-          title={isAr ? 'وضع القراءة' : 'Reading Mode'}
-        >
-          <BookOpen className="w-4 h-4 text-amber-400" />
-        </button>
 
         <button
           type="button"
@@ -108,28 +96,14 @@ export const HeaderControlsToolbar: React.FC<HeaderControlsToolbarProps> = React
         <button
           type="button"
           onClick={onOpenFocusMode}
-          className="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-white hover:border-slate-700 transition flex items-center gap-1.5 text-xs font-bold shadow-sm cursor-pointer"
-          title={isAr ? 'جلسة التركيز والإسناد الفوري' : 'Focus & Direct Support Mode'}
+          aria-haspopup="dialog"
+          className="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-white hover:border-cyan-500/40 hover:bg-slate-850 transition-all flex items-center gap-1.5 text-xs font-bold shadow-sm cursor-pointer"
+          title={isAr ? 'جلسة التركيز والإسناد الفوري لقنوات الأمل' : 'Focus & Instant Support Session'}
         >
           <Target className="w-3.5 h-3.5 text-cyan-400" />
           <span className="hidden lg:inline">{isAr ? 'نمط التركيز' : 'Focus'}</span>
         </button>
       )}
-
-      <button
-        type="button"
-        onClick={onToggleReadingMode}
-        className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 shadow-sm cursor-pointer ${
-          isReadingMode
-            ? 'bg-amber-500/20 text-amber-300 border-amber-500/40 shadow-amber-950/20'
-            : 'bg-slate-900 text-slate-300 border-slate-800 hover:text-white hover:bg-slate-850'
-        }`}
-        title={isAr ? 'تفعيل/إلغاء وضع القراءة المريح للعين' : 'Toggle Comfortable Reading Mode'}
-      >
-        <BookOpen className={`w-3.5 h-3.5 ${isReadingMode ? 'text-amber-400 animate-pulse' : 'text-slate-400'}`} />
-        <span>{isAr ? 'وضع القراءة' : 'Reading Mode'}</span>
-        {isReadingMode && <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>}
-      </button>
 
       <div className="flex items-center gap-1 bg-slate-900 border border-slate-800 rounded-xl px-2 py-1">
         <Globe className="w-3.5 h-3.5 text-emerald-400 shrink-0" />

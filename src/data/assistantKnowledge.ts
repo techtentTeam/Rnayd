@@ -624,6 +624,22 @@ export const NOOR_ASSISTANT_KNOWLEDGE_BASE: AssistantFaqItem[] = [
       'طبقات التحقق',
     ],
   },
+  {
+    id: 'faq-focus-mode-array-defense',
+    question: 'كيف يحمي نظام نمط التركيز (FocusedModeView) التطبيق من الانهيار عند تصفح القنوات؟',
+    answer:
+      'يعتمد نمط التركيز على درع التطبيع المصفوفي الدفاعي (Defensive Array Normalization Shield): 1) ضمان القيمة الافتراضية للمدخلات (publishers = [])، 2) فحص الحصانة النوعية داخل useMemo عبر التحقق الصارم Array.isArray لمنع تمرير أي كائن شاذ أو غير متوقع، 3) حظر انهيارات شجرة العرض بتطويق دالة التكرار الحلقي (Array.isArray(focusedPublishers) && focusedPublishers.map) مع تقديم شاشة إرشادية بديلة وأنيقة في حال خلو النتائج المفلترة.',
+    keywords: [
+      'نمط التركيز',
+      'FocusedModeView',
+      'تطبيع المصفوفة',
+      'focusedPublishers',
+      'map is not a function',
+      'التطبيع الدفاعي',
+      'استقرار الواجهة',
+      'Zero UI Bloat',
+    ],
+  },
 ];
 
 /**
@@ -636,6 +652,19 @@ export function findMatchingFaqAnswer(prompt: string): string | null {
     if (normalized.includes(qa.question.toLowerCase())) {
       return qa.answer;
     }
+  }
+
+  // Role-specific quick guidance routing
+  if (normalized.includes('داعم') || normalized.includes('supporter') || normalized.includes('كيف ادعم') || normalized.includes('طريقة الدعم')) {
+    return 'بصفتك داعماً إنسانياً في نور الأماني: دورك يتمثل في استكشاف القنوات الموثقة عبر الدليل واختيار ما تود إسناده بحرية تامة. المنصة تنقلك برابط مباشر وآمن إلى القناة على المنصة الأصلية (YouTube/TikTok/Twitch) حيث تدعمها بالمشاهدة والاشتراك والتفاعل المباشر دون أي وساطة مالية.';
+  }
+
+  if (normalized.includes('ناشر') || normalized.includes('صانع محتوى') || normalized.includes('publisher') || normalized.includes('توثيق قناتي')) {
+    return 'بصفتك ناشراً أو صانع محتوى إنساني: يمكنك تقديم طلب توثيق قناتك من خلال بوابة الناشر، وتقديم الأدلة الميدانية ومستوى التوثيق. يتم تقييم القناة بشفافية عبر خوارزمية العدالة FairEngine وتصنيفها لعرضها على الداعمين في الدليل المرجعي.';
+  }
+
+  if (normalized.includes('كفيل') || normalized.includes('دلال') || normalized.includes('sponsor') || normalized.includes('تبني') || normalized.includes('احتضان')) {
+    return 'بصفتك كفيلاً أو متبنياً في مسرح دلال: يمكنك احتضان المبادرات النسائية والتعليمية الواعدة، وتقديم الدفعات المرورية والتوجيهات الميدانية بأمان وخصوصية تامة عبر وضع الشبح الصامت حتى تصل القناة لمرحلة الاستقرار والتمكين المستدام.';
   }
 
   for (const item of NOOR_ASSISTANT_KNOWLEDGE_BASE) {

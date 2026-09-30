@@ -11,6 +11,7 @@ import {
 } from '../types';
 import { defaultFairEngineWeights } from '../lib/fairEngine';
 import { runDormantChannelSweeper } from '../lib/dormantSweeper';
+import { transitionPublisherState } from '../lib/publisherStateMachine';
 import { apiAdapter } from '../services/apiAdapter';
 
 interface UseAdminOperationsProps {
@@ -332,8 +333,16 @@ export function useAdminOperations({
               else if (totalRubric >= 70) verificationLevel = 'GOLD';
               else verificationLevel = 'BASIC';
             }
+
+            const transition = transitionPublisherState(p, 'VERIFIED', {
+              actorRole: 'REVIEWER',
+              reason: 'اعتماد رسمي صادر من لجنة التحقق والحوكمة',
+            });
+
+            const baseUpdated = transition.isLegal && transition.updatedPublisher ? transition.updatedPublisher : p;
+
             return {
-              ...p,
+              ...baseUpdated,
               status: 'VERIFIED',
               verificationLevel,
               lifecycleStage: 'ACTIVE_SUPPORT',
