@@ -640,6 +640,24 @@ export const NOOR_ASSISTANT_KNOWLEDGE_BASE: AssistantFaqItem[] = [
       'Zero UI Bloat',
     ],
   },
+  {
+    id: 'faq-field-developer-kinetic-safety-locks',
+    question: 'ما هي صمامات الأمان الحركية ودستور المطور الميداني (Field Developer Code and Kinetic Safety Locks)؟',
+    answer:
+      'صمامات الأمان الحركية (Kinetic Safety Locks) وقواعد المطور الميداني هي حزمة الحصانة الصارمة بالمنصة: 1) بروتوكول خارطة الطريق أولاً (المادة 100) الذي يحظر لمس أي كود دون تقديم رؤية مسبقة محددة بالمليمتر، 2) بروتوكول الحقن الموضعي الصارم (بروتوكول 14) لمنع إعادة كتابة الملفات والالتزام بسقف 200-250 سطراً، 3) التجميد البصري وحظر هدر البكسلات، 4) صمام الأمان الحركي للذاكرة المحلية والتراجع الصامت (Graceful Fallback) ومزامنة الحالة عبر بارامترات الرابط (URL Query Sync) لمنع فقدان بيانات التصفح والفلترة عند التحديث وفق المادة 3.',
+    keywords: [
+      'صمامات الأمان الحركية',
+      'Kinetic Safety Locks',
+      'Field Developer Code',
+      'دستور المطور الميداني',
+      'المادة 100',
+      'بروتوكول 14',
+      'الحقن الموضعي',
+      'سقف الأسطر',
+      'Context Integrity',
+      'مزامنة الرابط',
+    ],
+  },
 ];
 
 /**
@@ -665,6 +683,10 @@ export function findMatchingFaqAnswer(prompt: string): string | null {
 
   if (normalized.includes('كفيل') || normalized.includes('دلال') || normalized.includes('sponsor') || normalized.includes('تبني') || normalized.includes('احتضان')) {
     return 'بصفتك كفيلاً أو متبنياً في مسرح دلال: يمكنك احتضان المبادرات النسائية والتعليمية الواعدة، وتقديم الدفعات المرورية والتوجيهات الميدانية بأمان وخصوصية تامة عبر وضع الشبح الصامت حتى تصل القناة لمرحلة الاستقرار والتمكين المستدام.';
+  }
+
+  if (normalized.includes('اعدادات') || normalized.includes('إعدادات') || normalized.includes('settings') || normalized.includes('تفضيلات')) {
+    return 'قمرة الإعدادات والتفضيلات السيادية لنور الأماني مفصولة بحسب الأدوار الحوكمية: تتيح للداعم ضبط تنبيهات إسناد القنوات وفحص الروابط المحايدة، وللناشر متابعة حالة التوثيق الميداني والـ FairScore، وللكفيل تفعيل وضع الشبح الصامت (Silent Ghost)، وللعموم ضبط وضع القراءة وتوفير البيانات 0KB WASM وتطهير الكاش.';
   }
 
   for (const item of NOOR_ASSISTANT_KNOWLEDGE_BASE) {

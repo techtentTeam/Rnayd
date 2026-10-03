@@ -160,3 +160,43 @@ export function getPublisherComparator(sortBy: SortByType): (a: Publisher, b: Pu
       return () => 0;
   }
 }
+
+/**
+ * Parses URL search params safely on initial load (Article 3: Context Integrity)
+ */
+export function getInitialUrlParams(): URLSearchParams {
+  if (typeof window === 'undefined') return new URLSearchParams();
+  try {
+    return new URLSearchParams(window.location.search);
+  } catch {
+    return new URLSearchParams();
+  }
+}
+
+/**
+ * Serializes active filters to URL search params string (Article 3: Context Integrity)
+ */
+export function syncFiltersToUrl(paramsMap: Record<string, string | null | undefined>): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const url = new URL(window.location.href);
+    const params = url.searchParams;
+
+    Object.entries(paramsMap).forEach(([key, val]) => {
+      if (val && val !== 'ALL') {
+        params.set(key, val);
+      } else {
+        params.delete(key);
+      }
+    });
+
+    const nextSearch = params.toString();
+    const currentSearch = window.location.search.replace(/^\?/, '');
+    if (nextSearch !== currentSearch) {
+      const nextUrl = nextSearch ? `${url.pathname}?${nextSearch}` : url.pathname;
+      window.history.replaceState(null, '', nextUrl);
+    }
+  } catch {
+    // Graceful fallback
+  }
+}

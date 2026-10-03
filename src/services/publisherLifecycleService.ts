@@ -1,4 +1,5 @@
-import { LifecycleStage, PublisherEntityType } from '../types';
+import { Language, LifecycleStage, PublisherEntityType } from '../types';
+import { translations } from '../lib/i18n';
 
 /**
  * SOVEREIGN STAGE DEFINITION INTERFACE
@@ -8,6 +9,8 @@ import { LifecycleStage, PublisherEntityType } from '../types';
 export interface SovereignStageDefinition {
   stageCode: LifecycleStage;
   stepNumber: number;
+  title?: string;
+  desc?: string;
   titleAr: string;
   titleEn: string;
   descAr: string;
@@ -109,16 +112,73 @@ export const SOVEREIGN_INITIATIVE_STAGES: readonly SovereignStageDefinition[] = 
 ];
 
 /**
- * Returns adaptive lifecycle stages based on publisher entity type
+ * Returns adaptive lifecycle stages based on publisher entity type and user language
  * [CMD-2026-0919-ADAPTIVE-LIFECYCLE-NOMENCLATURE-024]
  */
 export function getLifecycleStagesForEntity(
-  entityType?: PublisherEntityType
+  entityType?: PublisherEntityType,
+  lang: Language = 'ar'
 ): readonly SovereignStageDefinition[] {
-  if (entityType === 'COLLECTIVE_VOLUNTEER_INITIATIVE') {
-    return SOVEREIGN_INITIATIVE_STAGES;
+  const t = translations[lang] || translations.ar;
+  const isInitiative = entityType === 'COLLECTIVE_VOLUNTEER_INITIATIVE';
+
+  if (isInitiative) {
+    return [
+      {
+        ...SOVEREIGN_INITIATIVE_STAGES[0],
+        title: t.lifecycleStage1InitiativeTitle || SOVEREIGN_INITIATIVE_STAGES[0].titleAr,
+        desc: t.lifecycleStage1InitiativeDesc || SOVEREIGN_INITIATIVE_STAGES[0].descAr,
+      },
+      {
+        ...SOVEREIGN_INITIATIVE_STAGES[1],
+        title: t.lifecycleStage2InitiativeTitle || SOVEREIGN_INITIATIVE_STAGES[1].titleAr,
+        desc: t.lifecycleStage2InitiativeDesc || SOVEREIGN_INITIATIVE_STAGES[1].descAr,
+      },
+      {
+        ...SOVEREIGN_INITIATIVE_STAGES[2],
+        title: t.lifecycleStage3InitiativeTitle || SOVEREIGN_INITIATIVE_STAGES[2].titleAr,
+        desc: t.lifecycleStage3InitiativeDesc || SOVEREIGN_INITIATIVE_STAGES[2].descAr,
+      },
+      {
+        ...SOVEREIGN_INITIATIVE_STAGES[3],
+        title: t.lifecycleStage4InitiativeTitle || SOVEREIGN_INITIATIVE_STAGES[3].titleAr,
+        desc: t.lifecycleStage4InitiativeDesc || SOVEREIGN_INITIATIVE_STAGES[3].descAr,
+      },
+      {
+        ...SOVEREIGN_INITIATIVE_STAGES[4],
+        title: t.lifecycleStage5InitiativeTitle || SOVEREIGN_INITIATIVE_STAGES[4].titleAr,
+        desc: t.lifecycleStage5InitiativeDesc || SOVEREIGN_INITIATIVE_STAGES[4].descAr,
+      },
+    ];
   }
-  return SOVEREIGN_STAGES;
+
+  return [
+    {
+      ...SOVEREIGN_STAGES[0],
+      title: t.lifecycleStage1CreatorTitle || SOVEREIGN_STAGES[0].titleAr,
+      desc: t.lifecycleStage1CreatorDesc || SOVEREIGN_STAGES[0].descAr,
+    },
+    {
+      ...SOVEREIGN_STAGES[1],
+      title: t.lifecycleStage2CreatorTitle || SOVEREIGN_STAGES[1].titleAr,
+      desc: t.lifecycleStage2CreatorDesc || SOVEREIGN_STAGES[1].descAr,
+    },
+    {
+      ...SOVEREIGN_STAGES[2],
+      title: t.lifecycleStage3CreatorTitle || SOVEREIGN_STAGES[2].titleAr,
+      desc: t.lifecycleStage3CreatorDesc || SOVEREIGN_STAGES[2].descAr,
+    },
+    {
+      ...SOVEREIGN_STAGES[3],
+      title: t.lifecycleStage4CreatorTitle || SOVEREIGN_STAGES[3].titleAr,
+      desc: t.lifecycleStage4CreatorDesc || SOVEREIGN_STAGES[3].descAr,
+    },
+    {
+      ...SOVEREIGN_STAGES[4],
+      title: t.lifecycleStage5CreatorTitle || SOVEREIGN_STAGES[4].titleAr,
+      desc: t.lifecycleStage5CreatorDesc || SOVEREIGN_STAGES[4].descAr,
+    },
+  ];
 }
 
 /**

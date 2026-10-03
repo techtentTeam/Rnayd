@@ -1,10 +1,13 @@
 import React from 'react';
 import { CheckCircle2 } from 'lucide-react';
+import { Language } from '../../types';
+import { translations } from '../../lib/i18n';
 import { SovereignStageDefinition } from '../../services/publisherLifecycleService';
 
 interface PublisherStageCardProps {
   stage: SovereignStageDefinition;
   activeStep: number;
+  lang?: Language;
   isAr?: boolean;
 }
 
@@ -16,12 +19,14 @@ interface PublisherStageCardProps {
 export const PublisherStageCard: React.FC<PublisherStageCardProps> = ({
   stage,
   activeStep,
+  lang = 'ar',
   isAr = true,
 }) => {
+  const t = translations[lang] || translations.ar;
   const isCompleted = activeStep > stage.stepNumber;
   const isCurrent = activeStep === stage.stepNumber;
-  const stageTitle = isAr ? stage.titleAr : stage.titleEn;
-  const stageDesc = isAr ? stage.descAr : stage.descEn;
+  const stageTitle = stage.title || (isAr ? stage.titleAr : stage.titleEn);
+  const stageDesc = stage.desc || (isAr ? stage.descAr : stage.descEn);
 
   return (
     <div
@@ -67,7 +72,7 @@ export const PublisherStageCard: React.FC<PublisherStageCardProps> = ({
 
       {isCurrent && (
         <span className="text-[10px] font-bold text-emerald-400 bg-emerald-950/90 border border-emerald-500/30 rounded-lg py-0.5 px-2 mt-2 inline-block">
-          {isAr ? 'المرحلة النشطة لقناتك' : 'Your Active Stage'}
+          {t.yourActiveStageBadge || (isAr ? 'المرحلة النشطة لقناتك' : 'Your Active Stage')}
         </span>
       )}
     </div>

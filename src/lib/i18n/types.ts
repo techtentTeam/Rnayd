@@ -87,6 +87,46 @@ export interface TranslationSchema {
   stage7Desc: string;
   stage8Desc: string;
 
+  // Adaptive 5-Stage Lifecycle Keys (Selector 1, 2 & 3)
+  lifecycleStage1CreatorTitle: string;
+  lifecycleStage1CreatorDesc: string;
+  lifecycleStage2CreatorTitle: string;
+  lifecycleStage2CreatorDesc: string;
+  lifecycleStage3CreatorTitle: string;
+  lifecycleStage3CreatorDesc: string;
+  lifecycleStage4CreatorTitle: string;
+  lifecycleStage4CreatorDesc: string;
+  lifecycleStage5CreatorTitle: string;
+  lifecycleStage5CreatorDesc: string;
+
+  lifecycleStage1InitiativeTitle: string;
+  lifecycleStage1InitiativeDesc: string;
+  lifecycleStage2InitiativeTitle: string;
+  lifecycleStage2InitiativeDesc: string;
+  lifecycleStage3InitiativeTitle: string;
+  lifecycleStage3InitiativeDesc: string;
+  lifecycleStage4InitiativeTitle: string;
+  lifecycleStage4InitiativeDesc: string;
+  lifecycleStage5InitiativeTitle: string;
+  lifecycleStage5InitiativeDesc: string;
+
+  lifecyclePipelineTitle: string;
+  lifecycleInitiativePipelineTitle: string;
+  governancePurposeTitle: string;
+  governancePurposeCreator: string;
+  governancePurposeInitiative: string;
+  yourActiveStageBadge: string;
+  stageProgressLabel: string;
+
+  // Hope Makers Portal Entry Header Keys (Selector 4)
+  hopeMakersPortalTitle: string;
+  hopeMakersPortalSubtitle: string;
+  registerNewAccountBtn: string;
+  loginAccountBtn: string;
+  devTestingBtn: string;
+  governanceWeakDirectiveTitle: string;
+  governanceWeakDirectiveDesc: string;
+
   // Supporter Navigation
   supporterPortalTitle: string;
   supporterPortalDesc: string;
@@ -143,6 +183,19 @@ export interface TranslationSchema {
   categorySelect: string;
   submitApplication: string;
   successSubmitMessage: string;
+
+  // Publisher Login Form (Designated Focus Elements)
+  publisherLoginTitle: string;
+  loginIdentifierLabel: string;
+  loginIdentifierPlaceholder: string;
+  loginAccessCodeLabel: string;
+  loginAccessCodePlaceholder: string;
+  confirmLoginBtn: string;
+  devBypassTitle: string;
+  devBypassDesc: string;
+  instantOwnerLoginBtn: string;
+  closeBtn: string;
+  cancelBtn: string;
 
   // Admin & Audit
   auditLogsTitle: string;

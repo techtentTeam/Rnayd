@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import {
   Publisher,
   CategoryType,
@@ -15,19 +15,72 @@ import {
   getCountriesForRegion,
   findRegionAndContinentForCountry,
 } from '../lib/geoData';
+import { getInitialUrlParams, syncFiltersToUrl } from '../lib/corePlatformFilters';
 
 export function useCoreFilterState(publishers: Publisher[]) {
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedEntityType, setSelectedEntityType] = useState<PublisherEntityType | 'ALL'>('ALL');
-  const [selectedVolunteerDomain, setSelectedVolunteerDomain] = useState<VolunteerWorkDomain | 'ALL'>('ALL');
-  const [selectedContentDomain, setSelectedContentDomain] = useState<IndividualContentDomain | 'ALL'>('ALL');
-  const [selectedCategory, setSelectedCategory] = useState<CategoryType | 'ALL'>('ALL');
-  const [selectedPlatform, setSelectedPlatform] = useState<PlatformType | 'ALL'>('ALL');
-  const [selectedContinent, setSelectedContinent] = useState<ContinentCode | 'ALL'>('ALL');
-  const [selectedGeopoliticalRegion, setSelectedGeopoliticalRegion] = useState<GeopoliticalRegionCode | 'ALL'>('ALL');
-  const [selectedCountry, setSelectedCountry] = useState<string>('ALL');
-  const [selectedCrisisNature, setSelectedCrisisNature] = useState<CrisisNatureType | 'ALL'>('ALL');
-  const [isAiUnRankingEnabled, setIsAiUnRankingEnabled] = useState<boolean>(true);
+  const initialParams = useMemo(() => getInitialUrlParams(), []);
+
+  const [searchQuery, setSearchQuery] = useState(() => initialParams.get('q') || '');
+  const [selectedEntityType, setSelectedEntityType] = useState<PublisherEntityType | 'ALL'>(
+    () => (initialParams.get('type') as PublisherEntityType) || 'ALL'
+  );
+  const [selectedVolunteerDomain, setSelectedVolunteerDomain] = useState<VolunteerWorkDomain | 'ALL'>(
+    () => (initialParams.get('vdom') as VolunteerWorkDomain) || 'ALL'
+  );
+  const [selectedContentDomain, setSelectedContentDomain] = useState<IndividualContentDomain | 'ALL'>(
+    () => (initialParams.get('cdom') as IndividualContentDomain) || 'ALL'
+  );
+  const [selectedCategory, setSelectedCategory] = useState<CategoryType | 'ALL'>(
+    () => (initialParams.get('cat') as CategoryType) || 'ALL'
+  );
+  const [selectedPlatform, setSelectedPlatform] = useState<PlatformType | 'ALL'>(
+    () => (initialParams.get('plat') as PlatformType) || 'ALL'
+  );
+  const [selectedContinent, setSelectedContinent] = useState<ContinentCode | 'ALL'>(
+    () => (initialParams.get('cont') as ContinentCode) || 'ALL'
+  );
+  const [selectedGeopoliticalRegion, setSelectedGeopoliticalRegion] = useState<GeopoliticalRegionCode | 'ALL'>(
+    () => (initialParams.get('reg') as GeopoliticalRegionCode) || 'ALL'
+  );
+  const [selectedCountry, setSelectedCountry] = useState<string>(
+    () => initialParams.get('c') || 'ALL'
+  );
+  const [selectedCrisisNature, setSelectedCrisisNature] = useState<CrisisNatureType | 'ALL'>(
+    () => (initialParams.get('crisis') as CrisisNatureType) || 'ALL'
+  );
+  const [isAiUnRankingEnabled, setIsAiUnRankingEnabled] = useState<boolean>(() => {
+    const aiParam = initialParams.get('ai');
+    return aiParam === null ? true : aiParam === '1' || aiParam === 'true';
+  });
+
+  // URL Sync Effect (Article 3: Context Integrity & Protocol 88: Resource Protection)
+  useEffect(() => {
+    syncFiltersToUrl({
+      q: searchQuery.trim(),
+      type: selectedEntityType,
+      vdom: selectedVolunteerDomain,
+      cdom: selectedContentDomain,
+      cat: selectedCategory,
+      plat: selectedPlatform,
+      cont: selectedContinent,
+      reg: selectedGeopoliticalRegion,
+      c: selectedCountry,
+      crisis: selectedCrisisNature,
+      ai: isAiUnRankingEnabled ? null : '0',
+    });
+  }, [
+    searchQuery,
+    selectedEntityType,
+    selectedVolunteerDomain,
+    selectedContentDomain,
+    selectedCategory,
+    selectedPlatform,
+    selectedContinent,
+    selectedGeopoliticalRegion,
+    selectedCountry,
+    selectedCrisisNature,
+    isAiUnRankingEnabled,
+  ]);
 
   const handleSelectEntityType = useCallback((type: PublisherEntityType | 'ALL') => {
     setSelectedEntityType(type);
@@ -151,7 +204,7 @@ export function useCoreFilterState(publishers: Publisher[]) {
   );
 
   const hasActiveFilters = useMemo(() => {
-    return (
+    return Boolean(
       searchQuery.trim() !== '' ||
       selectedEntityType !== 'ALL' ||
       selectedCategory !== 'ALL' ||
@@ -163,18 +216,7 @@ export function useCoreFilterState(publishers: Publisher[]) {
       selectedVolunteerDomain !== 'ALL' ||
       selectedContentDomain !== 'ALL'
     );
-  }, [
-    searchQuery,
-    selectedEntityType,
-    selectedCategory,
-    selectedPlatform,
-    selectedContinent,
-    selectedGeopoliticalRegion,
-    selectedCountry,
-    selectedCrisisNature,
-    selectedVolunteerDomain,
-    selectedContentDomain,
-  ]);
+  }, [searchQuery, selectedEntityType, selectedCategory, selectedPlatform, selectedContinent, selectedGeopoliticalRegion, selectedCountry, selectedCrisisNature, selectedVolunteerDomain, selectedContentDomain]);
 
   const resetAllFilters = useCallback(() => {
     setSearchQuery('');

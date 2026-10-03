@@ -60,7 +60,7 @@ describe('i18n Sovereign Internationalization Suite', () => {
     });
 
     it('should safely fall back to English for unconfigured languages', () => {
-      const fallback = (translations as any).de;
+      const fallback = (translations as any).xx;
       expect(fallback).toBeDefined();
       expect(fallback.platformName).toBe('Noor Al-Amani Platform');
     });

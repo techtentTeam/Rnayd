@@ -159,12 +159,17 @@ export function isGodfatherSponsorship(pub: Publisher): boolean {
 export interface RescuedStory {
   id: string;
   publisherName: string;
+  publisherNameEn?: string;
   publisherAvatar: string;
   location: string;
+  locationEn?: string;
   storyTitle: string;
+  storyTitleEn?: string;
   storyContent: string;
+  storyContentEn?: string;
   date: string;
   impactMetric: string;
+  impactMetricEn?: string;
   platformUrl: string;
   platform: PlatformType;
 }

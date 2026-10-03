@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { Milestone, Sparkles, Users } from 'lucide-react';
-import { LifecycleStage, PublisherEntityType } from '../../types';
+import { Language, LifecycleStage, PublisherEntityType } from '../../types';
+import { translations } from '../../lib/i18n';
 import {
   getCurrentStepNumber,
   getLifecycleStagesForEntity,
@@ -19,6 +20,7 @@ interface PublisherLifecyclePipelineProps {
   stages?: StageItem[];
   currentStage?: LifecycleStage;
   entityType?: PublisherEntityType;
+  lang?: Language;
   isAr?: boolean;
 }
 
@@ -32,14 +34,16 @@ export const PublisherLifecyclePipeline: React.FC<PublisherLifecyclePipelineProp
   lifecycleTitle,
   currentStage,
   entityType = 'INDIVIDUAL_CREATOR',
+  lang = 'ar',
   isAr = true,
 }) => {
+  const t = translations[lang] || translations.ar;
   const activeStep = getCurrentStepNumber(currentStage);
   const isInitiative = entityType === 'COLLECTIVE_VOLUNTEER_INITIATIVE';
 
   const dynamicStages = useMemo(
-    () => getLifecycleStagesForEntity(entityType),
-    [entityType]
+    () => getLifecycleStagesForEntity(entityType, lang),
+    [entityType, lang]
   );
 
   return (
@@ -56,13 +60,9 @@ export const PublisherLifecyclePipeline: React.FC<PublisherLifecyclePipelineProp
           )}
           <span>
             {lifecycleTitle ||
-              (isAr
-                ? isInitiative
-                  ? 'مسار دورة حياة المبادرة الإنسانية نحو الاستدامة الميدانية (5 مراحل)'
-                  : 'مسار دورة حياة القناة الميدانية نحو الاكتفاء (5 مراحل سيادية)'
-                : isInitiative
-                ? 'Humanitarian Initiative Lifecycle to Field Sustainability (5 Stages)'
-                : 'Channel Lifecycle to Self-Reliance (5 Sovereign Stages)')}
+              (isInitiative
+                ? (t.lifecycleInitiativePipelineTitle || (isAr ? 'مسار دورة حياة المبادرة الإنسانية نحو الاستدامة الميدانية (5 مراحل)' : 'Humanitarian Initiative Lifecycle to Field Sustainability (5 Stages)'))
+                : (t.lifecyclePipelineTitle || (isAr ? 'مسار دورة حياة القناة الميدانية نحو الاكتفاء (5 مراحل سيادية)' : 'Channel Lifecycle to Self-Reliance (5 Sovereign Stages)')))}
           </span>
         </h3>
         {currentStage && (
@@ -79,9 +79,11 @@ export const PublisherLifecyclePipeline: React.FC<PublisherLifecyclePipelineProp
               }`}
             />
             <span>
-              {isAr
-                ? `${isInitiative ? 'مبادرتكم' : 'قناتكم'} في المرحلة: ${activeStep}/5`
-                : `Active Status in Stage: ${activeStep}/5`}
+              {t.stageProgressLabel
+                ? `${t.stageProgressLabel} ${activeStep}/5`
+                : (isAr
+                  ? `${isInitiative ? 'مبادرتكم' : 'قناتكم'} في المرحلة: ${activeStep}/5`
+                  : `Active Status in Stage: ${activeStep}/5`)}
             </span>
           </span>
         )}
@@ -93,6 +95,7 @@ export const PublisherLifecyclePipeline: React.FC<PublisherLifecyclePipelineProp
             key={stg.stageCode}
             stage={stg}
             activeStep={activeStep}
+            lang={lang}
             isAr={isAr}
           />
         ))}
@@ -104,15 +107,15 @@ export const PublisherLifecyclePipeline: React.FC<PublisherLifecyclePipelineProp
             isInitiative ? 'text-amber-400' : 'text-emerald-400'
           }`}
         >
-          {isAr ? 'الغاية الحوكمية للدورة: ' : 'Governance Purpose: '}
+          {t.governancePurposeTitle || (isAr ? 'الغاية الحوكمية للدورة: ' : 'Governance Purpose: ')}
         </span>
-        {isAr
-          ? isInitiative
+        {isInitiative
+          ? (t.governancePurposeInitiative || (isAr
             ? 'توجيه الداعمين بنزاهة لمتابعة عمليات المبادرة الميدانية وتكثيف التفاعل الرقمي، لتحويل عائدات القناة الأصلية إلى رافعة مستدامة لمصاريف الإغاثة والمطابخ والمعدات دون جمع تبرعات نقدية.'
-            : 'توجيه الداعمين بنزاهة نحو المنصات الأصلية لتوليد ساعات مشاهدة واشتراكات حقيقية، لنقل صانع المحتوى مرحلياً من التحقق والدعم إلى التمكين ثم التسييل المستدام والاكتفاء الذاتي دون جمع تبرعات مالية.'
-          : isInitiative
-          ? 'Directing supporters honestly to witness and amplify field relief operations, converting native digital channel proceeds into sustainable logistics and supplies without collecting cash donations.'
-          : 'Directing supporters honestly to original platforms to generate organic watch hours and subscribers, progressively graduating creators into self-reliance without collecting monetary donations.'}
+            : 'Directing supporters honestly to witness and amplify field relief operations, converting native digital channel proceeds into sustainable logistics and supplies without collecting cash donations.'))
+          : (t.governancePurposeCreator || (isAr
+            ? 'توجيه الداعمين بنزاهة نحو المنصات الأصلية لتوليد ساعات مشاهدة واشتراكات حقيقية، لنقل صانع المحتوى مرحلياً من التحقق والدعم إلى التمكين ثم التسييل المستدام والاكتفاء الذاتي دون جمع تبرعات مالية.'
+            : 'Directing supporters honestly to original platforms to generate organic watch hours and subscribers, progressively graduating creators into self-reliance without collecting monetary donations.'))}
       </p>
     </div>
   );

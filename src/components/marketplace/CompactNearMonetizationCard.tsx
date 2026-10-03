@@ -2,6 +2,7 @@ import React from 'react';
 import { ExternalLink, MapPin, Sparkles, TrendingUp } from 'lucide-react';
 import { Publisher, PublisherCardProps } from '../../types';
 import { calculateMonetizationProgress } from '../../lib/monetizationEngine';
+import { usePublisherCardAutoTranslation } from '../../hooks/usePublisherCardAutoTranslation';
 
 /**
  * COMPACT NEAR MONETIZATION CARD
@@ -46,6 +47,7 @@ export const CompactNearMonetizationCard: React.FC<PublisherCardProps> = React.m
   }, [onViewInCore, onViewPublisherInCore, publisher.id]);
 
   const progress = calculateMonetizationProgress(publisher, 80);
+  const cardTexts = usePublisherCardAutoTranslation(publisher, lang);
 
   return (
     <div
@@ -56,17 +58,17 @@ export const CompactNearMonetizationCard: React.FC<PublisherCardProps> = React.m
         <div className="flex items-center gap-3">
           <img
             src={publisher.avatar}
-            alt={publisher.name}
+            alt={cardTexts.name}
             className="w-11 h-11 rounded-xl object-cover border border-amber-500/30 shadow-md group-hover:scale-105 transition shrink-0"
           />
           <div>
             <h4 className="text-sm font-bold text-white flex items-center gap-1.5">
-              <span>{publisher.name}</span>
+              <span>{cardTexts.name}</span>
               <Sparkles className="w-3.5 h-3.5 text-amber-400 shrink-0" />
             </h4>
             <p className="text-[11px] text-slate-400 flex items-center gap-1 mt-0.5">
               <MapPin className="w-3 h-3 text-emerald-400 shrink-0" />
-              <span>{publisher.location}</span>
+              <span>{cardTexts.location}</span>
             </p>
           </div>
         </div>
@@ -94,7 +96,7 @@ export const CompactNearMonetizationCard: React.FC<PublisherCardProps> = React.m
         </div>
 
         <p className="text-[11px] text-slate-300 font-medium bg-slate-900/80 p-2.5 rounded-xl border border-slate-800/80">
-          {publisher.monetizationNeedsNote || (isAr ? 'ينقصه أعداد قليلة من المتابعين لتفعيل عوائد المنصة الرسمية' : 'Needs a few more subscribers to trigger native ad payouts')}
+          {cardTexts.monetizationNeedsNote || (isAr ? 'ينقصه أعداد قليلة من المتابعين لتفعيل عوائد المنصة الرسمية' : 'Needs a few more subscribers to trigger native ad payouts')}
         </p>
       </div>
 

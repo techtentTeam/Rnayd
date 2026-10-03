@@ -86,6 +86,7 @@ export const PublisherPortalView: React.FC<PublisherPortalViewProps> = ({
       {/* 1. Sovereign Publisher Entry Header Card */}
       <PublisherHeaderEntryCard
         isAr={isAr}
+        lang={lang}
         authMode={authMode}
         onOpenOwnerDevModal={() => setShowOwnerDevModal(true)}
         onToggleLogin={() => setAuthMode((prev) => (prev === 'LOGIN' ? 'OVERVIEW' : 'LOGIN'))}
@@ -160,6 +161,7 @@ export const PublisherPortalView: React.FC<PublisherPortalViewProps> = ({
       {authMode === 'LOGIN' && !isPublisherLoggedIn && (
         <PublisherLoginForm
           isAr={isAr}
+          lang={lang}
           loginIdentifier={loginIdentifier}
           loginAccessCode={loginAccessCode}
           loginError={loginError}
@@ -206,6 +208,7 @@ export const PublisherPortalView: React.FC<PublisherPortalViewProps> = ({
           lifecycleTitle={t.lifecycleTitle}
           currentStage={activeChannel?.lifecycleStage || loggedInPublisher?.lifecycleStage}
           entityType={activeChannel?.entityType || loggedInPublisher?.entityType || formData.entityType}
+          lang={lang}
           isAr={isAr}
         />
       )}

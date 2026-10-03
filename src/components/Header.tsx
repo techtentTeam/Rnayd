@@ -35,7 +35,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
   setCurrentTab,
   lang,
   setLang,
-  role: _role,
+  role,
   setRole: _setRole,
   isReadingMode,
   onToggleReadingMode,
@@ -75,6 +75,8 @@ export const Header: React.FC<HeaderProps> = React.memo(({
               <HeaderControlsToolbar
                 lang={lang}
                 setLang={setLang}
+                role={role}
+                onNavigateTab={setCurrentTab}
                 isReadingMode={isReadingMode}
                 onToggleReadingMode={handleToggleReadingMode}
                 onOpenSettings={onOpenSettings}
@@ -104,6 +106,8 @@ export const Header: React.FC<HeaderProps> = React.memo(({
             <HeaderControlsToolbar
               lang={lang}
               setLang={setLang}
+              role={role}
+              onNavigateTab={setCurrentTab}
               isReadingMode={isReadingMode}
               onToggleReadingMode={handleToggleReadingMode}
               onOpenSettings={onOpenSettings}
@@ -120,6 +124,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
         currentTab={currentTab}
         setCurrentTab={setCurrentTab}
         lang={lang}
+        role={role}
         supportedChannelsCount={supportedChannelsCount}
       />
     </header>

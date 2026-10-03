@@ -13,6 +13,9 @@ export interface SovereignNotification {
   type?: 'INFO' | 'SUCCESS' | 'WARNING' | 'SYSTEM';
   linkUrl?: string;
   targetRole?: 'ALL' | 'SUPPORTER' | 'PUBLISHER' | 'SPONSOR' | 'SYSTEM';
+  actionTab?: string;
+  actionLabelAr?: string;
+  actionLabelEn?: string;
 }
 
 export type Language =

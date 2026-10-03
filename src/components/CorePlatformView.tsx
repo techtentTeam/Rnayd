@@ -9,7 +9,6 @@ import { useCorePlatformLogic } from '../hooks/useCorePlatformLogic';
 import { GlobalGeographicFilterBar } from './GlobalGeographicFilterBar';
 import { UnIntelligenceBriefModal } from './UnIntelligenceBriefModal';
 import { unCrisisIntelligenceService } from '../services/unCrisisIntelligenceService';
-import { eventBus } from '../services/eventBus';
 
 import { MarketplaceConceptBanner } from './marketplace/MarketplaceConceptBanner';
 import { MarketplaceSearchBar } from './marketplace/MarketplaceSearchBar';
@@ -39,34 +38,21 @@ export const CorePlatformView: React.FC<CorePlatformViewProps> = React.memo(({
   onToggleSupport,
 }) => {
   const {
-    searchQuery,
-    setSearchQuery,
-    selectedEntityType,
-    setSelectedEntityType,
-    selectedVolunteerDomain,
-    setSelectedVolunteerDomain,
-    selectedContentDomain,
-    setSelectedContentDomain,
-    selectedCategory,
-    setSelectedCategory,
-    selectedPlatform,
-    setSelectedPlatform,
-    selectedContinent,
-    setSelectedContinent,
-    selectedGeopoliticalRegion,
-    setSelectedGeopoliticalRegion,
-    selectedCountry,
-    setSelectedCountry,
+    searchQuery, setSearchQuery,
+    selectedEntityType, setSelectedEntityType,
+    selectedVolunteerDomain, setSelectedVolunteerDomain,
+    selectedContentDomain, setSelectedContentDomain,
+    selectedCategory, setSelectedCategory,
+    selectedPlatform, setSelectedPlatform,
+    selectedContinent, setSelectedContinent,
+    selectedGeopoliticalRegion, setSelectedGeopoliticalRegion,
+    selectedCountry, setSelectedCountry,
     availableCountries,
-    selectedCrisisNature,
-    setSelectedCrisisNature,
+    selectedCrisisNature, setSelectedCrisisNature,
     handleSelectHotspot,
-    isAiUnRankingEnabled,
-    setIsAiUnRankingEnabled,
-    isUnBriefModalOpen,
-    setIsUnBriefModalOpen,
-    sortBy,
-    setSortBy,
+    isAiUnRankingEnabled, setIsAiUnRankingEnabled,
+    isUnBriefModalOpen, setIsUnBriefModalOpen,
+    sortBy, setSortBy,
     focusedPublisherId,
     processedPublishers,
     creatorDomainCounts,
@@ -117,29 +103,11 @@ export const CorePlatformView: React.FC<CorePlatformViewProps> = React.memo(({
   const isChannelSupported = useCallback((publisherId: string) => {
     const formattedId = publisherId.replace(/^pub-(\d)$/, 'pub-00$1');
     const legacyId = publisherId.replace(/^pub-00/, 'pub-');
-    return (
-      activeSupportedIds.includes(publisherId) ||
-      activeSupportedIds.includes(formattedId) ||
-      activeSupportedIds.includes(legacyId)
-    );
+    return activeSupportedIds.includes(publisherId) || activeSupportedIds.includes(formattedId) || activeSupportedIds.includes(legacyId);
   }, [activeSupportedIds]);
 
   const handleSupportChannel = useCallback((id: string) => {
-    if (onToggleSupport) {
-      onToggleSupport(id);
-    } else {
-      try {
-        const saved: string[] = JSON.parse(localStorage.getItem('noor_supported_channels') || '[]');
-        const formattedId = id.replace(/^pub-(\d)$/, 'pub-00$1');
-        const next = saved.includes(formattedId)
-          ? saved.filter((x) => x !== formattedId)
-          : [...saved, formattedId];
-        localStorage.setItem('noor_supported_channels', JSON.stringify(next));
-        eventBus.publish('SUPPORTED_CHANNELS_UPDATED', { channelIds: next });
-      } catch (err) {
-        console.error("Error toggling channel in CorePlatformView:", err);
-      }
-    }
+    onToggleSupport?.(id);
   }, [onToggleSupport]);
 
   const handleToggleAiUnRanking = useCallback(() => {

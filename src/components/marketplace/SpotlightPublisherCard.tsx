@@ -13,6 +13,7 @@ import {
 import { Publisher, PublisherCardProps } from '../../types';
 import { calculateMonetizationProgress } from '../../lib/monetizationEngine';
 import { getCategoryLabel, getLifecycleLabel } from '../../lib/i18n';
+import { usePublisherCardAutoTranslation } from '../../hooks/usePublisherCardAutoTranslation';
 
 /**
  * SPOTLIGHT PUBLISHER CARD
@@ -65,6 +66,7 @@ export const SpotlightPublisherCard: React.FC<PublisherCardProps> = React.memo((
   const progress = calculateMonetizationProgress(publisher, 80);
   const lifecycleLabel = getLifecycleLabel(publisher.lifecycleStage, lang);
   const categoryLabel = getCategoryLabel(publisher.category, lang);
+  const cardTexts = usePublisherCardAutoTranslation(publisher, lang);
 
   const currentStageStep = (() => {
     switch (publisher.lifecycleStage) {
@@ -129,13 +131,13 @@ export const SpotlightPublisherCard: React.FC<PublisherCardProps> = React.memo((
         <div className="flex items-start sm:items-center gap-3.5 w-full md:w-auto">
           <img
             src={publisher.avatar}
-            alt={publisher.name}
+            alt={cardTexts.name}
             className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl object-cover border-2 border-emerald-500/40 shadow-lg shrink-0"
           />
           <div className="space-y-1.5 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <h3 className="text-base sm:text-lg font-black text-white truncate">
-                {publisher.name}
+                {cardTexts.name}
               </h3>
               <span className="text-[10px] font-mono font-bold bg-slate-800 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-md">
                 {publisher.platform}
@@ -149,12 +151,12 @@ export const SpotlightPublisherCard: React.FC<PublisherCardProps> = React.memo((
               </span>
             </div>
             <p className="text-xs text-slate-300 line-clamp-2 max-w-2xl leading-relaxed">
-              {publisher.description}
+              {cardTexts.description}
             </p>
             <div className="flex items-center gap-4 text-[11px] text-slate-400 pt-0.5 flex-wrap">
               <span className="flex items-center gap-1 text-slate-300">
                 <MapPin className="w-3.5 h-3.5 text-emerald-400" />
-                <span>{publisher.location}</span>
+                <span>{cardTexts.location}</span>
               </span>
               <span className="font-bold text-amber-300 flex items-center gap-1">
                 <TrendingUp className="w-3.5 h-3.5 text-amber-400" />

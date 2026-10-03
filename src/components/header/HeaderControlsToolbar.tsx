@@ -5,12 +5,15 @@ import {
   Sparkles,
   Target,
 } from 'lucide-react';
-import { Language } from '../../types';
+import { Language, UserRole } from '../../types';
 import { NotificationBell } from '../NotificationBell';
+import { triggerGoogleWebTranslate } from '../../services/translationService';
 
 export interface HeaderControlsToolbarProps {
   lang: Language;
   setLang: (lang: Language) => void;
+  role?: UserRole;
+  onNavigateTab?: (tab: string) => void;
   isReadingMode?: boolean;
   onToggleReadingMode?: () => void;
   onOpenSettings: () => void;
@@ -23,6 +26,8 @@ export interface HeaderControlsToolbarProps {
 export const HeaderControlsToolbar: React.FC<HeaderControlsToolbarProps> = React.memo(({
   lang,
   setLang,
+  role,
+  onNavigateTab,
   isReadingMode: _isReadingMode,
   onToggleReadingMode: _onToggleReadingMode,
   onOpenSettings,
@@ -32,13 +37,18 @@ export const HeaderControlsToolbar: React.FC<HeaderControlsToolbarProps> = React
   isMobile = false,
 }) => {
   const handleLanguageChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    setLang(e.target.value as Language);
+    const selectedLang = e.target.value as Language;
+    setLang(selectedLang);
+    // Trigger global web auto-translation for non-native languages (Google Translate Engine style)
+    if (selectedLang !== 'ar') {
+      triggerGoogleWebTranslate(selectedLang);
+    }
   };
 
   if (isMobile) {
     return (
       <div className="flex items-center gap-1 sm:gap-1.5 md:hidden shrink-0">
-        <NotificationBell lang={lang} />
+        <NotificationBell lang={lang} role={role} onNavigateTab={onNavigateTab} />
 
         {onOpenAiAssistant && (
           <button
@@ -78,7 +88,7 @@ export const HeaderControlsToolbar: React.FC<HeaderControlsToolbarProps> = React
 
   return (
     <div className="hidden md:flex flex-wrap items-center justify-end gap-2.5 w-full md:w-auto">
-      <NotificationBell lang={lang} />
+      <NotificationBell lang={lang} role={role} onNavigateTab={onNavigateTab} />
 
       {onOpenAiAssistant && (
         <button

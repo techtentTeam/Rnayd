@@ -11,13 +11,31 @@ export { rawTranslations } from './i18n/locales';
  * Purged of dead keys and redundant logic.
  */
 
-// Safe fallback proxy for all global languages
+// Sovereign Transparent Proxy for all 15 global locales (Protocol 18 & 55)
+// Intercepts missing locales and keys, logging forensic audit traces in non-production
 export const translations: Record<Language, TranslationSchema> = new Proxy(rawTranslations, {
-  get(target: Record<string, TranslationSchema>, prop: string) {
-    if (prop in target) {
-      return target[prop];
+  get(target: Record<string, TranslationSchema>, requestedLocale: string) {
+    if (requestedLocale in target) {
+      const activeDict = target[requestedLocale];
+      // Key-level transparent proxy to intercept missing keys forensically
+      return new Proxy(activeDict, {
+        get(dictTarget: TranslationSchema, key: string) {
+          if (key in dictTarget) {
+            return dictTarget[key as keyof TranslationSchema];
+          }
+          if (process.env.NODE_ENV !== 'production') {
+            console.warn(`[SOVEREIGN-I18N-MISSING-KEY] Key "${key}" missing in locale "${requestedLocale}". Fallback triggered.`);
+          }
+          const enDict = target.en;
+          const arDict = target.ar;
+          return (enDict && (enDict as any)[key]) || (arDict && (arDict as any)[key]) || key;
+        },
+      });
     }
-    // Fallback to English if available, or Arabic
+
+    if (process.env.NODE_ENV !== 'production') {
+      console.warn(`[SOVEREIGN-I18N-UNREGISTERED-LOCALE] Requested locale "${requestedLocale}" not found in registered locales. Fallback to English/Arabic.`);
+    }
     return target.en || target.ar;
   },
 }) as Record<Language, TranslationSchema>;

@@ -89,6 +89,46 @@ export const ur: TranslationSchema = {
   stage7Desc: 'رائدہ کامیابیوں کا آرکائیو',
   stage8Desc: 'مکمل فارغ التحصیلی',
 
+  // Adaptive 5-Stage Lifecycle Keys (Selector 1, 2 & 3)
+  lifecycleStage1CreatorTitle: '1. Field Verification',
+  lifecycleStage1CreatorDesc: 'Original URL audit, security SSL verification, domain anti-spoofing, and TrustScore calculation.',
+  lifecycleStage2CreatorTitle: '2. Active Support',
+  lifecycleStage2CreatorDesc: 'Channel indexed in FairScore engine, routing supporters to original platform for genuine engagement.',
+  lifecycleStage3CreatorTitle: '3. Dalal Transition',
+  lifecycleStage3CreatorDesc: 'Closing the gap on monetization thresholds (watch hours & subscribers) to accelerate transition.',
+  lifecycleStage4CreatorTitle: '4. Raeda Success',
+  lifecycleStage4CreatorDesc: 'Official monetization activated on host platform with native sustainable ad payouts.',
+  lifecycleStage5CreatorTitle: '5. Graduated & Self-Reliant',
+  lifecycleStage5CreatorDesc: 'Complete financial self-reliance achieved, transitioning into an inspirational giving initiative.',
+
+  lifecycleStage1InitiativeTitle: '1. Field Team Verification',
+  lifecycleStage1InitiativeDesc: 'Verification of volunteer team credentials, relief intervention scope, and field crew audit.',
+  lifecycleStage2InitiativeTitle: '2. Community Relief Support',
+  lifecycleStage2InitiativeDesc: 'Routing supporters to witness field relief operations and amplify organic campaign engagement.',
+  lifecycleStage3InitiativeTitle: '3. Dalal Sustainability Gap',
+  lifecycleStage3InitiativeDesc: 'Bridging the digital reach and monetization gap to sustain logistics, relief gear, and resources.',
+  lifecycleStage4InitiativeTitle: '4. Raeda Impact Stability',
+  lifecycleStage4InitiativeDesc: 'Achieving continuous channel monetization proceeds to support field kitchens and relief shelters.',
+  lifecycleStage5InitiativeTitle: '5. Institutional Self-Reliance',
+  lifecycleStage5InitiativeDesc: 'Full transition into a self-sustaining institutional humanitarian initiative inspiring the field.',
+
+  lifecyclePipelineTitle: 'Channel Lifecycle to Self-Reliance (5 Sovereign Stages)',
+  lifecycleInitiativePipelineTitle: 'Humanitarian Initiative Lifecycle to Field Sustainability (5 Stages)',
+  governancePurposeTitle: 'Governance Purpose:',
+  governancePurposeCreator: 'Directing supporters honestly to original platforms to generate organic watch hours and subscribers, progressively graduating creators into self-reliance without collecting monetary donations.',
+  governancePurposeInitiative: 'Directing supporters honestly to witness and amplify field relief operations, converting native digital channel proceeds into sustainable logistics and supplies without collecting cash donations.',
+  yourActiveStageBadge: 'Your Active Stage',
+  stageProgressLabel: 'Active in Stage:',
+
+  // Hope Makers Portal Entry Header Keys (Selector 4)
+  hopeMakersPortalTitle: 'Hope Makers Portal',
+  hopeMakersPortalSubtitle: 'Humanitarian support path to empower individuals, initiatives, and affected communities.',
+  registerNewAccountBtn: 'Register',
+  loginAccountBtn: 'Login',
+  devTestingBtn: 'Dev Testing',
+  governanceWeakDirectiveTitle: 'Governance Directive: Support for New or Low-Visibility Field Channels',
+  governanceWeakDirectiveDesc: 'Noor Al-Amani is bound by absolute ethical neutrality. The FairEngine algorithm automatically prioritizes vulnerable and low-visibility channels in rotation algorithms to ensure equitable reach and moral sponsorship completely free of charge.',
+
   // Supporter Navigation
   supporterPortalTitle: 'انسانی حامی پورٹل اور تصدیق شدہ چینل ڈائریکٹری',
   supporterPortalDesc: 'زمرے اور علاقے کے لحاظ سے چینلز دیکھیں اور اصل پلیٹ فارم پر منتقل ہوں۔',
@@ -195,4 +235,16 @@ export const ur: TranslationSchema = {
   catHumanitarianAid: 'انسانی امداد اور قحط کا خاتمہ',
   catEcoInitiative: 'ماحولیاتی اور موسمیاتی اقدامات',
   catInnovationHub: 'عالمی ایجادات اور جدت طرازی',
+  // Publisher Login Form
+  publisherLoginTitle: 'Publisher Account Login',
+  loginIdentifierLabel: 'Registered Email or Channel Name',
+  loginIdentifierPlaceholder: 'e.g. contact@gaza-relief.org or channel name',
+  loginAccessCodeLabel: 'Access Code / Verification Token (Optional)',
+  loginAccessCodePlaceholder: '••••••••',
+  confirmLoginBtn: 'Confirm Login',
+  devBypassTitle: 'Project Owner Dev Bypass',
+  devBypassDesc: 'Instantly bypass authentication and enter as System Owner for rapid testing:',
+  instantOwnerLoginBtn: 'Instant Owner Login',
+  closeBtn: 'Close',
+  cancelBtn: 'Cancel',
 };

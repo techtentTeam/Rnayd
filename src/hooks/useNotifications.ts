@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { SovereignNotification } from '../types';
+import { eventBus, SectorEvent } from '../services/eventBus';
 
 const STORAGE_KEY = 'noor_amani_sovereign_notifications_v1';
 const SOUND_PREF_KEY = 'noor_amani_notification_sound_enabled';
@@ -13,6 +14,9 @@ const INITIAL_NOTIFICATIONS: SovereignNotification[] = [
     isRead: false,
     type: 'SUCCESS',
     targetRole: 'SUPPORTER',
+    actionTab: 'supporter',
+    actionLabelAr: 'سجل إسنادي',
+    actionLabelEn: 'My Support Log',
   },
   {
     id: 'msg-publisher-102',
@@ -22,6 +26,9 @@ const INITIAL_NOTIFICATIONS: SovereignNotification[] = [
     isRead: false,
     type: 'SYSTEM',
     targetRole: 'PUBLISHER',
+    actionTab: 'publisher',
+    actionLabelAr: 'بوابة الناشر',
+    actionLabelEn: 'Publisher Portal',
   },
   {
     id: 'msg-sponsor-103',
@@ -31,6 +38,9 @@ const INITIAL_NOTIFICATIONS: SovereignNotification[] = [
     isRead: false,
     type: 'INFO',
     targetRole: 'SPONSOR',
+    actionTab: 'dalal',
+    actionLabelAr: 'مسرح الكفالة',
+    actionLabelEn: 'Sponsorship Theatre',
   },
   {
     id: 'msg-general-104',
@@ -40,6 +50,9 @@ const INITIAL_NOTIFICATIONS: SovereignNotification[] = [
     isRead: true,
     type: 'WARNING',
     targetRole: 'ALL',
+    actionTab: 'home',
+    actionLabelAr: 'استعراض الرادار',
+    actionLabelEn: 'View Radar',
   },
 ];
 
@@ -160,6 +173,97 @@ export function useNotifications() {
     }
   }, []);
 
+  const markAsRead = useCallback((id: string) => {
+    setNotifications((prev) =>
+      prev.map((n) => (n.id === id ? { ...n, isRead: true } : n))
+    );
+  }, []);
+
+  const markAllAsRead = useCallback(() => {
+    setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+  }, []);
+
+  const clearAll = useCallback(() => {
+    setNotifications([]);
+  }, []);
+
+  const clearRoleNotifications = useCallback((targetRole?: string) => {
+    setNotifications((prev) => {
+      if (!targetRole || targetRole === 'ALL') return [];
+      return prev.filter((n) => n.targetRole !== targetRole);
+    });
+  }, []);
+
+  const toggleSound = useCallback(() => {
+    setIsSoundEnabled((prev) => !prev);
+  }, []);
+
+  const addNotification = useCallback(
+    (notif: Omit<SovereignNotification, 'id' | 'timestamp' | 'isRead'>) => {
+      const newMsg: SovereignNotification = {
+        ...notif,
+        id: `msg-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`,
+        timestamp: new Date().toISOString(),
+        isRead: false,
+      };
+
+      setNotifications((prev) => [newMsg, ...prev]);
+
+      if (isSoundEnabled) {
+        playSovereignChime();
+      }
+    },
+    [isSoundEnabled]
+  );
+
+  // Sovereign Real Live Event Subscriptions
+  useEffect(() => {
+    const unsubPublisher = eventBus.subscribe('PUBLISHER_VISITED', (event: SectorEvent) => {
+      const data = (event.payload || {}) as { publisherName?: string; channelName?: string; id?: string };
+      const name = data.channelName || data.publisherName || 'قناة أمل ميدانية';
+      addNotification({
+        title: 'احتساب إسناد مباشر للقناة',
+        body: `تم احتساب فتحك للرابط المرجعي لقناة «${name}» بنجاح في مؤشر التمكين الذاتي.`,
+        type: 'SUCCESS',
+        targetRole: 'SUPPORTER',
+        actionTab: 'supporter',
+        actionLabelAr: 'سجل إسنادي',
+        actionLabelEn: 'My Support Log',
+      });
+    });
+
+    const unsubWeights = eventBus.subscribe('FAIR_WEIGHTS_UPDATED', () => {
+      addNotification({
+        title: 'تحديث معايير خوارزمية FairScore',
+        body: 'تمت إعادة معايرة أوزان خوارزمية العدالة لضمان التوزيع العادل لفرص الظهور لكافة الناشرين.',
+        type: 'SYSTEM',
+        targetRole: 'PUBLISHER',
+        actionTab: 'publisher',
+        actionLabelAr: 'بوابة الناشر',
+        actionLabelEn: 'Publisher Portal',
+      });
+    });
+
+    const unsubReport = eventBus.subscribe('REPORT_SUBMITTED', (event: SectorEvent) => {
+      const data = (event.payload || {}) as { reason?: string };
+      addNotification({
+        title: 'استلام بلاغ تدقيق حوكمي',
+        body: `تم تسجيل بلاغ تدقيق برقم أمني مؤرخ (${data.reason || 'مراجعة معايير'}). النظام قيد الفحص المحايد.`,
+        type: 'WARNING',
+        targetRole: 'SYSTEM',
+        actionTab: 'publisher',
+        actionLabelAr: 'سجل الحوكمة',
+        actionLabelEn: 'Audit Log',
+      });
+    });
+
+    return () => {
+      unsubPublisher();
+      unsubWeights();
+      unsubReport();
+    };
+  }, [addNotification]);
+
   // Request Notification Permission
   const requestPermission = useCallback(async () => {
     if (typeof window === 'undefined' || !('Notification' in window)) {
@@ -192,42 +296,6 @@ export function useNotifications() {
     }
   }, []);
 
-  const markAsRead = useCallback((id: string) => {
-    setNotifications((prev) =>
-      prev.map((n) => (n.id === id ? { ...n, isRead: true } : n))
-    );
-  }, []);
-
-  const markAllAsRead = useCallback(() => {
-    setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
-  }, []);
-
-  const clearAll = useCallback(() => {
-    setNotifications([]);
-  }, []);
-
-  const toggleSound = useCallback(() => {
-    setIsSoundEnabled((prev) => !prev);
-  }, []);
-
-  const addNotification = useCallback(
-    (notif: Omit<SovereignNotification, 'id' | 'timestamp' | 'isRead'>) => {
-      const newMsg: SovereignNotification = {
-        ...notif,
-        id: `msg-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`,
-        timestamp: new Date().toISOString(),
-        isRead: false,
-      };
-
-      setNotifications((prev) => [newMsg, ...prev]);
-
-      if (isSoundEnabled) {
-        playSovereignChime();
-      }
-    },
-    [isSoundEnabled]
-  );
-
   const sendTestNotification = useCallback(() => {
     const topics = [
       { title: 'إشعار توثيق قناة جديد', body: 'تم توثيق قناة ميدانية جديدة بنجاح وترفيع رتبة الثقة.', type: 'SUCCESS' as const },
@@ -248,6 +316,7 @@ export function useNotifications() {
     markAsRead,
     markAllAsRead,
     clearAll,
+    clearRoleNotifications,
     toggleSound,
     addNotification,
     sendTestNotification,

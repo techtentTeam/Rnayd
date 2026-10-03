@@ -1,5 +1,5 @@
 import React from 'react';
-import { ExternalLink, Shield, ShieldAlert } from 'lucide-react';
+import { BarChart3, ExternalLink, Shield, ShieldAlert } from 'lucide-react';
 
 import { Language } from '../types';
 import { translations } from '../lib/i18n';
@@ -51,9 +51,17 @@ export const Footer: React.FC<FooterProps> = ({ lang, onNavigate }) => {
               <span>{t.raedaSector}</span>
             </li>
             <li
+              id="footer-analytics-sector-link"
+              onClick={() => onNavigate?.('analytics')}
+              className="flex items-center gap-1.5 text-cyan-400 font-semibold hover:text-cyan-300 transition cursor-pointer pt-1 border-t border-slate-900"
+            >
+              <BarChart3 className="w-3.5 h-3.5 text-cyan-400" />
+              <span>{lang === 'ar' ? 'نظام التحليلات ومعايير العدالة' : 'Analytics & Fair Distribution System'}</span>
+            </li>
+            <li
               id="footer-admin-sector-link"
               onClick={() => onNavigate?.('admin')}
-              className="flex items-center gap-1.5 text-rose-400 font-semibold hover:text-rose-300 transition cursor-pointer pt-1 border-t border-slate-900"
+              className="flex items-center gap-1.5 text-rose-400 font-semibold hover:text-rose-300 transition cursor-pointer"
             >
               <ShieldAlert className="w-3.5 h-3.5 text-rose-400" />
               <span>{lang === 'ar' ? 'قطاع شاشة المشرف - لوحة الإدارة والحوكمة' : 'Admin & Governance Portal'}</span>

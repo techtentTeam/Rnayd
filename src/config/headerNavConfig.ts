@@ -48,6 +48,7 @@ export interface NavTabConfig {
   color: 'emerald' | 'blue' | 'amber' | 'purple' | 'cyan' | 'rose';
   hasCounter?: boolean;
   hasPulse?: boolean;
+  requiredRoles?: UserRole[];
 }
 
 export const COLOR_THEMES = {
@@ -65,7 +66,6 @@ export const PRIMARY_NAV_TABS: NavTabConfig[] = [
   { id: 'header-nav-supporter-sector', tab: 'supporter', matchTabs: ['supporter', 'celebrityCovenant'], labelAr: 'قطاع المتبني والكفيل', labelEn: 'Sponsorship Sector', badgeAr: 'شريان الكفالة', badgeEn: 'Sponsorship', icon: ShieldCheck, color: 'blue' },
   { id: 'header-nav-content-supporter-sector', tab: 'contentSupporter', matchTabs: ['contentSupporter', 'contentSupporterRegister'], labelAr: 'بوابة الداعم الإنساني', labelEn: 'Supporter Portal', badgeAr: 'شريان الإسناد', badgeEn: 'Cockpit', icon: Award, color: 'amber', hasCounter: true },
   { id: 'header-nav-publisher-sector', tab: 'publisher', labelAr: 'بوابة الناشر وصناع المحتوى', labelEn: 'Publisher & Creators Portal', icon: FileText, color: 'purple' },
-  { id: 'header-nav-analytics-sector', tab: 'analytics', labelAr: 'نظام التحليلات والعدالة', labelEn: 'Analytics System', icon: BarChart3, color: 'cyan' },
-  { id: 'header-nav-errors-sector', tab: 'errors', labelAr: 'قاموس الأخطاء السيادي', labelEn: 'SSOT Error Dictionary', icon: BookOpen, color: 'amber' },
-  { id: 'header-nav-admin-sector', tab: 'admin', labelAr: 'الحوكمة والإدارة', labelEn: 'Admin Operations', icon: ShieldAlert, color: 'rose' },
+  { id: 'header-nav-errors-sector', tab: 'errors', labelAr: 'قاموس الأخطاء السيادي', labelEn: 'SSOT Error Dictionary', icon: BookOpen, color: 'amber', requiredRoles: ['ADMIN', 'AUDITOR'] },
+  { id: 'header-nav-admin-sector', tab: 'admin', labelAr: 'الحوكمة والإدارة', labelEn: 'Admin Operations', icon: ShieldAlert, color: 'rose', requiredRoles: ['ADMIN'] },
 ];

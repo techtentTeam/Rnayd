@@ -1,5 +1,5 @@
 import React from 'react';
-import { Language } from '../../types';
+import { Language, UserRole } from '../../types';
 import {
   COLOR_THEMES,
   PRIMARY_NAV_TABS,
@@ -9,12 +9,14 @@ export interface PrimaryNavTabsBarProps {
   currentTab: string;
   setCurrentTab: (tab: string) => void;
   lang: Language;
+  role?: UserRole;
   supportedChannelsCount?: number;
 }
 
 /**
  * Sovereign Primary Navigation Tabs Bar (Tier 2 Pill Bar)
  * [CMD-2026-0927-HEADER-DECOMPOSITION-138]
+ * [CMD-2026-0930-NAV-ROLE-FILTER-162]
  * Single Responsibility: Renders horizontal cross-sector navigation tabs.
  * Dumb UI: Purely props-driven with zero side effects.
  */
@@ -22,15 +24,23 @@ export const PrimaryNavTabsBar: React.FC<PrimaryNavTabsBarProps> = React.memo(({
   currentTab,
   setCurrentTab,
   lang,
+  role = 'SUPPORTER',
   supportedChannelsCount = 0,
 }) => {
   const isAr = lang === 'ar';
+
+  const visibleTabs = React.useMemo(() => {
+    return PRIMARY_NAV_TABS.filter((item) => {
+      if (!item.requiredRoles || item.requiredRoles.length === 0) return true;
+      return item.requiredRoles.includes(role);
+    });
+  }, [role]);
 
   return (
     <div className="bg-slate-900/90 border-b border-slate-800/80 px-2 sm:px-4 py-1.5 w-full max-w-full">
       <div className="max-w-7xl mx-auto flex items-center justify-between gap-2 overflow-x-auto scrollbar-none py-0.5 w-full">
         <nav className="flex items-center gap-1.5 text-xs font-medium shrink-0" role="tablist">
-          {PRIMARY_NAV_TABS.map((item) => {
+          {visibleTabs.map((item) => {
             const NavIcon = item.icon;
             const isActive = item.matchTabs ? item.matchTabs.includes(currentTab) : currentTab === item.tab;
             const theme = COLOR_THEMES[item.color];

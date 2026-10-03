@@ -89,6 +89,46 @@ export const ar: TranslationSchema = {
   stage7Desc: 'أرشيف قطاع رائدة',
   stage8Desc: 'الخروج والتمكين التام',
 
+  // Adaptive 5-Stage Lifecycle Keys (Selector 1, 2 & 3)
+  lifecycleStage1CreatorTitle: '1. التحقق والاعتماد الميداني',
+  lifecycleStage1CreatorDesc: 'تدقيق الرابط الأصلي، فحص الأمان ومنع انتحال النطاقات وحساب نقاط الثقة الأولية.',
+  lifecycleStage2CreatorTitle: '2. الدعم المجتمعي النشط',
+  lifecycleStage2CreatorDesc: 'إدراج القناة في محرك العدالة FairScore وتوجيه الداعمين للمنصة الأصلية للمشاهدة والاشتراك.',
+  lifecycleStage3CreatorTitle: '3. قطاع دلال (التمكين والتسريع)',
+  lifecycleStage3CreatorDesc: 'الاقتراب من شروط التسييل الرسمية (ساعات المشاهدة والمشتركين) للعبور نحو الاستقلال.',
+  lifecycleStage4CreatorTitle: '4. قطاع رائدة (النجاح والتسييل)',
+  lifecycleStage4CreatorDesc: 'تفعيل ميزات تحقيق الدخل التلقائي من المنصات العالمية (AdSense، Creator Rewards).',
+  lifecycleStage5CreatorTitle: '5. التخرج والاكتفاء المستدام',
+  lifecycleStage5CreatorDesc: 'تحقيق الاستقلال والكرامة المالية التامة والتحول لمبادرة مانحة وملهمة للميدان.',
+
+  lifecycleStage1InitiativeTitle: '1. اعتماد الفريق الميداني',
+  lifecycleStage1InitiativeDesc: 'تدقيق وثائق المبادرة التطوعية، نطاق التدخل الإغاثي، وتأكيد هوية أعضاء الفريق الميداني.',
+  lifecycleStage2InitiativeTitle: '2. الإسناد المجتمعي الميداني',
+  lifecycleStage2InitiativeDesc: 'توجيه الداعمين لمتابعة وتوثيق أنشطة المبادرة وتكثيف التفاعل الرقمي الداعم للحملات.',
+  lifecycleStage3InitiativeTitle: '3. قطاع دلال (تسريع الاستدامة)',
+  lifecycleStage3InitiativeDesc: 'سد فجوة الوصول الرقمي وعتبات التسييل لتمكين الفريق من تغطية تكاليف المعدات والمواد.',
+  lifecycleStage4InitiativeTitle: '4. قطاع رائدة (التمكين والاستقرار)',
+  lifecycleStage4InitiativeDesc: 'تحقيق دخل رقمي مستدام من تسييل القناة يسهم في دعم المطابخ وتدخلات المأوى والإغاثة.',
+  lifecycleStage5InitiativeTitle: '5. الاستدامة المؤسسية المكتفية',
+  lifecycleStage5InitiativeDesc: 'التحول إلى مبادرة تطوعية مؤسسية مستدامة ذاتياً بالكامل ورافعة للعمل الإنساني الميداني.',
+
+  lifecyclePipelineTitle: 'مسار دورة حياة القناة الميدانية نحو الاكتفاء (5 مراحل سيادية)',
+  lifecycleInitiativePipelineTitle: 'مسار دورة حياة المبادرة الإنسانية نحو الاستدامة الميدانية (5 مراحل)',
+  governancePurposeTitle: 'الغاية الحوكمية للدورة:',
+  governancePurposeCreator: 'توجيه الداعمين بنزاهة نحو المنصات الأصلية لتوليد ساعات مشاهدة واشتراكات حقيقية، لنقل صانع المحتوى مرحلياً من التحقق والدعم إلى التمكين ثم التسييل المستدام والاكتفاء الذاتي دون جمع تبرعات مالية.',
+  governancePurposeInitiative: 'توجيه الداعمين بنزاهة لمتابعة عمليات المبادرة الميدانية وتكثيف التفاعل الرقمي، لتحويل عائدات القناة الأصلية إلى رافعة مستدامة لمصاريف الإغاثة والمطابخ والمعدات دون جمع تبرعات نقدية.',
+  yourActiveStageBadge: 'المرحلة النشطة لقناتك',
+  stageProgressLabel: 'في المرحلة:',
+
+  // Hope Makers Portal Entry Header Keys (Selector 4)
+  hopeMakersPortalTitle: 'بوابة صُنّاع الأمل',
+  hopeMakersPortalSubtitle: 'مسار الدعم الإنساني لتمكين الأفراد والمبادرات والمجتمعات المتضررة.',
+  registerNewAccountBtn: 'فتح حساب جديد',
+  loginAccountBtn: 'تسجيل الدخول',
+  devTestingBtn: 'دخول المطور (مؤقت)',
+  governanceWeakDirectiveTitle: 'دليل مظلة الحوكمة: ماذا لو كنت ناشراً مستجداً، ضعيف الوصول، أو قناة صغيرة تحتاج لتمكين ودعم؟',
+  governanceWeakDirectiveDesc: 'تلتزم منصة نور الأماني بالحياد الأخلاقي المطلق وحماية الأصوات الميدانية المستقلة. يمنح محرك العدالة (FairEngine) القنوات الصغيرة والناشئة أولوية الظهور في خوارزميات التدوير لمنحها انتشاراً متكافئاً وتوجيهاً آمناً لكفلاء معنويين وموجهين بمجانية تامة بنسبة 100%.',
+
   // Supporter Navigation
   supporterPortalTitle: 'بوابة الدعم التكافلي والقنوات المستهدفة',
   supporterPortalDesc: 'انطلق بالعطاء واختَر حسب المنطقة وفئة المحتوى، وساهم بشكل مباشر عبر القناة الرسمية للناشر، واصنع قيمة فعلية لمالك المحتوى في متابعة إيجابية.',
@@ -145,6 +185,19 @@ export const ar: TranslationSchema = {
   categorySelect: 'الفئة الرئيسية للتغطيات',
   submitApplication: 'إرسال طلب الإدراج والمراجعة',
   successSubmitMessage: 'تم تقديم طلبك بنجاح وسيدخل محرك التحقق والمراجعة الإدارية.',
+
+  // Publisher Login Form
+  publisherLoginTitle: 'تسجيل الدخول لحساب ناشر ميداني قائم',
+  loginIdentifierLabel: 'البريد الإلكتروني أو اسم القناة المسجلة',
+  loginIdentifierPlaceholder: 'مثال: contact@gaza-relief.org أو اسم القناة',
+  loginAccessCodeLabel: 'رمز التوثيق / السر التأكيدي (اختياري)',
+  loginAccessCodePlaceholder: '••••••••',
+  confirmLoginBtn: 'تأكيد تسجيل الدخول',
+  devBypassTitle: 'تجاوز سريع لمالك المشروع (غايات التطوير)',
+  devBypassDesc: 'يمكنك التجاوز الفوري والدخول كمالك المنظومة بضغطة واحدة دون تعقيدات كلمة السر أو رموز التوثيق:',
+  instantOwnerLoginBtn: 'دخول فوري كمالك المنظومة (Project Owner)',
+  closeBtn: 'إغلاق',
+  cancelBtn: 'إلغاء',
 
   // Admin & Audit
   auditLogsTitle: 'سجل التدقيق الأمني والإداري (Audit Log)',

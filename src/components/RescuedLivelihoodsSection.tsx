@@ -69,12 +69,12 @@ export const RescuedLivelihoodsSection: React.FC<RescuedLivelihoodsSectionProps>
                   />
                   <div>
                     <h3 className="text-sm font-bold text-white flex items-center gap-1.5">
-                      <span>{story.publisherName}</span>
+                      <span>{isAr ? story.publisherName : (story.publisherNameEn || story.publisherName)}</span>
                       <CheckCircle2 className="w-3.5 h-3.5 text-teal-400 shrink-0" />
                     </h3>
                     <p className="text-[11px] text-slate-400 flex items-center gap-1 mt-0.5">
                       <MapPin className="w-3 h-3 text-emerald-400 shrink-0" />
-                      <span>{story.location}</span>
+                      <span>{isAr ? story.location : (story.locationEn || story.location)}</span>
                     </p>
                   </div>
                 </div>
@@ -88,10 +88,10 @@ export const RescuedLivelihoodsSection: React.FC<RescuedLivelihoodsSectionProps>
               <div className="space-y-2 pt-1">
                 <h4 className="text-sm font-bold text-teal-300 flex items-center gap-1.5 leading-snug">
                   <Quote className="w-4 h-4 text-teal-400 shrink-0 rotate-180" />
-                  <span>{story.storyTitle}</span>
+                  <span>{isAr ? story.storyTitle : (story.storyTitleEn || story.storyTitle)}</span>
                 </h4>
                 <p className="text-xs text-slate-300 leading-relaxed font-medium bg-slate-900/60 p-3.5 rounded-xl border border-slate-800/80">
-                  {story.storyContent}
+                  {isAr ? story.storyContent : (story.storyContentEn || story.storyContent)}
                 </p>
               </div>
             </div>
@@ -99,7 +99,7 @@ export const RescuedLivelihoodsSection: React.FC<RescuedLivelihoodsSectionProps>
             {/* Impact Metric & External Link */}
             <div className="pt-3 border-t border-slate-900 flex items-center justify-between gap-2 text-xs">
               <span className="font-mono text-[11px] font-bold text-emerald-400 bg-emerald-500/10 px-3 py-1 rounded-lg border border-emerald-500/20">
-                {story.impactMetric}
+                {isAr ? story.impactMetric : (story.impactMetricEn || story.impactMetric)}
               </span>
 
               {onOpenStoryUrl && (

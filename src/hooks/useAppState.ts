@@ -29,11 +29,15 @@ import { eventBus } from '../services/eventBus';
 import { cronSterilizationService } from '../services/cronSterilizationService';
 
 export function useAppState() {
-  // 1. Language State
+  // 1. Language State - Global 15 Locales Persistence (Zero-Loss SSOT)
   const [lang, setLang] = useState<Language>(() => {
     try {
-      const saved = localStorage.getItem('noor_lang');
-      return (saved === 'en' || saved === 'ar') ? saved : 'ar';
+      const saved = localStorage.getItem('noor_lang') as Language | null;
+      const validLanguages: Language[] = [
+        'ar', 'en', 'fa', 'ur', 'fr', 'es', 'de', 'tr',
+        'id', 'ru', 'ja', 'zh', 'pt', 'hi', 'sw'
+      ];
+      return (saved && validLanguages.includes(saved)) ? saved : 'ar';
     } catch (error) {
       console.error("Error in Noor Al-Amani Module:", error);
       return 'ar';
@@ -245,6 +249,13 @@ export function useAppState() {
     }, 300);
     return () => clearTimeout(syncTimeout);
   }, [lang, role, currentTab, publishers, verificationQueue, reports, auditLogs, supporterActions, fairEngineWeights, supportedChannelIds]);
+
+  // 1.1 Global HTML Document Direction & Locale Sync (Protocol 18: Pure Layout Synchronization)
+  useEffect(() => {
+    const isDirectionRtl = isRTL(lang);
+    document.documentElement.dir = isDirectionRtl ? 'rtl' : 'ltr';
+    document.documentElement.lang = lang;
+  }, [lang]);
 
   // Reading Mode Sync
   useEffect(() => {
