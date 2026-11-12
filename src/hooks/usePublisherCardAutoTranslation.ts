@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Publisher, Language } from '../types';
 import { translateDynamicText } from '../services/translationService';
+import { formatAudienceCount } from '../lib/i18n';
 
 export interface TranslatedPublisherFields {
   name: string;
@@ -81,7 +82,7 @@ export function usePublisherCardAutoTranslation(
           description: descriptionRes,
           adoptionGoalText: adoptionRes,
           monetizationNeedsNote: monetizationRes,
-          subscribersCount: publisher.subscribersCount || '',
+          subscribersCount: formatAudienceCount(publisher.subscribersCount, targetLang),
         };
 
         PUBLISHER_TRANSLATION_CACHE.set(cacheKey, nextResult);

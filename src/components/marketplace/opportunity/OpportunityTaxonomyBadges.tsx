@@ -1,6 +1,7 @@
 import React from 'react';
 import { Target, Users } from 'lucide-react';
 import { Language, Publisher } from '../../../types';
+import { translations } from '../../../lib/i18n';
 
 interface OpportunityTaxonomyBadgesProps {
   publisher: Publisher;
@@ -19,6 +20,7 @@ export const OpportunityTaxonomyBadges: React.FC<OpportunityTaxonomyBadgesProps>
   individualContentDef,
   isAiUnRankingEnabled,
 }) => {
+  const t = translations[lang] || translations.ar;
   const isCollective = publisher.entityType === 'COLLECTIVE_VOLUNTEER_INITIATIVE';
   const urgencyBoost = (publisher as any).aiUrgencyMultiplier || 1.0;
 
@@ -53,16 +55,14 @@ export const OpportunityTaxonomyBadges: React.FC<OpportunityTaxonomyBadgesProps>
         {publisher.crisisNature === 'SIEGE_MANUFACTURED_FAMINE' && (
           <span className="bg-amber-500/25 text-amber-300 font-extrabold px-2 py-0.5 rounded-md border border-amber-500/50 shadow-[0_0_8px_rgba(245,158,11,0.25)] flex items-center gap-1">
             <span>🌾</span>
-            <span>{lang === 'ar' ? 'أولوية قصوى IPC-5' : 'Top Priority IPC-5'}</span>
+            <span>{t.unTopPriorityIPC5Tag}</span>
           </span>
         )}
         {isAiUnRankingEnabled && urgencyBoost > 1.05 && (
           <span className="bg-amber-500/20 text-amber-300 font-bold px-2 py-0.5 rounded-md border border-amber-500/40 flex items-center gap-1">
             <span>⚡</span>
             <span>
-              {lang === 'ar'
-                ? `طوارئ أممية: +${Math.round((urgencyBoost - 1) * 100)}%`
-                : `UN Boost: +${Math.round((urgencyBoost - 1) * 100)}%`}
+              {t.unBoostPrefix} +{Math.round((urgencyBoost - 1) * 100)}%
             </span>
           </span>
         )}
@@ -73,21 +73,21 @@ export const OpportunityTaxonomyBadges: React.FC<OpportunityTaxonomyBadgesProps>
         <div className="bg-gradient-to-r from-amber-950/40 via-slate-950/80 to-slate-950 border border-amber-500/30 rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] shadow-sm">
           <div className="flex items-center gap-2 flex-wrap">
             {publisher.teamMembersCount && (
-              <span className="text-amber-300 flex items-center gap-1.5 font-bold bg-amber-500/10 px-2 py-0.5 rounded-lg border border-amber-500/20" title={lang === 'ar' ? 'فريق العمل الميداني' : 'Field Team Members'}>
+              <span className="text-amber-300 flex items-center gap-1.5 font-bold bg-amber-500/10 px-2 py-0.5 rounded-lg border border-amber-500/20" title={t.fieldTeamTooltip}>
                 <Users className="w-3.5 h-3.5 text-amber-400" />
                 <span>{publisher.teamMembersCount}</span>
-                <span className="text-[10px] text-amber-400/70 font-normal">{lang === 'ar' ? 'متطوع' : 'Volunteers'}</span>
+                <span className="text-[10px] text-amber-400/70 font-normal">{t.audienceVolunteerSuffix}</span>
               </span>
             )}
             {publisher.targetBeneficiariesCount && (
-              <span className="text-emerald-300 flex items-center gap-1.5 font-bold bg-emerald-500/10 px-2 py-0.5 rounded-lg border border-emerald-500/20" title={lang === 'ar' ? 'المستفيدون المستهدفون' : 'Target Beneficiaries'}>
+              <span className="text-emerald-300 flex items-center gap-1.5 font-bold bg-emerald-500/10 px-2 py-0.5 rounded-lg border border-emerald-500/20" title={t.targetBeneficiariesTooltip}>
                 <Target className="w-3.5 h-3.5 text-emerald-400" />
                 <span>{publisher.targetBeneficiariesCount}</span>
-                <span className="text-[10px] text-emerald-400/70 font-normal">{lang === 'ar' ? 'مستفيد' : 'Beneficiaries'}</span>
+                <span className="text-[10px] text-emerald-400/70 font-normal">{t.audienceBeneficiarySuffix}</span>
               </span>
             )}
             {publisher.operationsScopeCountries && publisher.operationsScopeCountries.length > 0 && (
-              <span className="text-slate-300 flex items-center gap-1 text-[10px] bg-slate-950 px-2 py-0.5 rounded-lg border border-slate-800" title={lang === 'ar' ? 'نطاق العمليات الميدانية' : 'Field Operations Scope'}>
+              <span className="text-slate-300 flex items-center gap-1 text-[10px] bg-slate-950 px-2 py-0.5 rounded-lg border border-slate-800" title={t.fieldScopeTooltip}>
                 <span>📍</span>
                 <span>{publisher.operationsScopeCountries.join('، ')}</span>
               </span>
@@ -95,7 +95,7 @@ export const OpportunityTaxonomyBadges: React.FC<OpportunityTaxonomyBadgesProps>
           </div>
           <span className="text-[10px] text-amber-400/90 font-medium flex items-center gap-1 bg-amber-950/60 px-2 py-0.5 rounded-md border border-amber-500/30">
             <span>🤝</span>
-            <span>{lang === 'ar' ? 'جاهز للتبني الميداني' : 'Adoption Ready'}</span>
+            <span>{t.adoptionReadyTag}</span>
           </span>
         </div>
       )}

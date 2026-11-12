@@ -11,6 +11,7 @@ import {
 } from '../services/publisherValidationService';
 import { createOwnerDevMockProfile } from '../services/publisherDevProfiles';
 import { normalizeArabicText } from '../lib/contentCategorySearch';
+import { eventBus } from '../services/eventBus';
 
 // Re-export type for consumers (e.g. PublisherRegisterForm)
 export type { PublisherFormData };
@@ -225,6 +226,11 @@ export function usePublisherPortalLogic({
         if (setVerificationQueue) {
           setVerificationQueue((prev) => [queueItem, ...prev]);
         }
+
+        eventBus.publish('VERIFICATION_REQUEST_ADDED', {
+          id: queueItem.id,
+          publisherName: queueItem.publisherName,
+        });
 
         setSubmittedSuccess(true);
         setIsPublisherLoggedIn(true);

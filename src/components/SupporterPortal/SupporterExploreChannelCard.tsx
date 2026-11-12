@@ -15,6 +15,7 @@ import { Publisher, Language, isGodfatherSponsorship } from '../../types';
 import { TrustBadge } from '../TrustBadge';
 import { getCrisisNatureDefinition, getVolunteerDomainDefinition, getIndividualDomainDefinition } from '../../lib/geoData';
 import { getPlatformIcon } from '../../lib/platformIcons';
+import { OpportunityLifecycleBanner } from '../marketplace/opportunity/OpportunityLifecycleBanner';
 
 export interface SupporterExploreChannelCardProps {
   publisher: Publisher;
@@ -165,6 +166,9 @@ export const SupporterExploreChannelCard: React.FC<SupporterExploreChannelCardPr
             </span>
           )}
         </div>
+
+        {/* Adaptive Lifecycle Banner: Audit / Active Equity / Dalal Threshold / Raeda Success */}
+        <OpportunityLifecycleBanner publisher={publisher} lang={lang} />
 
         <p className="text-xs text-slate-300 leading-relaxed line-clamp-2">
           {publisher.description}

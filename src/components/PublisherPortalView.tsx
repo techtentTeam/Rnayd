@@ -104,6 +104,7 @@ export const PublisherPortalView: React.FC<PublisherPortalViewProps> = ({
         <div className="space-y-4">
           <PublisherSessionBanner
             isAr={isAr}
+            lang={lang}
             publisher={activeChannel || loggedInPublisher}
             publisherChannels={publisherChannels}
             onSelectChannel={setActiveChannel}
@@ -132,13 +133,13 @@ export const PublisherPortalView: React.FC<PublisherPortalViewProps> = ({
               <h3 className="text-xs font-bold text-slate-300 flex items-center gap-2">
                 <Sparkles className="w-3.5 h-3.5 text-amber-400" />
                 <span>
-                  {isAr
+                  {t.liveCardPreviewTitle || (isAr
                     ? 'معاينة البطاقة المرجعية لقناتك في المنصة (كما تظهر للداعمين):'
-                    : 'Live Channel Reference Card (As seen by supporters):'}
+                    : 'Live Channel Reference Card (As seen by supporters):')}
                 </span>
               </h3>
               <span className="text-[11px] text-emerald-400 font-mono font-bold">
-                {isAr ? 'تحديث لحظي محايد' : 'Real-time SSOT'}
+                {t.realtimeSsotBadge || (isAr ? 'تحديث لحظي محايد' : 'Real-time SSOT')}
               </span>
             </div>
 

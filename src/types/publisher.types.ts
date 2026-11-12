@@ -100,7 +100,9 @@ export type PublisherCardVariant =
   | 'supporter-portfolio'
   | 'spotlight'
   | 'compact-near-monetization'
-  | 'near-monetization';
+  | 'near-monetization'
+  | 'supporter-explore'
+  | 'raeda-archive';
 
 export interface PublisherCardProps {
   /** The core publisher entity data (SSOT) */
@@ -141,6 +143,18 @@ export interface PublisherCardProps {
   onViewPublisherInCore?: (channelId: string) => void;
   /** Additional navigation handler for spotlight view */
   onNavigateCore?: () => void;
+  /** Explorer / Adoption specific states and callbacks */
+  isAdopted?: boolean;
+  onToggleSponsorship?: (publisherId: string) => void;
+  onSelectOutboundPublisher?: (publisher: Publisher) => void;
+  onReportPublisher?: (publisher: Publisher) => void;
+  /** Supporter / Sponsor specific callbacks and attributes */
+  isGodfather?: boolean;
+  onSendGuidance?: (publisherId: string) => void;
+  onCancelSponsorship?: (publisherId: string) => void;
+  /** Raeda Sector success archive metadata */
+  raedaArchiveItem?: any;
+  onInspectCrossSector?: (publisherName: string) => void;
 }
 
 /**

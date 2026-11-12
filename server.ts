@@ -8,8 +8,9 @@ import { fileURLToPath } from 'url';
 import { GoogleGenAI } from '@google/genai';
 import dotenv from 'dotenv';
 import { createServer as createViteServer } from 'vite';
-import { applyAiGovernanceRules } from './server/aiGovernance.js';
-import { createRateLimiter } from './server/rateLimiter.js';
+import { applyAiGovernanceRules, isAiGovernanceEnabled } from './server/aiGovernance.ts';
+import { createRateLimiter, getRateLimitConfig } from './server/rateLimiter.ts';
+import { getDatabaseConfig } from './server/dbConfig.ts';
 
 import cron from "node-cron";
 dotenv.config();
@@ -34,9 +35,6 @@ async function startServer() {
   app.use((_req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-    res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
-    res.setHeader('Pragma', 'no-cache');
-    res.setHeader('Clear-Site-Data', '"cache"');
     next();
   });
 
@@ -63,12 +61,26 @@ async function startServer() {
 
   // Health check
   app.get('/api/health', (_req, res) => {
+    const dbConfig = getDatabaseConfig();
+    const rateLimitConfig = getRateLimitConfig('generalApi');
     res.json({
       status: 'ok',
       platform: 'Noor Al-Amani Platform (منصة نور الأماني)',
       architecture: 'Phase 2 Enterprise Production-Ready Architecture (NATVD v1.0)',
+      database: {
+        configured: dbConfig.isConfigured,
+        hasDirectUrl: dbConfig.hasDirectUrl,
+        provider: dbConfig.provider,
+        maskedDatabaseUrl: dbConfig.maskedDatabaseUrl,
+        maskedDirectUrl: dbConfig.maskedDirectUrl,
+      },
       aiConfigured: !!ai,
-      rateLimitingEnabled: true,
+      aiGovernanceEnabled: isAiGovernanceEnabled(),
+      rateLimiting: {
+        enabled: true,
+        windowMs: rateLimitConfig.windowMs,
+        maxRequestsPerWindow: rateLimitConfig.maxRequests,
+      },
       timestamp: new Date().toISOString(),
     });
   });
@@ -604,6 +616,8 @@ async function startServer() {
 
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`[Noor Al-Amani] Enterprise Phase 2 Production Server running at http://0.0.0.0:${PORT}`);
+    console.log(`  ➜  Local:   http://localhost:${PORT}/`);
+    console.log(`  ➜  Network: http://0.0.0.0:${PORT}/`);
   });
 }
 

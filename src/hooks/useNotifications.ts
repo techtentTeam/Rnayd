@@ -257,10 +257,40 @@ export function useNotifications() {
       });
     });
 
+    const unsubVerification = eventBus.subscribe('VERIFICATION_REQUEST_ADDED', (event: SectorEvent) => {
+      const data = (event.payload || {}) as { publisherName?: string; channelName?: string; category?: string };
+      const channelName = data.publisherName || data.channelName || 'قناة ميدانية جديدة';
+
+      // 1. Add Sovereign in-app Notification for Admin & Governance
+      addNotification({
+        title: 'طلب توثيق جديد في الانتظار',
+        body: `وصل طلب توثيق ومراجعة جديد للقناة «${channelName}» بانتظار الفحص والبت الحوكمي.`,
+        type: 'INFO',
+        targetRole: 'ADMIN',
+        actionTab: 'admin',
+        actionLabelAr: 'طابور التحقق',
+        actionLabelEn: 'Verification Queue',
+      });
+
+      // 2. Trigger native Web Notifications API if permission granted
+      if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
+        try {
+          new Notification('منصة نور الأماني | طابور التحقق', {
+            body: `طلب توثيق جديد في الانتظار: «${channelName}»`,
+            icon: '/pwa-icon-192.png',
+            tag: 'verification-queue-alert',
+          });
+        } catch (e) {
+          console.warn('[Noor Al-Amani] Notification trigger note:', e);
+        }
+      }
+    });
+
     return () => {
       unsubPublisher();
       unsubWeights();
       unsubReport();
+      unsubVerification();
     };
   }, [addNotification]);
 

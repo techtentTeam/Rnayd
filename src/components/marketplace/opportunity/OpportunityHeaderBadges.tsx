@@ -1,6 +1,7 @@
 import React from 'react';
 import { HeartHandshake, User, Zap } from 'lucide-react';
 import { Language, Publisher } from '../../../types';
+import { translations } from '../../../lib/i18n';
 import { getPlatformIcon } from '../../../lib/platformIcons';
 
 interface OpportunityHeaderBadgesProps {
@@ -16,6 +17,7 @@ export const OpportunityHeaderBadges: React.FC<OpportunityHeaderBadgesProps> = R
   rankIndex,
   matchedAlert,
 }) => {
+  const t = translations[lang] || translations.ar;
   const isCollective = publisher.entityType === 'COLLECTIVE_VOLUNTEER_INITIATIVE';
 
   const rankBadge = React.useMemo(() => {
@@ -24,7 +26,7 @@ export const OpportunityHeaderBadges: React.FC<OpportunityHeaderBadgesProps> = R
       return (
         <span
           className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-500/25 text-amber-300 border border-amber-500/50 shadow-[0_0_10px_rgba(245,158,11,0.3)] flex items-center gap-1 shrink-0"
-          title={lang === 'ar' ? 'المركز الأول في الترتيب اللحظي' : 'Rank #1 in live dynamic ranking'}
+          title={t.rank1Tooltip}
         >
           <span>🏆</span>
           <span>#1</span>
@@ -35,7 +37,7 @@ export const OpportunityHeaderBadges: React.FC<OpportunityHeaderBadgesProps> = R
       return (
         <span
           className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-slate-300/20 text-slate-200 border border-slate-400/40 shadow-sm flex items-center gap-1 shrink-0"
-          title={lang === 'ar' ? 'المركز الثاني في الترتيب اللحظي' : 'Rank #2 in live dynamic ranking'}
+          title={t.rank2Tooltip}
         >
           <span>🥈</span>
           <span>#2</span>
@@ -46,7 +48,7 @@ export const OpportunityHeaderBadges: React.FC<OpportunityHeaderBadgesProps> = R
       return (
         <span
           className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-orange-600/20 text-orange-300 border border-orange-500/40 shadow-sm flex items-center gap-1 shrink-0"
-          title={lang === 'ar' ? 'المركز الثالث في الترتيب اللحظي' : 'Rank #3 in live dynamic ranking'}
+          title={t.rank3Tooltip}
         >
           <span>🥉</span>
           <span>#3</span>
@@ -56,12 +58,12 @@ export const OpportunityHeaderBadges: React.FC<OpportunityHeaderBadgesProps> = R
     return (
       <span
         className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-slate-800/80 text-slate-400 border border-slate-700/60 shrink-0"
-        title={lang === 'ar' ? `الترتيب #${rankIndex}` : `Rank #${rankIndex}`}
+        title={`${t.rankGeneralTooltip} (#${rankIndex})`}
       >
         #{rankIndex}
       </span>
     );
-  }, [rankIndex, lang]);
+  }, [rankIndex, t]);
 
   return (
     <>
@@ -73,14 +75,14 @@ export const OpportunityHeaderBadges: React.FC<OpportunityHeaderBadgesProps> = R
             <span className="flex items-center gap-1.5 text-[11px] font-bold text-amber-200 bg-amber-950/80 border border-amber-500/50 px-2.5 py-0.5 rounded-full shadow-sm truncate">
               <HeartHandshake className="w-3.5 h-3.5 text-amber-300 shrink-0" />
               <span className="truncate">
-                {lang === 'ar' ? 'مبادرة تطوعية جماعية' : 'Collective Initiative'}
+                {t.collectiveInitiativeTag}
               </span>
             </span>
           ) : (
             <span className="flex items-center gap-1.5 text-[11px] font-semibold text-cyan-200 bg-cyan-950/80 border border-cyan-500/40 px-2.5 py-0.5 rounded-full truncate">
               <User className="w-3.5 h-3.5 text-cyan-300 shrink-0" />
               <span className="truncate">
-                {lang === 'ar' ? 'صانع محتوى مستقل' : 'Independent Creator'}
+                {t.independentCreatorTag}
               </span>
             </span>
           )}
@@ -98,7 +100,7 @@ export const OpportunityHeaderBadges: React.FC<OpportunityHeaderBadgesProps> = R
           <span>{publisher.platform}</span>
           {!isCollective && (
             <span className="text-[9px] bg-cyan-500/20 text-cyan-200 px-1 py-0.2 rounded font-normal border border-cyan-500/30">
-              {lang === 'ar' ? 'المنصة الرئيسية' : 'Primary'}
+              {t.primaryMediaPlatformTag}
             </span>
           )}
         </span>
@@ -116,7 +118,7 @@ export const OpportunityHeaderBadges: React.FC<OpportunityHeaderBadgesProps> = R
           <div className="flex-1 min-w-0 space-y-0.5">
             <div className="flex items-center justify-between gap-1.5 flex-wrap">
               <span className="text-[11px] font-extrabold text-blue-300 flex items-center gap-1">
-                <span>{lang === 'ar' ? 'تغطية بؤرة طوارئ أممية معتمدة' : 'Certified UN Crisis Coverage'}</span>
+                <span>{t.unEmergencyCertifiedTag}</span>
                 <span className="text-slate-400 text-[10px] font-normal">
                   ({lang === 'ar' ? matchedAlert.agencyNameAr.split('(')[0].trim() : matchedAlert.agencyNameEn.split('(')[0].trim()})
                 </span>

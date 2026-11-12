@@ -52,6 +52,7 @@ export const OpportunityFooterActions: React.FC<OpportunityFooterActionsProps> =
         <button
           type="button"
           onClick={onOpen}
+          title={t.openChannelLinkTooltip}
           className={`flex-1 min-h-[44px] px-3 flex items-center justify-center gap-2 text-white text-xs font-bold py-2.5 rounded-xl shadow-md transition cursor-pointer active:scale-[0.98] ${
             isCollective
               ? 'bg-gradient-to-r from-amber-600 via-emerald-600 to-teal-600 hover:from-amber-500 hover:to-teal-500 group-hover:shadow-amber-950/50'
@@ -60,9 +61,7 @@ export const OpportunityFooterActions: React.FC<OpportunityFooterActionsProps> =
         >
           <span>
             {isCollective
-              ? lang === 'ar'
-                ? 'تبني المبادرة والتواصل الميداني'
-                : 'Adopt Initiative & Connect'
+              ? t.adoptInitiativeBtn
               : t.openChannelLink}
           </span>
           <ExternalLink className="w-3.5 h-3.5 shrink-0" />
@@ -73,12 +72,8 @@ export const OpportunityFooterActions: React.FC<OpportunityFooterActionsProps> =
           onClick={onSupport}
           aria-label={
             isSupported
-              ? lang === 'ar'
-                ? `إلغاء إضافة قناة ${publisher.name} من حسابك`
-                : `Remove channel ${publisher.name} from your account`
-              : lang === 'ar'
-              ? `إضافة قناة ${publisher.name} إلى حسابك في بوابة الداعم الإنساني`
-              : `Add channel ${publisher.name} to your supporter account`
+              ? t.removeSupporterAccountTooltip
+              : t.addSupporterAccountTooltip
           }
           className={`min-h-[44px] px-3 flex-[0.42] flex items-center justify-center gap-1.5 text-xs font-bold py-2.5 rounded-xl border transition shadow-md cursor-pointer active:scale-[0.98] ${
             isSupported
@@ -87,12 +82,8 @@ export const OpportunityFooterActions: React.FC<OpportunityFooterActionsProps> =
           }`}
           title={
             isSupported
-              ? lang === 'ar'
-                ? 'مُضافة لحسابك في بوابة الداعم (انقر للإلغاء)'
-                : 'In your supporter account (Click to remove)'
-              : lang === 'ar'
-              ? 'إضافة القناة إلى حسابك في بوابة الداعم الإنساني'
-              : 'Add to your supporter account'
+              ? t.removeSupporterAccountTooltip
+              : t.addSupporterAccountTooltip
           }
         >
           {isSupported ? (

@@ -1,5 +1,6 @@
 import React from 'react';
 import { Language, UserRole } from '../../types';
+import { translations } from '../../lib/i18n';
 import {
   COLOR_THEMES,
   PRIMARY_NAV_TABS,
@@ -27,6 +28,7 @@ export const PrimaryNavTabsBar: React.FC<PrimaryNavTabsBarProps> = React.memo(({
   role = 'SUPPORTER',
   supportedChannelsCount = 0,
 }) => {
+  const t = translations[lang];
   const isAr = lang === 'ar';
 
   const visibleTabs = React.useMemo(() => {
@@ -58,7 +60,7 @@ export const PrimaryNavTabsBar: React.FC<PrimaryNavTabsBarProps> = React.memo(({
                     ? `${theme.bg} ${theme.text} border ${theme.border} font-bold ${theme.shadow}`
                     : 'text-slate-300 hover:bg-slate-800/90 hover:text-white border border-slate-800/60'
                 }`}
-                title={isAr ? item.labelAr : item.labelEn}
+                title={t[item.labelKey] || (isAr ? item.labelAr : item.labelEn)}
               >
                 <span className="relative flex items-center justify-center">
                   <NavIcon
@@ -70,7 +72,7 @@ export const PrimaryNavTabsBar: React.FC<PrimaryNavTabsBarProps> = React.memo(({
                     <span className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 bg-emerald-400 rounded-full animate-ping" />
                   )}
                 </span>
-                <span>{isAr ? item.labelAr : item.labelEn}</span>
+                <span>{t[item.labelKey] || (isAr ? item.labelAr : item.labelEn)}</span>
 
                 {/* Counter Badge if active and present */}
                 {item.hasCounter && supportedChannelsCount > 0 && (
@@ -82,7 +84,7 @@ export const PrimaryNavTabsBar: React.FC<PrimaryNavTabsBarProps> = React.memo(({
                 {/* Sector Tag Badge */}
                 {item.badgeAr && (!item.hasCounter || supportedChannelsCount === 0) && (
                   <span className="hidden xl:inline-flex items-center text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-950/80 text-slate-400 border border-slate-800">
-                    {isAr ? item.badgeAr : item.badgeEn}
+                    {(item.badgeKey && t[item.badgeKey]) || (isAr ? item.badgeAr : item.badgeEn)}
                   </span>
                 )}
               </button>

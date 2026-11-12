@@ -11,7 +11,7 @@ import {
 } from '../../types';
 import { SupporterProfileData } from './supporterMockData';
 import { SupporterExploreFilterPanel } from './SupporterExploreFilterPanel';
-import { SupporterExploreChannelCard } from './SupporterExploreChannelCard';
+import { UnifiedPublisherCard } from '../UnifiedPublisherCard';
 
 interface SupporterExploreTabProps {
   isAr: boolean;
@@ -160,9 +160,10 @@ export const SupporterExploreTab: React.FC<SupporterExploreTabProps> = React.mem
           const isAdopted = sponsoredSet.has(publisher.id);
 
           return (
-            <SupporterExploreChannelCard
+            <UnifiedPublisherCard
               key={publisher.id}
               publisher={publisher}
+              variant="supporter-explore"
               isAr={isAr}
               lang={lang}
               isAdopted={isAdopted}

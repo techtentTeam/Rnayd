@@ -1,6 +1,6 @@
-import React from 'react';
-import { CheckCircle2, ExternalLink, HeartHandshake, MapPin, Quote, ShieldCheck } from 'lucide-react';
-import { motion } from 'motion/react';
+import React, { useState, useCallback } from 'react';
+import { CheckCircle2, ChevronDown, ExternalLink, HeartHandshake, MapPin, Quote, ShieldCheck } from 'lucide-react';
+import { motion, AnimatePresence } from 'motion/react';
 
 import { Language, RescuedStory } from '../types';
 
@@ -8,51 +8,90 @@ interface RescuedLivelihoodsSectionProps {
   lang: Language;
   stories: RescuedStory[];
   onOpenStoryUrl?: (url: string) => void;
+  defaultOpen?: boolean;
 }
 
 export const RescuedLivelihoodsSection: React.FC<RescuedLivelihoodsSectionProps> = React.memo(({
   lang,
   stories,
   onOpenStoryUrl,
+  defaultOpen = false,
 }) => {
+  const [isOpen, setIsOpen] = useState(defaultOpen);
   const isAr = lang === 'ar';
+
+  const toggleAccordion = useCallback(() => {
+    setIsOpen((prev) => !prev);
+  }, []);
 
   return (
     <motion.section
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.45, delay: 0.2 }}
-      className="bg-slate-900/90 border border-slate-800 rounded-3xl p-6 sm:p-8 space-y-6 relative overflow-hidden"
+      className="bg-slate-900/90 border border-slate-800 hover:border-teal-500/40 rounded-3xl overflow-hidden shadow-2xl transition-all duration-300 relative"
       dir={isAr ? 'rtl' : 'ltr'}
     >
-      {/* Glow */}
-      <div className="absolute top-0 left-0 w-80 h-80 bg-teal-500/10 rounded-full blur-3xl pointer-events-none"></div>
+      {/* Background Accent Glow */}
+      <div className="absolute top-0 left-0 w-80 h-80 bg-teal-500/10 rounded-full blur-3xl pointer-events-none" />
 
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
-        <div className="space-y-1">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-500/15 text-teal-300 text-xs font-bold border border-teal-500/30">
-            <HeartHandshake className="w-4 h-4 text-teal-400" />
-            <span>{isAr ? 'قصص حقيقية من الميدان' : 'Real Field Impact Stories'}</span>
+      {/* Accordion Interactive Header */}
+      <div
+        onClick={toggleAccordion}
+        className="p-5 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 cursor-pointer hover:bg-slate-850/60 transition group select-none min-h-[64px] w-full relative z-10"
+      >
+        <div className="flex items-center gap-3.5">
+          <div className="w-11 h-11 rounded-2xl bg-teal-500/15 border border-teal-500/30 flex items-center justify-center text-teal-400 shrink-0 shadow-inner group-hover:scale-105 transition duration-300">
+            <HeartHandshake className="w-5 h-5 text-teal-400" />
           </div>
-          <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight pt-1">
-            {isAr ? 'قسم "أنقذت رزقي" (Rescued My Livelihood)' : 'Rescued My Livelihood Archive'}
-          </h2>
-          <p className="text-xs text-slate-400 font-medium max-w-2xl">
-            {isAr
-              ? 'يروي الناشرين كيف تحولت دقائق المشاهدة والاشتراكات الصادقة إلى مصادر دخل كريمة كفتهم عن استجداء المساعدات وحفظت كرامتهم.'
-              : 'Real stories from content creators illustrating how redirected views turned into dignifying livelihoods.'}
-          </p>
+          <div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-teal-500/15 text-teal-300 text-[11px] font-bold border border-teal-500/30">
+                <ShieldCheck className="w-3.5 h-3.5 text-teal-400" />
+                <span>{isAr ? 'قصص حقيقية من الميدان' : 'Real Field Impact Stories'}</span>
+              </span>
+              <span className="text-xs bg-teal-500/20 text-teal-300 border border-teal-500/30 font-mono px-2 py-0.5 rounded-full font-bold">
+                {stories.length}
+              </span>
+            </div>
+            <h2 className="text-lg sm:text-xl font-black text-white tracking-tight pt-1 group-hover:text-teal-200 transition">
+              {isAr ? 'قسم "أنقذت رزقي" (Rescued My Livelihood)' : 'Rescued My Livelihood Archive'}
+            </h2>
+            <p className="text-xs text-slate-400 font-medium mt-0.5 line-clamp-1 max-w-2xl">
+              {isAr
+                ? 'شهادات موثقة تروي كيف تحولت دقائق المشاهدة إلى مصادر دخل كريمة كفتهم عن استجداء المساعدات.'
+                : 'Verified testimonies illustrating how redirected views turned into dignifying livelihoods.'}
+            </p>
+          </div>
         </div>
 
-        <div className="flex items-center gap-2 text-xs text-slate-400 bg-slate-950 px-3.5 py-2 rounded-xl border border-slate-800 shrink-0">
-          <ShieldCheck className="w-4 h-4 text-emerald-400" />
-          <span>{isAr ? 'قصص موثقة بالشهادات' : 'Verified Testimonials'}</span>
+        {/* Toggle Control Button */}
+        <div className="flex items-center gap-2 self-end sm:self-auto shrink-0" onClick={(e) => e.stopPropagation()}>
+          <button
+            type="button"
+            onClick={toggleAccordion}
+            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-950/90 border border-slate-800 text-teal-300 hover:text-white hover:border-teal-500/50 hover:bg-slate-900 transition text-xs font-bold min-h-[42px] cursor-pointer touch-manipulation active:scale-95 shadow-md"
+            title={isOpen ? (isAr ? 'طي القسم' : 'Collapse') : (isAr ? 'عرض القصص' : 'View Stories')}
+          >
+            <span>{isOpen ? (isAr ? 'طَي القسم' : 'Collapse') : (isAr ? 'تصفح القصص الموثقة' : 'Explore Stories')}</span>
+            <ChevronDown className={`w-4 h-4 text-teal-400 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} />
+          </button>
         </div>
       </div>
 
-      {/* Stories Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      {/* Accordion Collapsible Content Body */}
+      <AnimatePresence initial={false}>
+        {isOpen && (
+          <motion.div
+            key="stories-accordion-content"
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+            className="overflow-hidden border-t border-slate-800/80 bg-slate-950/40 relative z-10"
+          >
+            <div className="p-5 sm:p-6 md:p-8 space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
         {stories.map((story) => (
           <div
             key={story.id}
@@ -115,7 +154,14 @@ export const RescuedLivelihoodsSection: React.FC<RescuedLivelihoodsSectionProps>
             </div>
           </div>
         ))}
-      </div>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </motion.section>
   );
 });
+
+RescuedLivelihoodsSection.displayName = 'RescuedLivelihoodsSection';
+

@@ -1,14 +1,15 @@
 import React from 'react';
 import { CheckCircle2, MapPin, ShieldCheck } from 'lucide-react';
-import { Language, Publisher } from '../../types';
-import { getCategoryLabel, getLifecycleLabel } from '../../lib/i18n';
+import { Publisher } from '../../types';
+import { formatAudienceCount, getCategoryLabel, getLifecycleLabel } from '../../lib/i18n';
+import { getPublisherCardTooltips } from '../../lib/publisherCardTranslationGateway';
 import { TrustBadge } from '../TrustBadge';
 import { getCrisisNatureDefinition, getContinentIcon, getVolunteerDomainDefinition, getIndividualDomainDefinition, getCategoryStyle } from '../../lib/geoData';
-import { getPlatformIcon } from '../../lib/platformIcons';
 import { unCrisisIntelligenceService } from '../../services/unCrisisIntelligenceService';
 import { usePublisherCardAutoTranslation } from '../../hooks/usePublisherCardAutoTranslation';
 import { OpportunityHeaderBadges } from './opportunity/OpportunityHeaderBadges';
 import { OpportunityTaxonomyBadges } from './opportunity/OpportunityTaxonomyBadges';
+import { OpportunityLifecycleBanner } from './opportunity/OpportunityLifecycleBanner';
 import { OpportunityAdoptionBox } from './opportunity/OpportunityAdoptionBox';
 import { OpportunityFooterActions } from './opportunity/OpportunityFooterActions';
 import { PublisherCardProps } from '../../types';
@@ -37,6 +38,10 @@ export const PublisherOpportunityCard: React.FC<PublisherOpportunityCardProps> =
   if (!publisher) return null;
 
   const cardTexts = usePublisherCardAutoTranslation(publisher, lang);
+  const tooltips = React.useMemo(
+    () => getPublisherCardTooltips(publisher, lang, isSupported),
+    [publisher, lang, isSupported]
+  );
 
   const crisisDef = React.useMemo(() => getCrisisNatureDefinition(publisher.crisisNature), [publisher.crisisNature]);
   const continentIcon = React.useMemo(() => (publisher.continent ? getContinentIcon(publisher.continent) : '🌍'), [publisher.continent]);
@@ -93,7 +98,7 @@ export const PublisherOpportunityCard: React.FC<PublisherOpportunityCardProps> =
           <div className="flex items-center justify-between bg-emerald-950/90 border border-emerald-500/60 text-emerald-200 text-xs px-3 py-1.5 rounded-xl font-bold animate-pulse">
             <span className="flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-full bg-emerald-400" />
-              {lang === 'ar' ? 'تم الوصول عبر الرابط المباشر من الشاشة الرئيسية' : 'Direct Spotlight from Home Screen'}
+              {tooltips.directSpotlightTooltip}
             </span>
             <span className="text-[10px] text-emerald-400 font-mono bg-emerald-900/80 px-2 py-0.5 rounded-md border border-emerald-600/40">
               #FOCUS
@@ -128,12 +133,12 @@ export const PublisherOpportunityCard: React.FC<PublisherOpportunityCardProps> =
                   openReportsCount={publisher.reportsCount}
                 />
                 {publisher.verificationLevel === 'PLATINUM' && (
-                  <span title="Platinum Verified">
+                  <span title={tooltips.verificationTooltip}>
                     <ShieldCheck className="w-4 h-4 text-sky-400" />
                   </span>
                 )}
                 {publisher.verificationLevel === 'GOLD' && (
-                  <span title="Gold Verified">
+                  <span title={tooltips.verificationTooltip}>
                     <CheckCircle2 className="w-4 h-4 text-amber-400" />
                   </span>
                 )}
@@ -160,19 +165,31 @@ export const PublisherOpportunityCard: React.FC<PublisherOpportunityCardProps> =
 
         {/* Category & Lifecycle Pills */}
         <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-          <span className={`${categoryStyle.badgeBg} ${categoryStyle.badgeText} ${categoryStyle.badgeBorder} px-2 py-0.5 rounded border flex items-center gap-1 font-medium`}>
+          <span
+            className={`${categoryStyle.badgeBg} ${categoryStyle.badgeText} ${categoryStyle.badgeBorder} px-2 py-0.5 rounded border flex items-center gap-1 font-medium`}
+            title={tooltips.categoryTooltip}
+          >
             <span>{categoryStyle.icon}</span>
             <span>{getCategoryLabel(publisher.category, lang)}</span>
           </span>
-          <span className="bg-slate-800 text-slate-300 px-2 py-0.5 rounded border border-slate-700">
+          <span
+            className="bg-slate-800 text-slate-300 px-2 py-0.5 rounded border border-slate-700"
+            title={tooltips.lifecycleTooltip}
+          >
             {getLifecycleLabel(publisher.lifecycleStage, lang)}
           </span>
           {publisher.subscribersCount && (
-            <span className="text-slate-400 bg-slate-950 px-2 py-0.5 rounded border border-slate-800/80">
-              {publisher.subscribersCount}
+            <span
+              className="text-slate-400 bg-slate-950 px-2 py-0.5 rounded border border-slate-800/80 font-medium tracking-tight"
+              title={tooltips.audienceTooltip}
+            >
+              {cardTexts.subscribersCount || formatAudienceCount(publisher.subscribersCount, lang)}
             </span>
           )}
         </div>
+
+        {/* Adaptive Lifecycle Banner: Audit / Active Equity / Dalal Threshold / Raeda Success */}
+        <OpportunityLifecycleBanner publisher={publisher} lang={lang} />
 
         {/* Description */}
         <div className="space-y-1">

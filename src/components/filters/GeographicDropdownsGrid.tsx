@@ -160,7 +160,7 @@ export const GeographicDropdownsGrid: React.FC<GeographicDropdownsGridProps> = R
   );
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
       {/* Dropdown 1: Field / Domain */}
       {selectedEntityType === 'INDIVIDUAL_CREATOR' ? (
         <div className="space-y-1.5">
@@ -290,21 +290,23 @@ export const GeographicDropdownsGrid: React.FC<GeographicDropdownsGridProps> = R
         </div>
       )}
 
-      {/* Dropdown 2: Continent (Hidden as requested, preserved for state/logic integrity) */}
-      <div className="hidden space-y-1.5" aria-hidden="true">
-        <label className="text-[11px] font-bold text-slate-200 flex items-center gap-1.5 select-none">
+      {/* Dropdown 2: Continent (Active & Restored to Sovereign 5-tier Hierarchy) */}
+      <div className="space-y-1.5">
+        <label className="text-[11px] font-bold text-emerald-300 flex items-center gap-1.5 select-none">
           <Compass className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-          <span id="geo-dropdown-label-continent">{isAr ? 'القارة الجغرافية:' : 'World Continent:'}</span>
+          <span id="geo-dropdown-label-continent">
+            {isAr ? '2. القارة الجغرافية:' : '2. World Continent:'}
+          </span>
         </label>
         <div className="relative">
           <select
             id="geo-dropdown-select-continent"
             value={selectedContinent}
             onChange={handleContinentChange}
-            className={`w-full appearance-none bg-slate-950 border text-white rounded-xl px-3 py-2.5 text-xs font-medium focus:outline-none transition cursor-pointer pr-9 ${
+            className={`w-full appearance-none bg-slate-950/90 border text-white rounded-xl px-3.5 py-2.5 text-xs font-medium focus:outline-none transition cursor-pointer pr-9 shadow-inner ${
               selectedContinent !== 'ALL'
-                ? 'border-emerald-500/80 bg-emerald-950/20 shadow-[0_0_12px_rgba(16,185,129,0.15)]'
-                : 'border-slate-700/80 hover:border-emerald-500/60 focus:border-emerald-500'
+                ? 'border-emerald-400 bg-emerald-950/30 text-emerald-200 shadow-[0_0_15px_rgba(16,185,129,0.25)] ring-1 ring-emerald-500/40'
+                : 'border-slate-700/80 hover:border-emerald-500/60 focus:border-emerald-500 text-slate-200'
             }`}
           >
             <option value="ALL">
@@ -323,14 +325,14 @@ export const GeographicDropdownsGrid: React.FC<GeographicDropdownsGridProps> = R
         </div>
       </div>
 
-      {/* Dropdown 2: Geopolitical Region */}
+      {/* Dropdown 3: Geopolitical Region */}
       <div className="space-y-1.5">
         <label className="text-[11px] font-bold text-slate-200 flex items-center gap-1.5 select-none">
           <Layers className="w-3.5 h-3.5 text-sky-400 shrink-0" />
           <span id="geo-dropdown-label-region">
             {isAr
-              ? `2. الإقليم الجيوسياسي:`
-              : `2. Geopolitical Region:`}
+              ? `3. الإقليم الجيوسياسي:`
+              : `3. Geopolitical Region:`}
           </span>
         </label>
         <div className="relative">
@@ -387,16 +389,16 @@ export const GeographicDropdownsGrid: React.FC<GeographicDropdownsGridProps> = R
         </div>
       </div>
 
-      {/* Dropdown 3: Cascading Country */}
+      {/* Dropdown 4: Cascading Country */}
       <div className="space-y-1.5">
         <label className="text-[11px] font-bold text-slate-200 flex items-center gap-1.5 select-none">
           <MapPin className="w-3.5 h-3.5 text-rose-400 shrink-0" />
           <span id="geo-dropdown-label-country">
             {selectedEntityType === 'INDIVIDUAL_CREATOR'
-              ? isAr ? '3. دولة النشاط / الإقامة:' : '3. Country of Residence / Activity:'
+              ? isAr ? '4. دولة النشاط / الإقامة:' : '4. Country of Residence / Activity:'
               : selectedEntityType === 'COLLECTIVE_VOLUNTEER_INITIATIVE'
-              ? isAr ? '3. الدولة / مسرح العمليات الميداني:' : '3. Country / Field Theater of Operations:'
-              : isAr ? '3. الدولة / مسرح العمليات:' : '3. Country / Operations:'}
+              ? isAr ? '4. مسرح العمليات الميداني:' : '4. Field Theater of Operations:'
+              : isAr ? '4. الدولة / مسرح العمليات:' : '4. Country / Operations:'}
           </span>
         </label>
         <div className="relative">
@@ -439,11 +441,11 @@ export const GeographicDropdownsGrid: React.FC<GeographicDropdownsGridProps> = R
         </div>
       </div>
 
-      {/* Dropdown 4: Crisis Nature */}
+      {/* Dropdown 5: Crisis Nature */}
       <div className="space-y-1.5">
         <label className="text-[11px] font-bold text-slate-200 flex items-center gap-1.5 select-none">
           <AlertTriangle className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-          <span id="geo-dropdown-label-crisis">{isAr ? '4. طبيعة الأزمة / الكارثة:' : '4. Crisis Nature:'}</span>
+          <span id="geo-dropdown-label-crisis">{isAr ? '5. طبيعة الأزمة / الكارثة:' : '5. Crisis Nature:'}</span>
         </label>
         <div className="relative">
           <select

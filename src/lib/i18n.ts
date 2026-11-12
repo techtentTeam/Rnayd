@@ -79,3 +79,41 @@ export function getLifecycleLabel(stage: LifecycleStage, lang: Language): string
   const langDict = translations[lang] || translations.ar;
   return (key && langDict[key]) || stage;
 }
+
+/**
+ * Normalizes and translates dynamic audience counts (e.g., '128K مشترك', '95K متابع', '340K followers')
+ * via the central dictionary for seamless multi-lingual rendering across all 15 locales.
+ */
+export function formatAudienceCount(rawText: string | undefined, lang: Language): string {
+  if (!rawText) return '';
+  const langDict = translations[lang] || translations.ar;
+
+  // Extract number and magnitude (e.g. 128K, 340K, 95K)
+  const numberMatch = rawText.match(/(\d+(?:\.\d+)?\s*[KkMmBبأ]?)/);
+  const numberPart = numberMatch ? numberMatch[1].trim() : '';
+
+  const isFollower = /متابع|follower|seguidor|abonn[eé]|takipçi|دنبال|پیرو/i.test(rawText);
+  const isMember = /عضو|member|membre|miembro|mitglieder|üye/i.test(rawText);
+  const isViewer = /مشاهد|viewer|spectateur|espectador|zuschauer|izleyici/i.test(rawText);
+  const isBeneficiary = /مستفيد|beneficiar|beneficiario/i.test(rawText);
+  const isVolunteer = /متطوع|volunteer|bénévole|voluntario|freiwillige/i.test(rawText);
+
+  let suffix = langDict.audienceSubscriberSuffix;
+  if (isFollower) {
+    suffix = langDict.audienceFollowerSuffix;
+  } else if (isMember) {
+    suffix = langDict.audienceMemberSuffix;
+  } else if (isViewer) {
+    suffix = langDict.audienceViewerSuffix;
+  } else if (isBeneficiary) {
+    suffix = langDict.audienceBeneficiarySuffix;
+  } else if (isVolunteer) {
+    suffix = langDict.audienceVolunteerSuffix;
+  }
+
+  if (!numberPart) {
+    return rawText;
+  }
+
+  return `${numberPart} ${suffix}`;
+}

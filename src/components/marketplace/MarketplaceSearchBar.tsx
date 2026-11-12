@@ -20,13 +20,12 @@ import {
   getPlatformDefinition,
 } from '../../lib/geoData';
 import { getPlatformIcon } from '../../lib/platformIcons';
+import { PlatformSelectorCard } from './PlatformSelectorCard';
 
 export interface MarketplaceSearchBarProps {
   lang: Language;
   searchQuery: string;
   onSearchChange: (query: string) => void;
-  sortBy?: string;
-  onSortChange?: (sortBy: any) => void;
   selectedCategory: CategoryType | 'ALL';
   onSelectCategory: (category: CategoryType | 'ALL') => void;
   selectedPlatform: PlatformType | 'ALL';
@@ -578,36 +577,15 @@ export const MarketplaceSearchBar: React.FC<MarketplaceSearchBarProps> = React.m
 
             {/* Grid of Filtered Platform Cards for one-click selection */}
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2 pt-2 border-t border-slate-800/60">
-              {filteredEcosystemPlatforms.map((plat) => {
-                const isSelected = selectedPlatform === plat.type;
-                return (
-                  <button
-                    key={plat.type}
-                    type="button"
-                    onClick={() => onSelectPlatform(isSelected ? 'ALL' : plat.type)}
-                    className={`flex flex-col items-start p-2 rounded-xl text-right transition border text-xs relative ${
-                      isSelected
-                        ? 'bg-emerald-950/50 border-emerald-500 text-white shadow-md'
-                        : 'bg-slate-900/80 hover:bg-slate-850 border-slate-800 text-slate-300'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between w-full mb-1">
-                      <div className="p-1 rounded-lg bg-slate-950 border border-slate-800">
-                        {getPlatformIcon(plat.type, 'w-3.5 h-3.5')}
-                      </div>
-                      <span className="text-[10px] text-slate-500 font-mono">
-                        {plat.representativeCountries[0]}
-                      </span>
-                    </div>
-                    <span className="font-bold text-[11px] truncate w-full text-white">
-                      {isAr ? plat.nameAr.split(' ')[0] : plat.nameEn.split(' ')[0]}
-                    </span>
-                    <span className="text-[9px] text-slate-400 line-clamp-1 w-full mt-0.5">
-                      {isAr ? plat.descriptionAr : plat.descriptionEn}
-                    </span>
-                  </button>
-                );
-              })}
+              {filteredEcosystemPlatforms.map((plat) => (
+                <PlatformSelectorCard
+                  key={plat.type}
+                  platform={plat}
+                  isSelected={selectedPlatform === plat.type}
+                  isAr={isAr}
+                  onSelect={() => onSelectPlatform(selectedPlatform === plat.type ? 'ALL' : plat.type)}
+                />
+              ))}
             </div>
           </div>
         )}

@@ -162,7 +162,15 @@ export default function App() {
     setIsSettingsOpen(false);
   }, [setIsSettingsOpen]);
 
-  const handleOpenAiAssistant = React.useCallback(() => {
+  // State for AI Assistant initial prompt across sectors
+  const [aiDrawerInitialPrompt, setAiDrawerInitialPrompt] = React.useState<string>('');
+
+  const handleOpenAiAssistant = React.useCallback((promptText?: string) => {
+    if (typeof promptText === 'string') {
+      setAiDrawerInitialPrompt(promptText);
+    } else {
+      setAiDrawerInitialPrompt('');
+    }
     setIsAiDrawerOpen(true);
   }, [setIsAiDrawerOpen]);
 
@@ -242,9 +250,14 @@ export default function App() {
     handleTabChange('contentSupporter');
   }, [setRole, handleTabChange]);
 
-  const handleOpenErrorAssistant = React.useCallback(() => {
+  const handleOpenErrorAssistant = React.useCallback((code?: string) => {
+    if (code) {
+      setAiDrawerInitialPrompt(lang === 'ar' ? `استشارة بخصوص رمز الخطأ السيادي: ${code}` : `Inquiry about sovereign error code: ${code}`);
+    } else {
+      setAiDrawerInitialPrompt('');
+    }
     setIsAiDrawerOpen(true);
-  }, [setIsAiDrawerOpen]);
+  }, [setIsAiDrawerOpen, lang]);
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-emerald-500/30 selection:text-emerald-200">
@@ -274,6 +287,7 @@ export default function App() {
                 onNavigateTab={handleTabChange}
                 totalPublishersCount={publishers.length}
                 totalVisitsCount={totalVisitsCount}
+                supportedChannelsCount={supportedChannelIds.length}
                 dalalCount={dalalChannels.length}
                 raedaCount={raedaArchive.length}
                 spotlightPublisher={spotlightPublisher}
@@ -319,7 +333,7 @@ export default function App() {
         {currentTab === 'dalal' && (
           <SectorErrorBoundary moduleName="DalalSectorView" fallbackTitleAr="تعثر مؤقت في قطاع دلال">
             <React.Suspense fallback={<div className="flex h-[40vh] items-center justify-center text-slate-400 font-medium animate-pulse border border-slate-800/50 rounded-2xl bg-slate-900/20 mt-4">جاري التحميل...</div>}>
-              <DalalSectorView channels={dalalChannels} lang={lang} setCurrentTab={handleTabChange} />
+              <DalalSectorView channels={dalalChannels} lang={lang} setCurrentTab={handleTabChange} onOpenPublisherLink={handleOpenPublisherLink} />
             </React.Suspense>
           </SectorErrorBoundary>
         )}
@@ -327,7 +341,7 @@ export default function App() {
         {currentTab === 'raeda' && (
           <SectorErrorBoundary moduleName="RaedaSectorView" fallbackTitleAr="تعثر مؤقت في قطاع رائدة">
             <React.Suspense fallback={<div className="flex h-[40vh] items-center justify-center text-slate-400 font-medium animate-pulse border border-slate-800/50 rounded-2xl bg-slate-900/20 mt-4">جاري التحميل...</div>}>
-              <RaedaSectorView archiveList={raedaArchive} lang={lang} setCurrentTab={handleTabChange} />
+              <RaedaSectorView archiveList={raedaArchive} lang={lang} setCurrentTab={handleTabChange} onOpenPublisherLink={handleOpenPublisherLink} />
             </React.Suspense>
           </SectorErrorBoundary>
         )}
@@ -462,6 +476,7 @@ export default function App() {
         isOpen={isAiDrawerOpen}
         onClose={handleCloseAiAssistant}
         lang={lang}
+        initialPrompt={aiDrawerInitialPrompt}
       />
 
       <PwaInstallBanner

@@ -1,4 +1,5 @@
-import { CategoryType } from '../../types';
+import { CategoryType, Language } from '../../types';
+import { getCategoryLabel } from '../i18n';
 
 export interface CategoryStyleDefinition {
   code: CategoryType;
@@ -86,4 +87,45 @@ export function getCategoryStyle(category?: CategoryType): CategoryStyleDefiniti
     return CATEGORY_STYLES.FIELD_REPORTING;
   }
   return CATEGORY_STYLES[category];
+}
+
+export interface UnifiedCategoryOption {
+  id: CategoryType | 'ALL';
+  labelAr: string;
+  labelEn: string;
+  label: string;
+  icon?: string;
+  code?: CategoryType;
+}
+
+/**
+ * getUnifiedCategoriesList
+ * Sovereign Single Source of Truth generating all humanitarian category options dynamically.
+ * Complies with Protocol 18 (SSOT & Decoupling) and [CMD-2026-1014-CONTENT-DOMAINS-SSOT-UNIFICATION-190].
+ */
+export function getUnifiedCategoriesList(lang: Language = 'ar'): UnifiedCategoryOption[] {
+  const isAr = lang === 'ar';
+  const allOption: UnifiedCategoryOption = {
+    id: 'ALL',
+    labelAr: 'كافة التصنيفات',
+    labelEn: 'All Categories',
+    label: isAr ? 'كافة التصنيفات' : 'All Categories',
+    icon: '🌐',
+  };
+
+  const categories = (Object.keys(CATEGORY_STYLES) as CategoryType[]).map((catKey) => {
+    const style = CATEGORY_STYLES[catKey];
+    const labelAr = getCategoryLabel(catKey, 'ar');
+    const labelEn = getCategoryLabel(catKey, 'en');
+    return {
+      id: catKey,
+      code: catKey,
+      labelAr,
+      labelEn,
+      label: isAr ? labelAr : labelEn,
+      icon: style.icon,
+    };
+  });
+
+  return [allOption, ...categories];
 }

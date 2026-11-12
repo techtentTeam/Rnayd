@@ -1,18 +1,19 @@
 import React, { useState, useCallback } from 'react';
-import { BookOpen, ExternalLink, Target, Award, Sparkles } from 'lucide-react';
+import { BookOpen, Award, Sparkles } from 'lucide-react';
 import { DalalTransitionChannel, Language, Publisher } from '../types';
 import { sectorInterconnector } from '../services/sectorInterconnector';
-import { translations, getCategoryLabel } from '../lib/i18n';
-import { TrustBadge } from './TrustBadge';
+import { translations } from '../lib/i18n';
 import { OutboundNoticeModal } from './common/OutboundNoticeModal';
+import { UnifiedPublisherCard } from './UnifiedPublisherCard';
 
 interface DalalSectorViewProps {
   setCurrentTab?: (tab: string) => void;
   channels: DalalTransitionChannel[];
   lang: Language;
+  onOpenPublisherLink?: (publisher: Publisher) => void;
 }
 
-export const DalalSectorView: React.FC<DalalSectorViewProps> = ({ channels, lang, setCurrentTab }) => {
+export const DalalSectorView: React.FC<DalalSectorViewProps> = ({ channels, lang, setCurrentTab, onOpenPublisherLink }) => {
   const t = translations[lang];
   const isAr = lang === 'ar';
   const [activeOutboundPublisher, setActiveOutboundPublisher] = useState<Publisher | null>(null);
@@ -49,24 +50,14 @@ export const DalalSectorView: React.FC<DalalSectorViewProps> = ({ channels, lang
 
   const handleConfirmOutbound = useCallback(() => {
     if (!activeOutboundPublisher) return;
-    const targetUrl = activeOutboundPublisher.externalUrl || '#';
-    try {
-      const saved = localStorage.getItem('noor_supporter_actions');
-      const actions = saved ? JSON.parse(saved) : [];
-      actions.unshift({
-        id: `act-dalal-${Date.now()}`,
-        publisherId: activeOutboundPublisher.id,
-        publisherName: activeOutboundPublisher.name,
-        platform: activeOutboundPublisher.platform || 'YouTube',
-        timestamp: new Date().toISOString(),
-      });
-      localStorage.setItem('noor_supporter_actions', JSON.stringify(actions.slice(0, 50)));
-    } catch (e) {
-      console.error('Error saving dalal supporter action:', e);
+    if (onOpenPublisherLink) {
+      onOpenPublisherLink(activeOutboundPublisher);
+    } else {
+      const targetUrl = activeOutboundPublisher.externalUrl || '#';
+      window.open(targetUrl, '_blank', 'noopener,noreferrer');
     }
     setActiveOutboundPublisher(null);
-    window.open(targetUrl, '_blank', 'noopener,noreferrer');
-  }, [activeOutboundPublisher]);
+  }, [activeOutboundPublisher, onOpenPublisherLink]);
 
   return (
     <div className="space-y-8">
@@ -117,79 +108,48 @@ export const DalalSectorView: React.FC<DalalSectorViewProps> = ({ channels, lang
             Math.round((channel.currentVisitsAchieved / channel.growthTargetVisits) * 100)
           );
 
+          const pub: Publisher = {
+            id: channel.id,
+            name: channel.publisherName,
+            platform: (channel.platform || 'YouTube') as any,
+            externalUrl: channel.externalUrl,
+            category: channel.category as any,
+            subscribersCount: String(channel.growthTargetVisits),
+            avatar: channel.avatar,
+            location: 'فلسطين',
+            description: channel.supportNeedsDescription,
+            verificationLevel: 'GOLD',
+            status: 'VERIFIED',
+            lifecycleStage: 'DALAL_TRANSITION',
+            isNearMonetization: true,
+            monetizationProgressPercent: progressPercent,
+            monetizationNeedsNote: channel.supportNeedsDescription,
+            totalVisitsFromPlatform: channel.currentVisitsAchieved,
+            lastImpressionTime: new Date().toISOString(),
+            reportsCount: 0,
+            joinedDate: '2026-01-01',
+            contactPhone: '',
+            contactEmail: '',
+            isGazaPilot: true,
+          };
+
           return (
-            <div
+            <UnifiedPublisherCard
               key={channel.id}
-              className="bg-slate-900 border border-slate-800 hover:border-teal-500/40 rounded-2xl p-5 space-y-4 shadow-lg transition"
-            >
-              <div className="flex items-center gap-3">
-                <img
-                  src={channel.avatar}
-                  alt={channel.publisherName}
-                  className="w-12 h-12 rounded-xl object-cover border border-teal-500/40 shadow-sm"
-                />
-                <div>
-                  <h3 className="text-sm font-bold text-white flex items-center gap-1.5 flex-wrap">
-                    <span>{channel.publisherName}</span>
-                    <TrustBadge score={progressPercent >= 80 ? 88 : 75} lang={lang} size="sm" />
-                  </h3>
-                  <span className="text-[11px] bg-teal-950 text-teal-300 px-2 py-0.5 rounded border border-teal-800">
-                    {getCategoryLabel(channel.category, lang)}
-                  </span>
-                </div>
-              </div>
-
-              <p className="text-xs text-slate-300 leading-relaxed bg-slate-950/80 p-3 rounded-xl border border-slate-800">
-                {channel.supportNeedsDescription}
-              </p>
-
-              {/* Progress Bar towards Stabilization */}
-              <div className="space-y-1.5 bg-slate-950 p-3 rounded-xl border border-slate-800">
-                <div className="flex items-center justify-between text-[11px] text-slate-400">
-                  <span className="flex items-center gap-1">
-                    <Target className="w-3.5 h-3.5 text-teal-400" />
-                    <span>{lang === 'ar' ? 'نسبة الجاهزية للاكتفاء:' : 'Target Readiness:'}</span>
-                  </span>
-                  <span className="font-bold text-teal-300">{progressPercent}%</span>
-                </div>
-
-                <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
-                  <div
-                    className="bg-gradient-to-r from-teal-500 to-emerald-400 h-full rounded-full transition-all duration-500"
-                    style={{ width: `${progressPercent}%` }}
-                  ></div>
-                </div>
-
-                <div className="flex justify-between text-[10px] text-slate-500 pt-1">
-                  <span>{channel.currentVisitsAchieved.toLocaleString()} {lang === 'ar' ? 'زيارة' : 'visits'}</span>
-                  <span>{lang === 'ar' ? 'الهدف:' : 'Target:'} {channel.growthTargetVisits.toLocaleString()}</span>
-                </div>
-              </div>
-
-              {/* Action Button */}
-              
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => handleSupportClick(channel)}
-                  className="flex-1 flex items-center justify-center gap-2 bg-teal-950/80 hover:bg-teal-900 text-teal-300 hover:text-teal-200 text-xs font-bold py-2.5 rounded-xl border border-teal-500/30 transition cursor-pointer min-h-[44px] active:scale-98"
-                >
-                  <span>{lang === 'ar' ? 'مساندة القناة للانتقال' : 'Support Channel Stabilization'}</span>
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </button>
-                {setCurrentTab && (
-                  <button
-                    type="button"
-                    onClick={() => sectorInterconnector.navigateCrossSector({ sourceSector: 'dalal', targetTab: 'core', contextData: { focusPublisher: channel.publisherName } }, setCurrentTab)}
-                    className="flex items-center justify-center gap-1.5 px-3 bg-teal-900/50 hover:bg-teal-800 text-teal-100 text-xs font-bold rounded-xl border border-teal-700/50 transition cursor-pointer min-h-[44px]"
-                    title={lang === 'ar' ? 'فحص عبر المنصة المركزية' : 'Inspect via Core Platform'}
-                  >
-                    <Target className="w-3.5 h-3.5" />
-                  </button>
-                )}
-              </div>
-  
-            </div>
+              publisher={pub}
+              variant="compact-near-monetization"
+              lang={lang}
+              isAr={isAr}
+              onOpenPublisher={() => handleSupportClick(channel)}
+              onViewInCore={() => {
+                if (setCurrentTab) {
+                  sectorInterconnector.navigateCrossSector(
+                    { sourceSector: 'dalal', targetTab: 'core', contextData: { focusPublisher: channel.publisherName } },
+                    setCurrentTab
+                  );
+                }
+              }}
+            />
           );
         })}
       </div>

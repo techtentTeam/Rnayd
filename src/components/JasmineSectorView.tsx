@@ -3,6 +3,7 @@ import { ArrowLeftRight, Award, CheckCircle2, ChevronDown, Filter, Globe, Info, 
 import { JasmineCelebrity, Language } from '../types';
 import { translations } from '../lib/i18n';
 import { JasmineMediaCard } from './JasmineMediaCard';
+import { getJasmineSupportedCountries } from '../lib/geoData';
 
 
 export interface JasmineSectorViewProps {
@@ -37,6 +38,7 @@ export const JasmineSectorView: React.FC<JasmineSectorViewProps> = ({
   const [selectedCategory, setSelectedCategory] = useState('ALL');
   const [selectedSupporterType, setSelectedSupporterType] = useState('ALL');
   const [selectedPlatform, setSelectedPlatform] = useState('ALL');
+  const supportedCountries = useMemo(() => getJasmineSupportedCountries(lang, false), [lang]);
 
   const handleCopyLink = useCallback((id: string, link: string) => {
     if (typeof navigator !== 'undefined' && navigator.clipboard) {
@@ -347,14 +349,11 @@ export const JasmineSectorView: React.FC<JasmineSectorViewProps> = ({
                   className="w-full bg-slate-950 text-slate-200 text-xs sm:text-sm rounded-xl px-3 py-2.5 border border-emerald-500/20 hover:border-emerald-500/40 focus:border-amber-500 outline-none cursor-pointer font-medium transition min-h-[44px] shadow-inner"
                 >
                   <option value="ALL">{isAr ? 'جميع الدول والأقاليم' : 'All Countries'}</option>
-                  <option value="فلسطين">{isAr ? '🇵🇸 فلسطين' : 'Palestine'}</option>
-                  <option value="الأردن">{isAr ? '🇯🇴 الأردن' : 'Jordan'}</option>
-                  <option value="مصر">{isAr ? '🇪🇬 مصر' : 'Egypt'}</option>
-                  <option value="الإمارات">{isAr ? '🇦🇪 الإمارات' : 'UAE'}</option>
-                  <option value="قطر">{isAr ? '🇶🇦 قطر' : 'Qatar'}</option>
-                  <option value="السعودية">{isAr ? '🇸🇦 السعودية' : 'Saudi Arabia'}</option>
-                  <option value="الكويت">{isAr ? '🇰🇼 الكويت' : 'Kuwait'}</option>
-                  <option value="العراق">{isAr ? '🇮🇶 العراق' : 'Iraq'}</option>
+                  {supportedCountries.map((c) => (
+                    <option key={c.code} value={c.code}>
+                      {c.label}
+                    </option>
+                  ))}
                 </select>
               </div>
 

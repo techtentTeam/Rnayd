@@ -3,6 +3,7 @@ import {
   PlatformDefinition,
   PlatformGeographicZone,
   PlatformInteractiveCategory,
+  Language,
 } from '../../types';
 
 export const PLATFORMS_REGISTRY: PlatformDefinition[] = [
@@ -745,4 +746,21 @@ export function getPlatformDefinition(platform: PlatformType): PlatformDefinitio
       badgeText: 'text-emerald-400',
     }
   );
+}
+
+export type EcosystemPlatformDefinition = PlatformDefinition;
+
+/**
+ * getPlatformShortLabel
+ * Returns the sanitized concise label for a platform in the requested language.
+ * Avoids in-situ string manipulations in presentation layer (Dumb UI compliance).
+ * Complies with Protocol 18 (SSOT & Decoupling).
+ */
+export function getPlatformShortLabel(
+  platform: PlatformDefinition,
+  lang: Language = 'ar'
+): string {
+  const isAr = lang === 'ar';
+  const fullName = isAr ? platform.nameAr : platform.nameEn;
+  return fullName.split(' ')[0] || fullName;
 }

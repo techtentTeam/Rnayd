@@ -27,6 +27,7 @@ import { apiAdapter } from '../services/apiAdapter';
 import { sectorInterconnector } from '../services/sectorInterconnector';
 import { eventBus } from '../services/eventBus';
 import { cronSterilizationService } from '../services/cronSterilizationService';
+import { runArchiveSyncJob } from '../services/archiveSyncService';
 
 export function useAppState() {
   // 1. Language State - Global 15 Locales Persistence (Zero-Loss SSOT)
@@ -75,8 +76,19 @@ export function useAppState() {
     }
   });
 
-  // 5. Navigation Tab & Ephemeral Context (Arterial Sync)
+  // 5. Navigation Tab & Ephemeral Context (Arterial Sync & History Shield)
   const [currentTab, setCurrentTab] = useState<string>(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const urlParams = new URLSearchParams(window.location.search);
+        const urlTab = urlParams.get('tab');
+        if (urlTab && urlTab.trim()) {
+          return urlTab.trim();
+        }
+      } catch {
+        // Fallback to local storage
+      }
+    }
     try {
       return localStorage.getItem('noor_current_tab') || 'home';
     } catch (error) {
@@ -98,9 +110,36 @@ export function useAppState() {
     }
     try {
       localStorage.setItem('noor_current_tab', tab);
+      if (typeof window !== 'undefined') {
+        const url = new URL(window.location.href);
+        if (url.searchParams.get('tab') !== tab) {
+          url.searchParams.set('tab', tab);
+          window.history.pushState({ tab }, '', url.toString());
+        }
+      }
     } catch (err) {
       console.error("Error in Noor Al-Amani Module:", err);
     }
+  }, []);
+
+  // Popstate Listener: Seamless Browser Back/Forward Navigation without State Loss
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handlePopState = (event: PopStateEvent) => {
+      try {
+        const stateTab = event.state?.tab;
+        const urlTab = new URLSearchParams(window.location.search).get('tab');
+        const targetTab = stateTab || urlTab || 'home';
+        setCurrentTab(targetTab);
+        localStorage.setItem('noor_current_tab', targetTab);
+      } catch (err) {
+        console.error("Error in popstate handler:", err);
+      }
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+    };
   }, []);
 
   // 6. Publishers & Collections
@@ -116,7 +155,24 @@ export function useAppState() {
 
   const [celebrities, setCelebrities] = useState<JasmineCelebrity[]>(initialJasmineCelebrities);
   const [dalalChannels] = useState<DalalTransitionChannel[]>(initialDalalChannels);
-  const [raedaArchive] = useState<RaedaSuccessArchive[]>(initialRaedaArchive);
+  const [raedaArchive, setRaedaArchive] = useState<RaedaSuccessArchive[]>(() => {
+    try {
+      const saved = localStorage.getItem('noor_raeda_archive');
+      return saved ? JSON.parse(saved) : initialRaedaArchive;
+    } catch (error) {
+      console.error("Error in Noor Al-Amani Module:", error);
+      return initialRaedaArchive;
+    }
+  });
+
+  // Persist raedaArchive to localStorage
+  useEffect(() => {
+    try {
+      localStorage.setItem('noor_raeda_archive', JSON.stringify(raedaArchive));
+    } catch (error) {
+      console.error("Error saving raeda archive:", error);
+    }
+  }, [raedaArchive]);
 
   // 7. Operations & Governance Data
   const [verificationQueue, setVerificationQueue] = useState<VerificationQueueItem[]>(() => {
@@ -411,6 +467,26 @@ export function useAppState() {
     setAuditLogs((prev) => [newAudit, ...prev]);
   }, [lang]);
 
+  // Sovereign Raeda Archive Sync & Graduation Handler (Protocol 20 & Protocol 16)
+  const handleRunArchiveSync = useCallback(() => {
+    const result = runArchiveSyncJob(publishers, raedaArchive);
+    if (result.report.migratedCount > 0) {
+      setRaedaArchive(result.newArchive);
+      setPublishers(result.updatedPublishers);
+      const auditLog: AuditLog = {
+        id: `aud-${Date.now()}`,
+        timestamp: new Date().toISOString(),
+        actor: 'مزامنة الأرشيف السيادية (Archive Sync)',
+        role: 'ADMIN',
+        action: 'ترحيل الناشرين المكتفين ذاتياً إلى أرشيف رائدة',
+        details: `تم ترحيل ${result.report.migratedCount} ناشر مكتفٍ، وتجاوز ${result.report.skippedDuplicates} مكرر.`,
+        category: 'TECHNICAL',
+      };
+      setAuditLogs((prev) => [auditLog, ...prev]);
+    }
+    return result.report;
+  }, [publishers, raedaArchive, setPublishers]);
+
   const handleToggleSupport = useCallback((publisherId: string) => {
     const formattedId = publisherId.replace(/^pub-(\d)$/, 'pub-00$1');
     setSupportedChannelIds((prev) => {
@@ -461,6 +537,8 @@ export function useAppState() {
     setCelebrities,
     dalalChannels,
     raedaArchive,
+    setRaedaArchive,
+    handleRunArchiveSync,
     verificationQueue,
     setVerificationQueue,
     reports,

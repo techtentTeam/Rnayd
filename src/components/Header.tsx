@@ -93,10 +93,10 @@ export const Header: React.FC<HeaderProps> = React.memo(({
             {/* Sovereign Immunity Status Pill */}
             <div
               className="hidden xl:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-900/80 border border-slate-800 text-[11px] font-bold"
-              title={isAr ? 'المناعة السيادية: 100% معقم ضد عدم المزامنة' : 'Immunity Evaluation: 100% Desync-Free'}
+              title={t.headerImmunityTitle || (isAr ? 'المناعة السيادية: 100% معقم ضد عدم المزامنة' : 'Immunity Evaluation: 100% Desync-Free')}
             >
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-              <span className="text-emerald-300">{isAr ? 'المناعة السيادية 100%' : 'Immunity 100%'}</span>
+              <span className="text-emerald-300">{t.headerImmunity || (isAr ? 'المناعة السيادية 100%' : 'Immunity 100%')}</span>
               <span className="text-slate-700">|</span>
               <span className={isOnline ? 'text-emerald-400' : 'text-amber-400'}>
                 {isOnline ? (isAr ? 'الاتصال: نشط' : 'Immunity: Active') : (isAr ? 'الاتصال: صامد' : 'Immunity: Resilient')}

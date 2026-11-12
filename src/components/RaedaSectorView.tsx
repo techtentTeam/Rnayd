@@ -1,18 +1,19 @@
 import React, { useState, useCallback } from 'react';
-import { Award, CheckCircle2, ExternalLink } from 'lucide-react';
+import { Award } from 'lucide-react';
 import { RaedaSuccessArchive, Language, Publisher } from '../types';
 import { sectorInterconnector } from '../services/sectorInterconnector';
 import { translations } from '../lib/i18n';
-import { TrustBadge } from './TrustBadge';
 import { OutboundNoticeModal } from './common/OutboundNoticeModal';
+import { UnifiedPublisherCard } from './UnifiedPublisherCard';
 
 interface RaedaSectorViewProps {
   setCurrentTab?: (tab: string) => void;
   archiveList: RaedaSuccessArchive[];
   lang: Language;
+  onOpenPublisherLink?: (publisher: Publisher) => void;
 }
 
-export const RaedaSectorView: React.FC<RaedaSectorViewProps> = ({ archiveList, lang, setCurrentTab }) => {
+export const RaedaSectorView: React.FC<RaedaSectorViewProps> = ({ archiveList, lang, setCurrentTab, onOpenPublisherLink }) => {
   const t = translations[lang];
   const isAr = lang === 'ar';
   const [activeOutboundPublisher, setActiveOutboundPublisher] = useState<Publisher | null>(null);
@@ -48,24 +49,14 @@ export const RaedaSectorView: React.FC<RaedaSectorViewProps> = ({ archiveList, l
 
   const handleConfirmOutbound = useCallback(() => {
     if (!activeOutboundPublisher) return;
-    const targetUrl = activeOutboundPublisher.externalUrl || '#';
-    try {
-      const saved = localStorage.getItem('noor_supporter_actions');
-      const actions = saved ? JSON.parse(saved) : [];
-      actions.unshift({
-        id: `act-raeda-${Date.now()}`,
-        publisherId: activeOutboundPublisher.id,
-        publisherName: activeOutboundPublisher.name,
-        platform: activeOutboundPublisher.platform || 'YouTube',
-        timestamp: new Date().toISOString(),
-      });
-      localStorage.setItem('noor_supporter_actions', JSON.stringify(actions.slice(0, 50)));
-    } catch (e) {
-      console.error('Error recording raeda outbound action:', e);
+    if (onOpenPublisherLink) {
+      onOpenPublisherLink(activeOutboundPublisher);
+    } else {
+      const targetUrl = activeOutboundPublisher.externalUrl || '#';
+      window.open(targetUrl, '_blank', 'noopener,noreferrer');
     }
     setActiveOutboundPublisher(null);
-    window.open(targetUrl, '_blank', 'noopener,noreferrer');
-  }, [activeOutboundPublisher]);
+  }, [activeOutboundPublisher, onOpenPublisherLink]);
 
   return (
     <div className="space-y-8">
@@ -87,81 +78,49 @@ export const RaedaSectorView: React.FC<RaedaSectorViewProps> = ({ archiveList, l
 
       {/* Archive Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {archiveList.map((item) => (
-          <div
-            key={item.id}
-            className="bg-slate-900 border border-slate-800 hover:border-indigo-500/40 rounded-2xl p-5 space-y-4 shadow-lg transition"
-          >
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <img
-                  src={item.avatar}
-                  alt={item.publisherName}
-                  className="w-12 h-12 rounded-xl object-cover border border-indigo-500/40 shadow-sm"
-                />
-                <div>
-                  <h3 className="text-sm font-bold text-white flex items-center gap-1.5 flex-wrap">
-                    <span>{item.publisherName}</span>
-                    <TrustBadge score={96} lang={lang} size="sm" />
-                    <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                  </h3>
-                  <p className="text-[11px] text-slate-400 font-mono">
-                    {lang === 'ar' ? 'تاريخ الاكتفاء والتخرج:' : 'Graduation:'} {item.graduationDate}
-                  </p>
-                </div>
-              </div>
+        {archiveList.map((item) => {
+          const pub: Publisher = {
+            id: item.id,
+            name: item.publisherName,
+            platform: 'YouTube' as any,
+            externalUrl: item.externalUrl,
+            category: 'قصة نجاح وتمكين' as any,
+            subscribersCount: String(item.totalOutboundVisitsAchieved),
+            avatar: item.avatar,
+            location: 'فلسطين',
+            description: item.successStorySummary,
+            verificationLevel: 'PLATINUM',
+            status: 'VERIFIED',
+            lifecycleStage: 'RAEDA_SUCCESS',
+            totalVisitsFromPlatform: item.totalOutboundVisitsAchieved,
+            lastImpressionTime: new Date().toISOString(),
+            reportsCount: 0,
+            joinedDate: item.graduationDate || '2026-01-01',
+            contactPhone: '',
+            contactEmail: '',
+            isGazaPilot: true,
+          };
 
-              <span className="bg-indigo-950 text-indigo-300 text-[11px] font-bold px-2.5 py-1 rounded-lg border border-indigo-800">
-                {lang === 'ar' ? 'قصة نجاح' : 'Graduated'}
-              </span>
-            </div>
-
-            <p className="text-xs text-slate-300 leading-relaxed bg-slate-950/80 p-3.5 rounded-xl border border-slate-800">
-              {item.successStorySummary}
-            </p>
-
-            <div className="flex items-center justify-between text-[11px] text-slate-400 bg-slate-950 p-2.5 rounded-xl border border-slate-800">
-              <div>
-                <span className="text-slate-500 block text-[10px]">
-                  {lang === 'ar' ? 'إجمالي الزيارات المحققة:' : 'Total Visits Achieved:'}
-                </span>
-                <span className="font-bold text-white text-xs">
-                  {item.totalOutboundVisitsAchieved.toLocaleString()}
-                </span>
-              </div>
-
-              <div className="text-left">
-                <span className="text-slate-500 block text-[10px]">
-                  {lang === 'ar' ? 'مصدر الاستقرار:' : 'Sustainability Source:'}
-                </span>
-                <span className="font-medium text-emerald-300 text-[11px]">
-                  {item.sustainabilitySource}
-                </span>
-              </div>
-            </div>
-
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => handleVisitClick(item)}
-                className="flex-1 flex items-center justify-center gap-2 bg-indigo-950/80 hover:bg-indigo-900 text-indigo-300 hover:text-indigo-200 text-xs font-bold py-2.5 rounded-xl border border-indigo-500/30 transition cursor-pointer min-h-[44px] active:scale-98"
-              >
-                <span>{lang === 'ar' ? 'زيارة القناة المكتفية' : 'Visit Graduated Channel'}</span>
-                <ExternalLink className="w-3.5 h-3.5" />
-              </button>
-              {setCurrentTab && (
-                <button
-                  type="button"
-                  onClick={() => sectorInterconnector.navigateCrossSector({ sourceSector: 'raeda', targetTab: 'core', contextData: { focusPublisher: item.publisherName } }, setCurrentTab)}
-                  className="flex items-center justify-center gap-1.5 px-3 bg-indigo-900/50 hover:bg-indigo-800 text-indigo-100 text-xs font-bold rounded-xl border border-indigo-700/50 transition cursor-pointer min-h-[44px]"
-                  title={lang === 'ar' ? 'فحص عبر المنصة المركزية' : 'Inspect via Core Platform'}
-                >
-                  <Award className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
-          </div>
-        ))}
+          return (
+            <UnifiedPublisherCard
+              key={item.id}
+              publisher={pub}
+              variant="raeda-archive"
+              raedaArchiveItem={item}
+              lang={lang}
+              isAr={isAr}
+              onOpenPublisher={() => handleVisitClick(item)}
+              onInspectCrossSector={() => {
+                if (setCurrentTab) {
+                  sectorInterconnector.navigateCrossSector(
+                    { sourceSector: 'raeda', targetTab: 'core', contextData: { focusPublisher: item.publisherName } },
+                    setCurrentTab
+                  );
+                }
+              }}
+            />
+          );
+        })}
       </div>
 
       {/* Outbound Notice Modal for Sovereign Compliance */}

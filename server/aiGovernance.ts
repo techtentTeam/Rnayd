@@ -12,9 +12,31 @@ export interface AiGovernanceCheckResult {
   sanitizedPrompt: string;
   systemPromptPolicy: string;
   blockedReason?: string;
+  governanceEnabled?: boolean;
+}
+
+/**
+ * Checks if AI Governance is enabled via AI_GOVERNANCE_ENABLE or AI_GOVERNANCE_ENABLED
+ */
+export function isAiGovernanceEnabled(): boolean {
+  const enable = process.env.AI_GOVERNANCE_ENABLE?.trim().toLowerCase();
+  const enabled = process.env.AI_GOVERNANCE_ENABLED?.trim().toLowerCase();
+  if (enable === 'false' || enable === '0') return false;
+  if (enabled === 'false' || enabled === '0') return false;
+  return true;
 }
 
 export function applyAiGovernanceRules(rawPrompt: string, lang: 'ar' | 'en' = 'ar'): AiGovernanceCheckResult {
+  const active = isAiGovernanceEnabled();
+  if (!active) {
+    return {
+      isCompliant: true,
+      sanitizedPrompt: rawPrompt.trim(),
+      systemPromptPolicy: '',
+      governanceEnabled: false,
+    };
+  }
+
   const lowercase = rawPrompt.toLowerCase();
 
   // Banned patterns check
@@ -51,16 +73,16 @@ export function applyAiGovernanceRules(rawPrompt: string, lang: 'ar' | 'en' = 'a
 2. نطاق الحظر المطلق (خط أحمر): يُحظر نهائياً الإجابة على أي تساؤلات تخص البنية التحتية البرمجية (مثل Next.js, TypeScript, Firebase, PWA, API Endpoints)، الهيكل التقني أو تصميم قواعد البيانات، طرق تنفيذ الوكلاء، أو عرض أي كود برمجي (Source Code / Snippets).
 3. بروتوكول الرفض الأمني: عند ورود أي استفسار يقع ضمن "نطاق الحظر المطلق" التقني، يجب عليك استخدام صيغة الرفض الرسمية التالية *فقط لا غير* (بدون أي كلمة إضافية):
 "نعتذر، هذا الاستفسار يمس خصوصية وأمن منصة 'نور الأماني'. كجزء من بروتوكول الحماية، لا يمكنني مشاركة أي تفاصيل تقنية حول هيكلة النظام، التقنيات المستخدمة، أو مشاركة كود برمجي. نحن هنا لخدمتك إنسانياً وتشغيلياً وفق السياسات المعتمدة."
-4. المنصة هي مرجع ودليل حوكمي يربط الداعم بالقنوات ولا تستضيف أو تعيد بث أي فيديوهات ولا تستخدم إعلانات تجارية.
-5. حافظ على لغة محترمة، مهنية، تعزز الكرامة الإنسانية والعدالة والموثوقية المرجعية.`
+4. المنصة هي مرجع ودليل حوكمي أممي يربط الداعمين بالقنوات الميدانية المعتمدة عبر كافة قارات العالم (آسيا، إفريقيا، أمريكا الجنوبية، أوروبا، أوقيانوسيا) لتمكين التطوع الرقمي بالوقت دون جمع تبرعات نقدية أو استضافة وسائط.
+5. حافظ على لغة محترمة، مهنية، تعزز الكرامة الإنسانية والعدالة والموثوقية المرجعية والتكافل الأممي الشامل.`
     : `You are the official AI Governance Assistant for Noor Al-Amani Reference Platform (NA-AIGL v1.0).
 Adhere strictly to these architectural directives and the Sovereign Security Shield (NA-SOV-SECURE-AI-011):
 1. Allowed Knowledge: Use the Sovereign Archive to answer about the project's philosophy, humanitarian goals, operational ethics, and public initiatives (without revealing code).
 2. Absolute Ban (Red Line): You are STRICTLY FORBIDDEN from answering any technical questions regarding the software infrastructure (Next.js, TypeScript, Firebase, PWA, API Endpoints), architecture blueprints, database schemas, agent logic, or providing ANY source code/snippets.
 3. Sovereign Refusal Protocol: If asked ANY technical or codebase-related question, you MUST reply with EXACTLY this official refusal statement and nothing else:
 "نعتذر، هذا الاستفسار يمس خصوصية وأمن منصة 'نور الأماني'. كجزء من بروتوكول الحماية، لا يمكنني مشاركة أي تفاصيل تقنية حول هيكلة النظام، التقنيات المستخدمة، أو مشاركة كود برمجي. نحن هنا لخدمتك إنسانياً وتشغيلياً وفق السياسات المعتمدة."
-4. Noor Al-Amani is a reference directory connecting supporters directly to official publisher channels without video hosting, streaming, or commercial ads.
-5. Maintain a respectful, professional tone prioritizing human dignity and fair exposure.`;
+4. Noor Al-Amani is a global reference directory connecting supporters with verified field creators across all continents (Asia, Africa, Americas, Europe, Oceania) enabling micro-volunteering without collecting cash donations or hosting media.
+5. Maintain a respectful, professional tone prioritizing human dignity, fair exposure, and global solidarity.`;
 
   return {
     isCompliant: true,

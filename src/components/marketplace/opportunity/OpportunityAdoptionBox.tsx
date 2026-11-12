@@ -1,6 +1,7 @@
 import React from 'react';
 import { HeartHandshake, Zap } from 'lucide-react';
 import { Language, Publisher } from '../../../types';
+import { translations } from '../../../lib/i18n';
 import { TranslatedPublisherFields } from '../../../hooks/usePublisherCardAutoTranslation';
 
 interface OpportunityAdoptionBoxProps {
@@ -16,6 +17,7 @@ export const OpportunityAdoptionBox: React.FC<OpportunityAdoptionBoxProps> = Rea
 }) => {
   if (!publisher.adoptionGoalText) return null;
 
+  const t = translations[lang] || translations.ar;
   const isCollective = publisher.entityType === 'COLLECTIVE_VOLUNTEER_INITIATIVE';
 
   return (
@@ -32,9 +34,7 @@ export const OpportunityAdoptionBox: React.FC<OpportunityAdoptionBoxProps> = Rea
             <div className="flex items-center gap-1.5">
               <HeartHandshake className="w-3.5 h-3.5 text-amber-400" />
               <span className="text-amber-300">
-                {lang === 'ar'
-                  ? 'هدف التبني للمشاهير والداعمين:'
-                  : 'Adoption Goal (Celebrities & Supporters):'}
+                {t.adoptionGoalLabelCollective}
               </span>
             </div>
             {/* Collective Adoption Scope Tag */}
@@ -42,12 +42,8 @@ export const OpportunityAdoptionBox: React.FC<OpportunityAdoptionBoxProps> = Rea
               <span>{publisher.crisisNature === 'SIEGE_MANUFACTURED_FAMINE' ? '🌾' : '🤝'}</span>
               <span>
                 {publisher.crisisNature === 'SIEGE_MANUFACTURED_FAMINE'
-                  ? lang === 'ar'
-                    ? 'استجابة مجاعة طارئة IPC-5'
-                    : 'Emergency Famine Response'
-                  : lang === 'ar'
-                  ? 'تبني إغاثي ميداني'
-                  : 'Field Relief Adoption'}
+                  ? t.adoptionGoalFamineTag
+                  : t.adoptionGoalReliefTag}
               </span>
             </span>
           </>
@@ -56,9 +52,7 @@ export const OpportunityAdoptionBox: React.FC<OpportunityAdoptionBoxProps> = Rea
             <div className="flex items-center gap-1.5">
               <Zap className="w-3.5 h-3.5 text-sky-400" />
               <span className="text-sky-300">
-                {lang === 'ar'
-                  ? 'هدف تمكين المحتوى والتأهيل الرقمي:'
-                  : 'Content Empowerment Goal:'}
+                {t.adoptionGoalLabelCreator}
               </span>
             </div>
             {/* Creator Empowerment Type Tag */}
@@ -66,12 +60,8 @@ export const OpportunityAdoptionBox: React.FC<OpportunityAdoptionBoxProps> = Rea
               <span>🎯</span>
               <span>
                 {publisher.isNearMonetization
-                  ? lang === 'ar'
-                    ? 'تسريع شروط الربح'
-                    : 'Monetization Speed'
-                  : lang === 'ar'
-                  ? 'دعم المشاهدات والوصول'
-                  : 'Reach & Views Boost'}
+                  ? t.adoptionGoalMonetizationTag
+                  : t.adoptionGoalReachTag}
               </span>
             </span>
           </>
@@ -82,7 +72,7 @@ export const OpportunityAdoptionBox: React.FC<OpportunityAdoptionBoxProps> = Rea
       </p>
       {!isCollective && publisher.monetizationNeedsNote && (
         <div className="mt-1 pt-1.5 border-t border-sky-500/20 text-[10px] text-sky-300/90 font-medium flex items-center gap-1">
-          <span>⚡ {lang === 'ar' ? 'الاحتياج الرقمي المتبقي:' : 'Remaining Need:'}</span>
+          <span>⚡ {t.remainingNeedLabel}</span>
           <span className="text-slate-200">{cardTexts.monetizationNeedsNote || publisher.monetizationNeedsNote}</span>
         </div>
       )}

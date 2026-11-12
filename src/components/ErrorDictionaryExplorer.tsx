@@ -298,10 +298,16 @@ export const ErrorDictionaryExplorer: React.FC<ErrorDictionaryExplorerProps> = R
           </div>
         </div>
 
-        {/* Sovereign Sectors Tabulation */}
-        <div className="border-t border-slate-800 pt-3">
+        {/* Sovereign Sectors Tabulation (The 5 Sovereign Pillars & SSOT Sectors) */}
+        <div className="border-t border-slate-800 pt-3 space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold text-emerald-400 flex items-center gap-1.5">
+              <Shield className="w-3.5 h-3.5 text-emerald-400" />
+              <span>{lang === 'ar' ? 'التبويبات السيادية الخمسة (Sovereign Pillars):' : 'The 5 Sovereign Pillars:'}</span>
+            </span>
+          </div>
           <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
-            {SECTORS_LIST.map((sec) => {
+            {SECTORS_LIST.filter(sec => ['ALL', 'SOVEREIGN', 'FINANCE', 'GEOSPATIAL', 'ADVERTISER', 'KERNEL'].includes(sec.key)).map((sec) => {
               const isActive = selectedSector === sec.key;
               const count = sectorCounts[sec.key] || 0;
               return (
@@ -311,7 +317,7 @@ export const ErrorDictionaryExplorer: React.FC<ErrorDictionaryExplorerProps> = R
                   onClick={() => setSelectedSector(sec.key)}
                   className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-medium transition-all whitespace-nowrap cursor-pointer ${
                     isActive
-                      ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md shadow-emerald-900/30 font-bold'
+                      ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md shadow-emerald-900/30 font-bold ring-1 ring-emerald-400/50'
                       : 'bg-slate-950 text-slate-300 hover:bg-slate-800 border border-slate-800'
                   }`}
                 >
@@ -324,6 +330,32 @@ export const ErrorDictionaryExplorer: React.FC<ErrorDictionaryExplorerProps> = R
                   >
                     {count}
                   </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Secondary Sectors Row */}
+          <div className="flex items-center gap-2 overflow-x-auto pt-1 pb-1 scrollbar-none border-t border-slate-800/60">
+            <span className="text-[11px] text-slate-400 whitespace-nowrap">
+              {lang === 'ar' ? 'باقي القطاعات:' : 'Auxiliary Sectors:'}
+            </span>
+            {SECTORS_LIST.filter(sec => !['ALL', 'SOVEREIGN', 'FINANCE', 'GEOSPATIAL', 'ADVERTISER', 'KERNEL'].includes(sec.key)).map((sec) => {
+              const isActive = selectedSector === sec.key;
+              const count = sectorCounts[sec.key] || 0;
+              return (
+                <button
+                  key={sec.key}
+                  type="button"
+                  onClick={() => setSelectedSector(sec.key)}
+                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium transition-all whitespace-nowrap cursor-pointer ${
+                    isActive
+                      ? 'bg-slate-800 text-emerald-300 border border-emerald-500/60 font-bold'
+                      : 'bg-slate-950/60 text-slate-400 hover:text-slate-200 border border-slate-800/80'
+                  }`}
+                >
+                  <span>{lang === 'ar' ? sec.labelAr : sec.labelEn}</span>
+                  <span className="text-[9px] text-slate-400">({count})</span>
                 </button>
               );
             })}

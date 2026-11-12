@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import {
   AlertTriangle,
-  Award,
   Check,
   CheckCircle2,
   ExternalLink,

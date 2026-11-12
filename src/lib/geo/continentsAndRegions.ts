@@ -3,6 +3,7 @@ import {
   GeopoliticalRegionCode,
   Language,
 } from '../../types';
+import { PROMINENT_HOTSPOTS } from './prominentHotspots';
 
 export interface ContinentDefinition {
   code: ContinentCode;
@@ -353,4 +354,94 @@ export function findRegionAndContinentForCountry(
     }
   }
   return null;
+}
+
+export interface SovereignCountryOption {
+  code: string;
+  nameAr: string;
+  nameEn: string;
+  flag: string;
+}
+
+/**
+ * JASMINE_REGIONAL_COUNTRIES
+ * Sovereign Single Source of Truth for Arab and regional territories in honor/celebrity boards.
+ * Compliant with Protocol 18 (SSOT & Decoupling).
+ */
+export const JASMINE_REGIONAL_COUNTRIES: SovereignCountryOption[] = [
+  { code: 'فلسطين', nameAr: 'فلسطين', nameEn: 'Palestine', flag: '🇵🇸' },
+  { code: 'الأردن', nameAr: 'الأردن', nameEn: 'Jordan', flag: '🇯🇴' },
+  { code: 'مصر', nameAr: 'مصر', nameEn: 'Egypt', flag: '🇪🇬' },
+  { code: 'الإمارات', nameAr: 'الإمارات', nameEn: 'UAE', flag: '🇦🇪' },
+  { code: 'قطر', nameAr: 'قطر', nameEn: 'Qatar', flag: '🇶🇦' },
+  { code: 'السعودية', nameAr: 'السعودية', nameEn: 'Saudi Arabia', flag: '🇸🇦' },
+  { code: 'الكويت', nameAr: 'الكويت', nameEn: 'Kuwait', flag: '🇰🇼' },
+  { code: 'العراق', nameAr: 'العراق', nameEn: 'Iraq', flag: '🇮🇶' },
+  { code: 'لبنان', nameAr: 'لبنان', nameEn: 'Lebanon', flag: '🇱🇧' },
+  { code: 'السودان', nameAr: 'السودان', nameEn: 'Sudan', flag: '🇸🇩' },
+  { code: 'اليمن', nameAr: 'اليمن', nameEn: 'Yemen', flag: '🇾🇪' },
+  { code: 'دولية', nameAr: 'دولة أخرى / إقليم دولي', nameEn: 'International', flag: '🌐' },
+];
+
+export interface JasmineCountryFormattedOption {
+  code: string;
+  nameAr: string;
+  nameEn: string;
+  label: string;
+  flag: string;
+}
+
+/**
+ * getJasmineSupportedCountries
+ * Returns unified and localized country list for Jasmine Sector selectors.
+ * Complies with Protocol 18 (SSOT & Decoupling).
+ */
+export function getJasmineSupportedCountries(
+  lang: Language = 'ar',
+  includeInternational: boolean = true
+): JasmineCountryFormattedOption[] {
+  const isAr = lang === 'ar';
+  const list = includeInternational
+    ? JASMINE_REGIONAL_COUNTRIES
+    : JASMINE_REGIONAL_COUNTRIES.filter((c) => c.code !== 'دولية');
+
+  return list.map((c) => ({
+    code: c.code,
+    nameAr: c.nameAr,
+    nameEn: c.nameEn,
+    flag: c.flag,
+    label: `${c.flag} ${isAr ? c.nameAr : c.nameEn}`,
+  }));
+}
+
+export interface UnifiedHotspotOption {
+  id: string;
+  nameAr: string;
+  nameEn: string;
+  label: string;
+  icon?: string;
+  unTag?: string;
+  country: string;
+  crisis?: string;
+}
+
+/**
+ * getUnifiedHotspotFilterList
+ * Exports unified hotspots list for supporter and field filters.
+ * Complies with Protocol 18 (SSOT & Decoupling).
+ */
+export function getUnifiedHotspotFilterList(
+  lang: Language = 'ar'
+): UnifiedHotspotOption[] {
+  const isAr = lang === 'ar';
+  return PROMINENT_HOTSPOTS.map((h) => ({
+    id: h.country,
+    nameAr: h.titleAr,
+    nameEn: h.titleEn,
+    label: isAr ? h.titleAr : h.titleEn,
+    icon: h.icon,
+    unTag: h.unTag,
+    country: h.country,
+    crisis: h.crisis,
+  }));
 }

@@ -13,6 +13,7 @@ import {
   HUMANITARIAN_CLUSTERS_META,
   getRecommendedEngagementCampaign,
 } from '../../services/unCrisisIntelligenceService';
+import { formatLocalizedCountry } from '../../lib/publisherCardTranslationGateway';
 
 interface QuickResponseUnRecommendationsCardProps {
   lang: Language;
@@ -100,7 +101,12 @@ export const QuickResponseUnRecommendationsCard: React.FC<
           const clusterMeta = alert.humanitarianCluster
             ? HUMANITARIAN_CLUSTERS_META[alert.humanitarianCluster]
             : null;
-          const isSelected = selectedCountry === alert.countryName.split('(')[0].trim();
+          const isSelected =
+            selectedCountry === alert.countryName.split('(')[0].trim() ||
+            (selectedCountry === 'ALL' &&
+              selectedGeopoliticalRegion !== undefined &&
+              selectedGeopoliticalRegion !== 'ALL' &&
+              selectedGeopoliticalRegion === alert.geopoliticalRegion);
           const campaignText = getRecommendedEngagementCampaign(alert.humanitarianCluster, isAr);
 
           return (
@@ -134,7 +140,7 @@ export const QuickResponseUnRecommendationsCard: React.FC<
                 <div>
                   <h5 className="text-xs font-bold text-white flex items-center gap-1 leading-snug">
                     <span className="text-emerald-400">📍</span>
-                    <span>{alert.countryName}</span>
+                    <span>{formatLocalizedCountry(alert.countryName, lang)}</span>
                   </h5>
                   <p className="text-[11px] text-slate-300 line-clamp-2 mt-0.5 leading-relaxed font-normal">
                     {isAr ? alert.headlineAr : alert.headlineEn}

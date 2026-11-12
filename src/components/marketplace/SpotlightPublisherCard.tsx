@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -12,8 +12,10 @@ import {
 } from 'lucide-react';
 import { Publisher, PublisherCardProps } from '../../types';
 import { calculateMonetizationProgress } from '../../lib/monetizationEngine';
-import { getCategoryLabel, getLifecycleLabel } from '../../lib/i18n';
+import { translations, getCategoryLabel, getLifecycleLabel } from '../../lib/i18n';
 import { usePublisherCardAutoTranslation } from '../../hooks/usePublisherCardAutoTranslation';
+import { getPublisherCardTooltips } from '../../lib/publisherCardTranslationGateway';
+import { getCurrentStepNumber, getLifecycleStagesForEntity } from '../../services/publisherLifecycleService';
 
 /**
  * SPOTLIGHT PUBLISHER CARD
@@ -42,6 +44,7 @@ export const SpotlightPublisherCard: React.FC<PublisherCardProps> = React.memo((
   const publisher = (rawPublisher || pub) as Publisher | undefined;
   if (!publisher) return null;
 
+  const t = translations[lang] || translations.ar;
   const isAr = customIsAr !== undefined ? customIsAr : lang === 'ar';
   const ArrowIcon = isAr ? ArrowLeft : ArrowRight;
 
@@ -67,34 +70,17 @@ export const SpotlightPublisherCard: React.FC<PublisherCardProps> = React.memo((
   const lifecycleLabel = getLifecycleLabel(publisher.lifecycleStage, lang);
   const categoryLabel = getCategoryLabel(publisher.category, lang);
   const cardTexts = usePublisherCardAutoTranslation(publisher, lang);
+  const tooltips = useMemo(
+    () => getPublisherCardTooltips(publisher, lang),
+    [publisher, lang]
+  );
 
-  const currentStageStep = (() => {
-    switch (publisher.lifecycleStage) {
-      case 'REGISTRATION':
-      case 'VERIFICATION_PENDING':
-        return 1;
-      case 'ACTIVE_SUPPORT':
-      case 'GROWTH':
-        return 2;
-      case 'DALAL_TRANSITION':
-        return 3;
-      case 'STABILIZATION':
-      case 'RAEDA_SUCCESS':
-        return 4;
-      case 'GRADUATED':
-        return 5;
-      default:
-        return 2;
-    }
-  })();
+  const currentStageStep = getCurrentStepNumber(publisher.lifecycleStage) || 2;
 
-  const lifecycleSteps = [
-    { step: 1, titleAr: '1. التحقق والاعتماد', titleEn: '1. Verification' },
-    { step: 2, titleAr: '2. الدعم النشط', titleEn: '2. Active Support' },
-    { step: 3, titleAr: '3. قطاع دلال (التمكين)', titleEn: '3. Dalal Transition' },
-    { step: 4, titleAr: '4. قطاع رائدة (النجاح)', titleEn: '4. Raeda Success' },
-    { step: 5, titleAr: '5. التخرج والاكتفاء', titleEn: '5. Graduated' },
-  ];
+  const dynamicStages = useMemo(
+    () => getLifecycleStagesForEntity(publisher.entityType, lang),
+    [publisher.entityType, lang]
+  );
 
   return (
     <div
@@ -105,11 +91,17 @@ export const SpotlightPublisherCard: React.FC<PublisherCardProps> = React.memo((
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
         <div className="flex items-center gap-2.5 flex-wrap">
           <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping" />
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-300 text-xs font-bold border border-emerald-500/30">
+          <span
+            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-300 text-xs font-bold border border-emerald-500/30"
+            title={tooltips.directSpotlightTooltip}
+          >
             <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
-            <span>{isAr ? 'الفرصة الأوفر استحقاقاً في المنصة الأساسية (FairEngine Spotlight)' : 'Top Priority Spotlight in Core Platform'}</span>
+            <span>{t.spotlightPriorityBadge || (isAr ? 'الفرصة الأوفر استحقاقاً في المنصة الأساسية (FairEngine Spotlight)' : 'Top Priority Spotlight in Core Platform')}</span>
           </span>
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 text-[11px] font-semibold border border-slate-700">
+          <span
+            className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 text-[11px] font-semibold border border-slate-700"
+            title={tooltips.lifecycleTooltip}
+          >
             <Milestone className="w-3 h-3 text-amber-400" />
             <span>{isAr ? `المرحلة: ${lifecycleLabel}` : `Stage: ${lifecycleLabel}`}</span>
           </span>
@@ -120,7 +112,7 @@ export const SpotlightPublisherCard: React.FC<PublisherCardProps> = React.memo((
             onClick={onNavigateCore}
             className="text-xs font-bold text-emerald-400 hover:text-emerald-300 flex items-center gap-1 transition cursor-pointer"
           >
-            <span>{isAr ? 'تصفح جميع القنوات في المنصة الأساسية' : 'Explore All in Core Platform'}</span>
+            <span>{t.spotlightExploreAllBtn || (isAr ? 'تصفح جميع القنوات في المنصة الأساسية' : 'Explore All in Core Platform')}</span>
             <ArrowIcon className="w-3.5 h-3.5" />
           </button>
         )}
@@ -160,11 +152,11 @@ export const SpotlightPublisherCard: React.FC<PublisherCardProps> = React.memo((
               </span>
               <span className="font-bold text-amber-300 flex items-center gap-1">
                 <TrendingUp className="w-3.5 h-3.5 text-amber-400" />
-                <span>{isAr ? 'درجة العدالة:' : 'FairScore:'} {publisher.fairScore}/100</span>
+                <span>{t.fairScoreMetricLabel || (isAr ? 'درجة العدالة:' : 'FairScore:')} {publisher.fairScore}/100</span>
               </span>
               <span className="text-slate-400 flex items-center gap-1">
                 <ExternalLink className="w-3 h-3 text-teal-400" />
-                <span>{publisher.totalVisitsFromPlatform?.toLocaleString() || 0} {isAr ? 'توجيه موثق' : 'Outbound visits'}</span>
+                <span>{publisher.totalVisitsFromPlatform?.toLocaleString() || 0} {t.outboundVisitsCountLabel || (isAr ? 'توجيه موثق' : 'Outbound visits')}</span>
               </span>
             </div>
           </div>
@@ -178,27 +170,31 @@ export const SpotlightPublisherCard: React.FC<PublisherCardProps> = React.memo((
               onClick={handleViewInCore}
               className="px-4 py-2.5 bg-slate-800 hover:bg-slate-750 text-slate-200 font-bold text-xs rounded-xl border border-slate-700 transition cursor-pointer min-h-[42px]"
             >
-              {isAr ? 'عرض في المنصة الأساسية' : 'View in Core'}
+              {t.viewInCoreBtn || (isAr ? 'عرض في المنصة الأساسية' : 'View in Core')}
             </button>
           )}
           <button
             type="button"
             onClick={handleOpen}
             className="px-5 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-yellow-400 font-bold text-xs rounded-xl shadow-lg transition flex items-center gap-2 cursor-pointer min-h-[42px]"
+            title={tooltips.openLinkTooltip}
           >
-            <span>{isAr ? 'انتقال للقناة الموثقة' : 'Visit Official Channel'}</span>
+            <span>{t.visitOfficialChannelBtn || (isAr ? 'انتقال للقناة الموثقة' : 'Visit Official Channel')}</span>
             <ExternalLink className="w-3.5 h-3.5" />
           </button>
         </div>
       </div>
 
       {/* Lifecycle Governance Role & Dignity Progress Board */}
-      <div className="bg-slate-950/70 border border-slate-800 rounded-2xl p-4 space-y-3">
+      <div
+        className="bg-slate-950/70 border border-slate-800 rounded-2xl p-4 space-y-3"
+        title={tooltips.lifecycleTooltip}
+      >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Milestone className="w-4 h-4 text-emerald-400 shrink-0" />
             <span className="text-xs font-bold text-white">
-              {isAr ? 'مسار دورة حياة القناة نحو الاكتفاء:' : 'Channel Lifecycle to Self-Reliance:'}
+              {t.channelLifecycleSelfRelianceLabel || (isAr ? 'مسار دورة حياة القناة نحو الاكتفاء:' : 'Channel Lifecycle to Self-Reliance:')}
             </span>
             <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-950/90 text-emerald-300 border border-emerald-500/40">
               {lifecycleLabel}
@@ -207,7 +203,7 @@ export const SpotlightPublisherCard: React.FC<PublisherCardProps> = React.memo((
 
           <div className="flex items-center gap-2">
             <span className="text-[11px] text-slate-400 font-medium">
-              {isAr ? 'الجاهزية للتسييل وعتبة الكرامة:' : 'Dignity Monetization Readiness:'}
+              {t.dignityMonetizationReadinessLabel || (isAr ? 'الجاهزية للتسييل وعتبة الكرامة:' : 'Dignity Monetization Readiness:')}
             </span>
             <span className="text-xs font-mono font-black text-amber-400">{progress}%</span>
           </div>
@@ -223,12 +219,13 @@ export const SpotlightPublisherCard: React.FC<PublisherCardProps> = React.memo((
 
         {/* 5-Step Visual Lifecycle Stepper */}
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 pt-1">
-          {lifecycleSteps.map((s) => {
-            const isCompleted = currentStageStep > s.step;
-            const isCurrent = currentStageStep === s.step;
+          {dynamicStages.map((stg) => {
+            const isCompleted = currentStageStep > stg.stepNumber;
+            const isCurrent = currentStageStep === stg.stepNumber;
+            const stageTitle = stg.title || (isAr ? stg.titleAr : stg.titleEn);
             return (
               <div
-                key={s.step}
+                key={stg.stepNumber}
                 className={`flex flex-col items-center text-center p-2 rounded-xl border transition-all ${
                   isCurrent
                     ? 'bg-emerald-950/80 border-emerald-500/80 text-emerald-200 shadow-[0_0_12px_rgba(16,185,129,0.25)]'
@@ -243,11 +240,11 @@ export const SpotlightPublisherCard: React.FC<PublisherCardProps> = React.memo((
                   ) : isCurrent ? (
                     <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
                   ) : (
-                    <span className="text-[9px] text-slate-500">{s.step}</span>
+                    <span className="text-[9px] text-slate-500">{stg.stepNumber}</span>
                   )}
                 </div>
-                <span className="text-[10.5px] font-bold leading-tight">
-                  {isAr ? s.titleAr : s.titleEn}
+                <span className="text-[10.5px] font-bold leading-tight line-clamp-1" title={stageTitle}>
+                  {stageTitle}
                 </span>
               </div>
             );
@@ -256,10 +253,12 @@ export const SpotlightPublisherCard: React.FC<PublisherCardProps> = React.memo((
 
         {/* Governance Explanation of the Lifecycle's Purpose */}
         <p className="text-[11px] text-slate-300/90 leading-relaxed pt-1.5 border-t border-slate-800/80">
-          <span className="text-emerald-400 font-bold">{isAr ? 'دور دورة حياة البطاقة: ' : 'Card Lifecycle Role: '}</span>
-          {isAr
-            ? 'توجيه الداعمين بنزاهة نحو المنصات الأصلية لتوليد ساعات مشاهدة واشتراكات حقيقية، لنقل صانع المحتوى تدريجياً من التحقق والدعم إلى قطاع دلال ثم قطاع رائدة، وتحقيق الاكتفاء الذاتي والتسييل المستدام دون استجداء مالي مباشر.'
-            : 'Directing supporters to original platforms to generate genuine watch hours and subscribers, progressively moving the creator from verification to Dalal, Raeda, and complete self-reliance with dignity.'}
+          <span className="text-emerald-400 font-bold">
+            {t.governancePurposeTitle || (isAr ? 'دور دورة حياة البطاقة: ' : 'Card Lifecycle Role: ')}{' '}
+          </span>
+          {publisher.entityType === 'COLLECTIVE_VOLUNTEER_INITIATIVE'
+            ? (t.governancePurposeInitiative || (isAr ? 'توجيه الداعمين بنزاهة لمتابعة عمليات المبادرة الميدانية وتكثيف التفاعل الرقمي لتحويل عائدات القناة الأصلية إلى رافعة مستدامة لمصاريف الإغاثة دون جمع تبرعات نقدية.' : 'Directing supporters to witness field relief operations, converting native digital proceeds into sustainable logistics without collecting cash donations.'))
+            : (t.governancePurposeCreator || (isAr ? 'توجيه الداعمين بنزاهة نحو المنصات الأصلية لتوليد ساعات مشاهدة واشتراكات حقيقية، لنقل صانع المحتوى تدريجياً من التحقق والدعم إلى قطاع دلال ثم قطاع رائدة، وتحقيق الاكتفاء الذاتي والتسييل المستدام دون استجداء مالي مباشر.' : 'Directing supporters to original platforms to generate genuine watch hours and subscribers, progressively moving the creator from verification to Dalal, Raeda, and complete self-reliance with dignity.'))}
         </p>
       </div>
     </div>

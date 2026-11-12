@@ -36,13 +36,18 @@ export class SectorInterconnectorService {
   /**
    * Safe Cross-Sector Navigation Dispatcher
    */
-  public navigateCrossSector(request: SectorCrossNavigationRequest, onNavigate: (tab: string) => void): void {
+  public navigateCrossSector(
+    request: SectorCrossNavigationRequest,
+    onNavigate?: (tab: string, context?: Record<string, unknown>) => void
+  ): void {
     eventBus.publish('SECTOR_TAB_CHANGED', {
       from: request.sourceSector,
       to: request.targetTab,
       context: request.contextData,
     });
-    onNavigate(request.targetTab);
+    if (onNavigate) {
+      onNavigate(request.targetTab, request.contextData);
+    }
   }
 
   /**

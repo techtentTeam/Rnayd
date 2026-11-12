@@ -21,6 +21,24 @@ export interface TranslationSchema {
   roleAdmin: string;
   roleAuditor: string;
 
+  // Primary Navigation Tabs & Header Controls (CMD-2026-1012-NAV-I18N-001)
+  navHome?: string;
+  navCore?: string;
+  navDirectoryBadge?: string;
+  navSponsorship?: string;
+  navSponsorshipBadge?: string;
+  navSupporter?: string;
+  navSupporterBadge?: string;
+  navPublisher?: string;
+  navErrors?: string;
+  navAdmin?: string;
+  headerSettings?: string;
+  headerFocusMode?: string;
+  headerFocusTitle?: string;
+  headerReadingMode?: string;
+  headerImmunity?: string;
+  headerImmunityTitle?: string;
+
   // Core Platform & Publisher Directory
   publishersDirectoryTitle: string;
   searchPlaceholder: string;
@@ -126,6 +144,64 @@ export interface TranslationSchema {
   devTestingBtn: string;
   governanceWeakDirectiveTitle: string;
   governanceWeakDirectiveDesc: string;
+
+  // Live Card Preview & Interactive Guidance Tooltips
+  liveCardPreviewTitle: string;
+  liveCardPreviewSubtitle: string;
+  realtimeSsotBadge: string;
+  visitOfficialChannelBtn: string;
+  viewInCoreBtn: string;
+  channelLifecycleSelfRelianceLabel: string;
+  dignityMonetizationReadinessLabel: string;
+  spotlightPriorityBadge: string;
+  spotlightExploreAllBtn: string;
+  outboundVisitsCountLabel: string;
+  fairScoreMetricLabel: string;
+  trustScoreMetricLabel: string;
+  verifiedPublisherSessionBadge: string;
+  joinedDateLabel: string;
+  logoutBtn: string;
+  registeredChannelsQuotaLabel: string;
+  addNewChannelBtn: string;
+  audienceSubscriberSuffix: string;
+  audienceFollowerSuffix: string;
+  audienceMemberSuffix: string;
+  audienceViewerSuffix: string;
+  audienceBeneficiarySuffix: string;
+  audienceVolunteerSuffix: string;
+  remainingNeedLabel: string;
+  adoptionGoalLabelCreator: string;
+  adoptionGoalLabelCollective: string;
+  adoptionGoalFamineTag: string;
+  adoptionGoalReliefTag: string;
+  adoptionGoalMonetizationTag: string;
+  adoptionGoalReachTag: string;
+  collectiveInitiativeTag: string;
+  independentCreatorTag: string;
+  primaryMediaPlatformTag: string;
+  unEmergencyCertifiedTag: string;
+  unTopPriorityIPC5Tag: string;
+  unBoostPrefix: string;
+  adoptionReadyTag: string;
+  adoptInitiativeBtn: string;
+
+  // Centralized Tooltips & Interactive Guidance
+  channelAudienceTooltip: string;
+  channelCategoryTooltip: string;
+  channelLifecycleTooltip: string;
+  channelDirectSpotlightTooltip: string;
+  rank1Tooltip: string;
+  rank2Tooltip: string;
+  rank3Tooltip: string;
+  rankGeneralTooltip: string;
+  fieldTeamTooltip: string;
+  targetBeneficiariesTooltip: string;
+  fieldScopeTooltip: string;
+  platinumVerificationTooltip: string;
+  goldVerificationTooltip: string;
+  addSupporterAccountTooltip: string;
+  removeSupporterAccountTooltip: string;
+  openChannelLinkTooltip: string;
 
   // Supporter Navigation
   supporterPortalTitle: string;

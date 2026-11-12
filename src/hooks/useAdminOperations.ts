@@ -13,6 +13,7 @@ import { defaultFairEngineWeights } from '../lib/fairEngine';
 import { runDormantChannelSweeper } from '../lib/dormantSweeper';
 import { transitionPublisherState } from '../lib/publisherStateMachine';
 import { apiAdapter } from '../services/apiAdapter';
+import { runArchiveSyncJob } from '../services/archiveSyncService';
 
 interface UseAdminOperationsProps {
   weights: FairEngineWeights;
@@ -189,15 +190,32 @@ export function useAdminOperations({
       setLastSweeperReport(report);
 
       const dormantSummary = runDormantChannelSweeper(publishers);
-      setPublishers(dormantSummary.updatedPublishers);
+      
+      // Sovereign Archive Sync & Graduation (Protocol 20 & Raeda Self-Sufficiency)
+      let activePublishersList = dormantSummary.updatedPublishers;
+      let archiveMigratedCount = 0;
+      try {
+        const savedArchive = localStorage.getItem('noor_raeda_archive');
+        const currentArchive = savedArchive ? JSON.parse(savedArchive) : [];
+        const archiveResult = runArchiveSyncJob(activePublishersList, currentArchive);
+        if (archiveResult.report.migratedCount > 0) {
+          archiveMigratedCount = archiveResult.report.migratedCount;
+          localStorage.setItem('noor_raeda_archive', JSON.stringify(archiveResult.newArchive));
+          activePublishersList = archiveResult.updatedPublishers;
+        }
+      } catch (archiveErr) {
+        console.error("Error in Noor Al-Amani Archive Sync Module:", archiveErr);
+      }
+
+      setPublishers(activePublishersList);
 
       const log: AuditLog = {
         id: `aud-${Date.now()}`,
         timestamp: new Date().toISOString(),
-        actor: 'المكنسة البرمجية (Sovereign Sweeper)',
+        actor: 'المكنسة البرمجية ومزامنة الأرشيف (Sovereign Sweeper & Archive Sync)',
         role: 'ADMIN',
-        action: 'تطهير السجلات العالقة وفحص خمول القنوات (45 يوماً)',
-        details: `حذف ${report.purgedCacheEntries} سجلاً عالقاً. فحص القنوات: تخفيض ${dormantSummary.demotedCount} قناة خاملة، وإعادة تنشيط ${dormantSummary.reactivatedCount} قناة.`,
+        action: 'تطهير السجلات العالقة وترحيل المكتفين إلى أرشيف رائدة',
+        details: `حذف ${report.purgedCacheEntries} سجلاً عالقاً. فحص القنوات: تخفيض ${dormantSummary.demotedCount} خاملة، وتنشيط ${dormantSummary.reactivatedCount}. ترحيل ${archiveMigratedCount} إلى أرشيف رائدة.`,
         category: 'TECHNICAL',
       };
 

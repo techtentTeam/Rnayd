@@ -1,5 +1,6 @@
 import React from 'react';
 import { Globe, Share2, Tag, UserCheck } from 'lucide-react';
+import { getJasmineSupportedCountries } from '../../../lib/geoData';
 
 
 interface JasmineClassifiersGroupProps {
@@ -25,6 +26,11 @@ export const JasmineClassifiersGroup: React.FC<JasmineClassifiersGroupProps> = (
   onContentCategoryChange,
   onPlatformChange,
 }) => {
+  const supportedCountries = React.useMemo(
+    () => getJasmineSupportedCountries(isAr ? 'ar' : 'en', true),
+    [isAr]
+  );
+
   return (
     <div className="p-4 rounded-2xl bg-slate-950/80 border border-amber-500/30 space-y-3.5">
       <div className="flex items-center justify-between">
@@ -54,15 +60,11 @@ export const JasmineClassifiersGroup: React.FC<JasmineClassifiersGroupProps> = (
             onChange={(e) => onCountryChange(e.target.value)}
             className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400 cursor-pointer min-h-[42px]"
           >
-            <option value="فلسطين">{isAr ? '🇵🇸 فلسطين' : 'Palestine'}</option>
-            <option value="الأردن">{isAr ? '🇯🇴 الأردن' : 'Jordan'}</option>
-            <option value="مصر">{isAr ? '🇪🇬 مصر' : 'Egypt'}</option>
-            <option value="الإمارات">{isAr ? '🇦🇪 الإمارات' : 'UAE'}</option>
-            <option value="قطر">{isAr ? '🇶🇦 قطر' : 'Qatar'}</option>
-            <option value="السعودية">{isAr ? '🇸🇦 السعودية' : 'Saudi Arabia'}</option>
-            <option value="الكويت">{isAr ? '🇰🇼 الكويت' : 'Kuwait'}</option>
-            <option value="العراق">{isAr ? '🇮🇶 العراق' : 'Iraq'}</option>
-            <option value="دولية">{isAr ? '🌐 دولة أخرى / إقليم دولي' : 'International'}</option>
+            {supportedCountries.map((c) => (
+              <option key={c.code} value={c.code}>
+                {c.label}
+              </option>
+            ))}
           </select>
         </div>
 

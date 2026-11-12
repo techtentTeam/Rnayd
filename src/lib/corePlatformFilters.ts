@@ -49,13 +49,29 @@ export interface FacetCriteria {
 }
 
 export function matchesCountry(p: Publisher, country: string): boolean {
-  if (country === 'ALL') return true;
-  const c = country.toLowerCase();
-  const pubCountry = (p.countryName || '').toLowerCase();
-  const pubLoc = (p.location || '').toLowerCase();
+  if (!country || country === 'ALL') return true;
+  const c = country.toLowerCase().trim();
+  const cleanKey = c.replace(/\s*\(.*?\)/, '').trim();
+  const pubCountry = (p.countryName || '').toLowerCase().trim();
+  const cleanPubCountry = pubCountry.replace(/\s*\(.*?\)/, '').trim();
+  const pubLoc = (p.location || '').toLowerCase().trim();
   const inOpsScope =
-    p.operationsScopeCountries?.some((sc) => sc.toLowerCase().includes(c) || c.includes(sc.toLowerCase())) ?? false;
-  return pubCountry.includes(c) || c.includes(pubCountry) || pubLoc.includes(c) || inOpsScope;
+    p.operationsScopeCountries?.some((sc) => {
+      const s = sc.toLowerCase().trim();
+      return (
+        s.includes(c) ||
+        c.includes(s) ||
+        (Boolean(cleanKey) && (s.includes(cleanKey) || cleanKey.includes(s)))
+      );
+    }) ?? false;
+  return (
+    pubCountry.includes(c) ||
+    c.includes(pubCountry) ||
+    (Boolean(cleanKey) && (pubCountry.includes(cleanKey) || cleanPubCountry.includes(cleanKey))) ||
+    pubLoc.includes(c) ||
+    (Boolean(cleanKey) && pubLoc.includes(cleanKey)) ||
+    inOpsScope
+  );
 }
 
 export function matchesFacet(p: Publisher, c: FacetCriteria): boolean {

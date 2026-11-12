@@ -14,6 +14,7 @@ interface AIAssistantDrawerProps {
   isOpen: boolean;
   onClose: () => void;
   lang: Language;
+  initialPrompt?: string;
 }
 
 interface UnifiedQA {
@@ -29,17 +30,24 @@ export const AIAssistantDrawer: React.FC<AIAssistantDrawerProps> = ({
   isOpen,
   onClose,
   lang,
+  initialPrompt = '',
 }) => {
   const t = translations[lang];
   const isAr = lang === 'ar';
 
-  const [prompt, setPrompt] = useState('');
+  const [prompt, setPrompt] = useState(initialPrompt);
   const [loading, setLoading] = useState(false);
   const [isAccordionOpen, setIsAccordionOpen] = useState<boolean>(true);
   const [expandedFaqId, setExpandedFaqId] = useState<string | null>('qa-01');
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState<'all' | 'sovereign' | 'faq'>('all');
   const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (isOpen && initialPrompt) {
+      setPrompt(initialPrompt);
+    }
+  }, [isOpen, initialPrompt]);
 
   const [messages, setMessages] = useState<Array<{ role: 'user' | 'assistant'; text: string }>>([
     {

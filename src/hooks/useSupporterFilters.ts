@@ -8,8 +8,8 @@ import {
   IndividualContentDomain,
   CrisisNatureType,
 } from '../types';
-import { normalizeArabicText } from '../lib/contentCategorySearch';
 import { matchesUnifiedPublisherSearch } from '../lib/publisherSearchUtils';
+import { matchesCountry } from '../lib/corePlatformFilters';
 
 interface UseSupporterFiltersOptions {
   publishers: Publisher[];
@@ -56,14 +56,7 @@ export function useSupporterFilters({
     }
 
     if (selectedRegion !== 'ALL') {
-      const normRegion = normalizeArabicText(selectedRegion);
-      list = list.filter((p) => {
-        const inLocation = p.location ? normalizeArabicText(p.location).includes(normRegion) : false;
-        const inCountry = p.countryName ? normalizeArabicText(p.countryName).includes(normRegion) : false;
-        const inGovernorate = (p as any).governorate ? normalizeArabicText((p as any).governorate).includes(normRegion) : false;
-        const inScope = p.operationsScopeCountries?.some((c) => normalizeArabicText(c).includes(normRegion)) ?? false;
-        return inLocation || inCountry || inGovernorate || inScope;
-      });
+      list = list.filter((p) => matchesCountry(p, selectedRegion));
     }
 
     if (selectedGeopoliticalRegion !== 'ALL') {

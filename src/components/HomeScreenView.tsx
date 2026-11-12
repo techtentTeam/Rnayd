@@ -5,16 +5,14 @@ import { Language, Publisher } from '../types';
 import { translations } from '../lib/i18n';
 import { initialRescuedStories } from '../data/initialData';
 import { SupportStopwatchWidget } from './SupportStopwatchWidget';
-import { NearMonetizationChannelsWidget } from './NearMonetizationChannelsWidget';
 import { RescuedLivelihoodsSection } from './RescuedLivelihoodsSection';
-import { UnifiedPublisherCard } from './UnifiedPublisherCard';
-import { eventBus } from '../services/eventBus';
 
 interface HomeScreenViewProps {
   lang: Language;
   onNavigateTab: (tab: string) => void;
   totalPublishersCount: number;
   totalVisitsCount: number;
+  supportedChannelsCount?: number;
   dalalCount: number;
   raedaCount: number;
   spotlightPublisher?: Publisher | null;
@@ -29,6 +27,7 @@ export const HomeScreenViewComponent: React.FC<HomeScreenViewProps> = ({
   onNavigateTab,
   totalPublishersCount,
   totalVisitsCount,
+  supportedChannelsCount = 0,
   dalalCount,
   raedaCount,
   spotlightPublisher = null,
@@ -42,35 +41,6 @@ export const HomeScreenViewComponent: React.FC<HomeScreenViewProps> = ({
   const ArrowIcon = isAr ? ArrowLeft : ArrowRight;
 
   const handleNavigateCore = useCallback(() => {
-    onNavigateTab('core');
-  }, [onNavigateTab]);
-
-  const handleViewPublisherInCore = useCallback(
-    (pubId: string) => {
-      try {
-        sessionStorage.setItem('noor_target_publisher_id', pubId);
-      } catch {
-        // Ignore storage error
-      }
-      eventBus.publish('SECTOR_TAB_CHANGED', {
-        to: 'core',
-        targetPublisherId: pubId,
-      });
-      onNavigateTab('core');
-    },
-    [onNavigateTab]
-  );
-
-  const handleNavigateNearMonetizationInCore = useCallback(() => {
-    try {
-      sessionStorage.setItem('noor_core_initial_filter', 'near_monetization');
-    } catch {
-      // Ignore storage error
-    }
-    eventBus.publish('SECTOR_TAB_CHANGED', {
-      to: 'core',
-      filter: 'near_monetization',
-    });
     onNavigateTab('core');
   }, [onNavigateTab]);
 
@@ -104,16 +74,6 @@ export const HomeScreenViewComponent: React.FC<HomeScreenViewProps> = ({
     },
     [onOpenPublisherLink, onNavigateTab]
   );
-
-  const handleSpotlightVisit = useCallback(() => {
-    if (spotlightPublisher) {
-      if (onOpenPublisherLink) {
-        onOpenPublisherLink(spotlightPublisher);
-      } else {
-        onNavigateTab('core');
-      }
-    }
-  }, [spotlightPublisher, onOpenPublisherLink, onNavigateTab]);
 
   const handleOpenStoryUrl = useCallback((url: string) => {
     window.open(url, '_blank', 'noopener,noreferrer');
@@ -253,25 +213,6 @@ export const HomeScreenViewComponent: React.FC<HomeScreenViewProps> = ({
         </div>
       </motion.section>
 
-      {/* FairEngine Spotlight Opportunity (شريان متصدر محرك العدالة في المنصة الأساسية) */}
-      {spotlightPublisher && (
-        <motion.section
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.45, delay: 0.18, ease: [0.16, 1, 0.3, 1] }}
-        >
-          <UnifiedPublisherCard
-            variant="spotlight"
-            publisher={spotlightPublisher}
-            lang={lang}
-            isAr={isAr}
-            onOpen={handleSpotlightVisit}
-            onViewInCore={handleViewPublisherInCore}
-            onNavigateCore={handleNavigateCore}
-          />
-        </motion.section>
-      )}
-
       {/* Primary Platform Sectors Quick Access */}
       <motion.section
         initial={{ opacity: 0, y: 16 }}
@@ -289,31 +230,7 @@ export const HomeScreenViewComponent: React.FC<HomeScreenViewProps> = ({
           </span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-          {/* Core Platform Sector (المنصة الأساسية - الشريان الرئيسي) */}
-          <div
-            onClick={handleNavigateCore}
-            className="bg-slate-900 border border-emerald-500/40 hover:border-emerald-400 rounded-2xl p-6 space-y-4 cursor-pointer transition-all duration-300 hover:-translate-y-1 group shadow-lg relative overflow-hidden"
-          >
-            <div className="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 group-hover:scale-110 transition duration-300">
-              <Radio className="w-6 h-6 animate-pulse" />
-            </div>
-            <div>
-              <h3 className="text-base font-bold text-white group-hover:text-emerald-300 transition flex items-center justify-between">
-                <span>{t.corePlatform}</span>
-                <ArrowIcon className="w-4 h-4 text-emerald-400 opacity-0 group-hover:opacity-100 transition duration-300" />
-              </h3>
-              <p className="text-xs text-slate-400 mt-2 leading-relaxed">
-                {isAr
-                  ? 'مفاعل التكافؤ وفهرس الناشرين والمبادرات الميدانية، رادار الأزمات الأممية، ومحرك العدالة الذكي.'
-                  : 'Directory of publishers & field initiatives, UN crisis radar, and FairEngine ranking.'}
-              </p>
-            </div>
-            <div className="pt-2 flex items-center gap-2 text-[11px] text-emerald-400 font-medium">
-              <CheckCircle2 className="w-3.5 h-3.5" />
-              <span>{isAr ? 'فهرس معتمد · رادار أممي · محرك العدالة' : 'Verified Directory · UN Radar · FairEngine'}</span>
-            </div>
-          </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
           {/* Jasmine Sector */}
           <div
             onClick={handleNavigateJasmine}
@@ -538,21 +455,13 @@ export const HomeScreenViewComponent: React.FC<HomeScreenViewProps> = ({
       {/* 1. Support Stopwatch / Time Donation Widget */}
       <SupportStopwatchWidget
         lang={lang}
-        supportedChannelsCount={totalVisitsCount}
+        supportedChannelsCount={supportedChannelsCount}
         onRegisterClick={handleNavigateContentSupporterRegister}
         publishers={publishers}
         restrictToSupportedOnly={false}
         onOpenPublisherLink={handlePublisherClick}
       />
 
-      {/* 2. Near Monetization Channels (الأقرب لتحقيق شروط الربح) */}
-      <NearMonetizationChannelsWidget
-        publishers={publishers}
-        lang={lang}
-        onOpenPublisherLink={handlePublisherClick}
-        onNavigateToNearMonetizationInCore={handleNavigateNearMonetizationInCore}
-        onViewPublisherInCore={handleViewPublisherInCore}
-      />
 
       {/* 3. Rescued Livelihoods Stories (أنقذت رزقي) */}
       <RescuedLivelihoodsSection
@@ -560,53 +469,6 @@ export const HomeScreenViewComponent: React.FC<HomeScreenViewProps> = ({
         stories={initialRescuedStories}
         onOpenStoryUrl={handleOpenStoryUrl}
       />
-
-      {/* Governance Values Section */}
-      <motion.section
-        initial={{ opacity: 0, y: 16 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.45, delay: 0.25, ease: [0.16, 1, 0.3, 1] }}
-        className="bg-slate-900/60 border border-slate-800 rounded-3xl p-6 md:p-8 space-y-4"
-      >
-        <h3 className="text-base font-bold text-white flex items-center gap-2">
-          <ShieldCheck className="w-5 h-5 text-emerald-400" />
-          <span>{isAr ? 'المبادئ المعمارية الحوكمية لمنصة نور الأماني' : 'Governance & Architectural Principles'}</span>
-        </h3>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs text-slate-300">
-          <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 hover:border-slate-700 transition space-y-1">
-            <div className="font-bold text-emerald-400">
-              {isAr ? '1. حيادية وعدالة الظهور' : '1. Neutrality & Fair Exposure'}
-            </div>
-            <p className="text-slate-400 leading-relaxed">
-              {isAr
-                ? 'محرك العدالة FAIR يمنع احتكار القنوات الكبيرة، ويعطي أولوية للقنوات الناشئة والأقل حظاً في الزيارات.'
-                : 'FAIR engine prevents exposure monopolies, giving priority to newly registered and under-visited creators.'}
-            </p>
-          </div>
-
-          <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 hover:border-slate-700 transition space-y-1">
-            <div className="font-bold text-teal-400">
-              {isAr ? '2. احترام الملكية والأصل' : '2. Direct Platform Linking'}
-            </div>
-            <p className="text-slate-400 leading-relaxed">
-              {isAr
-                ? 'لا يتم تغيير محتوى الناشر أو اقتطاعه أو التربح منه. التفاعل والتصفح يتمان بالكامل داخل المنصة الأصلية.'
-                : 'Content is never re-hosted or monetized. All viewings and interactions occur directly on native platforms.'}
-            </p>
-          </div>
-
-          <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 hover:border-slate-700 transition space-y-1">
-            <div className="font-bold text-amber-400">
-              {isAr ? '3. خلو من التنافسية وألعاب التفاعل' : '3. Zero Gamification Policy'}
-            </div>
-            <p className="text-slate-400 leading-relaxed">
-              {isAr
-                ? 'يُمنع منعاً باتاً أزرار الإعجاب، التعليقات العامة، أو عدادات المقارنة التنافسية صوناً لكرامة الناشرين المتضررين.'
-                : 'Strict ban on public likes, comments, and competitive counters to protect human dignity.'}
-            </p>
-          </div>
-        </div>
-      </motion.section>
     </div>
   );
 };

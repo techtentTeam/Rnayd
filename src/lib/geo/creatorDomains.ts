@@ -135,3 +135,33 @@ export function getEntityTypeLabel(type: PublisherEntityType, lang: Language = '
   }
   return lang === 'ar' ? 'صانع محتوى / صحفي ميداني مستقل' : 'Independent Content Creator';
 }
+
+export interface UnifiedContentDomainOption {
+  code: IndividualContentDomain;
+  nameAr: string;
+  nameEn: string;
+  label: string;
+  icon: string;
+  descriptionAr: string;
+  descriptionEn: string;
+}
+
+/**
+ * getUnifiedContentDomainsList
+ * Returns unified and localized content domains for creator filters.
+ * Complies with Protocol 18 (SSOT & Decoupling).
+ */
+export function getUnifiedContentDomainsList(
+  lang: Language = 'ar'
+): UnifiedContentDomainOption[] {
+  const isAr = lang === 'ar';
+  return INDIVIDUAL_CONTENT_DOMAINS.map((d) => ({
+    code: d.code,
+    nameAr: d.nameAr,
+    nameEn: d.nameEn,
+    label: isAr ? d.nameAr : d.nameEn,
+    icon: d.icon,
+    descriptionAr: d.descriptionAr,
+    descriptionEn: d.descriptionEn,
+  }));
+}

@@ -1,4 +1,4 @@
-import { Request, Response, NextFunction } from 'express';
+import type { Request, Response, NextFunction } from 'express';
 
 interface RateLimitStore {
   timestamps: number[];
@@ -24,33 +24,48 @@ export interface RateLimitConfig {
   categoryName: string;
 }
 
-export const RATE_LIMIT_CONFIGS: Record<string, RateLimitConfig> = {
-  aiAssistant: {
-    maxRequests: 10,
-    windowMs: 60000, // 1 minute
-    categoryName: 'AI Assistant Queries',
-  },
-  visitRecord: {
-    maxRequests: 20,
-    windowMs: 60000,
-    categoryName: 'Visit Counter Throttling',
-  },
-  reportSubmit: {
-    maxRequests: 5,
-    windowMs: 60000,
-    categoryName: 'Governance Report Submissions',
-  },
-  generalApi: {
-    maxRequests: 60,
-    windowMs: 60000,
-    categoryName: 'General API Endpoints',
-  },
-};
+/**
+ * Resolves rate limit configuration with dynamic support for RATE_LIMIT_WINDOW_MS and MAX_REQUESTS_PER_WIN
+ */
+export function getRateLimitConfig(configKey: string): RateLimitConfig {
+  const envWindow = Number(process.env.RATE_LIMIT_WINDOW_MS);
+  const windowMs = Number.isFinite(envWindow) && envWindow > 0 ? envWindow : 60000;
 
-export function createRateLimiter(configKey: keyof typeof RATE_LIMIT_CONFIGS) {
-  const config = RATE_LIMIT_CONFIGS[configKey] || RATE_LIMIT_CONFIGS.generalApi;
+  const envMax = Number(process.env.MAX_REQUESTS_PER_WIN || process.env.MAX_REQUESTS_PER_WINDOW);
+  const defaultMax = Number.isFinite(envMax) && envMax > 0 ? envMax : 60;
 
+  switch (configKey) {
+    case 'aiAssistant':
+      return {
+        maxRequests: Math.max(5, Math.floor(defaultMax / 6)),
+        windowMs,
+        categoryName: 'AI Assistant Queries',
+      };
+    case 'visitRecord':
+      return {
+        maxRequests: Math.max(10, Math.floor(defaultMax / 3)),
+        windowMs,
+        categoryName: 'Visit Counter Throttling',
+      };
+    case 'reportSubmit':
+      return {
+        maxRequests: Math.max(3, Math.floor(defaultMax / 12)),
+        windowMs,
+        categoryName: 'Governance Report Submissions',
+      };
+    case 'generalApi':
+    default:
+      return {
+        maxRequests: defaultMax,
+        windowMs,
+        categoryName: 'General API Endpoints',
+      };
+  }
+}
+
+export function createRateLimiter(configKey: string) {
   return (req: Request, res: Response, next: NextFunction) => {
+    const config = getRateLimitConfig(configKey);
     const ip = req.headers['x-forwarded-for'] as string || req.ip || 'anonymous-ip';
     const clientKey = `${configKey}_${ip}`;
     const now = Date.now();
