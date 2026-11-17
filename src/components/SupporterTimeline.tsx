@@ -8,6 +8,7 @@ import {
   PlatformType,
 } from '../types';
 import { getPlatformIcon } from '../lib/platformIcons';
+import { HelpTooltip } from './common/HelpTooltip';
 
 
 export interface SupporterTimelineProps {
@@ -167,11 +168,6 @@ export const SupporterTimeline: React.FC<SupporterTimelineProps> = ({
           <h3 className="text-base md:text-lg font-bold text-white flex items-center gap-2 pt-1 group-hover:text-emerald-300 transition-colors">
             <span>{isAr ? 'الجدول الزمني التفاعلي لعمليات التحويل والدعم' : 'Interactive Support Outbound Timeline'}</span>
           </h3>
-          <p className="text-xs text-slate-400 max-w-2xl leading-relaxed">
-            {isAr
-              ? 'تتبع كامل وموثق لجميع زيارات التوجيه الخارجي ودعم القنوات الميدانية المعتمدة، مع ربط دقيق بمحرك العدالة الإنسانية.'
-              : 'Complete transparent audit of all outbound redirections and support actions for verified field channels.'}
-          </p>
         </div>
 
         {/* Accordion Toggle Action & View Mode */}
@@ -221,6 +217,9 @@ export const SupporterTimeline: React.FC<SupporterTimelineProps> = ({
           >
             <ChevronDown className={`w-5 h-5 text-emerald-400 transition-transform duration-300 ${isAccordionOpen ? 'rotate-180' : ''}`} />
           </button>
+          <div onClick={(e) => e.stopPropagation()}>
+            <HelpTooltip id="cqm-sup-timeline-btn" helpKey="supTimeline" lang={lang} accent="emerald" />
+          </div>
         </div>
       </div>
 

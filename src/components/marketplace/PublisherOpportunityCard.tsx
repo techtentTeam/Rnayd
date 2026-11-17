@@ -13,6 +13,7 @@ import { OpportunityLifecycleBanner } from './opportunity/OpportunityLifecycleBa
 import { OpportunityAdoptionBox } from './opportunity/OpportunityAdoptionBox';
 import { OpportunityFooterActions } from './opportunity/OpportunityFooterActions';
 import { PublisherCardProps } from '../../types';
+import { HelpTooltip } from '../common/HelpTooltip';
 
 export type PublisherOpportunityCardProps = PublisherCardProps;
 
@@ -150,6 +151,14 @@ export const PublisherOpportunityCard: React.FC<PublisherOpportunityCardProps> =
                 </span>
               </p>
             </div>
+          </div>
+          <div className="shrink-0">
+            <HelpTooltip
+              id={`cqm-mkt-opportunity-card-${publisher.id}-btn`}
+              helpKey="mktOpportunityCard"
+              lang={lang}
+              accent={isCollective ? 'amber' : 'emerald'}
+            />
           </div>
         </div>
 

@@ -1,10 +1,11 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useMemo } from 'react';
 import { BookOpen, Award, Sparkles } from 'lucide-react';
 import { DalalTransitionChannel, Language, Publisher } from '../types';
 import { sectorInterconnector } from '../services/sectorInterconnector';
-import { translations } from '../lib/i18n';
+import { translations, isRTL } from '../lib/i18n';
 import { OutboundNoticeModal } from './common/OutboundNoticeModal';
 import { UnifiedPublisherCard } from './UnifiedPublisherCard';
+import { CognitiveHelpButton } from './common/CognitiveHelpButton';
 
 interface DalalSectorViewProps {
   setCurrentTab?: (tab: string) => void;
@@ -14,9 +15,21 @@ interface DalalSectorViewProps {
 }
 
 export const DalalSectorView: React.FC<DalalSectorViewProps> = ({ channels, lang, setCurrentTab, onOpenPublisherLink }) => {
-  const t = translations[lang];
+  const t = translations[lang] || translations.ar;
   const isAr = lang === 'ar';
+  const rtl = isRTL(lang);
   const [activeOutboundPublisher, setActiveOutboundPublisher] = useState<Publisher | null>(null);
+
+  const cqmLabels = useMemo(
+    () => ({
+      openTooltip: t.cqmOpenHelpTooltip,
+      closeLabel: t.cqmCloseHelp,
+      purposeLabel: t.cqmPurposeLabel,
+      controlsLabel: t.cqmControlsLabel,
+      instructionsLabel: t.cqmInstructionsLabel,
+    }),
+    [t]
+  );
 
   const handleSupportClick = useCallback((channel: DalalTransitionChannel) => {
     // Wrap channel into a standard Publisher representation for OutboundNoticeModal
@@ -60,20 +73,29 @@ export const DalalSectorView: React.FC<DalalSectorViewProps> = ({ channels, lang
   }, [activeOutboundPublisher, onOpenPublisherLink]);
 
   return (
-    <div className="space-y-8">
+    <div dir={rtl ? 'rtl' : 'ltr'} className={`space-y-8 ${rtl ? 'text-right' : 'text-left'}`}>
       {/* Header Banner */}
       <div className="bg-gradient-to-r from-teal-950/80 via-slate-900 to-teal-950/50 border border-teal-500/30 rounded-2xl p-6 shadow-xl relative overflow-hidden flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="space-y-2">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-500/10 text-teal-400 text-xs font-semibold border border-teal-500/20">
-            <BookOpen className="w-3.5 h-3.5" />
-            <span>{t.dalalTitle}</span>
+          <div className="flex items-center gap-2 flex-wrap">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-500/10 text-teal-400 text-xs font-semibold border border-teal-500/20">
+              <BookOpen className="w-3.5 h-3.5" />
+              <span>{t.dalalTitle}</span>
+            </div>
+            <CognitiveHelpButton
+              id="cqm-dalal-banner-btn"
+              accent="teal"
+              isRtl={rtl}
+              title={t.cqmDalalBannerTitle}
+              purpose={t.cqmDalalBannerPurpose}
+              controls={t.cqmDalalBannerControls}
+              instructions={t.cqmDalalBannerInstructions}
+              labels={cqmLabels}
+            />
           </div>
           <h2 className="text-xl md:text-2xl font-bold text-white tracking-wide">
             {lang === 'ar' ? 'مرحلة التمكين والاستقرار الذاتي' : 'Empowerment & Sustained Support Phase'}
           </h2>
-          <p className="text-slate-300 text-xs md:text-sm max-w-3xl leading-relaxed">
-            {t.dalalDesc}
-          </p>
         </div>
         {setCurrentTab && (
           <div className="flex flex-wrap items-center gap-2.5 self-start md:self-center shrink-0">
@@ -140,6 +162,7 @@ export const DalalSectorView: React.FC<DalalSectorViewProps> = ({ channels, lang
               variant="compact-near-monetization"
               lang={lang}
               isAr={isAr}
+              showCognitiveHelp
               onOpenPublisher={() => handleSupportClick(channel)}
               onViewInCore={() => {
                 if (setCurrentTab) {

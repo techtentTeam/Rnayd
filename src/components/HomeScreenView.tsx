@@ -1,25 +1,23 @@
-import React, { memo, useCallback } from 'react';
-import { ArrowLeft, ArrowRight, Award, BookOpen, CheckCircle2, Compass, ExternalLink, Feather, Heart, Lock, Radio, ShieldCheck, Sparkles, Users } from 'lucide-react';
-import { motion } from 'motion/react';
-import { Language, Publisher } from '../types';
-import { translations } from '../lib/i18n';
-import { initialRescuedStories } from '../data/initialData';
-import { SupportStopwatchWidget } from './SupportStopwatchWidget';
+import React, { memo, useCallback, useMemo, useState } from 'react';
+import { ArrowLeft, ArrowRight, Award, BookOpen, CheckCircle2, ChevronDown, Compass, ExternalLink, Feather, Lock, ShieldCheck, Sparkles, Users } from 'lucide-react';
+import { motion, AnimatePresence } from 'motion/react';
+import { Language, RescuedStory } from '../types';
+import { isRTL, translations } from '../lib/i18n';
+import { sanitizeAndVerifyOutboundUrl } from '../lib/outboundSecurity';
 import { RescuedLivelihoodsSection } from './RescuedLivelihoodsSection';
+import { HomeFeaturedBlogCards } from './home/HomeFeaturedBlogCards';
+import { CognitiveHelpButton } from './common/CognitiveHelpButton';
 
 interface HomeScreenViewProps {
   lang: Language;
   onNavigateTab: (tab: string) => void;
   totalPublishersCount: number;
   totalVisitsCount: number;
-  supportedChannelsCount?: number;
   dalalCount: number;
   raedaCount: number;
-  spotlightPublisher?: Publisher | null;
-  publishers?: Publisher[];
+  stories?: RescuedStory[];
   isLoading?: boolean;
-  onOpenBlogModal?: () => void;
-  onOpenPublisherLink?: (pub: Publisher) => void;
+  onOpenBlogModal?: (sectionId?: string) => void;
 }
 
 export const HomeScreenViewComponent: React.FC<HomeScreenViewProps> = ({
@@ -27,26 +25,37 @@ export const HomeScreenViewComponent: React.FC<HomeScreenViewProps> = ({
   onNavigateTab,
   totalPublishersCount,
   totalVisitsCount,
-  supportedChannelsCount = 0,
   dalalCount,
   raedaCount,
-  spotlightPublisher = null,
-  publishers = [],
+  stories = [],
   isLoading = false,
   onOpenBlogModal,
-  onOpenPublisherLink,
 }) => {
   const t = translations[lang];
   const isAr = lang === 'ar';
-  const ArrowIcon = isAr ? ArrowLeft : ArrowRight;
+  const rtl = isRTL(lang);
+  const ArrowIcon = rtl ? ArrowLeft : ArrowRight;
+  const [isBlogsOpen, setIsBlogsOpen] = useState(false);
 
-  const handleNavigateCore = useCallback(() => {
-    onNavigateTab('core');
-  }, [onNavigateTab]);
+  const cqmLabels = useMemo(
+    () => ({
+      openTooltip: t.cqmOpenHelpTooltip,
+      closeLabel: t.cqmCloseHelp,
+      purposeLabel: t.cqmPurposeLabel,
+      controlsLabel: t.cqmControlsLabel,
+      instructionsLabel: t.cqmInstructionsLabel,
+    }),
+    [t]
+  );
 
-  const handleNavigateSupporter = useCallback(() => {
-    onNavigateTab('supporter');
-  }, [onNavigateTab]);
+  const toggleBlogsAccordion = useCallback(() => {
+    setIsBlogsOpen((prev) => !prev);
+  }, []);
+
+  const handleOpenBlogModalClick = useCallback((e: React.MouseEvent) => {
+    e.stopPropagation();
+    onOpenBlogModal?.('sec-title');
+  }, [onOpenBlogModal]);
 
   const handleNavigateJasmine = useCallback(() => {
     onNavigateTab('jasmine');
@@ -60,23 +69,13 @@ export const HomeScreenViewComponent: React.FC<HomeScreenViewProps> = ({
     onNavigateTab('raeda');
   }, [onNavigateTab]);
 
-  const handleNavigateContentSupporterRegister = useCallback(() => {
-    onNavigateTab('contentSupporterRegister');
-  }, [onNavigateTab]);
-
-  const handlePublisherClick = useCallback(
-    (pub: Publisher) => {
-      if (onOpenPublisherLink) {
-        onOpenPublisherLink(pub);
-      } else {
-        onNavigateTab('supporter');
-      }
-    },
-    [onOpenPublisherLink, onNavigateTab]
-  );
-
   const handleOpenStoryUrl = useCallback((url: string) => {
-    window.open(url, '_blank', 'noopener,noreferrer');
+    const validation = sanitizeAndVerifyOutboundUrl(url);
+    if (validation.isValid && validation.safeUrl) {
+      window.open(validation.safeUrl, '_blank', 'noopener,noreferrer');
+    } else {
+      console.warn('[SECURITY] Blocked unverified or invalid story URL:', url);
+    }
   }, []);
 
   if (isLoading) {
@@ -118,6 +117,19 @@ export const HomeScreenViewComponent: React.FC<HomeScreenViewProps> = ({
         <div className="absolute -bottom-32 -left-32 w-[28rem] h-[28rem] bg-teal-500/15 rounded-full blur-[100px] pointer-events-none group-hover:bg-teal-500/20 transition-all duration-1000"></div>
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full h-full bg-[radial-gradient(circle_at_center,rgba(16,185,129,0.06)_0%,transparent_70%)] pointer-events-none"></div>
 
+        <div className={`absolute top-3.5 sm:top-4 ${rtl ? 'left-3.5 sm:left-4' : 'right-3.5 sm:right-4'} z-20`}>
+          <CognitiveHelpButton
+            id="cqm-home-hero-btn"
+            accent="emerald"
+            isRtl={rtl}
+            title={t.cqmHomeHeroTitle}
+            purpose={t.cqmHomeHeroPurpose}
+            controls={t.cqmHomeHeroControls}
+            instructions={t.cqmHomeHeroInstructions}
+            labels={cqmLabels}
+          />
+        </div>
+
         <div className="max-w-4xl mx-auto text-center space-y-6 relative z-10">
           {/* Sovereign Glass Badge */}
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/30 text-xs font-bold shadow-sm backdrop-blur-md">
@@ -128,7 +140,7 @@ export const HomeScreenViewComponent: React.FC<HomeScreenViewProps> = ({
           {/* Heading with Luminous Gradient */}
           <h1 id="main-hero-title" className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-black tracking-tight leading-snug drop-shadow-sm flex items-center justify-center gap-3">
             <Sparkles className="w-8 h-8 text-amber-400 shrink-0 animate-pulse" />
-            <span className="bg-gradient-to-r from-white via-slate-100 to-emerald-200 bg-clip-text text-transparent">
+            <span className="bg-gradient-to-r from-white via-slate-100 to-emerald-200 bg-clip-text text-transparent whitespace-pre-line">
               {t.heroTitle}
             </span>
           </h1>
@@ -137,27 +149,6 @@ export const HomeScreenViewComponent: React.FC<HomeScreenViewProps> = ({
           <p className="text-slate-200 text-sm md:text-base leading-relaxed max-w-3xl mx-auto font-medium bg-slate-950/60 backdrop-blur-md p-6 rounded-2xl border border-slate-800/80 shadow-inner whitespace-pre-line">
             {t.heroDescription}
           </p>
-
-          {/* Action Buttons */}
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4 w-full">
-            <button
-              type="button"
-              onClick={handleNavigateCore}
-              className="w-full sm:w-auto flex items-center justify-center gap-2.5 bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-sm px-8 py-3.5 rounded-2xl shadow-xl shadow-emerald-950/50 hover:shadow-emerald-500/20 border border-emerald-400/30 transition hover:scale-[1.02] active:scale-95 cursor-pointer min-h-[44px]"
-            >
-              <Radio className="w-4 h-4 text-emerald-300 animate-pulse" />
-              <span>{isAr ? 'استكشف المنصة الأساسية والدليل' : 'Explore Core Platform & Directory'}</span>
-              <ArrowIcon className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onClick={handleNavigateSupporter}
-              className="w-full sm:w-auto flex items-center justify-center gap-2 bg-slate-900/90 hover:bg-slate-800 text-rose-200 border border-rose-500/30 hover:border-rose-400/60 font-bold text-sm px-6 py-3.5 rounded-2xl transition hover:scale-[1.02] active:scale-95 cursor-pointer min-h-[44px] shadow-lg shadow-rose-950/20"
-            >
-              <Heart className="w-4 h-4 text-rose-400 fill-rose-400/40" />
-              <span>{isAr ? 'بوابة التبني والدعم الإنساني' : 'Supporter Portal'}</span>
-            </button>
-          </div>
 
           {/* Non-Hosting Disclaimer */}
           <div className="pt-2 flex items-center justify-center gap-2 text-xs text-slate-400 bg-slate-950/60 backdrop-blur-md py-2.5 px-5 rounded-xl max-w-xl mx-auto border border-slate-800/80">
@@ -180,7 +171,19 @@ export const HomeScreenViewComponent: React.FC<HomeScreenViewProps> = ({
         transition={{ duration: 0.45, delay: 0.15, ease: [0.16, 1, 0.3, 1] }}
         className="grid grid-cols-2 md:grid-cols-4 gap-4"
       >
-        <div className="bg-slate-900 border border-slate-800 hover:border-emerald-500/30 rounded-2xl p-5 text-center space-y-1 transition-all duration-300 hover:-translate-y-0.5 shadow-md">
+        <div className="relative bg-slate-900 border border-slate-800 hover:border-emerald-500/30 rounded-2xl p-5 text-center space-y-1 transition-all duration-300 hover:-translate-y-0.5 shadow-md">
+          <div className={`absolute top-2.5 ${rtl ? 'left-2.5' : 'right-2.5'}`}>
+            <CognitiveHelpButton
+              id="cqm-home-stat-channels-btn"
+              accent="emerald"
+              isRtl={rtl}
+              title={t.cqmHomeStatChannelsTitle}
+              purpose={t.cqmHomeStatChannelsPurpose}
+              controls={t.cqmHomeStatChannelsControls}
+              instructions={t.cqmHomeStatChannelsInstructions}
+              labels={cqmLabels}
+            />
+          </div>
           <Users className="w-6 h-6 text-emerald-400 mx-auto mb-2" />
           <div className="text-2xl md:text-3xl font-extrabold text-white">{totalPublishersCount}</div>
           <div className="text-xs text-slate-400 font-medium">
@@ -188,7 +191,19 @@ export const HomeScreenViewComponent: React.FC<HomeScreenViewProps> = ({
           </div>
         </div>
 
-        <div className="bg-slate-900 border border-slate-800 hover:border-teal-500/30 rounded-2xl p-5 text-center space-y-1 transition-all duration-300 hover:-translate-y-0.5 shadow-md">
+        <div className="relative bg-slate-900 border border-slate-800 hover:border-teal-500/30 rounded-2xl p-5 text-center space-y-1 transition-all duration-300 hover:-translate-y-0.5 shadow-md">
+          <div className={`absolute top-2.5 ${rtl ? 'left-2.5' : 'right-2.5'}`}>
+            <CognitiveHelpButton
+              id="cqm-home-stat-visits-btn"
+              accent="teal"
+              isRtl={rtl}
+              title={t.cqmHomeStatVisitsTitle}
+              purpose={t.cqmHomeStatVisitsPurpose}
+              controls={t.cqmHomeStatVisitsControls}
+              instructions={t.cqmHomeStatVisitsInstructions}
+              labels={cqmLabels}
+            />
+          </div>
           <ExternalLink className="w-6 h-6 text-teal-400 mx-auto mb-2" />
           <div className="text-2xl md:text-3xl font-extrabold text-white">{totalVisitsCount.toLocaleString()}</div>
           <div className="text-xs text-slate-400 font-medium">
@@ -196,7 +211,19 @@ export const HomeScreenViewComponent: React.FC<HomeScreenViewProps> = ({
           </div>
         </div>
 
-        <div className="bg-slate-900 border border-slate-800 hover:border-amber-500/30 rounded-2xl p-5 text-center space-y-1 transition-all duration-300 hover:-translate-y-0.5 shadow-md">
+        <div className="relative bg-slate-900 border border-slate-800 hover:border-amber-500/30 rounded-2xl p-5 text-center space-y-1 transition-all duration-300 hover:-translate-y-0.5 shadow-md">
+          <div className={`absolute top-2.5 ${rtl ? 'left-2.5' : 'right-2.5'}`}>
+            <CognitiveHelpButton
+              id="cqm-home-stat-dalal-btn"
+              accent="amber"
+              isRtl={rtl}
+              title={t.cqmHomeStatDalalTitle}
+              purpose={t.cqmHomeStatDalalPurpose}
+              controls={t.cqmHomeStatDalalControls}
+              instructions={t.cqmHomeStatDalalInstructions}
+              labels={cqmLabels}
+            />
+          </div>
           <BookOpen className="w-6 h-6 text-amber-400 mx-auto mb-2" />
           <div className="text-2xl md:text-3xl font-extrabold text-white">{dalalCount}</div>
           <div className="text-xs text-slate-400 font-medium">
@@ -204,7 +231,19 @@ export const HomeScreenViewComponent: React.FC<HomeScreenViewProps> = ({
           </div>
         </div>
 
-        <div className="bg-slate-900 border border-slate-800 hover:border-indigo-500/30 rounded-2xl p-5 text-center space-y-1 transition-all duration-300 hover:-translate-y-0.5 shadow-md">
+        <div className="relative bg-slate-900 border border-slate-800 hover:border-indigo-500/30 rounded-2xl p-5 text-center space-y-1 transition-all duration-300 hover:-translate-y-0.5 shadow-md">
+          <div className={`absolute top-2.5 ${rtl ? 'left-2.5' : 'right-2.5'}`}>
+            <CognitiveHelpButton
+              id="cqm-home-stat-raeda-btn"
+              accent="indigo"
+              isRtl={rtl}
+              title={t.cqmHomeStatRaedaTitle}
+              purpose={t.cqmHomeStatRaedaPurpose}
+              controls={t.cqmHomeStatRaedaControls}
+              instructions={t.cqmHomeStatRaedaInstructions}
+              labels={cqmLabels}
+            />
+          </div>
           <Award className="w-6 h-6 text-indigo-400 mx-auto mb-2" />
           <div className="text-2xl md:text-3xl font-extrabold text-white">{raedaCount}</div>
           <div className="text-xs text-slate-400 font-medium">
@@ -225,17 +264,41 @@ export const HomeScreenViewComponent: React.FC<HomeScreenViewProps> = ({
             <Compass className="w-5 h-5 text-emerald-400" />
             <span>{isAr ? 'قطاعات المنصة الرئيسية' : 'Platform Specialized Sectors'}</span>
           </h2>
-          <span className="text-xs text-slate-400 font-medium">
-            {isAr ? 'مسارات حوكمية متكاملة' : 'Governed Integrated Framework'}
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-slate-400 font-medium">
+              {isAr ? 'مسارات حوكمية متكاملة' : 'Governed Integrated Framework'}
+            </span>
+            <CognitiveHelpButton
+              id="cqm-home-sectors-btn"
+              accent="emerald"
+              isRtl={rtl}
+              title={t.cqmHomeSectorsTitle}
+              purpose={t.cqmHomeSectorsPurpose}
+              controls={t.cqmHomeSectorsControls}
+              instructions={t.cqmHomeSectorsInstructions}
+              labels={cqmLabels}
+            />
+          </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
           {/* Jasmine Sector */}
           <div
             onClick={handleNavigateJasmine}
-            className="bg-slate-900 border border-slate-800 hover:border-amber-500/50 rounded-2xl p-6 space-y-4 cursor-pointer transition-all duration-300 hover:-translate-y-1 group shadow-lg"
+            className="relative bg-slate-900 border border-slate-800 hover:border-amber-500/50 rounded-2xl p-6 space-y-4 cursor-pointer transition-all duration-300 hover:-translate-y-1 group shadow-lg"
           >
+            <div className={`absolute top-4 ${rtl ? 'left-4' : 'right-4'} z-10`}>
+              <CognitiveHelpButton
+                id="cqm-home-jasmine-btn"
+                accent="amber"
+                isRtl={rtl}
+                title={t.cqmHomeJasmineTitle}
+                purpose={t.cqmHomeJasminePurpose}
+                controls={t.cqmHomeJasmineControls}
+                instructions={t.cqmHomeJasmineInstructions}
+                labels={cqmLabels}
+              />
+            </div>
             <div className="w-12 h-12 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 group-hover:scale-110 transition duration-300">
               <Sparkles className="w-6 h-6" />
             </div>
@@ -257,8 +320,20 @@ export const HomeScreenViewComponent: React.FC<HomeScreenViewProps> = ({
           {/* Dalal Sector */}
           <div
             onClick={handleNavigateDalal}
-            className="bg-slate-900 border border-slate-800 hover:border-teal-500/50 rounded-2xl p-6 space-y-4 cursor-pointer transition-all duration-300 hover:-translate-y-1 group shadow-lg"
+            className="relative bg-slate-900 border border-slate-800 hover:border-teal-500/50 rounded-2xl p-6 space-y-4 cursor-pointer transition-all duration-300 hover:-translate-y-1 group shadow-lg"
           >
+            <div className={`absolute top-4 ${rtl ? 'left-4' : 'right-4'} z-10`}>
+              <CognitiveHelpButton
+                id="cqm-home-dalal-btn"
+                accent="teal"
+                isRtl={rtl}
+                title={t.cqmHomeDalalTitle}
+                purpose={t.cqmHomeDalalPurpose}
+                controls={t.cqmHomeDalalControls}
+                instructions={t.cqmHomeDalalInstructions}
+                labels={cqmLabels}
+              />
+            </div>
             <div className="w-12 h-12 rounded-xl bg-teal-500/10 border border-teal-500/20 flex items-center justify-center text-teal-400 group-hover:scale-110 transition duration-300">
               <BookOpen className="w-6 h-6" />
             </div>
@@ -280,8 +355,20 @@ export const HomeScreenViewComponent: React.FC<HomeScreenViewProps> = ({
           {/* Raeda Sector */}
           <div
             onClick={handleNavigateRaeda}
-            className="bg-slate-900 border border-slate-800 hover:border-indigo-500/50 rounded-2xl p-6 space-y-4 cursor-pointer transition-all duration-300 hover:-translate-y-1 group shadow-lg"
+            className="relative bg-slate-900 border border-slate-800 hover:border-indigo-500/50 rounded-2xl p-6 space-y-4 cursor-pointer transition-all duration-300 hover:-translate-y-1 group shadow-lg"
           >
+            <div className={`absolute top-4 ${rtl ? 'left-4' : 'right-4'} z-10`}>
+              <CognitiveHelpButton
+                id="cqm-home-raeda-btn"
+                accent="indigo"
+                isRtl={rtl}
+                title={t.cqmHomeRaedaTitle}
+                purpose={t.cqmHomeRaedaPurpose}
+                controls={t.cqmHomeRaedaControls}
+                instructions={t.cqmHomeRaedaInstructions}
+                labels={cqmLabels}
+              />
+            </div>
             <div className="w-12 h-12 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400 group-hover:scale-110 transition duration-300">
               <Award className="w-6 h-6" />
             </div>
@@ -302,16 +389,28 @@ export const HomeScreenViewComponent: React.FC<HomeScreenViewProps> = ({
         </div>
       </motion.section>
 
-      {/* Dedicated Container for Blogs & Theoretical Papers */}
+      {/* Dedicated Container for Blogs & Theoretical Papers (Collapsible Accordion) */}
       <motion.section
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.45, delay: 0.22, ease: [0.16, 1, 0.3, 1] }}
-        className="bg-slate-900/80 border border-slate-800 rounded-3xl p-6 sm:p-8 space-y-6 relative overflow-hidden"
+        className="bg-slate-900/80 border border-slate-800 hover:border-emerald-500/40 rounded-3xl relative overflow-hidden shadow-xl transition-all duration-300"
       >
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
+        <div
+          onClick={toggleBlogsAccordion}
+          role="button"
+          tabIndex={0}
+          aria-expanded={isBlogsOpen}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              toggleBlogsAccordion();
+            }
+          }}
+          className="p-5 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 cursor-pointer hover:bg-slate-800/30 transition select-none"
+        >
           <div className="space-y-1">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               <span className="inline-flex items-center gap-1.5 bg-emerald-500/15 text-emerald-400 text-xs font-bold px-3 py-1 rounded-full border border-emerald-500/30">
                 <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
                 <span>{isAr ? 'قسم المدونات والأوراق الفكرية' : 'Blogs & Theoretical Papers'}</span>
@@ -326,147 +425,70 @@ export const HomeScreenViewComponent: React.FC<HomeScreenViewProps> = ({
             </h2>
           </div>
 
-          <button
-            id="btn-open-blog-main-header"
-            onClick={onOpenBlogModal}
-            className="flex items-center gap-2 bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/40 font-bold text-xs px-4 py-2.5 rounded-xl transition hover:scale-105 active:scale-95"
-          >
-            <BookOpen className="w-4 h-4 text-emerald-400" />
-            <span>{isAr ? 'تصفح جميع المدونات والورقة الفكرية' : 'Browse All Blogs'}</span>
-          </button>
-        </div>
+          <div className="flex items-center gap-2 self-end sm:self-auto shrink-0">
+            <button
+              id="btn-open-blog-main-header"
+              type="button"
+              onClick={handleOpenBlogModalClick}
+              className="flex items-center gap-2 bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/40 font-bold text-xs px-4 py-2.5 rounded-xl transition hover:scale-105 active:scale-95 min-h-[42px] cursor-pointer"
+            >
+              <BookOpen className="w-4 h-4 text-emerald-400" />
+              <span>{isAr ? 'تصفح جميع المدونات والورقة الفكرية' : 'Browse All Blogs'}</span>
+            </button>
 
-        {/* 4 Interactive Cards for Blogs */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {/* Card 1 */}
-          <div
-            onClick={onOpenBlogModal}
-            className="bg-slate-950 border border-emerald-500/30 hover:border-emerald-500/70 rounded-2xl p-5 space-y-3 cursor-pointer transition-all duration-300 hover:-translate-y-1 group relative shadow-lg"
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold text-emerald-400 bg-emerald-500/10 px-2.5 py-0.5 rounded-md border border-emerald-500/20">
-                {isAr ? 'المقال المرجعي الرئيسي' : 'Featured Master Article'}
-              </span>
-              <ArrowIcon className="w-4 h-4 text-emerald-400 opacity-0 group-hover:opacity-100 transition duration-300" />
-            </div>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                toggleBlogsAccordion();
+              }}
+              aria-label={isBlogsOpen ? (isAr ? 'طي قسم المدونات' : 'Collapse Blogs') : (isAr ? 'توسيع قسم المدونات' : 'Expand Blogs')}
+              className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-950/90 border border-slate-800 text-emerald-300 hover:text-white hover:border-emerald-500/50 hover:bg-slate-900 transition text-xs font-bold min-h-[42px] cursor-pointer active:scale-95"
+            >
+              <span>{isBlogsOpen ? (isAr ? 'طي' : 'Collapse') : (isAr ? 'عرض' : 'Expand')}</span>
+              <ChevronDown className={`w-4 h-4 text-emerald-400 transition-transform duration-300 ${isBlogsOpen ? 'rotate-180' : ''}`} />
+            </button>
 
-            <h3 className="text-base font-bold text-white group-hover:text-emerald-300 transition leading-snug">
-              {isAr ? '1. كيف يمكن للتقنية أن تستعيد دورها الإنساني؟' : '1. How Can Technology Regain Its Human Role?'}
-            </h3>
-            <p className="text-xs text-slate-300 leading-relaxed font-medium">
-              {isAr ? 'البعد الحضاري لنظرية اقتصاد الانتباه التبادلي - المفهوم، المبادئ، والميثاق الحضاري.' : 'The Civilizational Dimension of Reciprocal Attention Economy Theory.'}
-            </p>
-
-            <div className="pt-1 flex items-center justify-between text-xs font-bold text-emerald-400 border-t border-slate-900">
-              <span className="flex items-center gap-1.5">
-                <BookOpen className="w-3.5 h-3.5" />
-                <span>{isAr ? 'اقرأ المقال كاملاً مع الفهرس' : 'Read Article & Index'}</span>
-              </span>
-              <span className="text-[11px] text-slate-400 font-normal">{isAr ? 'بقلم: فايز الجبالي' : 'By Fayez Al-Jebali'}</span>
-            </div>
-          </div>
-
-          {/* Card 2 */}
-          <div
-            onClick={onOpenBlogModal}
-            className="bg-slate-950 border border-slate-800 hover:border-teal-500/60 rounded-2xl p-5 space-y-3 cursor-pointer transition-all duration-300 hover:-translate-y-1 group relative shadow-lg"
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold text-teal-400 bg-teal-500/10 px-2.5 py-0.5 rounded-md border border-teal-500/20">
-                {isAr ? 'البعد الأول والرئيسي' : 'Human at the Center'}
-              </span>
-              <ArrowIcon className="w-4 h-4 text-teal-400 opacity-0 group-hover:opacity-100 transition duration-300" />
-            </div>
-
-            <h3 className="text-base font-bold text-white group-hover:text-teal-300 transition leading-snug">
-              {isAr ? '2. إعادة الإنسان إلى مركز التقنية وتحويل الاتصال إلى علاقة' : '2. Human at Tech Center & Relations'}
-            </h3>
-            <p className="text-xs text-slate-300 leading-relaxed font-medium">
-              {isAr ? 'الإنسان غاية التقنية الأساسية لتعزيز الكرامة والفرص وليس لزيادة معدلات الاستهلاك.' : 'Technology as a means for human dignity, not consumption.'}
-            </p>
-
-            <div className="pt-1 flex items-center justify-between text-xs font-bold text-teal-400 border-t border-slate-900">
-              <span className="flex items-center gap-1.5">
-                <BookOpen className="w-3.5 h-3.5" />
-                <span>{isAr ? 'انتقل إلى القسم بداخل المدونة' : 'Jump to Section'}</span>
-              </span>
-              <span className="text-[11px] text-slate-400 font-normal">{isAr ? 'فايز الجبالي' : 'Fayez Al-Jebali'}</span>
-            </div>
-          </div>
-
-          {/* Card 3 */}
-          <div
-            onClick={onOpenBlogModal}
-            className="bg-slate-950 border border-slate-800 hover:border-amber-500/60 rounded-2xl p-5 space-y-3 cursor-pointer transition-all duration-300 hover:-translate-y-1 group relative shadow-lg"
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold text-amber-400 bg-amber-500/10 px-2.5 py-0.5 rounded-md border border-amber-500/20">
-                {isAr ? 'الانتباه والمسؤولية' : 'Attention & Responsibility'}
-              </span>
-              <ArrowIcon className="w-4 h-4 text-amber-400 opacity-0 group-hover:opacity-100 transition duration-300" />
-            </div>
-
-            <h3 className="text-base font-bold text-white group-hover:text-amber-300 transition leading-snug">
-              {isAr ? '3. تحويل الانتباه إلى مسؤولية وثقافة مشاركة يومية' : '3. Attention into Daily Action'}
-            </h3>
-            <p className="text-xs text-slate-300 leading-relaxed font-medium">
-              {isAr ? 'اعتبار الانتباه مسؤولية أخلاقية لربط التعاون الإنساني بالاستخدام اليومي للتقنية.' : 'Turning attention into ethical responsibility and social bridge.'}
-            </p>
-
-            <div className="pt-1 flex items-center justify-between text-xs font-bold text-amber-400 border-t border-slate-900">
-              <span className="flex items-center gap-1.5">
-                <BookOpen className="w-3.5 h-3.5" />
-                <span>{isAr ? 'تصفح القسم في المدونة' : 'Read Section'}</span>
-              </span>
-              <span className="text-[11px] text-slate-400 font-normal">{isAr ? 'مدونة الفكر' : 'Blog Paper'}</span>
-            </div>
-          </div>
-
-          {/* Card 4 */}
-          <div
-            onClick={onOpenBlogModal}
-            className="bg-slate-950 border border-slate-800 hover:border-sky-500/60 rounded-2xl p-5 space-y-3 cursor-pointer transition-all duration-300 hover:-translate-y-1 group relative shadow-lg"
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold text-sky-400 bg-sky-500/10 px-2.5 py-0.5 rounded-md border border-sky-500/20">
-                {isAr ? 'الميثاق الحضاري' : 'Civilizational Covenant'}
-              </span>
-              <ArrowIcon className="w-4 h-4 text-sky-400 opacity-0 group-hover:opacity-100 transition duration-300" />
-            </div>
-
-            <h3 className="text-base font-bold text-white group-hover:text-sky-300 transition leading-snug">
-              {isAr ? '4. الميثاق الحضاري لنظرية اقتصاد الانتباه التبادلي' : '4. Civilizational Covenant & Impact'}
-            </h3>
-            <p className="text-xs text-slate-300 leading-relaxed font-medium">
-              {isAr ? 'وثيقة تحدد الغاية الحضارية: معيار نجاح التقنية بمدى ما تضيفه من كرامة واستدامة إنسانية.' : 'A document defining technology success by added human dignity and ecology.'}
-            </p>
-
-            <div className="pt-1 flex items-center justify-between text-xs font-bold text-sky-400 border-t border-slate-900">
-              <span className="flex items-center gap-1.5">
-                <BookOpen className="w-3.5 h-3.5" />
-                <span>{isAr ? 'اقرأ الميثاق الحضاري كاملاً' : 'Read Full Covenant'}</span>
-              </span>
-              <span className="text-[11px] text-slate-400 font-normal">{isAr ? 'فايز الجبالي' : 'Fayez Al-Jebali'}</span>
-            </div>
+            <CognitiveHelpButton
+              id="cqm-home-blogs-accordion-btn"
+              accent="emerald"
+              isRtl={rtl}
+              title={t.cqmHomeBlogsTitle}
+              purpose={t.cqmHomeBlogsPurpose}
+              controls={t.cqmHomeBlogsControls}
+              instructions={t.cqmHomeBlogsInstructions}
+              labels={cqmLabels}
+            />
           </div>
         </div>
+
+        {/* 4 Interactive Cards for Blogs (Accordion Content Body) */}
+        <AnimatePresence initial={false}>
+          {isBlogsOpen && (
+            <motion.div
+              key="blogs-accordion-content"
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+              className="overflow-hidden border-t border-slate-800 bg-slate-950/30"
+            >
+              <div className="p-5 sm:p-6 md:p-8">
+                <HomeFeaturedBlogCards
+                  lang={lang}
+                  isAr={isAr}
+                  onOpenBlogModal={onOpenBlogModal}
+                />
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </motion.section>
-
-      {/* 1. Support Stopwatch / Time Donation Widget */}
-      <SupportStopwatchWidget
-        lang={lang}
-        supportedChannelsCount={supportedChannelsCount}
-        onRegisterClick={handleNavigateContentSupporterRegister}
-        publishers={publishers}
-        restrictToSupportedOnly={false}
-        onOpenPublisherLink={handlePublisherClick}
-      />
-
 
       {/* 3. Rescued Livelihoods Stories (أنقذت رزقي) */}
       <RescuedLivelihoodsSection
         lang={lang}
-        stories={initialRescuedStories}
+        stories={stories}
         onOpenStoryUrl={handleOpenStoryUrl}
       />
     </div>

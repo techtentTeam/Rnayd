@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Award, BarChart3, ChevronDown, Clock, Download, ShieldCheck, TrendingUp, Users, Zap } from 'lucide-react';
 import { Language } from '../../types';
+import { HelpTooltip } from '../common/HelpTooltip';
 
 
 export interface ImpactCalculatorProps {
@@ -71,11 +72,6 @@ export const ImpactCalculator: React.FC<ImpactCalculatorProps> = React.memo(({
                 {isAr ? 'منسدلة تفاعلية' : 'Accordion Panel'}
               </span>
             </div>
-            <p className="text-xs text-slate-400 mt-0.5">
-              {isAr
-                ? 'تحليل إحصائي مباشر لساعات التفاعل والتوجيه الميداني غير المالي نحو القنوات المستحقة'
-                : 'Direct real-time analytics for engagement hours and non-monetary traffic surge.'}
-            </p>
           </div>
         </div>
 
@@ -103,6 +99,7 @@ export const ImpactCalculator: React.FC<ImpactCalculatorProps> = React.memo(({
           >
             <ChevronDown className={`w-5 h-5 text-amber-400 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} />
           </button>
+          <HelpTooltip id="cqm-sup-calculator-btn" helpKey="supCalculator" lang={lang} accent="emerald" />
         </div>
       </div>
 

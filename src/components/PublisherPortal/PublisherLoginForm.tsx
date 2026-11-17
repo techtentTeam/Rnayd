@@ -2,6 +2,7 @@ import React from 'react';
 import { CheckCircle2, Crown, Info, Lock, LogIn, Mail } from 'lucide-react';
 import { Language } from '../../types';
 import { translations } from '../../lib/i18n';
+import { HelpTooltip } from '../common/HelpTooltip';
 
 interface PublisherLoginFormProps {
   isAr: boolean;
@@ -39,13 +40,16 @@ export const PublisherLoginForm: React.FC<PublisherLoginFormProps> = ({
           <LogIn className="w-4 h-4 text-emerald-400" />
           <span>{t.publisherLoginTitle || (isAr ? 'تسجيل الدخول لحساب ناشر ميداني قائم' : 'Publisher Account Login')}</span>
         </h3>
-        <button
-          type="button"
-          onClick={onClose}
-          className="text-xs text-slate-400 hover:text-white cursor-pointer"
-        >
-          ✕ {t.closeBtn || (isAr ? 'إغلاق' : 'Close')}
-        </button>
+        <div className="flex items-center gap-2">
+          <HelpTooltip id="cqm-pub-login-btn" helpKey="pubLogin" lang={lang} accent="emerald" />
+          <button
+            type="button"
+            onClick={onClose}
+            className="text-xs text-slate-400 hover:text-white cursor-pointer"
+          >
+            ✕ {t.closeBtn || (isAr ? 'إغلاق' : 'Close')}
+          </button>
+        </div>
       </div>
 
       {loginSuccessMsg && (
@@ -73,11 +77,6 @@ export const PublisherLoginForm: React.FC<PublisherLoginFormProps> = ({
             DEV MODE
           </span>
         </div>
-        <p className="text-[11px] text-slate-300 leading-relaxed">
-          {t.devBypassDesc || (isAr
-            ? 'يمكنك التجاوز الفوري والدخول كمالك المنظومة بضغطة واحدة دون تعقيدات كلمة السر أو رموز التوثيق:'
-            : 'Instantly bypass authentication and enter as System Owner for rapid testing:')}
-        </p>
         <button
           type="button"
           onClick={() => onOwnerQuickLogin('OWNER')}

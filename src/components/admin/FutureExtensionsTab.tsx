@@ -1,21 +1,22 @@
 import React from 'react';
 import { Activity, Cpu, Layers, Server } from 'lucide-react';
+import { HelpTooltip } from '../common/HelpTooltip';
 
 
 export const FutureExtensionsTab: React.FC = React.memo(() => {
   return (
     <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-6 shadow-xl">
-      <div className="space-y-2 border-b border-slate-800 pb-4">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-500/10 text-purple-400 text-xs font-semibold border border-purple-500/20">
-          <Cpu className="w-3.5 h-3.5" />
-          <span>تجهيز وإعداد التوسعات القادمة (Modular Expansion Nodes)</span>
+      <div className="flex items-start justify-between gap-3 border-b border-slate-800 pb-4">
+        <div className="space-y-2">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-500/10 text-purple-400 text-xs font-semibold border border-purple-500/20">
+            <Cpu className="w-3.5 h-3.5" />
+            <span>تجهيز وإعداد التوسعات القادمة (Modular Expansion Nodes)</span>
+          </div>
+          <h3 className="text-lg font-bold text-white">
+            بنية التطوير القادم والتوسيع البرمجي
+          </h3>
         </div>
-        <h3 className="text-lg font-bold text-white">
-          بنية التطوير القادم والتوسيع البرمجي
-        </h3>
-        <p className="text-xs text-slate-300">
-          تم تجهيز حزمة الوصلات البرمجية وهياكل النماذج لاستيعاب مراحل التطوير القادمة بدون إعادة هيكلة.
-        </p>
+        <HelpTooltip id="cqm-admin-extensions-btn" helpKey="adminExtensions" accent="indigo" />
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

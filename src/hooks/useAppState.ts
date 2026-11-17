@@ -28,6 +28,35 @@ import { sectorInterconnector } from '../services/sectorInterconnector';
 import { eventBus } from '../services/eventBus';
 import { cronSterilizationService } from '../services/cronSterilizationService';
 import { runArchiveSyncJob } from '../services/archiveSyncService';
+import { parseBlogRouteFromSearch, sanitizeBlogSection } from '../lib/blogAddressUtils';
+
+/**
+ * Sovereign Valid Tabs Whitelist - Anti-Route Spoofing Shield
+ * Ensures untrusted or corrupted tab strings fail gracefully back to 'home'
+ */
+export const VALID_SOVEREIGN_TABS = [
+  'home',
+  'core',
+  'jasmine',
+  'dalal',
+  'raeda',
+  'publisher',
+  'supporter',
+  'celebrity',
+  'celebrityCovenant',
+  'impact',
+  'analytics',
+  'errors',
+  'contentSupporterRegister',
+  'contentSupporter',
+  'admin',
+] as const;
+
+export function sanitizeTab(tabCandidate?: string | null): string {
+  if (!tabCandidate || typeof tabCandidate !== 'string') return 'home';
+  const clean = tabCandidate.trim();
+  return (VALID_SOVEREIGN_TABS as readonly string[]).includes(clean) ? clean : 'home';
+}
 
 export function useAppState() {
   // 1. Language State - Global 15 Locales Persistence (Zero-Loss SSOT)
@@ -76,21 +105,22 @@ export function useAppState() {
     }
   });
 
-  // 5. Navigation Tab & Ephemeral Context (Arterial Sync & History Shield)
+  // 5. Navigation Tab & Ephemeral Context (Arterial Sync & Address Spoofing Shield)
   const [currentTab, setCurrentTab] = useState<string>(() => {
     if (typeof window !== 'undefined') {
       try {
         const urlParams = new URLSearchParams(window.location.search);
         const urlTab = urlParams.get('tab');
         if (urlTab && urlTab.trim()) {
-          return urlTab.trim();
+          return sanitizeTab(urlTab.trim());
         }
       } catch {
         // Fallback to local storage
       }
     }
     try {
-      return localStorage.getItem('noor_current_tab') || 'home';
+      const stored = localStorage.getItem('noor_current_tab');
+      return sanitizeTab(stored);
     } catch (error) {
       console.error("Error in Noor Al-Amani Module:", error);
       return 'home';
@@ -104,17 +134,18 @@ export function useAppState() {
   }, []);
 
   const handleTabChange = useCallback((tab: string, context?: Record<string, unknown>) => {
-    setCurrentTab(tab);
+    const safeTab = sanitizeTab(tab);
+    setCurrentTab(safeTab);
     if (context) {
       setNavigationContext(context);
     }
     try {
-      localStorage.setItem('noor_current_tab', tab);
+      localStorage.setItem('noor_current_tab', safeTab);
       if (typeof window !== 'undefined') {
         const url = new URL(window.location.href);
-        if (url.searchParams.get('tab') !== tab) {
-          url.searchParams.set('tab', tab);
-          window.history.pushState({ tab }, '', url.toString());
+        if (url.searchParams.get('tab') !== safeTab) {
+          url.searchParams.set('tab', safeTab);
+          window.history.pushState({ tab: safeTab }, '', url.toString());
         }
       }
     } catch (err) {
@@ -122,14 +153,15 @@ export function useAppState() {
     }
   }, []);
 
-  // Popstate Listener: Seamless Browser Back/Forward Navigation without State Loss
+  // Popstate Listener: Seamless Browser Back/Forward Navigation without State Loss & Anti-Spoofing
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const handlePopState = (event: PopStateEvent) => {
       try {
         const stateTab = event.state?.tab;
         const urlTab = new URLSearchParams(window.location.search).get('tab');
-        const targetTab = stateTab || urlTab || 'home';
+        const candidateTab = stateTab || urlTab || 'home';
+        const targetTab = sanitizeTab(candidateTab);
         setCurrentTab(targetTab);
         localStorage.setItem('noor_current_tab', targetTab);
       } catch (err) {
@@ -198,7 +230,12 @@ export function useAppState() {
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>(() => {
     try {
       const saved = localStorage.getItem('noor_audit_logs');
-      return saved ? JSON.parse(saved) : initialAuditLogs;
+      if (!saved) return initialAuditLogs;
+      const parsed: AuditLog[] = JSON.parse(saved);
+      if (!Array.isArray(parsed)) return initialAuditLogs;
+      const existingIds = new Set(parsed.map((log) => log.id));
+      const newSeedLogs = initialAuditLogs.filter((log) => !existingIds.has(log.id));
+      return newSeedLogs.length > 0 ? [...newSeedLogs, ...parsed] : parsed;
     } catch (error) {
       console.error("Error in Noor Al-Amani Module:", error);
       return initialAuditLogs;
@@ -266,7 +303,14 @@ export function useAppState() {
   const [isFairEngineModalOpen, setIsFairEngineModalOpen] = useState(false);
   const [isFocusModeOpen, setIsFocusModeOpen] = useState(false);
   const [focusModePublishers, setFocusModePublishers] = useState<Publisher[] | null>(null);
-  const [isBlogModalOpen, setIsBlogModalOpen] = useState(false);
+  const [isBlogModalOpen, setIsBlogModalOpen] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return parseBlogRouteFromSearch(window.location.search).isOpen;
+  });
+  const [blogInitialSection, setBlogInitialSection] = useState<string>(() => {
+    if (typeof window === 'undefined') return 'sec-title';
+    return sanitizeBlogSection(parseBlogRouteFromSearch(window.location.search).sectionId);
+  });
 
   const [pwaInstalled, setPwaInstalled] = useState<boolean>(() => {
     try {
@@ -447,6 +491,7 @@ export function useAppState() {
   // Report submission with decoupled API adapter
   const handleAddReport = useCallback((newReport: ReportItem) => {
     setReports((prev) => [newReport, ...prev]);
+    sectorInterconnector.notifyReportSubmitted(newReport);
 
     apiAdapter.submitReport({
       publisherId: newReport.publisherId,
@@ -457,7 +502,7 @@ export function useAppState() {
     });
 
     const newAudit: AuditLog = {
-      id: `aud-${Date.now()}`,
+      id: `aud-rep-${Date.now()}`,
       timestamp: new Date().toISOString(),
       actor: lang === 'ar' ? 'داعم إنساني' : 'Supporter',
       role: 'SYSTEM',
@@ -565,6 +610,8 @@ export function useAppState() {
     setFocusModePublishers,
     isBlogModalOpen,
     setIsBlogModalOpen,
+    blogInitialSection,
+    setBlogInitialSection,
     handleConfirmPwaInstall,
     handleRecordAction,
     handleAddReport,

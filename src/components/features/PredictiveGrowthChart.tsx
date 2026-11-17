@@ -11,6 +11,7 @@ import {
 } from 'recharts';
 
 import { Language } from '../../types';
+import { HelpTooltip } from '../common/HelpTooltip';
 
 interface PredictiveGrowthChartProps {
   lang: Language;
@@ -30,17 +31,13 @@ export const PredictiveGrowthChart: React.FC<PredictiveGrowthChartProps & { data
             <Activity className="w-5 h-5 text-emerald-400" />
             <span>{isAr ? 'التنبؤ التراكمي لنمو الدعم' : 'Predictive Support Growth'}</span>
           </h3>
-          <p className="text-xs text-slate-400">
-            {isAr 
-              ? 'توقعات الذكاء الاصطناعي لنمو شبكة المتطوعين والقنوات للمدى القريب' 
-              : 'AI-driven projections for volunteers and channels growth'}
-          </p>
         </div>
         <div className="mt-3 sm:mt-0 flex items-center gap-2">
           <span className="flex items-center gap-1.5 text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-1 rounded-md border border-emerald-500/20">
             <TrendingUp className="w-3 h-3" />
             <span>{isAr ? '+45% نمو متوقع' : '+45% Projected Growth'}</span>
           </span>
+          <HelpTooltip id="cqm-analytics-predictive-btn" helpKey="analyticsPredictive" lang={lang} accent="emerald" />
         </div>
       </div>
 

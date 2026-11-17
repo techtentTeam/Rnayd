@@ -594,6 +594,49 @@ export class SovereignServiceAdapter {
       };
     }
   }
+
+  public async fetchNotifications(role?: string, recipientId?: string): Promise<{ success: boolean; notifications: unknown[] }> {
+    try {
+      const params = new URLSearchParams();
+      if (role) params.set('role', role);
+      if (recipientId) params.set('recipientId', recipientId);
+      const res = await fetch(`/api/notifications?${params.toString()}`);
+      if (res.ok) {
+        const data = await res.json();
+        return { success: true, notifications: Array.isArray(data.notifications) ? data.notifications : [] };
+      }
+      return { success: false, notifications: [] };
+    } catch {
+      return { success: false, notifications: [] };
+    }
+  }
+
+  public async pushNotification(notif: Record<string, unknown>): Promise<void> {
+    await postJson('/api/notifications', notif, null);
+  }
+
+  public async markNotificationsRead(payload: { id?: string; role?: string; recipientId?: string }): Promise<void> {
+    try {
+      await fetch('/api/notifications/read', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+    } catch {
+      // Resilient offline fallback handled in local state
+    }
+  }
+
+  public async clearServerNotifications(role?: string, recipientId?: string): Promise<void> {
+    try {
+      const params = new URLSearchParams();
+      if (role) params.set('role', role);
+      if (recipientId) params.set('recipientId', recipientId);
+      await fetch(`/api/notifications?${params.toString()}`, { method: 'DELETE' });
+    } catch {
+      // Resilient offline fallback handled in local state
+    }
+  }
 }
 
 export const apiAdapter = SovereignServiceAdapter.getInstance();

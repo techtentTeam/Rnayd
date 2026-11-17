@@ -1,7 +1,9 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Award, CheckCircle2, ExternalLink } from 'lucide-react';
 import { PublisherCardProps } from '../../types';
 import { TrustBadge } from '../TrustBadge';
+import { translations, isRTL } from '../../lib/i18n';
+import { CognitiveHelpButton } from '../common/CognitiveHelpButton';
 
 /**
  * RAEDA GRADUATION SUCCESS CARD (مكون بطاقة تخرج رائدة الموحدة)
@@ -15,9 +17,24 @@ export const RaedaGraduationCard: React.FC<PublisherCardProps> = React.memo(({
   raedaArchiveItem,
   lang = 'ar',
   isAr = true,
+  showCognitiveHelp = false,
   onOpenPublisher,
   onInspectCrossSector,
 }) => {
+  const t = translations[lang] || translations.ar;
+  const rtl = isRTL(lang);
+
+  const cqmLabels = useMemo(
+    () => ({
+      openTooltip: t.cqmOpenHelpTooltip,
+      closeLabel: t.cqmCloseHelp,
+      purposeLabel: t.cqmPurposeLabel,
+      controlsLabel: t.cqmControlsLabel,
+      instructionsLabel: t.cqmInstructionsLabel,
+    }),
+    [t]
+  );
+
   const currentPub = publisher || pub;
   const item = raedaArchiveItem || {
     publisherName: currentPub?.name || '',
@@ -66,9 +83,23 @@ export const RaedaGraduationCard: React.FC<PublisherCardProps> = React.memo(({
           </div>
         </div>
 
-        <span className="bg-indigo-950 text-indigo-300 text-[11px] font-bold px-2.5 py-1 rounded-lg border border-indigo-800">
-          {isAr ? 'قصة نجاح مكتملة' : 'Graduated'}
-        </span>
+        <div className="flex items-center gap-1.5 shrink-0">
+          <span className="bg-indigo-950 text-indigo-300 text-[11px] font-bold px-2.5 py-1 rounded-lg border border-indigo-800">
+            {isAr ? 'قصة نجاح مكتملة' : 'Graduated'}
+          </span>
+          {showCognitiveHelp && (
+            <CognitiveHelpButton
+              id={`cqm-raeda-card-${currentPub?.id || item.publisherName}-btn`}
+              accent="indigo"
+              isRtl={rtl}
+              title={t.cqmRaedaCardTitle}
+              purpose={t.cqmRaedaCardPurpose}
+              controls={t.cqmRaedaCardControls}
+              instructions={t.cqmRaedaCardInstructions}
+              labels={cqmLabels}
+            />
+          )}
+        </div>
       </div>
 
       <p className="text-xs text-slate-300 leading-relaxed bg-slate-950/80 p-3.5 rounded-xl border border-slate-800">

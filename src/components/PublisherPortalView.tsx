@@ -10,6 +10,7 @@ import { PublisherLifecyclePipeline } from './PublisherPortal/PublisherLifecycle
 import { PublisherRegisterForm } from './PublisherPortal/PublisherRegisterForm';
 import { PublisherOwnerDevModal } from './PublisherPortal/PublisherOwnerDevModal';
 import { UnifiedPublisherCard } from './UnifiedPublisherCard';
+import { HelpTooltip } from './common/HelpTooltip';
 
 /*
   =============================================================================
@@ -138,9 +139,12 @@ export const PublisherPortalView: React.FC<PublisherPortalViewProps> = ({
                     : 'Live Channel Reference Card (As seen by supporters):')}
                 </span>
               </h3>
-              <span className="text-[11px] text-emerald-400 font-mono font-bold">
-                {t.realtimeSsotBadge || (isAr ? 'تحديث لحظي محايد' : 'Real-time SSOT')}
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="text-[11px] text-emerald-400 font-mono font-bold">
+                  {t.realtimeSsotBadge || (isAr ? 'تحديث لحظي محايد' : 'Real-time SSOT')}
+                </span>
+                <HelpTooltip id="cqm-pub-preview-btn" helpKey="pubPreview" lang={lang} accent="amber" />
+              </div>
             </div>
 
             <UnifiedPublisherCard

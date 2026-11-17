@@ -38,6 +38,7 @@ import {
 import type { JasmineOnboardingData } from './JasmineOnboardingWizard';
 import { JasmineOneWayGuidanceModal } from './JasmineOneWayGuidanceModal';
 import { OneWayGuidanceNote } from '../services/jasmineService';
+import { HelpTooltip } from './common/HelpTooltip';
 
 const JasmineOnboardingWizard = React.lazy(() =>
   import('./JasmineOnboardingWizard').then((module) => ({
@@ -417,7 +418,10 @@ export const SupporterPortalView: React.FC<SupporterPortalViewProps> = React.mem
             onShowNotice={setVaultNoticeModal}
           />
         ) : (
-          <div className="bg-slate-900 border border-amber-500/30 rounded-2xl p-6 text-center space-y-3">
+          <div className="relative bg-slate-900 border border-amber-500/30 rounded-2xl p-6 text-center space-y-3">
+            <div className="absolute top-3 end-3">
+              <HelpTooltip id="cqm-sup-locked-guidance-btn" helpKey="supLockedTab" lang={lang} accent="amber" />
+            </div>
             <h4 className="text-sm font-black text-amber-300">
               {isAr ? 'قمرة التوجيه الإنساني أحادي الاتجاه متوقفة' : 'One-Way Guidance Cockpit Locked'}
             </h4>
@@ -440,7 +444,10 @@ export const SupporterPortalView: React.FC<SupporterPortalViewProps> = React.mem
             setVaultNoticeModal={setVaultNoticeModal}
           />
         ) : (
-          <div className="bg-slate-900 border border-amber-500/30 rounded-2xl p-6 text-center space-y-3">
+          <div className="relative bg-slate-900 border border-amber-500/30 rounded-2xl p-6 text-center space-y-3">
+            <div className="absolute top-3 end-3">
+              <HelpTooltip id="cqm-sup-locked-media-btn" helpKey="supLockedTab" lang={lang} accent="amber" />
+            </div>
             <h4 className="text-sm font-black text-amber-300">
               {isAr ? 'إدارة البيانات والمستندات الإنسانية مقفلة' : 'Humanitarian Media Management Locked'}
             </h4>

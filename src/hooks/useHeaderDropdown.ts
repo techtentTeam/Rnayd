@@ -1,13 +1,14 @@
-import { useState, useRef, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
+import { Language } from '../types';
+import { triggerGoogleWebTranslate } from '../services/translationService';
 
 /**
- * Sovereign Header Dropdown & Connectivity Hook
+ * Sovereign Header Connectivity & Language Control Hook
  * [CMD-2026-0927-HEADER-DECOMPOSITION-138]
- * Single Responsibility: Manages role dropdown visibility, click-outside detection, and online status.
+ * [CMD-2026-1117-HEADER-NOTIF-P12-L99-206]
+ * Amputated unused role dropdown dead state; retains network status & service language dispatch.
  */
 export function useHeaderDropdown() {
-  const [isRoleDropdownOpen, setIsRoleDropdownOpen] = useState(false);
-  const roleDropdownRef = useRef<HTMLDivElement>(null);
   const [isOnline, setIsOnline] = useState(
     typeof navigator !== 'undefined' ? navigator.onLine : true
   );
@@ -23,33 +24,18 @@ export function useHeaderDropdown() {
     };
   }, []);
 
-  const closeRoleDropdown = useCallback(() => {
-    setIsRoleDropdownOpen(false);
-  }, []);
-
-  const toggleRoleDropdown = useCallback(() => {
-    setIsRoleDropdownOpen((prev) => !prev);
-  }, []);
-
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (roleDropdownRef.current && !roleDropdownRef.current.contains(event.target as Node)) {
-        closeRoleDropdown();
+  const handleLanguageSelect = useCallback(
+    (selectedLang: Language, onSetLang: (lang: Language) => void) => {
+      onSetLang(selectedLang);
+      if (selectedLang !== 'ar') {
+        triggerGoogleWebTranslate(selectedLang);
       }
-    };
-    if (isRoleDropdownOpen) {
-      document.addEventListener('mousedown', handleClickOutside);
-    }
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-    };
-  }, [closeRoleDropdown, isRoleDropdownOpen]);
+    },
+    []
+  );
 
   return {
-    isRoleDropdownOpen,
-    roleDropdownRef,
     isOnline,
-    toggleRoleDropdown,
-    closeRoleDropdown,
+    handleLanguageSelect,
   };
 }

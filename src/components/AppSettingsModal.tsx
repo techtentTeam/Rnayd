@@ -50,6 +50,7 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = React.memo(({
   isReadingMode,
   onToggleReadingMode,
   lang,
+  setLang,
   role,
   setRole,
   onNavigateTab,
@@ -58,15 +59,27 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = React.memo(({
 }) => {
   const isAr = lang === 'ar';
 
+  const handleLanguageChange = useCallback(
+    (e: React.ChangeEvent<HTMLSelectElement>) => {
+      setLang?.(e.target.value as Language);
+    },
+    [setLang]
+  );
+
   // Determine initial tab based on user's current role
-  const getInitialTab = (): SettingsTab => {
+  const getInitialTab = useCallback((): SettingsTab => {
     if (role === 'PUBLISHER') return 'PUBLISHER';
     if (role === 'CELEBRITY') return 'SPONSOR';
-    if (role === 'CONTENT_SUPPORTER') return 'DEV';
     return 'GENERAL';
-  };
+  }, [role]);
 
   const [activeTab, setActiveTab] = useState<SettingsTab>(getInitialTab);
+  const [confirmClearCache, setConfirmClearCache] = useState(false);
+  const [cachePurgedNotice, setCachePurgedNotice] = useState(false);
+
+  React.useEffect(() => {
+    setActiveTab(getInitialTab());
+  }, [getInitialTab]);
 
   // Local preferences states
   const [dataSaver, setDataSaver] = useState<boolean>(() => {
@@ -120,17 +133,16 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = React.memo(({
     }
   }, []);
 
-  const handleClearCache = useCallback(() => {
-    if (window.confirm(isAr ? 'هل أنت متأكد من مسح البيانات المؤقتة المخزنة محلياً؟' : 'Clear all locally cached data?')) {
-      try {
-        localStorage.removeItem('noor_supported_channels');
-        localStorage.removeItem('noor_supporter_actions');
-        alert(isAr ? 'تم تطهير الكاش بنجاح.' : 'Cache purged successfully.');
-      } catch (e) {
-        console.error(e);
-      }
+  const handleExecuteClearCache = useCallback(() => {
+    try {
+      localStorage.removeItem('noor_supported_channels');
+      localStorage.removeItem('noor_supporter_actions');
+      setConfirmClearCache(false);
+      setCachePurgedNotice(true);
+    } catch (e) {
+      console.error(e);
     }
-  }, [isAr]);
+  }, []);
 
   if (!isOpen) return null;
 
@@ -168,10 +180,10 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = React.memo(({
         <div className="bg-slate-950/90 border-b border-slate-800 px-4 py-2 flex items-center gap-1.5 overflow-x-auto custom-scrollbar text-xs">
           {[
             { id: 'GENERAL', labelAr: 'عام والنظام', labelEn: 'General', icon: Globe, show: true },
-            { id: 'SUPPORTER', labelAr: 'إعدادات الداعم', labelEn: 'Supporter', icon: Heart, show: role === 'SUPPORTER' },
+            { id: 'SUPPORTER', labelAr: 'إعدادات الداعم', labelEn: 'Supporter', icon: Heart, show: role === 'SUPPORTER' || role === 'CONTENT_SUPPORTER' },
             { id: 'PUBLISHER', labelAr: 'إعدادات الناشر', labelEn: 'Publisher', icon: Radio, show: role === 'PUBLISHER' },
             { id: 'SPONSOR', labelAr: 'الكفيل ومسار دلال', labelEn: 'Sponsor', icon: Shield, show: role === 'CELEBRITY' },
-            { id: 'DEV', labelAr: 'قمرة التطوير', labelEn: 'Sandbox', icon: Wrench, show: role === 'ADMIN' || role === 'CONTENT_SUPPORTER' || role === 'AUDITOR' },
+            { id: 'DEV', labelAr: 'قمرة التطوير', labelEn: 'Sandbox', icon: Wrench, show: role === 'ADMIN' || role === 'AUDITOR' },
           ]
             .filter((tab) => tab.show)
             .map((tab) => {
@@ -200,6 +212,51 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = React.memo(({
           {/* TAB 1: GENERAL SYSTEM PREFERENCES */}
           {activeTab === 'GENERAL' && (
             <div className="space-y-4">
+              {/* Platform Language Selector */}
+              {setLang && (
+                <div className="p-4 rounded-xl bg-slate-950/80 border border-slate-800/90 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-xl flex items-center justify-center bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                      <Globe className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-bold text-white">
+                        {isAr ? 'لغة واجهة المنصة' : 'Platform Interface Language'}
+                      </h3>
+                      <p className="text-xs text-slate-400 mt-0.5">
+                        {isAr
+                          ? 'تبديل اللغة الفوري لكافة الشاشات ونوافذ المساعدة دون إعادة تحميل.'
+                          : 'Switch UI and contextual help language instantaneously without reloading.'}
+                      </p>
+                    </div>
+                  </div>
+
+                  <select
+                    id="settings-language-select"
+                    value={lang}
+                    onChange={handleLanguageChange}
+                    aria-label={isAr ? 'اختيار لغة المنصة' : 'Select Platform Language'}
+                    className="bg-slate-900 border border-slate-700 hover:border-emerald-500/50 rounded-xl px-3 py-2 text-xs font-bold text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 cursor-pointer shrink-0"
+                  >
+                    <option value="ar">العربية (AR)</option>
+                    <option value="en">English (EN)</option>
+                    <option value="fa">فارسی (FA)</option>
+                    <option value="ur">اردو (UR)</option>
+                    <option value="fr">Français (FR)</option>
+                    <option value="es">Español (ES)</option>
+                    <option value="de">Deutsch (DE)</option>
+                    <option value="tr">Türkçe (TR)</option>
+                    <option value="id">Bahasa Indonesia (ID)</option>
+                    <option value="ru">Русский (RU)</option>
+                    <option value="zh">中文 (ZH)</option>
+                    <option value="ja">日本語 (JA)</option>
+                    <option value="pt">Português (PT)</option>
+                    <option value="hi">हिन्दी (HI)</option>
+                    <option value="sw">Kiswahili (SW)</option>
+                  </select>
+                </div>
+              )}
+
               {/* Reading Mode Toggle */}
               <div className="p-4 rounded-xl bg-slate-950/80 border border-slate-800/90 flex items-center justify-between">
                 <div className="flex items-center gap-3">
@@ -277,19 +334,45 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = React.memo(({
               </div>
 
               {/* Cache Sterilization */}
-              <div className="p-3.5 rounded-xl bg-slate-950/50 border border-slate-800/80 flex items-center justify-between">
-                <div>
-                  <h4 className="text-xs font-bold text-slate-300">{isAr ? 'المكنسة البرمجية وتطهير الكاش' : 'Purge Local Cache'}</h4>
-                  <p className="text-[11px] text-slate-500">{isAr ? 'مسح بيانات الجلسات المؤقتة وإعادة مزامنة النظام' : 'Clear temporary cache and resync'}</p>
+              <div className="p-3.5 rounded-xl bg-slate-950/50 border border-slate-800/80 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <h4 className="text-xs font-bold text-slate-300">{isAr ? 'المكنسة البرمجية وتطهير الكاش' : 'Purge Local Cache'}</h4>
+                    <p className="text-[11px] text-slate-500">{isAr ? 'مسح بيانات الجلسات المؤقتة وإعادة مزامنة النظام' : 'Clear temporary cache and resync'}</p>
+                  </div>
+                  {!confirmClearCache ? (
+                    <button
+                      type="button"
+                      onClick={() => { setConfirmClearCache(true); setCachePurgedNotice(false); }}
+                      className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-rose-950/60 border border-slate-800 hover:border-rose-500/40 text-slate-400 hover:text-rose-300 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>{isAr ? 'تطهير الذاكرة' : 'Purge'}</span>
+                    </button>
+                  ) : (
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={handleExecuteClearCache}
+                        className="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-bold cursor-pointer"
+                      >
+                        {isAr ? 'تأكيد المسح' : 'Confirm'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmClearCache(false)}
+                        className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-bold cursor-pointer"
+                      >
+                        {isAr ? 'إلغاء' : 'Cancel'}
+                      </button>
+                    </div>
+                  )}
                 </div>
-                <button
-                  type="button"
-                  onClick={handleClearCache}
-                  className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-rose-950/60 border border-slate-800 hover:border-rose-500/40 text-slate-400 hover:text-rose-300 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  <span>{isAr ? 'تطهير الذاكرة' : 'Purge'}</span>
-                </button>
+                {cachePurgedNotice && (
+                  <p className="text-[11px] text-emerald-400 font-bold">
+                    {isAr ? 'تم تطهير الكاش بنجاح.' : 'Cache purged successfully.'}
+                  </p>
+                )}
               </div>
             </div>
           )}
@@ -447,6 +530,7 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = React.memo(({
                     { r: 'SUPPORTER', labelAr: 'داعم إنساني', labelEn: 'Supporter' },
                     { r: 'CONTENT_SUPPORTER', labelAr: 'داعم محتوى', labelEn: 'Content Supporter' },
                     { r: 'PUBLISHER', labelAr: 'ناشر ميداني', labelEn: 'Publisher' },
+                    { r: 'CELEBRITY', labelAr: 'كفيل / متبني', labelEn: 'Sponsor / Celebrity' },
                     { r: 'AUDITOR', labelAr: 'موثّق وحوكمة', labelEn: 'Auditor' },
                     { r: 'ADMIN', labelAr: 'مدير النظام', labelEn: 'Admin' },
                   ].map((item) => (

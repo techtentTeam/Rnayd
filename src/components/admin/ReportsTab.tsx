@@ -2,6 +2,7 @@ import React from 'react';
 import { AlertTriangle, CheckCircle2 } from 'lucide-react';
 
 import { ReportItem } from '../../types';
+import { HelpTooltip } from '../common/HelpTooltip';
 
 interface ReportsTabProps {
   reports: ReportItem[];
@@ -16,10 +17,13 @@ export const ReportsTab: React.FC<ReportsTabProps> = React.memo(({
 }) => {
   return (
     <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4 shadow-xl">
-      <h3 className="text-base font-bold text-white flex items-center gap-2">
-        <AlertTriangle className="w-5 h-5 text-rose-400" />
-        <span>{t?.reportQueueTitle || 'طابور معالجة البلاغات وشكاوى المحتوى'}</span>
-      </h3>
+      <div className="flex items-center justify-between gap-2 border-b border-slate-800 pb-3">
+        <h3 className="text-base font-bold text-white flex items-center gap-2">
+          <AlertTriangle className="w-5 h-5 text-rose-400" />
+          <span>{t?.reportQueueTitle || 'طابور معالجة البلاغات وشكاوى المحتوى'}</span>
+        </h3>
+        <HelpTooltip id="cqm-admin-reports-btn" helpKey="adminReports" accent="amber" />
+      </div>
 
       <div className="space-y-3">
         {reports.map((report) => (

@@ -1,8 +1,10 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useMemo } from 'react';
 import { CheckCircle2, ChevronDown, ExternalLink, HeartHandshake, MapPin, Quote, ShieldCheck } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
 import { Language, RescuedStory } from '../types';
+import { isRTL, translations } from '../lib/i18n';
+import { CognitiveHelpButton } from './common/CognitiveHelpButton';
 
 interface RescuedLivelihoodsSectionProps {
   lang: Language;
@@ -19,6 +21,19 @@ export const RescuedLivelihoodsSection: React.FC<RescuedLivelihoodsSectionProps>
 }) => {
   const [isOpen, setIsOpen] = useState(defaultOpen);
   const isAr = lang === 'ar';
+  const rtl = isRTL(lang);
+  const t = translations[lang];
+
+  const cqmLabels = useMemo(
+    () => ({
+      openTooltip: t.cqmOpenHelpTooltip,
+      closeLabel: t.cqmCloseHelp,
+      purposeLabel: t.cqmPurposeLabel,
+      controlsLabel: t.cqmControlsLabel,
+      instructionsLabel: t.cqmInstructionsLabel,
+    }),
+    [t]
+  );
 
   const toggleAccordion = useCallback(() => {
     setIsOpen((prev) => !prev);
@@ -30,7 +45,7 @@ export const RescuedLivelihoodsSection: React.FC<RescuedLivelihoodsSectionProps>
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.45, delay: 0.2 }}
       className="bg-slate-900/90 border border-slate-800 hover:border-teal-500/40 rounded-3xl overflow-hidden shadow-2xl transition-all duration-300 relative"
-      dir={isAr ? 'rtl' : 'ltr'}
+      dir={rtl ? 'rtl' : 'ltr'}
     >
       {/* Background Accent Glow */}
       <div className="absolute top-0 left-0 w-80 h-80 bg-teal-500/10 rounded-full blur-3xl pointer-events-none" />
@@ -57,11 +72,6 @@ export const RescuedLivelihoodsSection: React.FC<RescuedLivelihoodsSectionProps>
             <h2 className="text-lg sm:text-xl font-black text-white tracking-tight pt-1 group-hover:text-teal-200 transition">
               {isAr ? 'قسم "أنقذت رزقي" (Rescued My Livelihood)' : 'Rescued My Livelihood Archive'}
             </h2>
-            <p className="text-xs text-slate-400 font-medium mt-0.5 line-clamp-1 max-w-2xl">
-              {isAr
-                ? 'شهادات موثقة تروي كيف تحولت دقائق المشاهدة إلى مصادر دخل كريمة كفتهم عن استجداء المساعدات.'
-                : 'Verified testimonies illustrating how redirected views turned into dignifying livelihoods.'}
-            </p>
           </div>
         </div>
 
@@ -76,6 +86,17 @@ export const RescuedLivelihoodsSection: React.FC<RescuedLivelihoodsSectionProps>
             <span>{isOpen ? (isAr ? 'طَي القسم' : 'Collapse') : (isAr ? 'تصفح القصص الموثقة' : 'Explore Stories')}</span>
             <ChevronDown className={`w-4 h-4 text-teal-400 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} />
           </button>
+
+          <CognitiveHelpButton
+            id="cqm-home-stories-accordion-btn"
+            accent="teal"
+            isRtl={rtl}
+            title={t.cqmHomeStoriesTitle}
+            purpose={t.cqmHomeStoriesPurpose}
+            controls={t.cqmHomeStoriesControls}
+            instructions={t.cqmHomeStoriesInstructions}
+            labels={cqmLabels}
+          />
         </div>
       </div>
 
@@ -118,9 +139,21 @@ export const RescuedLivelihoodsSection: React.FC<RescuedLivelihoodsSectionProps>
                   </div>
                 </div>
 
-                <span className="text-[10px] font-mono font-bold bg-teal-500/10 text-teal-300 border border-teal-500/20 px-2.5 py-1 rounded-lg">
-                  {story.platform}
-                </span>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <span className="text-[10px] font-mono font-bold bg-teal-500/10 text-teal-300 border border-teal-500/20 px-2.5 py-1 rounded-lg">
+                    {story.platform}
+                  </span>
+                  <CognitiveHelpButton
+                    id={`cqm-home-story-${story.id}-btn`}
+                    accent="teal"
+                    isRtl={rtl}
+                    title={t.cqmHomeStoryCardTitle}
+                    purpose={t.cqmHomeStoryCardPurpose}
+                    controls={t.cqmHomeStoryCardControls}
+                    instructions={t.cqmHomeStoryCardInstructions}
+                    labels={cqmLabels}
+                  />
+                </div>
               </div>
 
               {/* Title & Quote */}

@@ -10,6 +10,7 @@ import {
   UserCheck,
 } from 'lucide-react';
 import { eventBus } from '../../services/eventBus';
+import { HelpTooltip } from '../common/HelpTooltip';
 
 export interface SupporterCockpitHeaderProps {
   isAr: boolean;
@@ -68,11 +69,6 @@ export const SupporterCockpitHeader: React.FC<SupporterCockpitHeaderProps> = Rea
                 {isAr ? 'لوحة تحكم القنوات المختارة' : 'Selected Channels Cockpit'}
               </span>
             </div>
-            <p className="text-xs text-slate-400 max-w-2xl leading-relaxed">
-              {isAr
-                ? 'شاشة حسابك المباشرة لإدارة ومتابعة القنوات التي اخترت دعمها من شاشة المنصة الرئيسية، للوصول السريع إليها، وتجميد الدعم أو إضافة قنوات جديدة.'
-                : 'Your supporter dashboard to manage and access the channels you selected from the main platform, freeze/unfreeze support, and add more channels.'}
-            </p>
           </div>
         </div>
 
@@ -126,6 +122,8 @@ export const SupporterCockpitHeader: React.FC<SupporterCockpitHeaderProps> = Rea
             <ShieldCheck className="w-4 h-4 text-blue-400 shrink-0" />
             <span>{isAr ? 'قطاع الكفالة' : 'Sponsorship'}</span>
           </button>
+
+          <HelpTooltip id="cqm-cs-cockpit-btn" helpKey="csCockpit" accent="emerald" />
         </div>
       </div>
 

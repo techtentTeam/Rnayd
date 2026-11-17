@@ -14,6 +14,8 @@ import {
   GEOPOLITICAL_REGIONS,
   getRegionsForContinent,
 } from '../lib/geoData';
+import { isRTL, translations } from '../lib/i18n';
+import { CognitiveHelpButton } from './common/CognitiveHelpButton';
 import { PillarSegmentedSelector } from './filters/PillarSegmentedSelector';
 import { AiUnPrioritizationBanner } from './filters/AiUnPrioritizationBanner';
 import { GeographicDropdownsGrid } from './filters/GeographicDropdownsGrid';
@@ -89,6 +91,8 @@ export const GlobalGeographicFilterBar: React.FC<GlobalGeographicFilterBarProps>
   onReset,
 }) => {
   const isAr = lang === 'ar';
+  const t = translations[lang] || translations.ar;
+  const rtl = isRTL(lang);
 
   // Available geopolitical regions based on selected continent
   const availableRegions = useMemo(() => {
@@ -170,12 +174,23 @@ export const GlobalGeographicFilterBar: React.FC<GlobalGeographicFilterBarProps>
                   {isAr ? `${activeFiltersCount} فلتر نشط` : `${activeFiltersCount} Active`}
                 </span>
               )}
+              <CognitiveHelpButton
+                id="cqm-geo-filter-btn"
+                accent="emerald"
+                isRtl={rtl}
+                title={t.cqmGeoFilterTitle}
+                purpose={t.cqmGeoFilterPurpose}
+                controls={t.cqmGeoFilterControls}
+                instructions={t.cqmGeoFilterInstructions}
+                labels={{
+                  openTooltip: t.cqmOpenHelpTooltip,
+                  closeLabel: t.cqmCloseHelp,
+                  purposeLabel: t.cqmPurposeLabel,
+                  controlsLabel: t.cqmControlsLabel,
+                  instructionsLabel: t.cqmInstructionsLabel,
+                }}
+              />
             </div>
-            <p className="text-[10px] sm:text-[11px] text-slate-400 font-normal leading-relaxed">
-              {isAr
-                ? 'فلترة مزدوجة معتمدة: (1) الأفراد ودعم محتواهم للتمكين المستقل | (2) المبادرات والفرق الجماعية التطوعية غير الربحية لتبني الداعمين والمشاهير'
-                : 'Verified Dual-Pillar Filter: (1) Individual Creators & Content Support | (2) Non-Profit Collective Volunteer Initiatives'}
-            </p>
           </div>
         </div>
 

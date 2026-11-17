@@ -1,9 +1,10 @@
 import React, { useState, useCallback, useMemo } from 'react';
 import { ArrowLeftRight, Award, CheckCircle2, ChevronDown, Filter, Globe, Info, Search, Share2, Tag, Tv, UserCheck, Users, Video, XCircle, Zap } from 'lucide-react';
 import { JasmineCelebrity, Language } from '../types';
-import { translations } from '../lib/i18n';
+import { translations, isRTL } from '../lib/i18n';
 import { JasmineMediaCard } from './JasmineMediaCard';
 import { getJasmineSupportedCountries } from '../lib/geoData';
+import { CognitiveHelpButton } from './common/CognitiveHelpButton';
 
 
 export interface JasmineSectorViewProps {
@@ -26,8 +27,20 @@ export const JasmineSectorView: React.FC<JasmineSectorViewProps> = ({
   isGhostMode = false,
   onNavigateToSupporterPortal,
 }) => {
-  const t = translations[lang];
+  const t = translations[lang] || translations.ar;
   const isAr = lang === 'ar';
+  const rtl = isRTL(lang);
+
+  const cqmLabels = useMemo(
+    () => ({
+      openTooltip: t.cqmOpenHelpTooltip,
+      closeLabel: t.cqmCloseHelp,
+      purposeLabel: t.cqmPurposeLabel,
+      controlsLabel: t.cqmControlsLabel,
+      instructionsLabel: t.cqmInstructionsLabel,
+    }),
+    [t]
+  );
 
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
@@ -155,27 +168,33 @@ export const JasmineSectorView: React.FC<JasmineSectorViewProps> = ({
 
 
   return (
-    <div className="w-full px-2 sm:px-4 space-y-5 dir-rtl text-right">
+    <div dir={rtl ? 'rtl' : 'ltr'} className={`w-full px-2 sm:px-4 space-y-5 ${rtl ? 'text-right' : 'text-left'}`}>
       {/* 1. Sovereign Header Banner — Honor & Recognition Wall */}
       <div className="bg-gradient-to-r from-amber-950/80 via-slate-900 to-amber-950/60 border border-amber-500/40 rounded-3xl p-5 md:p-7 shadow-2xl relative overflow-hidden">
         <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-amber-500 via-emerald-500 to-amber-500"></div>
 
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
           <div className="space-y-2.5">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-500/15 text-amber-300 text-xs font-bold border border-amber-500/30 shadow-inner">
-              <Award className="w-4 h-4 text-amber-400" />
-              <span>{isAr ? 'قطاع الياسمين: لوحة شرف ومعاينة صامتة' : 'Jasmine Sector: Sovereign Honor Wall'}</span>
+            <div className="flex items-center gap-2 flex-wrap">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-500/15 text-amber-300 text-xs font-bold border border-amber-500/30 shadow-inner">
+                <Award className="w-4 h-4 text-amber-400" />
+                <span>{isAr ? 'قطاع الياسمين: لوحة شرف ومعاينة صامتة' : 'Jasmine Sector: Sovereign Honor Wall'}</span>
+              </div>
+              <CognitiveHelpButton
+                id="cqm-jasmine-banner-btn"
+                accent="amber"
+                isRtl={rtl}
+                title={t.cqmJasmineBannerTitle}
+                purpose={t.cqmJasmineBannerPurpose}
+                controls={t.cqmJasmineBannerControls}
+                instructions={t.cqmJasmineBannerInstructions}
+                labels={cqmLabels}
+              />
             </div>
 
             <h2 className="text-lg md:text-2xl font-black text-white tracking-wide leading-tight">
               {isAr ? 'لوحة شرف إشهار الداعمين والمشاهير الكافلين للقنوات' : 'Wall of Honor for Celebrity & Public Sponsors'}
             </h2>
-
-            <p className="text-slate-300 text-xs md:text-sm max-w-3xl leading-relaxed font-medium">
-              {isAr
-                ? 'واجهة إشهار ومعاينة صامتة تحتفي بكافة الشخصيات العامة والداعمين الذين كفلوا وتبنوا قنوات ميدانية معتمدة. إشهار إنساني شفاف يبرز الدور التمكيني للداعم بنسبة 100% بكلفة صفرية.'
-                : 'A ceremonial hall of honor recognizing public figures and sponsors adopting field channels with zero-bandwidth impact.'}
-            </p>
           </div>
 
           {/* Supporter Portal Banner Guidance Link */}
@@ -197,7 +216,7 @@ export const JasmineSectorView: React.FC<JasmineSectorViewProps> = ({
             <div className="p-1.5 rounded-xl bg-amber-500/15 text-amber-400 shrink-0">
               <Tv className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-400" />
             </div>
-            <div className="text-right min-w-0">
+            <div className={`${rtl ? 'text-right' : 'text-left'} min-w-0`}>
               <span className="block text-[9px] sm:text-xs text-amber-300/80 font-extrabold truncate leading-tight">{isAr ? 'إجمالي القنوات' : 'Total Channels'}</span>
               <span className="text-xs sm:text-base md:text-lg font-black text-amber-400 leading-none">{totalCampaigns}</span>
             </div>
@@ -207,7 +226,7 @@ export const JasmineSectorView: React.FC<JasmineSectorViewProps> = ({
             <div className="p-1.5 rounded-xl bg-emerald-500/15 text-emerald-400 shrink-0">
               <Users className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-400" />
             </div>
-            <div className="text-right min-w-0">
+            <div className={`${rtl ? 'text-right' : 'text-left'} min-w-0`}>
               <span className="block text-[9px] sm:text-xs text-emerald-300/80 font-extrabold truncate leading-tight">{isAr ? 'المبدعون المكفولون' : 'Adopted Creators'}</span>
               <span className="text-xs sm:text-base md:text-lg font-black text-emerald-400 leading-none">{adoptedCreatorsCount}</span>
             </div>
@@ -217,7 +236,7 @@ export const JasmineSectorView: React.FC<JasmineSectorViewProps> = ({
             <div className="p-1.5 rounded-xl bg-teal-500/15 text-teal-400 shrink-0">
               <CheckCircle2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-teal-400" />
             </div>
-            <div className="text-right min-w-0">
+            <div className={`${rtl ? 'text-right' : 'text-left'} min-w-0`}>
               <span className="block text-[9px] sm:text-xs text-teal-300/80 font-extrabold truncate leading-tight">{isAr ? 'محققو الاكتفاء' : 'Self-Sufficient'}</span>
               <span className="text-xs sm:text-base md:text-lg font-black text-teal-400 leading-none">{Math.max(3, Math.floor(adoptedCreatorsCount * 0.4))}</span>
             </div>
@@ -227,7 +246,7 @@ export const JasmineSectorView: React.FC<JasmineSectorViewProps> = ({
             <div className="p-1.5 rounded-xl bg-cyan-500/15 text-cyan-400 shrink-0">
               <Zap className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-cyan-400" />
             </div>
-            <div className="text-right min-w-0">
+            <div className={`${rtl ? 'text-right' : 'text-left'} min-w-0`}>
               <span className="block text-[9px] sm:text-xs text-cyan-300/80 font-extrabold truncate leading-tight">{isAr ? 'سرعة الاستجابة' : 'Response Speed'}</span>
               <span className="text-xs sm:text-base md:text-lg font-black text-cyan-400 leading-none">100%</span>
             </div>
@@ -289,6 +308,17 @@ export const JasmineSectorView: React.FC<JasmineSectorViewProps> = ({
                 <span>{isAr ? 'إعادة ضبط' : 'Reset'}</span>
               </button>
             )}
+
+            <CognitiveHelpButton
+              id="cqm-jasmine-filter-btn"
+              accent="amber"
+              isRtl={rtl}
+              title={t.cqmJasmineFilterTitle}
+              purpose={t.cqmJasmineFilterPurpose}
+              controls={t.cqmJasmineFilterControls}
+              instructions={t.cqmJasmineFilterInstructions}
+              labels={cqmLabels}
+            />
 
             <button
               type="button"
@@ -424,7 +454,19 @@ export const JasmineSectorView: React.FC<JasmineSectorViewProps> = ({
 
       {/* 3. Celebrity Honor Cards Grid (Zero-Wasted Pixels Edge-to-Edge) */}
       {filteredCelebrities.length === 0 ? (
-        <div className="bg-slate-900/60 border border-slate-800 rounded-2xl p-10 text-center space-y-3">
+        <div className="relative bg-slate-900/60 border border-slate-800 rounded-2xl p-10 text-center space-y-3">
+          <div className={`absolute top-3.5 ${rtl ? 'left-3.5' : 'right-3.5'}`}>
+            <CognitiveHelpButton
+              id="cqm-jasmine-empty-btn"
+              accent="amber"
+              isRtl={rtl}
+              title={t.cqmJasmineEmptyTitle}
+              purpose={t.cqmJasmineEmptyPurpose}
+              controls={t.cqmJasmineEmptyControls}
+              instructions={t.cqmJasmineEmptyInstructions}
+              labels={cqmLabels}
+            />
+          </div>
           <div className="w-12 h-12 rounded-full bg-amber-500/10 text-amber-400 flex items-center justify-center mx-auto border border-amber-500/20">
             <Video className="w-6 h-6" />
           </div>

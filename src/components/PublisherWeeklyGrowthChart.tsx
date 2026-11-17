@@ -15,6 +15,8 @@ import {
 } from 'recharts';
 
 import { TrustBadge } from './TrustBadge';
+import { translations, isRTL } from '../lib/i18n';
+import { CognitiveHelpButton } from './common/CognitiveHelpButton';
 
 export interface PublisherWeeklyGrowthChartProps {
   publishers: Publisher[];
@@ -40,9 +42,22 @@ export const PublisherWeeklyGrowthChart: React.FC<PublisherWeeklyGrowthChartProp
   publishers,
   lang,
 }) => {
+  const t = translations[lang] || translations.ar;
   const isAr = lang === 'ar';
+  const rtl = isRTL(lang);
   const [selectedPublisherId, setSelectedPublisherId] = useState<string>('ALL');
   const [chartType, setChartType] = useState<'line' | 'area'>('area');
+
+  const cqmLabels = useMemo(
+    () => ({
+      openTooltip: t.cqmOpenHelpTooltip,
+      closeLabel: t.cqmCloseHelp,
+      purposeLabel: t.cqmPurposeLabel,
+      controlsLabel: t.cqmControlsLabel,
+      instructionsLabel: t.cqmInstructionsLabel,
+    }),
+    [t]
+  );
 
   // Generate week labels for the past 6 weeks
   const weekLabels = useMemo(() => {
@@ -102,20 +117,23 @@ export const PublisherWeeklyGrowthChart: React.FC<PublisherWeeklyGrowthChartProp
     <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-6 shadow-xl">
       {/* Header & Controls */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <span className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-              <TrendingUp className="w-4 h-4" />
-            </span>
-            <h3 className="text-base font-bold text-white">
-              {isAr ? 'مسار نمو زيارات الناشرين (الأسابيع الـ 6 الماضية)' : 'Publishers Visitor Growth Trend (Past 6 Weeks)'}
-            </h3>
-          </div>
-          <p className="text-xs text-slate-400">
-            {isAr
-              ? 'تتبع تحليلي لتصاعد إعادة التوجيه والإقبال الجماهيري لكل قناة على مدار الـ 42 يوماً الأخيرة'
-              : 'Analytical tracking of traffic redirection scale and visitor engagement over the last 42 days'}
-          </p>
+        <div className="flex items-center gap-2">
+          <span className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+            <TrendingUp className="w-4 h-4" />
+          </span>
+          <h3 className="text-base font-bold text-white">
+            {isAr ? 'مسار نمو زيارات الناشرين (الأسابيع الـ 6 الماضية)' : 'Publishers Visitor Growth Trend (Past 6 Weeks)'}
+          </h3>
+          <CognitiveHelpButton
+            id="cqm-analytics-weekly-growth-header-btn"
+            accent="emerald"
+            isRtl={rtl}
+            title={t.cqmAnalyticsGrowthHeaderTitle}
+            purpose={t.cqmAnalyticsGrowthHeaderPurpose}
+            controls={t.cqmAnalyticsGrowthHeaderControls}
+            instructions={t.cqmAnalyticsGrowthHeaderInstructions}
+            labels={cqmLabels}
+          />
         </div>
 
         {/* Action Controls */}
@@ -210,7 +228,7 @@ export const PublisherWeeklyGrowthChart: React.FC<PublisherWeeklyGrowthChartProp
       </div>
 
       {/* Main Recharts Container */}
-      <div className="h-80 w-full pt-2">
+      <div className="h-80 w-full pt-2 relative">
         <ResponsiveContainer width="100%" height="100%">
           {selectedPublisherId === 'ALL' ? (
             chartType === 'area' ? (
@@ -320,6 +338,18 @@ export const PublisherWeeklyGrowthChart: React.FC<PublisherWeeklyGrowthChartProp
             </AreaChart>
           )}
         </ResponsiveContainer>
+        <div className={`absolute top-1 ${rtl ? 'left-1' : 'right-1'} z-10`}>
+          <CognitiveHelpButton
+            id="cqm-analytics-weekly-growth-chart-btn"
+            accent="emerald"
+            isRtl={rtl}
+            title={t.cqmAnalyticsGrowthChartTitle}
+            purpose={t.cqmAnalyticsGrowthChartPurpose}
+            controls={t.cqmAnalyticsGrowthChartControls}
+            instructions={t.cqmAnalyticsGrowthChartInstructions}
+            labels={cqmLabels}
+          />
+        </div>
       </div>
     </div>
   );

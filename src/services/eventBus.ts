@@ -13,7 +13,9 @@ export type SectorEventType =
   | 'AUDIT_LOG_ADDED'
   | 'SUPPORTED_CHANNELS_UPDATED'
   | 'STOPWATCH_STATS_UPDATED'
-  | 'VERIFICATION_REQUEST_ADDED';
+  | 'VERIFICATION_REQUEST_ADDED'
+  | 'VERIFICATION_DECISION_MADE'
+  | 'REPORT_RESOLVED';
 
 export interface SectorEvent<T = unknown> {
   type: SectorEventType;

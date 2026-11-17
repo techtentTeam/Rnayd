@@ -21,6 +21,7 @@ import {
 } from '../../lib/geoData';
 import { getPlatformIcon } from '../../lib/platformIcons';
 import { PlatformSelectorCard } from './PlatformSelectorCard';
+import { HelpTooltip } from '../common/HelpTooltip';
 
 export interface MarketplaceSearchBarProps {
   lang: Language;
@@ -212,25 +213,23 @@ export const MarketplaceSearchBar: React.FC<MarketplaceSearchBarProps> = React.m
                 </span>
               )}
             </h3>
-            <p className="text-[11px] text-slate-400">
-              {isAr
-                ? 'استكشاف فوري بالاسم، المنصة الإقليمية/العالمية، مجالات التخصص الميدانية، أو الفئات الإعلامية'
-                : 'Instant discovery by name, regional/global platform, humanitarian fields, or media categories'}
-            </p>
           </div>
         </div>
 
-        {/* Global Reset Button for local discovery filters */}
-        {activeFiltersCount > 0 && (
-          <button
-            type="button"
-            onClick={handleResetLocalFilters}
-            className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-rose-300 hover:text-rose-200 text-xs font-semibold transition border border-rose-500/30"
-          >
-            <X className="w-3.5 h-3.5" />
-            <span>{isAr ? 'مسح الفلاتر' : 'Clear Filters'}</span>
-          </button>
-        )}
+        {/* Global Reset Button & CQM Help */}
+        <div className="flex items-center gap-2 shrink-0">
+          {activeFiltersCount > 0 && (
+            <button
+              type="button"
+              onClick={handleResetLocalFilters}
+              className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-rose-300 hover:text-rose-200 text-xs font-semibold transition border border-rose-500/30"
+            >
+              <X className="w-3.5 h-3.5" />
+              <span>{isAr ? 'مسح الفلاتر' : 'Clear Filters'}</span>
+            </button>
+          )}
+          <HelpTooltip id="cqm-mkt-search-hub-btn" helpKey="mktSearchHub" lang={lang} accent="emerald" />
+        </div>
       </div>
 
       {/* Row 1: Search Input & Platform Selector (Zero-Wasted-Pixel Optimization) */}

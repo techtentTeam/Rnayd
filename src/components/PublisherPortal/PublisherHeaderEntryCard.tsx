@@ -2,6 +2,7 @@ import React from 'react';
 import { Crown, LogIn, ShieldCheck, UserPlus } from 'lucide-react';
 import { Language } from '../../types';
 import { translations } from '../../lib/i18n';
+import { HelpTooltip } from '../common/HelpTooltip';
 
 interface PublisherHeaderEntryCardProps {
   isAr: boolean;
@@ -89,13 +90,16 @@ export const PublisherHeaderEntryCard: React.FC<PublisherHeaderEntryCardProps> =
 
       {/* Specialized Guidance Banner: If a weak/vulnerable publisher applies (Selector 4) */}
       <div className="mt-5 pt-4 border-t border-slate-800/80 bg-slate-950/90 rounded-xl p-4 space-y-2 border border-emerald-500/20">
-        <div className="flex items-center gap-2 text-amber-400 font-bold text-xs">
-          <ShieldCheck className="w-4 h-4 text-amber-400 shrink-0" />
-          <span>
-            {t.governanceWeakDirectiveTitle || (isAr
-              ? 'دليل مظلة الحوكمة: ماذا لو كنت ناشراً مستجداً، ضعيف الوصول، أو قناة صغيرة تحتاج لتمكين ودعم؟'
-              : 'Governance Directive: Support for New or Low-Visibility Field Channels')}
-          </span>
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-amber-400 font-bold text-xs">
+            <ShieldCheck className="w-4 h-4 text-amber-400 shrink-0" />
+            <span>
+              {t.governanceWeakDirectiveTitle || (isAr
+                ? 'دليل مظلة الحوكمة: ماذا لو كنت ناشراً مستجداً، ضعيف الوصول، أو قناة صغيرة تحتاج لتمكين ودعم؟'
+                : 'Governance Directive: Support for New or Low-Visibility Field Channels')}
+            </span>
+          </div>
+          <HelpTooltip id="cqm-pub-entry-header-btn" helpKey="pubEntryHeader" lang={lang} accent="emerald" />
         </div>
         <p className="text-[11px] sm:text-xs text-slate-300 leading-relaxed">
           {t.governanceWeakDirectiveDesc || (isAr

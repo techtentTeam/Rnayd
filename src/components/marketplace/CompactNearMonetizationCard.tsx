@@ -1,8 +1,10 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { ExternalLink, MapPin, Sparkles, TrendingUp } from 'lucide-react';
 import { Publisher, PublisherCardProps } from '../../types';
 import { calculateMonetizationProgress } from '../../lib/monetizationEngine';
 import { usePublisherCardAutoTranslation } from '../../hooks/usePublisherCardAutoTranslation';
+import { translations, isRTL } from '../../lib/i18n';
+import { CognitiveHelpButton } from '../common/CognitiveHelpButton';
 
 /**
  * COMPACT NEAR MONETIZATION CARD
@@ -21,12 +23,26 @@ export const CompactNearMonetizationCard: React.FC<PublisherCardProps> = React.m
     onOpenPublisherLink,
     onViewInCore,
     onViewPublisherInCore,
+    showCognitiveHelp = false,
   } = props;
 
   const publisher = (rawPublisher || pub) as Publisher | undefined;
   if (!publisher) return null;
 
   const isAr = customIsAr !== undefined ? customIsAr : lang === 'ar';
+  const t = translations[lang] || translations.ar;
+  const rtl = isRTL(lang);
+
+  const cqmLabels = useMemo(
+    () => ({
+      openTooltip: t.cqmOpenHelpTooltip,
+      closeLabel: t.cqmCloseHelp,
+      purposeLabel: t.cqmPurposeLabel,
+      controlsLabel: t.cqmControlsLabel,
+      instructionsLabel: t.cqmInstructionsLabel,
+    }),
+    [t]
+  );
 
   const handleOpen = React.useCallback(() => {
     if (onOpenPublisher) {
@@ -73,9 +89,23 @@ export const CompactNearMonetizationCard: React.FC<PublisherCardProps> = React.m
           </div>
         </div>
 
-        <span className="text-[10px] font-mono font-bold bg-slate-900 text-amber-300 border border-amber-500/30 px-2.5 py-1 rounded-lg">
-          {publisher.platform}
-        </span>
+        <div className="flex items-center gap-1.5 shrink-0">
+          <span className="text-[10px] font-mono font-bold bg-slate-900 text-amber-300 border border-amber-500/30 px-2.5 py-1 rounded-lg">
+            {publisher.platform}
+          </span>
+          {showCognitiveHelp && (
+            <CognitiveHelpButton
+              id={`cqm-dalal-card-${publisher.id}-btn`}
+              accent="teal"
+              isRtl={rtl}
+              title={t.cqmDalalCardTitle}
+              purpose={t.cqmDalalCardPurpose}
+              controls={t.cqmDalalCardControls}
+              instructions={t.cqmDalalCardInstructions}
+              labels={cqmLabels}
+            />
+          )}
+        </div>
       </div>
 
       {/* Progress bar */}

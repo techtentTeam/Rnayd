@@ -1,6 +1,7 @@
 import React from 'react';
 import { Scale, Sparkles, CheckCircle2 } from 'lucide-react';
 import { COVENANT_ARTICLES } from './covenantData';
+import { HelpTooltip } from '../common/HelpTooltip';
 
 interface CovenantArticlesListProps {
   isAr: boolean;
@@ -24,9 +25,12 @@ export const CovenantArticlesList: React.FC<CovenantArticlesListProps> = ({
             {isAr ? 'بنود ومواد ميثاق الكفالة السيادي (إلزامية القبول)' : 'Sovereign Covenant Articles (Mandatory)'}
           </h2>
         </div>
-        <span className="text-xs font-mono font-bold text-blue-300 bg-blue-950/60 border border-blue-500/30 px-2.5 py-1 rounded-lg">
-          {acceptedCount} / {COVENANT_ARTICLES.length} {isAr ? 'مقبولة' : 'Accepted'}
-        </span>
+        <div className="flex items-center gap-2 shrink-0">
+          <span className="text-xs font-mono font-bold text-blue-300 bg-blue-950/60 border border-blue-500/30 px-2.5 py-1 rounded-lg">
+            {acceptedCount} / {COVENANT_ARTICLES.length} {isAr ? 'مقبولة' : 'Accepted'}
+          </span>
+          <HelpTooltip id="cqm-covenant-articles-btn" helpKey="covenantArticles" accent="amber" />
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-3">

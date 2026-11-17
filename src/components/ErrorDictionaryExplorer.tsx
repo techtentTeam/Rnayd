@@ -22,6 +22,7 @@ import {
   SOVEREIGN_SECTORS_CATALOG,
   SOVEREIGN_SEVERITY_OPTIONS,
 } from '../data/errorDictionary';
+import { HelpTooltip } from './common/HelpTooltip';
 
 // ============================================================================
 // SSOT Constants (Article 2 - SSOT Sanctity: Imported from centralized data layer)
@@ -215,6 +216,9 @@ export const ErrorDictionaryExplorer: React.FC<ErrorDictionaryExplorerProps> = R
       {/* Header Banner */}
       <div className="bg-slate-900 text-white rounded-2xl p-6 sm:p-8 shadow-xl relative overflow-hidden border border-slate-800">
         <div className="absolute top-0 right-0 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl -mr-20 -mt-20 pointer-events-none" />
+        <div className="absolute top-4 end-4 z-20">
+          <HelpTooltip id="cqm-err-explorer-btn" helpKey="errExplorer" lang={lang} accent="emerald" />
+        </div>
         <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
           <div className="space-y-2 max-w-2xl">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-medium border border-emerald-500/30">
@@ -224,11 +228,6 @@ export const ErrorDictionaryExplorer: React.FC<ErrorDictionaryExplorerProps> = R
             <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
               {lang === 'ar' ? 'كشاف القاموس السيادي للأخطاء' : 'SSOT Error Dictionary Explorer'}
             </h2>
-            <p className="text-slate-300 text-sm leading-relaxed">
-              {lang === 'ar'
-                ? 'وحدة كشاف برمجية مرنة وموفرة للموارد بالكامل تعتمد على useMemo لفلترة وبحث رموز الأخطاء السيادية محلياً على هاتف الكابتن دون استهلاك نبضات قراءة إضافية من السيرفر، مع فحص دقيق للإجراء الوقائي الآلي على مستوى الحافة لتأمين عدالة السوق وحصانة الأرصدة.'
-                : 'A resource-efficient local error dictionary explorer using client-side memoization for instant zero-server-cost security code lookup and dynamic edge preventive action reveals.'}
-            </p>
           </div>
 
           <div className="bg-slate-800/80 backdrop-blur-md rounded-xl p-4 border border-slate-700/60 flex items-center gap-4 w-full md:w-auto justify-between">

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Publisher } from './types';
+import { Publisher, Language } from './types';
 import { useAppState } from './hooks/useAppState';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
@@ -18,7 +18,6 @@ import { AnalyticsView } from './components/AnalyticsView';
 import { HybridImpactView } from './components/HybridImpactView';
 import { ErrorDictionaryExplorer } from './components/ErrorDictionaryExplorer';
 import { AIAssistantDrawer } from './components/AIAssistantDrawer';
-import { FloatingAIButton } from './components/FloatingAIButton';
 import { PwaInstallBanner } from './components/PwaInstallBanner';
 import { FairEngineConfigModal } from './components/FairEngineConfigModal';
 import { FocusedModeView } from './components/FocusedModeView';
@@ -28,7 +27,12 @@ import { AppSettingsModal } from './components/AppSettingsModal';
 import { ContextualMobileNav } from './components/layout/ContextualMobileNav';
 import { usePwaInstall } from './hooks/usePwaInstall';
 import { sanitizeAndVerifyOutboundUrl } from './lib/outboundSecurity';
+import { sanitizeBlogSection } from './lib/blogAddressUtils';
 import { apiAdapter } from './services/apiAdapter';
+import { sectorInterconnector } from './services/sectorInterconnector';
+import { triggerGoogleWebTranslate } from './services/translationService';
+import { initialRescuedStories } from './data/initialData';
+import { LanguageProvider } from './lib/i18n';
 
 /**
  * Noor Al-Amani Platform - Main Application Component
@@ -79,6 +83,8 @@ export default function App() {
     setFocusModePublishers,
     isBlogModalOpen,
     setIsBlogModalOpen,
+    blogInitialSection,
+    setBlogInitialSection,
     handleConfirmPwaInstall,
     handleRecordAction,
     handleAddReport,
@@ -144,6 +150,7 @@ export default function App() {
             platform: targetPublisher.platform,
             timestamp: new Date().toISOString(),
           });
+          sectorInterconnector.notifyPublisherVisited(targetPublisher, targetPublisher.platform);
         } else {
           console.info(`[ANTI-FRAUD] Duplicate visit throttled by server for "${targetPublisher.name}"`);
         }
@@ -195,13 +202,27 @@ export default function App() {
     setFocusModePublishers(null);
   }, [setFocusModePublishers]);
 
-  const handleOpenBlogModal = React.useCallback(() => {
+  const handleOpenBlogModal = React.useCallback((sectionId?: string) => {
+    setBlogInitialSection(sanitizeBlogSection(sectionId));
     setIsBlogModalOpen(true);
-  }, [setIsBlogModalOpen]);
+  }, [setBlogInitialSection, setIsBlogModalOpen]);
 
   const handleCloseBlogModal = React.useCallback(() => {
     setIsBlogModalOpen(false);
-  }, [setIsBlogModalOpen]);
+    setBlogInitialSection('sec-title');
+    if (typeof window !== 'undefined') {
+      try {
+        const url = new URL(window.location.href);
+        if (url.searchParams.has('blog') || url.searchParams.has('section')) {
+          url.searchParams.delete('blog');
+          url.searchParams.delete('section');
+          window.history.replaceState(window.history.state, '', url.toString());
+        }
+      } catch {
+        // Ignore URL cleanup errors
+      }
+    }
+  }, [setBlogInitialSection, setIsBlogModalOpen]);
 
   const handleOpenPwaModal = React.useCallback(() => {
     setIsPwaPromptOpen(true);
@@ -259,8 +280,19 @@ export default function App() {
     setIsAiDrawerOpen(true);
   }, [setIsAiDrawerOpen, lang]);
 
+  const handleSelectSettingsLanguage = React.useCallback(
+    (nextLang: Language) => {
+      setLang(nextLang);
+      if (nextLang !== 'ar') {
+        triggerGoogleWebTranslate(nextLang);
+      }
+    },
+    [setLang]
+  );
+
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-emerald-500/30 selection:text-emerald-200">
+    <LanguageProvider lang={lang}>
+      <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-emerald-500/30 selection:text-emerald-200">
       {/* Platform Header */}
       <Header
         currentTab={currentTab}
@@ -268,9 +300,6 @@ export default function App() {
         lang={lang}
         setLang={setLang}
         role={role}
-        setRole={setRole}
-        isReadingMode={isReadingMode}
-        onToggleReadingMode={setIsReadingMode}
         onOpenSettings={handleOpenSettings}
         onOpenAiAssistant={handleOpenAiAssistant}
         onOpenFocusMode={handleOpenFocusMode}
@@ -287,13 +316,10 @@ export default function App() {
                 onNavigateTab={handleTabChange}
                 totalPublishersCount={publishers.length}
                 totalVisitsCount={totalVisitsCount}
-                supportedChannelsCount={supportedChannelIds.length}
                 dalalCount={dalalChannels.length}
                 raedaCount={raedaArchive.length}
-                spotlightPublisher={spotlightPublisher}
-                publishers={publishers}
+                stories={initialRescuedStories}
                 onOpenBlogModal={handleOpenBlogModal}
-                onOpenPublisherLink={handleOpenPublisherLink}
               />
             </React.Suspense>
           </SectorErrorBoundary>
@@ -467,11 +493,6 @@ export default function App() {
       <Footer lang={lang} onNavigate={handleTabChange} />
 
       {/* Drawers & Modals */}
-      <FloatingAIButton
-        onClick={handleOpenAiAssistant}
-        lang={lang}
-      />
-
       <AIAssistantDrawer
         isOpen={isAiDrawerOpen}
         onClose={handleCloseAiAssistant}
@@ -515,6 +536,7 @@ export default function App() {
         lang={lang}
         isReadingMode={isReadingMode}
         onToggleReadingMode={setIsReadingMode}
+        initialSection={blogInitialSection}
       />
 
       <AppSettingsModal
@@ -523,7 +545,7 @@ export default function App() {
         isReadingMode={isReadingMode}
         onToggleReadingMode={setIsReadingMode}
         lang={lang}
-        setLang={setLang}
+        setLang={handleSelectSettingsLanguage}
         role={role}
         setRole={setRole}
         onNavigateTab={handleTabChange}
@@ -537,6 +559,7 @@ export default function App() {
         setCurrentTab={handleTabChange}
         lang={lang}
       />
-    </div>
+      </div>
+    </LanguageProvider>
   );
 }

@@ -2,6 +2,7 @@ import React from 'react';
 import { CheckCircle2, HistoryIcon, ShieldCheck, Trash2 } from 'lucide-react';
 
 import { Publisher } from '../../types';
+import { HelpTooltip } from '../common/HelpTooltip';
 
 interface SystemSweeperTabProps {
   publishers: Publisher[];
@@ -26,24 +27,24 @@ export const SystemSweeperTab: React.FC<SystemSweeperTabProps> = React.memo(({
             <Trash2 className="w-5 h-5 text-amber-400" />
             <span>المكنسة البرمجية للحفظ والتطهير الذاتي (System Sweeper Engine)</span>
           </h3>
-          <p className="text-xs text-slate-300">
-            تطهير السجلات المؤقتة، إزالة الروابط المكسورة، وتطبيق آليات العدالة لمنع استغلال الذاكرة والخمول.
-          </p>
         </div>
 
-        <button
-          type="button"
-          onClick={onRunSweeper}
-          disabled={sweeperRunning}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition shadow-lg cursor-pointer ${
-            sweeperRunning
-              ? 'bg-slate-800 text-slate-500 cursor-not-allowed'
-              : 'bg-amber-500 text-slate-950 hover:bg-amber-400'
-          }`}
-        >
-          <ShieldCheck className="w-4 h-4" />
-          <span>{sweeperRunning ? 'جارٍ تشغيل المكنسة...' : 'تشغيل المكنسة البرمجية الآن'}</span>
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={onRunSweeper}
+            disabled={sweeperRunning}
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition shadow-lg cursor-pointer ${
+              sweeperRunning
+                ? 'bg-slate-800 text-slate-500 cursor-not-allowed'
+                : 'bg-amber-500 text-slate-950 hover:bg-amber-400'
+            }`}
+          >
+            <ShieldCheck className="w-4 h-4" />
+            <span>{sweeperRunning ? 'جارٍ تشغيل المكنسة...' : 'تشغيل المكنسة البرمجية الآن'}</span>
+          </button>
+          <HelpTooltip id="cqm-admin-sweeper-btn" helpKey="adminSweeper" accent="amber" />
+        </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">

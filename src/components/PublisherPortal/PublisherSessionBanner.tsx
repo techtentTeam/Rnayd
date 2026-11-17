@@ -2,6 +2,7 @@ import React from 'react';
 import { Plus, ShieldCheck, TrendingUp, Radio } from 'lucide-react';
 import { Language, Publisher } from '../../types';
 import { translations } from '../../lib/i18n';
+import { HelpTooltip } from '../common/HelpTooltip';
 
 interface PublisherSessionBannerProps {
   isAr: boolean;
@@ -97,6 +98,7 @@ export const PublisherSessionBanner: React.FC<PublisherSessionBannerProps> = ({
           >
             {t.logoutBtn || (isAr ? 'تسجيل الخروج' : 'Logout')}
           </button>
+          <HelpTooltip id="cqm-pub-session-btn" helpKey="pubSession" lang={lang} accent="emerald" />
         </div>
       </div>
 

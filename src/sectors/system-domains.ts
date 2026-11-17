@@ -363,7 +363,7 @@ export const SYSTEM_DOMAINS_CATALOG: Record<string, SystemDomainTrackBoundary> =
         'src/components/AIAssistantDrawer.tsx (Interactive Assistant Drawer & Chat Workspace)',
       ],
       dumbComponents: [
-        'src/components/FloatingAIButton.tsx',
+        'src/components/header/HeaderControlsToolbar.tsx',
       ],
       customHooks: [
         'src/hooks/useAIAssistant.ts (Chat History, Streaming Handler, and Question Suggestions)',

@@ -1,5 +1,6 @@
 import React from 'react';
 import { Sliders, RotateCcw, ChevronDown } from 'lucide-react';
+import { HelpTooltip } from '../../common/HelpTooltip';
 
 interface FilterPanelHeaderProps {
   isAr: boolean;
@@ -49,11 +50,6 @@ export const FilterPanelHeader: React.FC<FilterPanelHeaderProps> = React.memo(({
               {totalChannelsCount} {isAr ? 'قناة' : 'Channels'}
             </span>
           </h3>
-          <p className="text-[11px] text-slate-400 font-medium">
-            {isAr
-              ? 'تصفية القنوات حسب البحث، الأقاليم الجيوسياسية، تخصصات العمل، الأزمات الحادة (IPC-5)، والمنصات'
-              : 'Filter channels by live search, geopolitical regions, domains, IPC-5 crises, and platforms'}
-          </p>
         </div>
       </div>
 
@@ -80,6 +76,7 @@ export const FilterPanelHeader: React.FC<FilterPanelHeaderProps> = React.memo(({
         >
           <ChevronDown className={`w-4 h-4 text-amber-400 transition-transform duration-300 ${isFilterAccordionOpen ? 'rotate-180' : ''}`} />
         </button>
+        <HelpTooltip id="cqm-sup-explore-filters-btn" helpKey="supExploreFilters" accent="amber" />
       </div>
     </div>
   );

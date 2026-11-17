@@ -4,6 +4,7 @@ import { Crown, Eye, EyeOff, FileCheck2, HeartHandshake, LogOut, Radio, ShieldCh
 import { SupporterProfileData } from './supporterMockData';
 import { Publisher, isGodfatherSponsorship } from '../../types';
 import { eventBus } from '../../services/eventBus';
+import { HelpTooltip } from '../common/HelpTooltip';
 
 interface SupporterHeaderProps {
   supporterProfile: SupporterProfileData;
@@ -192,6 +193,8 @@ export const SupporterHeader: React.FC<SupporterHeaderProps> = React.memo(({
                 </>
               )}
             </button>
+
+            <HelpTooltip id="cqm-sup-header-card-btn" helpKey="supHeaderCard" accent="amber" />
           </div>
         </div>
       </div>

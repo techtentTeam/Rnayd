@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { MapPin } from 'lucide-react';
 import * as d3 from 'd3';
 import { Language } from '../../types';
+import { HelpTooltip } from '../common/HelpTooltip';
 
 
 interface GeographicalHeatmapProps {
@@ -185,21 +186,18 @@ export const GeographicalHeatmap: React.FC<GeographicalHeatmapProps> = ({ lang }
 
   return (
     <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2">
         <h3 className="text-sm font-bold text-white flex items-center gap-2">
           <MapPin className="w-4 h-4 text-teal-400" />
           <span>{isAr ? 'التوزيع الجغرافي للفرص الإنسانية (Heatmap)' : 'Geographical Distribution Heatmap'}</span>
         </h3>
-        <span className="text-[10px] text-teal-400 bg-teal-500/10 px-2 py-1 rounded font-mono border border-teal-500/20">
-          D3.js ENGINE
-        </span>
+        <div className="flex items-center gap-2">
+          <span className="text-[10px] text-teal-400 bg-teal-500/10 px-2 py-1 rounded font-mono border border-teal-500/20">
+            D3.js ENGINE
+          </span>
+          <HelpTooltip id="cqm-analytics-heatmap-btn" helpKey="analyticsHeatmap" lang={lang} accent="teal" />
+        </div>
       </div>
-      
-      <p className="text-xs text-slate-400 leading-relaxed max-w-xl">
-        {isAr 
-          ? 'خريطة حرارية تفاعلية توضح الكثافة الجغرافية لتوزيع فرص الدعم والمبادرات عبر محافظات قطاع غزة.' 
-          : 'Interactive heatmap showing the geographical density of support opportunities and initiatives across Gaza governorates.'}
-      </p>
 
       <div 
         ref={containerRef} 

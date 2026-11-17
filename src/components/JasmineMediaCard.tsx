@@ -1,7 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { ArrowUpRight, Award, Check, Copy, ShieldAlert, ShieldCheck, X, Youtube } from 'lucide-react';
 import { JasmineCelebrity, Language } from '../types';
 import { parseAndValidateJasmineVideo, JasmineVideoArchiveItem } from '../services/jasmineService';
+import { translations, isRTL } from '../lib/i18n';
+import { CognitiveHelpButton } from './common/CognitiveHelpButton';
 
 
 export interface JasmineMediaCardProps {
@@ -44,7 +46,20 @@ export const JasmineMediaCard: React.FC<JasmineMediaCardProps> = React.memo(({
   fallbackUrl,
 }) => {
   const isAr = lang === 'ar';
+  const t = translations[lang] || translations.ar;
+  const rtl = isRTL(lang);
   const [isGuardModalOpen, setIsGuardModalOpen] = useState<boolean>(false);
+
+  const cqmLabels = useMemo(
+    () => ({
+      openTooltip: t.cqmOpenHelpTooltip,
+      closeLabel: t.cqmCloseHelp,
+      purposeLabel: t.cqmPurposeLabel,
+      controlsLabel: t.cqmControlsLabel,
+      instructionsLabel: t.cqmInstructionsLabel,
+    }),
+    [t]
+  );
 
   // Derive display values
   const effectiveCreatorName = item?.celebrityName || creatorName || (isAr ? 'داعم إنساني' : 'Humanitarian Supporter');
@@ -82,10 +97,22 @@ export const JasmineMediaCard: React.FC<JasmineMediaCardProps> = React.memo(({
             <span>{isAr ? 'موثق' : 'Verified'}</span>
           </span>
 
-          <span className="inline-flex items-center gap-1 text-[10px] font-extrabold text-amber-300 bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 rounded-full shadow-xs">
-            <Award className="w-3 h-3 text-amber-400 shrink-0" />
-            <span>{isAr ? 'بطاقة شرف' : 'Honor Card'}</span>
-          </span>
+          <div className="flex items-center gap-1 shrink-0">
+            <span className="inline-flex items-center gap-1 text-[10px] font-extrabold text-amber-300 bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 rounded-full shadow-xs">
+              <Award className="w-3 h-3 text-amber-400 shrink-0" />
+              <span>{isAr ? 'بطاقة شرف' : 'Honor Card'}</span>
+            </span>
+            <CognitiveHelpButton
+              id={`cqm-jasmine-card-${item?.id || 'default'}-btn`}
+              accent="amber"
+              isRtl={rtl}
+              title={t.cqmJasmineCardTitle}
+              purpose={t.cqmJasmineCardPurpose}
+              controls={t.cqmJasmineCardControls}
+              instructions={t.cqmJasmineCardInstructions}
+              labels={cqmLabels}
+            />
+          </div>
         </div>
 
         {/* Supporter Avatar Icon with Emerald/Gold Ring */}

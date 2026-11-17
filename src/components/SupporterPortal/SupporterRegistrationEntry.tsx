@@ -6,6 +6,7 @@ import { useSupporterRegistration } from '../../hooks/useSupporterRegistration';
 import { SupporterActiveCockpit } from './auth/SupporterActiveCockpit';
 import { SupporterLoginForm } from './auth/SupporterLoginForm';
 import { SupporterRegisterForm } from './auth/SupporterRegisterForm';
+import { HelpTooltip } from '../common/HelpTooltip';
 
 /*
   =============================================================================
@@ -93,16 +94,12 @@ export const SupporterRegistrationEntry: React.FC<SupporterRegistrationEntryProp
                   {isAr ? 'حساب كفيل مقفل' : 'Private Sponsor Account'}
                 </span>
               </div>
-              <p className="text-xs text-slate-300 mt-1 leading-relaxed">
-                {isAr
-                  ? 'هذه القمرة مخصصة حصرياً لمن يحملون حساب داعم/كفيل. يرجى تسجيل الدخول أو فتح حساب جديد لتفعيل صلاحيات الكفالة المعنوية وتوجيه القنوات.'
-                  : 'Tailored strictly for Supporter Account holders. Please sign in or register to unlock sponsorship and guidance features.'}
-              </p>
             </div>
           </div>
 
-          {/* Mode Switcher Tabs */}
-          <div className="flex items-center gap-1.5 p-1 bg-slate-950 rounded-xl border border-slate-800 self-start md:self-auto shrink-0">
+          {/* Mode Switcher Tabs + CQM Help */}
+          <div className="flex items-center gap-2 self-start md:self-auto shrink-0">
+            <div className="flex items-center gap-1.5 p-1 bg-slate-950 rounded-xl border border-slate-800">
             <button
               type="button"
               onClick={() => switchAuthMode('REGISTER')}
@@ -128,6 +125,8 @@ export const SupporterRegistrationEntry: React.FC<SupporterRegistrationEntryProp
               <LogIn className="w-3.5 h-3.5" />
               <span>{isAr ? 'تسجيل الدخول لحساب قائم' : 'Sign In Existing'}</span>
             </button>
+            </div>
+            <HelpTooltip id="cqm-sup-entry-auth-btn" helpKey="supEntryAuth" accent="amber" />
           </div>
         </div>
       </div>

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { AlertTriangle, CheckCircle2, ExternalLink, Link2, RefreshCw, ShieldAlert, ShieldCheck, XCircle } from 'lucide-react';
 
 import { PendingLink, supervisorLinksService } from '../services/supervisorLinksService';
+import { HelpTooltip } from './common/HelpTooltip';
 
 /**
  * SupervisorLinksReview Component
@@ -71,11 +72,6 @@ export const SupervisorLinksReview: React.FC<SupervisorLinksReviewProps> = React
             <h3 className="text-base md:text-lg font-black text-white flex items-center gap-2">
               <span>{isAr ? 'مراجعة وتدقيق روابط الداعمين والترشيحات' : 'Supporter Links & Referrals Review'}</span>
             </h3>
-            <p className="text-xs text-slate-400">
-              {isAr
-                ? 'رصد أمني وتدقيق مزدوج لمنع التكرار واختراق الروابط غير المشفّرة'
-                : 'Dual security & duplication review for submitted supporter links'}
-            </p>
           </div>
         </div>
 
@@ -91,6 +87,7 @@ export const SupervisorLinksReview: React.FC<SupervisorLinksReviewProps> = React
           <span className="text-xs bg-amber-500/20 text-amber-300 border border-amber-500/30 px-3 py-1.5 rounded-xl font-bold">
             {links.length} {isAr ? 'قيد التدقيق' : 'Pending'}
           </span>
+          <HelpTooltip id="cqm-admin-supervisor-links-btn" helpKey="adminSupervisorLinks" accent="amber" />
         </div>
       </div>
 

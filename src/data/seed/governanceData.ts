@@ -61,6 +61,24 @@ export const initialReports: ReportItem[] = [
 
 export const initialAuditLogs: AuditLog[] = [
   {
+    id: 'aud-009',
+    timestamp: '2026-11-17T12:35:00Z',
+    actor: 'مكتب التدقيق الجنائي السيادي (Protocol 12 & Law 99 Gate)',
+    role: 'AUDITOR',
+    action: 'تطهير قطاع الهيدر ومركز التنبيهات المخصص وتوحيد مثيل الإشعارات والعزل الدوري',
+    details: 'تم تطبيق بروتوكول 12 وقانون 99 على قطاع الهيدر: توحيد useNotifications في Header.tsx، إتاحة تنبيهات طابور التحقق والبلاغات لدور AUDITOR، منع تصعيد CONTENT_SUPPORTER، توحيد مسح الكفيل SPONSOR/CELEBRITY، وتفكيك NotificationBell إلى واجهات غبية نقية مع استئصال SovereignRoleSelector الميت.',
+    category: 'SECURITY',
+  },
+  {
+    id: 'aud-008',
+    timestamp: '2026-11-14T14:26:00Z',
+    actor: 'نظام التوطين والحوكمة اللغوية (Sovereign i18n & Knowledge Sync)',
+    role: 'SYSTEM',
+    action: 'ترحيل نص الرؤية الجديد لاقتصاد الانتباه الرقمي عبر اللغات الـ 15 وتحديث صندوق معلومات المستشار الذكي',
+    details: 'تم تحديث نص الرؤية (heroDescription) في جميع حزم اللغات الـ 15 (ar, en, fr, tr, es, de, pt, id, ru, ja, zh, hi, sw, fa, ur)، وترحيل المرجع إلى ذاكرة وصندوق معلومات المستشار الذكي لضمان اتساق الرسالة الإنسانية.',
+    category: 'PROCEDURAL',
+  },
+  {
     id: 'aud-001',
     timestamp: '2026-07-28T08:15:00Z',
     actor: 'م. خالد العلي (مسؤول حماية النظام)',

@@ -34,7 +34,11 @@ export const useSupporterActions = (
         originalOnRecordAction(finalAction);
         
         // إبلاغ محرك العدالة بشكل منفصل
-        eventBus.publish('PUBLISHER_VISITED', { publisherId: action.publisherId });
+        eventBus.publish('PUBLISHER_VISITED', {
+          publisherId: action.publisherId,
+          publisherName: finalAction.publisherName,
+          platform: finalAction.platform,
+        });
 
         setLoadingActionId(null);
         setSuccessActionId(action.publisherId);

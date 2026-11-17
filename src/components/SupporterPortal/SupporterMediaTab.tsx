@@ -2,6 +2,7 @@ import React from 'react';
 import { CheckCircle2, FileCheck, Globe, Lock, Radio, ShieldCheck, Video } from 'lucide-react';
 import { SupporterProfileData } from './supporterMockData';
 import { SupporterAction } from '../../types';
+import { HelpTooltip } from '../common/HelpTooltip';
 
 
 interface SupporterMediaTabProps {
@@ -21,20 +22,18 @@ export const SupporterMediaTab: React.FC<SupporterMediaTabProps> = ({
 }) => {
   return (
     <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 md:p-8 space-y-6 shadow-2xl">
-      <div className="space-y-2 border-b border-slate-800 pb-4">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 text-amber-300 text-xs font-bold border border-amber-500/30">
-          <ShieldCheck className="w-4 h-4 text-amber-400 shrink-0" />
-          <span>{isAr ? 'بيانات هويّة المنتسب وتوصيف صانع المحتوى [أمر سيادي 062]' : 'Supporter Credentials & Creator Meta [Order 062]'}</span>
+      <div className="flex items-start justify-between gap-3 border-b border-slate-800 pb-4">
+        <div className="space-y-2">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 text-amber-300 text-xs font-bold border border-amber-500/30">
+            <ShieldCheck className="w-4 h-4 text-amber-400 shrink-0" />
+            <span>{isAr ? 'بيانات هويّة المنتسب وتوصيف صانع المحتوى [أمر سيادي 062]' : 'Supporter Credentials & Creator Meta [Order 062]'}</span>
+          </div>
+          <h3 className="text-lg md:text-2xl font-black text-white flex items-center gap-2">
+            <Video className="w-6 h-6 text-amber-400" />
+            <span>{isAr ? 'إدارة بيانات الإشهار والتوثيق لصنّاع المحتوى والداعمين' : 'Sponsor & Creator Onboarding Data Schema'}</span>
+          </h3>
         </div>
-        <h3 className="text-lg md:text-2xl font-black text-white flex items-center gap-2">
-          <Video className="w-6 h-6 text-amber-400" />
-          <span>{isAr ? 'إدارة بيانات الإشهار والتوثيق لصنّاع المحتوى والداعمين' : 'Sponsor & Creator Onboarding Data Schema'}</span>
-        </h3>
-        <p className="text-xs text-slate-400 max-w-3xl leading-relaxed">
-          {isAr
-            ? 'استيفاء بيانات الاعتماد الشخصي، توصيف قناة صانع المحتوى، والتبعية الإقليمية والنطاق الميداني المستهدف بالكفالة المعنوية والتوجيه المروري (مع الحصانة المالّية التامة 0$).'
-            : 'Manage credentials, creator channel metadata, and territorial sponsorship scope without financial transactions.'}
-        </p>
+        <HelpTooltip id="cqm-sup-media-schema-btn" helpKey="supMediaSchema" accent="amber" />
       </div>
 
       <form

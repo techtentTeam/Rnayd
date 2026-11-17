@@ -1,5 +1,6 @@
 import React from 'react';
 import { Crown, ArrowRight, ArrowLeft, ShieldCheck, Award } from 'lucide-react';
+import { HelpTooltip } from '../common/HelpTooltip';
 
 interface CovenantHeaderProps {
   isAr: boolean;
@@ -34,11 +35,6 @@ export const CovenantHeader: React.FC<CovenantHeaderProps> = ({
             <h1 className="text-lg sm:text-2xl font-black text-white tracking-wide">
               {isAr ? 'ميثاق الشرف والسيادة لقطاع المتبني والكفيل' : 'Sovereign Celebrity & Sponsor Covenant'}
             </h1>
-            <p className="text-xs sm:text-sm text-slate-300 max-w-2xl leading-relaxed">
-              {isAr
-                ? 'بوابة الكفالة والتبني المؤسسي للمؤثرين والمشاهير الراغبين في تبني قنوات المحتوى الإنساني الميداني، والتوجيه الفني دون المساس بسيادتها أو جمع أموال نقدية.'
-                : 'The institutional adoption and sponsorship covenant for influencers and public figures championing field humanitarian content creators.'}
-            </p>
           </div>
         </div>
 
@@ -63,6 +59,7 @@ export const CovenantHeader: React.FC<CovenantHeaderProps> = ({
               <span>{isAr ? 'الرئيسية' : 'Home'}</span>
             </button>
           )}
+          <HelpTooltip id="cqm-covenant-header-btn" helpKey="covenantHeader" accent="indigo" />
         </div>
       </div>
 

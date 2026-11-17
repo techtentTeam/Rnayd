@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowRight, Lock, LogIn, Mail, ShieldCheck, User, UserPlus }
 import { motion, AnimatePresence } from 'motion/react';
 
 import { Language } from '../types';
+import { HelpTooltip } from './common/HelpTooltip';
 
 interface ContentSupporterRegistrationViewProps {
   lang: Language;
@@ -65,6 +66,9 @@ export const ContentSupporterRegistrationView: React.FC<ContentSupporterRegistra
         className="bg-slate-900 border border-slate-800 rounded-3xl p-8 shadow-2xl relative overflow-hidden"
       >
         <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none"></div>
+        <div className="absolute top-4 end-4 z-20">
+          <HelpTooltip id="cqm-cs-reg-card-btn" helpKey="csRegCard" lang={lang} accent="emerald" />
+        </div>
         
         <div className="flex flex-col items-center text-center mb-8 relative z-10">
           <div className="w-16 h-16 bg-emerald-500/20 rounded-2xl flex items-center justify-center mb-4 border border-emerald-500/30 text-emerald-400">
@@ -75,11 +79,6 @@ export const ContentSupporterRegistrationView: React.FC<ContentSupporterRegistra
               ? (isAr ? 'تسجيل الدخول كداعم محتوى' : 'Login as Content Supporter')
               : (isAr ? 'إنشاء حساب داعم محتوى' : 'Create Content Supporter Account')}
           </h2>
-          <p className="text-sm text-slate-400">
-            {isLoginMode
-              ? (isAr ? 'مرحباً بعودتك، تابع أثرك واستمر في دعم قنوات الأزمات.' : 'Welcome back, track your impact and continue supporting crisis channels.')
-              : (isAr ? 'سجل حسابك لتتبع أثرك، وجمع أوسمة العطاء، واكتشاف قنوات الأزمات التي ترشحها خوارزمية نور الأماني.' : 'Register to track your impact, earn badges, and discover crisis channels recommended by Noor Al-Amani.')}
-          </p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4 relative z-10">

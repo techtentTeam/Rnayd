@@ -1,10 +1,11 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useMemo } from 'react';
 import { Award } from 'lucide-react';
 import { RaedaSuccessArchive, Language, Publisher } from '../types';
 import { sectorInterconnector } from '../services/sectorInterconnector';
-import { translations } from '../lib/i18n';
+import { translations, isRTL } from '../lib/i18n';
 import { OutboundNoticeModal } from './common/OutboundNoticeModal';
 import { UnifiedPublisherCard } from './UnifiedPublisherCard';
+import { CognitiveHelpButton } from './common/CognitiveHelpButton';
 
 interface RaedaSectorViewProps {
   setCurrentTab?: (tab: string) => void;
@@ -14,9 +15,21 @@ interface RaedaSectorViewProps {
 }
 
 export const RaedaSectorView: React.FC<RaedaSectorViewProps> = ({ archiveList, lang, setCurrentTab, onOpenPublisherLink }) => {
-  const t = translations[lang];
+  const t = translations[lang] || translations.ar;
   const isAr = lang === 'ar';
+  const rtl = isRTL(lang);
   const [activeOutboundPublisher, setActiveOutboundPublisher] = useState<Publisher | null>(null);
+
+  const cqmLabels = useMemo(
+    () => ({
+      openTooltip: t.cqmOpenHelpTooltip,
+      closeLabel: t.cqmCloseHelp,
+      purposeLabel: t.cqmPurposeLabel,
+      controlsLabel: t.cqmControlsLabel,
+      instructionsLabel: t.cqmInstructionsLabel,
+    }),
+    [t]
+  );
 
   const handleVisitClick = useCallback((item: RaedaSuccessArchive) => {
     const pub: Publisher = {
@@ -59,20 +72,29 @@ export const RaedaSectorView: React.FC<RaedaSectorViewProps> = ({ archiveList, l
   }, [activeOutboundPublisher, onOpenPublisherLink]);
 
   return (
-    <div className="space-y-8">
+    <div dir={rtl ? 'rtl' : 'ltr'} className={`space-y-8 ${rtl ? 'text-right' : 'text-left'}`}>
       {/* Header Banner */}
       <div className="bg-gradient-to-r from-indigo-950/80 via-slate-900 to-indigo-950/50 border border-indigo-500/30 rounded-2xl p-6 shadow-xl relative overflow-hidden">
         <div className="space-y-2">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 text-indigo-400 text-xs font-semibold border border-indigo-500/20">
-            <Award className="w-3.5 h-3.5" />
-            <span>{t.raedaTitle}</span>
+          <div className="flex items-center gap-2 flex-wrap">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 text-indigo-400 text-xs font-semibold border border-indigo-500/20">
+              <Award className="w-3.5 h-3.5" />
+              <span>{t.raedaTitle}</span>
+            </div>
+            <CognitiveHelpButton
+              id="cqm-raeda-banner-btn"
+              accent="indigo"
+              isRtl={rtl}
+              title={t.cqmRaedaBannerTitle}
+              purpose={t.cqmRaedaBannerPurpose}
+              controls={t.cqmRaedaBannerControls}
+              instructions={t.cqmRaedaBannerInstructions}
+              labels={cqmLabels}
+            />
           </div>
           <h2 className="text-xl md:text-2xl font-bold text-white tracking-wide">
             {lang === 'ar' ? 'أرشيف قصص النجاح المكتفية' : 'Raeda Success Stories Archive'}
           </h2>
-          <p className="text-slate-300 text-xs md:text-sm max-w-3xl leading-relaxed">
-            {t.raedaDesc}
-          </p>
         </div>
       </div>
 
@@ -109,6 +131,7 @@ export const RaedaSectorView: React.FC<RaedaSectorViewProps> = ({ archiveList, l
               raedaArchiveItem={item}
               lang={lang}
               isAr={isAr}
+              showCognitiveHelp
               onOpenPublisher={() => handleVisitClick(item)}
               onInspectCrossSector={() => {
                 if (setCurrentTab) {

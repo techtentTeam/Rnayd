@@ -3,6 +3,7 @@ import { Compass, Edit2, Eye, EyeOff, Filter, Plus, RotateCcw, Search } from 'lu
 
 import { ContentCreatorCategoryItem } from '../../types';
 import { useCreatorTaxonomy } from '../../hooks/useCreatorTaxonomy';
+import { HelpTooltip } from '../common/HelpTooltip';
 
 export const AdminCreatorTaxonomyManager: React.FC = () => {
   const {
@@ -168,9 +169,6 @@ export const AdminCreatorTaxonomyManager: React.FC = () => {
               <Compass className="w-5 h-5 text-emerald-400" />
               <span>إدارة شجرة التصنيف الفئوي لصناع المحتوى الأفراد</span>
             </h3>
-            <p className="text-xs text-slate-400">
-              التحكم في الأمهات الـ 19، الفئات الفرعية، التخصصات الدقيقة، الكلمات المفتاحية، وضمان خلو الواجهة من التداخل مع الكيانات الجماعية.
-            </p>
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
@@ -197,6 +195,8 @@ export const AdminCreatorTaxonomyManager: React.FC = () => {
               <RotateCcw className="w-3.5 h-3.5" />
               <span>استعادة الافتراضي</span>
             </button>
+
+            <HelpTooltip id="cqm-admin-tax-creator-btn" helpKey="adminTaxCreator" accent="emerald" />
           </div>
         </div>
 

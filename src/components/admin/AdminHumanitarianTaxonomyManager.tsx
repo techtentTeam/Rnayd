@@ -5,6 +5,7 @@ import { humanitarianTaxonomyService } from '../../services/humanitarianTaxonomy
 import { useHumanitarianTaxonomy } from '../../hooks/useHumanitarianTaxonomy';
 import { HumanitarianTaxonomySelector } from '../common/HumanitarianTaxonomySelector';
 import { HumanitarianInitiativeProfile } from '../../modules/humanitarian-taxonomy/types';
+import { HelpTooltip } from '../common/HelpTooltip';
 
 export const AdminHumanitarianTaxonomyManager: React.FC = () => {
   const [managerTab, setManagerTab] = useState<
@@ -87,9 +88,6 @@ export const AdminHumanitarianTaxonomyManager: React.FC = () => {
           <h3 className="text-xl font-bold text-white flex items-center gap-2">
             <span>إدارة شجرة التصنيف الإنساني متعددة الأبعاد (18 أُم معيارية)</span>
           </h3>
-          <p className="text-xs text-slate-400 max-w-3xl leading-relaxed">
-            المنظومة المعرفية المستقلة لتصنيف المبادرات وفق أبعاد: [القضية الإنسانية] ← [نوع التدخل] ← [الفئة المستفيدة] ← [سياق الأزمة] ← [مرحلة العمل]، مع عزل تام للطبقة الرقمية والتمويلية.
-          </p>
         </div>
 
         <div className="flex items-center gap-2">
@@ -99,6 +97,7 @@ export const AdminHumanitarianTaxonomyManager: React.FC = () => {
           <span className="px-3 py-1.5 rounded-xl bg-emerald-950/60 border border-emerald-500/30 text-xs text-emerald-300 font-mono">
             {stats.registeredInitiativesCount} مبادرة مسجلة
           </span>
+          <HelpTooltip id="cqm-admin-tax-humanitarian-btn" helpKey="adminTaxHumanitarian" accent="emerald" />
         </div>
       </div>
 

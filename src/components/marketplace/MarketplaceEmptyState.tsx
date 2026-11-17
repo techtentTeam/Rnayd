@@ -2,6 +2,7 @@ import React from 'react';
 import { FilterX, Globe, RotateCcw } from 'lucide-react';
 
 import { Language } from '../../types';
+import { HelpTooltip } from '../common/HelpTooltip';
 
 interface MarketplaceEmptyStateProps {
   lang: Language;
@@ -17,7 +18,10 @@ export const MarketplaceEmptyState: React.FC<MarketplaceEmptyStateProps> = React
   const isAr = lang === 'ar';
 
   return (
-    <div className="text-center py-14 px-4 bg-slate-900/60 rounded-2xl border border-slate-800 space-y-4 max-w-2xl mx-auto my-6 shadow-lg">
+    <div className="relative text-center py-14 px-4 bg-slate-900/60 rounded-2xl border border-slate-800 space-y-4 max-w-2xl mx-auto my-6 shadow-lg">
+      <div className="absolute top-3 end-3">
+        <HelpTooltip id="cqm-mkt-empty-state-btn" helpKey="mktEmptyState" lang={lang} accent="amber" />
+      </div>
       <div className="w-14 h-14 mx-auto rounded-2xl bg-slate-800/80 border border-slate-700/80 flex items-center justify-center text-slate-400">
         {hasActiveFilters ? <FilterX className="w-7 h-7 text-amber-400" /> : <Globe className="w-7 h-7 text-slate-400" />}
       </div>
@@ -32,11 +36,6 @@ export const MarketplaceEmptyState: React.FC<MarketplaceEmptyStateProps> = React
             ? 'No publishers match the combined filter criteria'
             : 'No humanitarian initiatives listed'}
         </h4>
-        <p className="text-xs text-slate-400 max-w-lg mx-auto leading-relaxed">
-          {isAr
-            ? 'قد يكون سبب عدم وجود نتائج هو تعارض تقاطع الفئة الإعلامية مع تخصص المبادرة أو النطاق الجغرافي المحدد. يمكنك تصفير الفلاتر لاستعادة القائمة الكاملة.'
-            : 'The absence of results may be caused by conflicting filter intersections (e.g. category vs domain or geographical region). You can reset all filters to restore full visibility.'}
-        </p>
       </div>
 
       {hasActiveFilters && onResetFilters && (

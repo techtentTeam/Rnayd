@@ -2,6 +2,8 @@ import React from 'react';
 import { Check, Zap } from 'lucide-react';
 
 import { Language } from '../../types';
+import { isRTL, translations } from '../../lib/i18n';
+import { CognitiveHelpButton } from '../common/CognitiveHelpButton';
 
 interface AiUnPrioritizationBannerProps {
   lang: Language;
@@ -15,6 +17,8 @@ export const AiUnPrioritizationBanner: React.FC<AiUnPrioritizationBannerProps> =
   onToggleAiUnRanking,
 }) => {
   const isAr = lang === 'ar';
+  const t = translations[lang] || translations.ar;
+  const rtl = isRTL(lang);
 
   return (
     <div className="bg-slate-950/80 border border-slate-800 rounded-2xl p-3 sm:p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -37,28 +41,27 @@ export const AiUnPrioritizationBanner: React.FC<AiUnPrioritizationBannerProps> =
               <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
               <span>
                 {isAr
-                  ? 'الترتيب الذكي المعزز بإنذارات المجاعة والطوارئ الصحية (AI UN Grounded)'
+                  ? 'الترتيب الذكي المعزز بإنذارات المجاعة والطوارئ الصحية'
                   : 'AI UN Emergency Priority Weighting'}
               </span>
             </span>
-            <span
-              id="ai-un-ranking-source-badge"
-              className="bg-amber-500/15 text-amber-300 text-[10px] font-bold px-2.5 py-0.5 rounded-md border border-amber-500/40 shadow-[0_0_8px_rgba(245,158,11,0.15)] flex items-center gap-1.5 shrink-0"
-            >
-              <span id="ai-un-ranking-un-icon" className="inline-block text-xs select-none">🇺🇳</span>
-              <span id="ai-un-ranking-source-text" className="font-bold tracking-tight">
-                {isAr ? 'مستند لبيانات: FAO / WHO / OCHA' : 'Grounded: FAO / WHO / OCHA'}
-              </span>
-            </span>
+            <CognitiveHelpButton
+              id="cqm-ai-un-ranking-btn"
+              accent="amber"
+              isRtl={rtl}
+              title={t.cqmAiUnTitle}
+              purpose={t.cqmAiUnPurpose}
+              controls={t.cqmAiUnControls}
+              instructions={t.cqmAiUnInstructions}
+              labels={{
+                openTooltip: t.cqmOpenHelpTooltip,
+                closeLabel: t.cqmCloseHelp,
+                purposeLabel: t.cqmPurposeLabel,
+                controlsLabel: t.cqmControlsLabel,
+                instructionsLabel: t.cqmInstructionsLabel,
+              }}
+            />
           </div>
-          <p
-            id="ai-un-ranking-description"
-            className="text-[11.5px] text-slate-300/95 leading-relaxed mt-0.5 font-normal tracking-normal"
-          >
-            {isAr
-              ? 'مضاعفة أولوية ظهور المبادرات والناشرين الميدانيين العاملين في بؤر المرحلة 5 (مجاعة) وطوارئ الدرجة 3'
-              : 'Automatically boosts visibility weight for publishers in IPC Phase 5 & WHO Grade 3 hotzones'}
-          </p>
         </div>
       </div>
 

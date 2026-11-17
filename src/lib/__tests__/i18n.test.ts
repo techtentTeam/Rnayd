@@ -5,33 +5,81 @@ import {
   getCategoryLabel,
   getLifecycleLabel,
   rawTranslations,
+  SUPPORTED_LANGUAGES,
+  HELP_TOOLTIP_KEY_MAP,
+  HelpTooltipKey,
+  getHelpTooltipLabels,
+  getHelpTooltipContent,
 } from '../i18n';
 import { Language, CategoryType, LifecycleStage } from '../../types';
 
 describe('i18n Sovereign Internationalization Suite', () => {
   describe('Locale Consistency & Completeness', () => {
-    it('should have identical key counts across all supported locales', () => {
-      const arKeys = Object.keys(rawTranslations.ar);
-      const enKeys = Object.keys(rawTranslations.en);
-      const faKeys = Object.keys(rawTranslations.fa);
-      const urKeys = Object.keys(rawTranslations.ur);
+    it('should have identical key counts and exact key parity across primary locales and all CQM HelpTooltip keys across all 15 locales', () => {
+      const arKeys = Object.keys(rawTranslations.ar).sort();
 
-      expect(enKeys.length).toBe(arKeys.length);
-      expect(faKeys.length).toBe(arKeys.length);
-      expect(urKeys.length).toBe(arKeys.length);
-
-      // Verify exact key match
-      expect(enKeys.sort()).toEqual(arKeys.sort());
-      expect(faKeys.sort()).toEqual(arKeys.sort());
-      expect(urKeys.sort()).toEqual(arKeys.sort());
-    });
-
-    it('should have non-empty string values for all keys in all locales', () => {
+      expect(SUPPORTED_LANGUAGES.length).toBe(15);
       (['ar', 'en', 'fa', 'ur'] as const).forEach((lang) => {
         const dict = rawTranslations[lang];
-        Object.entries(dict).forEach(([key, value]) => {
-          expect(typeof value).toBe('string');
-          expect((value as string).trim().length).toBeGreaterThan(0);
+        const keys = Object.keys(dict).sort();
+        expect(keys.length).toBe(arKeys.length);
+        expect(keys).toEqual(arKeys);
+      });
+
+      const cqmLabelKeys = [
+        'cqmOpenHelpTooltip',
+        'cqmCloseHelp',
+        'cqmPurposeLabel',
+        'cqmControlsLabel',
+        'cqmInstructionsLabel',
+      ] as const;
+
+      SUPPORTED_LANGUAGES.forEach((lang) => {
+        const dict = rawTranslations[lang];
+        expect(dict).toBeDefined();
+        cqmLabelKeys.forEach((labelKey) => {
+          expect(dict[labelKey]).toBeTruthy();
+        });
+        Object.values(HELP_TOOLTIP_KEY_MAP).forEach((schemaKeys) => {
+          expect(dict[schemaKeys.titleKey]).toBeTruthy();
+          expect(dict[schemaKeys.purposeKey]).toBeTruthy();
+          expect(dict[schemaKeys.controlsKey]).toBeTruthy();
+          expect(dict[schemaKeys.instructionsKey]).toBeTruthy();
+        });
+      });
+    });
+
+    it('should have non-empty string values for all required keys across all 15 locales', () => {
+      SUPPORTED_LANGUAGES.forEach((lang) => {
+        const dict = rawTranslations[lang];
+        Object.entries(dict).forEach(([, value]) => {
+          if (value !== undefined) {
+            expect(typeof value).toBe('string');
+            expect((value as string).trim().length).toBeGreaterThan(0);
+          }
+        });
+      });
+    });
+
+    it('should resolve all HelpTooltip keys and labels cleanly across all 15 locales', () => {
+      const topicKeys = Object.keys(HELP_TOOLTIP_KEY_MAP) as HelpTooltipKey[];
+      expect(topicKeys.length).toBeGreaterThan(0);
+
+      SUPPORTED_LANGUAGES.forEach((lang) => {
+        const labels = getHelpTooltipLabels(lang);
+        expect(labels.openTooltip.trim().length).toBeGreaterThan(0);
+        expect(labels.closeLabel.trim().length).toBeGreaterThan(0);
+        expect(labels.purposeLabel.trim().length).toBeGreaterThan(0);
+        expect(labels.controlsLabel.trim().length).toBeGreaterThan(0);
+        expect(labels.instructionsLabel.trim().length).toBeGreaterThan(0);
+
+        topicKeys.forEach((topicKey) => {
+          const content = getHelpTooltipContent(topicKey, lang);
+          expect(content.title.trim().length).toBeGreaterThan(0);
+          expect(content.purpose.trim().length).toBeGreaterThan(0);
+          expect(content.controls.trim().length).toBeGreaterThan(0);
+          expect(content.instructions.trim().length).toBeGreaterThan(0);
+          expect(content.isRtl).toBe(isRTL(lang));
         });
       });
     });
@@ -44,10 +92,10 @@ describe('i18n Sovereign Internationalization Suite', () => {
       expect(isRTL('ur')).toBe(true);
     });
 
-    it('should return false for LTR languages (en, fr, etc.)', () => {
-      expect(isRTL('en')).toBe(false);
-      expect(isRTL('fr' as Language)).toBe(false);
-      expect(isRTL('es' as Language)).toBe(false);
+    it('should return false for all LTR languages', () => {
+      SUPPORTED_LANGUAGES.filter((l) => l !== 'ar' && l !== 'fa' && l !== 'ur').forEach((lang) => {
+        expect(isRTL(lang)).toBe(false);
+      });
     });
   });
 

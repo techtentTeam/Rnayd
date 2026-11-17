@@ -23,8 +23,8 @@ try {
     const notificationTitle = payload.notification?.title || 'نور الأماني - إشعار سيادي جديد';
     const notificationOptions = {
       body: payload.notification?.body || 'لديك رسالة إنسانية جديدة في بوابة استقبال الرسائل.',
-      icon: '/manifest.json',
-      badge: '/manifest.json',
+      icon: '/pwa-icon-192.png',
+      badge: '/pwa-icon-192.png',
       tag: 'noor-amani-msg',
       data: payload.data || {},
       vibrate: [200, 100, 200],
@@ -44,20 +44,33 @@ try {
   console.warn('[Noor Al-Amani ServiceWorker] FCM init deferred in SW:', e);
 }
 
+const VALID_SW_TABS = [
+  'home', 'core', 'jasmine', 'dalal', 'raeda', 'publisher',
+  'supporter', 'celebrityCovenant', 'impact', 'analytics', 'errors',
+  'contentSupporterRegister', 'contentSupporter', 'admin'
+];
+
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   if (event.action === 'dismiss') return;
+
+  const rawTab = event.notification?.data?.actionTab;
+  const safeTab = typeof rawTab === 'string' && VALID_SW_TABS.includes(rawTab) ? rawTab : 'home';
+  const targetUrl = safeTab === 'home' ? '/' : `/?tab=${encodeURIComponent(safeTab)}`;
 
   event.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
       for (let i = 0; i < windowClients.length; i++) {
         const client = windowClients[i];
         if (client.url && 'focus' in client) {
+          if ('navigate' in client) {
+            client.navigate(targetUrl).catch(() => {});
+          }
           return client.focus();
         }
       }
       if (clients.openWindow) {
-        return clients.openWindow('/');
+        return clients.openWindow(targetUrl);
       }
     })
   );

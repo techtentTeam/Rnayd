@@ -10,7 +10,6 @@ import { GlobalGeographicFilterBar } from './GlobalGeographicFilterBar';
 import { UnIntelligenceBriefModal } from './UnIntelligenceBriefModal';
 import { unCrisisIntelligenceService } from '../services/unCrisisIntelligenceService';
 
-import { MarketplaceConceptBanner } from './marketplace/MarketplaceConceptBanner';
 import { MarketplaceSearchBar } from './marketplace/MarketplaceSearchBar';
 import { MarketplaceResultsHeader } from './marketplace/MarketplaceResultsHeader';
 import { UnifiedPublisherCard } from './UnifiedPublisherCard';
@@ -124,9 +123,6 @@ export const CorePlatformView: React.FC<CorePlatformViewProps> = React.memo(({
 
   return (
     <div className="space-y-8">
-      {/* Platform Concept & FairEngine Banner */}
-      <MarketplaceConceptBanner lang={lang} />
-
       {/* Global Geopolitical & Dual-Pillar Filter Bar */}
       <GlobalGeographicFilterBar
         lang={lang}

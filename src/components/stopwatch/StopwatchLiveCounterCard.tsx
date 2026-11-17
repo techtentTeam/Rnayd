@@ -1,5 +1,5 @@
 import React from 'react';
-import { Award, Pause, Play, RotateCcw } from 'lucide-react';
+import { Clock, Pause, Play, RotateCcw } from 'lucide-react';
 import { Publisher } from '../../types';
 
 interface StopwatchLiveCounterCardProps {
@@ -72,11 +72,11 @@ export const StopwatchLiveCounterCard: React.FC<StopwatchLiveCounterCardProps> =
         </button>
       </div>
 
-      {/* Impact Stats & Badge Progress */}
+      {/* Impact Stats & Time Contribution Progress */}
       <div className="w-full pt-3 border-t border-slate-900 space-y-2 text-xs">
         <div className="flex items-center justify-between text-slate-300 font-bold">
           <span className="flex items-center gap-1">
-            <Award className="w-3.5 h-3.5 text-amber-400" />
+            <Clock className="w-3.5 h-3.5 text-emerald-400" />
             <span>{badgeTitle}</span>
           </span>
           <span className="text-[11px] text-emerald-400 font-mono font-bold">
@@ -93,7 +93,7 @@ export const StopwatchLiveCounterCard: React.FC<StopwatchLiveCounterCardProps> =
         </div>
 
         <div className="flex items-center justify-between text-[10px] text-slate-400 pt-1">
-          <span>{isAr ? 'دليل أوسمة العطاء التكافلي' : 'Humanitarian Badges'}</span>
+          <span>{isAr ? 'مؤشر المساهمة الزمنية التكافلية' : 'Time Contribution Metric'}</span>
           <span>{totalDonatedMinutes} {isAr ? 'دقيقة متبرع بها' : 'Mins Donated'}</span>
         </div>
       </div>

@@ -3,6 +3,8 @@ import { Sparkles } from 'lucide-react';
 
 import { ContinentCode, GeopoliticalRegionCode, CrisisNatureType, Language } from '../../types';
 import { PROMINENT_HOTSPOTS } from '../../lib/geoData';
+import { isRTL, translations } from '../../lib/i18n';
+import { CognitiveHelpButton } from '../common/CognitiveHelpButton';
 
 interface ProminentHotspotsBarProps {
   lang: Language;
@@ -33,6 +35,8 @@ export const ProminentHotspotsBar: React.FC<ProminentHotspotsBarProps> = ({
   totalPublishersCount,
 }) => {
   const isAr = lang === 'ar';
+  const t = translations[lang] || translations.ar;
+  const rtl = isRTL(lang);
 
   return (
     <div className="pt-2.5 border-t border-slate-800/60 space-y-2">
@@ -40,7 +44,7 @@ export const ProminentHotspotsBar: React.FC<ProminentHotspotsBarProps> = ({
         <div className="flex items-center gap-2 flex-wrap">
           <span className="text-[11px] font-bold text-slate-300 flex items-center gap-1.5">
             <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-            <span>{isAr ? 'بؤر إنسانية عاجلة معتمدة أممياً (استكشاف سريع بنقرة واحدة):' : 'Urgent UN Hotspots (1-Click Instant Access):'}</span>
+            <span>{isAr ? 'بؤر إنسانية عاجلة معتمدة أممياً:' : 'Urgent UN Hotspots:'}</span>
           </span>
 
           {onOpenUnBriefModal && (
@@ -55,6 +59,23 @@ export const ProminentHotspotsBar: React.FC<ProminentHotspotsBarProps> = ({
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse group-hover:scale-110 transition" />
             </button>
           )}
+
+          <CognitiveHelpButton
+            id="cqm-prominent-hotspots-btn"
+            accent="blue"
+            isRtl={rtl}
+            title={t.cqmHotspotsTitle}
+            purpose={t.cqmHotspotsPurpose}
+            controls={t.cqmHotspotsControls}
+            instructions={t.cqmHotspotsInstructions}
+            labels={{
+              openTooltip: t.cqmOpenHelpTooltip,
+              closeLabel: t.cqmCloseHelp,
+              purposeLabel: t.cqmPurposeLabel,
+              controlsLabel: t.cqmControlsLabel,
+              instructionsLabel: t.cqmInstructionsLabel,
+            }}
+          />
         </div>
 
         <span className="text-[10px] text-slate-400">

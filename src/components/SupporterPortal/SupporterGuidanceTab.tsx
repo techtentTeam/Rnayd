@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { CheckCircle2, MessageSquare, Radio, Send, Zap } from 'lucide-react';
 import { Publisher, SupporterAction } from '../../types';
+import { HelpTooltip } from '../common/HelpTooltip';
 
 
 interface SupporterGuidanceTabProps {
@@ -76,19 +77,17 @@ export const SupporterGuidanceTab: React.FC<SupporterGuidanceTabProps> = ({
 
   return (
     <div className="bg-slate-900 border border-purple-500/30 rounded-3xl p-6 md:p-8 space-y-6 shadow-2xl relative overflow-hidden">
-      <div className="space-y-2 border-b border-slate-800 pb-4">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-500/10 text-purple-300 text-xs font-bold border border-purple-500/20">
-          <MessageSquare className="w-3.5 h-3.5 text-purple-400" />
-          <span>{isAr ? 'منصة إطلاق التوجيهات المباشرة والدفعة المرورية' : 'Direct Guidance & Traffic Boost Launchpad'}</span>
+      <div className="flex items-start justify-between gap-3 border-b border-slate-800 pb-4">
+        <div className="space-y-2">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-500/10 text-purple-300 text-xs font-bold border border-purple-500/20">
+            <MessageSquare className="w-3.5 h-3.5 text-purple-400" />
+            <span>{isAr ? 'منصة إطلاق التوجيهات المباشرة والدفعة المرورية' : 'Direct Guidance & Traffic Boost Launchpad'}</span>
+          </div>
+          <h3 className="text-lg md:text-2xl font-black text-white">
+            {isAr ? 'صياغة التوجيه أحادي الاتجاه وتفعيل الدفعة المرورية للقناة المكفولة' : 'Dispatch One-Way Guidance & Traffic Boost'}
+          </h3>
         </div>
-        <h3 className="text-lg md:text-2xl font-black text-white">
-          {isAr ? 'صياغة التوجيه أحادي الاتجاه وتفعيل الدفعة المرورية للقناة المكفولة' : 'Dispatch One-Way Guidance & Traffic Boost'}
-        </h3>
-        <p className="text-xs md:text-sm text-slate-300 max-w-3xl leading-relaxed">
-          {isAr
-            ? 'توجيه محمي أحادي الاتجاه يصدر حصراً من الكفيل المعتمد نحو القناة التي يكفلها بدون غرف دردشة متبادلة، مع إمكانية إرفاق رابط فيديو محدد لتسليط الضوء عليه وتوجيه حركة الجمهور نحوه فوراً.'
-            : 'A protected one-way direct channel guidance panel allowing sponsors to offer support and attach video URLs for instant traffic boost.'}
-        </p>
+        <HelpTooltip id="cqm-sup-guidance-btn" helpKey="supGuidance" accent="indigo" />
       </div>
 
       {isGuidanceSentSuccess && (
@@ -139,11 +138,6 @@ export const SupporterGuidanceTab: React.FC<SupporterGuidanceTabProps> = ({
             placeholder="https://www.youtube.com/watch?v=..."
             className="w-full bg-slate-950 text-slate-100 text-base md:text-xs rounded-xl px-4 py-3 border border-slate-800 focus:border-amber-500 outline-none transition font-mono min-h-[44px] touch-manipulation"
           />
-          <p className="text-[11px] text-slate-400 mt-1">
-            {isAr
-              ? 'إرفاق رابط فيديو محدد يسمح بتوجيه الزوار والجمهور المتابع بصفتك كفيلاً نحو هذا المحتوى مباشرة.'
-              : 'Attaching a specific video link directs audience visits toward this content.'}
-          </p>
         </div>
 
         {/* Guidance Text */}

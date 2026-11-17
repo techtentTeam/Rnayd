@@ -127,6 +127,12 @@
 | **200** | `CMD-2026-1107-DEAD-PROP-AMPUTATION-SEARCH-BAR-200` | الاستئصال الجراحي للخواص الميتة من MarketplaceSearchBar ومطابقة SSOT بنسبة 100%. | **نافذ 🟢** |
 | **201** | `CMD-2026-1108-SOVEREIGN-SYSTEM-DIRECTIVES-ENFORCEMENT-201` | إنفاذ أوامر الأنظمة الخمسة: كشاف الأخطاء السيادي المحلي (useMemo) والتبويبات الخمسة، تشديد نمط الواجهات الغبية في ESLint، تنظيف الكود الميت، سد فجوات الأوامر الشبحية، وتوثيق الأرشيف الموحد. | **نافذ 🟢** |
 | **202** | `CMD-2026-1108-ARTERIAL-INTERCONNECT-AND-STATE-SYNC-202` | إنفاذ فحص الربط الشرياني والربط المتبادل: تحصين التاريخ من فقدان الذاكرة (popstate / URL Sync)، ربط قطاعي دلال ورائدة بالشريان السيادي للتوجيه، وسد فجوات State Desync في كافة الملفات الحديثة بنسبة 100%. | **نافذ 🟢** |
+| **203** | `CMD-2026-1112-HOMESCREEN-ARTERIAL-PURIFICATION-203` | الاستئصال الملقطي لرواسب الشاشة الرئيسية الخاملة (spotlightPublisher)، فك الاستيراد المباشر للبيانات وتمرير القصص كـ Prop، تعقيم روابط القصص بـ sanitizeAndVerifyOutboundUrl، تفكيك كروت المدونات لمكون فرعي HomeFeaturedBlogCards للامتثال لسقف الأسطر، وتطهير مؤقت الدعم من شارات التنافس بنسبة 100%. | **نافذ 🟢** |
+| **204** | `CMD-2026-1112-ADDRESS-AUTHENTICITY-AND-SPOOFING-SHIELD-204` | إنفاذ درع مصداقية العناوين ومكافحة التمويه: حقن مصفوفة التبويبات السيادية المعتمدة VALID_SOVEREIGN_TABS ودالة sanitizeTab في useAppState لمنع انتحال المسارات وتفادي الشاشة البيضاء، وتطهير نقطة /api/visits/record بالاعتماد الحصري على IP الخادم المشتق ومنع انتحال الـ IP بنسبة 100%. | **نافذ 🟢** |
+| **205** | `CMD-2026-1114-VISION-I18N-AUDIT-KNOWLEDGE-SYNC-205` | ترحيل نص الرؤية الجديد لاقتصاد الانتباه الرقمي وتوحيد ترجمته عبر كافة اللغات الـ 15 (`heroDescription`)، وإدراج سجل العملية `aud-008` في أرشيف العمليات (`auditLogs`)، وتحديث ذاكرة وصندوق معلومات المستشار الذكي (`assistantKnowledge.ts` و `AIAssistantDrawer.tsx` و `aiGovernance.ts`) لضمان اتساق الرسالة بنسبة 100%. | **نافذ 🟢** |
+| **206** | `CMD-2026-1117-HEADER-NOTIF-P12-L99-206` | التطهير الجنائي لقطاع الهيدر ومركز التنبيهات المخصص (`Header.tsx`, `NotificationBell.tsx`, `useNotifications.ts`) وتوحيد مثيل الخطاف وإغلاق فجوات صلاحيات الأدوار. | **نافذ 🟢** |
+| **207** | `CMD-2026-1117-HEADER-BELL-SESSION-ISOLATION-207` | إنفاذ العزل السياقي والشخصي في جرس الهيدر: فصل وضع الزائر العام (`Guest`) عن الحسابات الموثقة، ودعم عزل `recipientId` لكل مستخدم، وفلترة رباعية (`ALL`/`UNREAD`/`PUBLIC`/`SCOPED`). | **نافذ 🟢** |
+| **208** | `CMD-2026-1117-CROSS-SECTOR-NOTIF-INTERCONNECT-208` | الربط العابر للقطاعات: مخزن إشعارات `/api/notifications` وتطهير المكنسة الفعلي بـ `server.ts`، وبث أحداث `useAppState` و`useAdminOperations` و`useSupporterActions` و`App.tsx`، وتوحيد `AppSettingsModal` و`firebase-messaging-sw.js`. | **نافذ 🟢** |
 
 ---
 
@@ -1062,8 +1068,98 @@
 - **الحالة:** نافذ ومطهر وموثق بنسبة 100% بنقاء معماري كامل 🟢💎.
 
 ---
+
+<a id="cmd-2026-1112-homescreen-arterial-purification-203"></a>
+### 🛡️ [CMD-2026-1112-HOMESCREEN-ARTERIAL-PURIFICATION-203] التطهير الملقطي لشرايين قطاع الشاشة الرئيسية وتكريس الواجهات الغبية والخلو من التنافسية
+- **المرجع الدستوري:** أمر القيادة العليا للإنفاذ الموضعي، بروتوكول 12 (الفحص الجنائي المبكر)، بروتوكول 18 (الفك السيادي)، بروتوكول 88 (حماية الموارد)، قانون 99 (الرفض للافضل)، وقانون كتالوج الحدود البرمجية `[CMD-2026-0926-SOFTWARE-BOUNDARY-CATALOG-LAW-001]`.
+- **التنفيذ الجراحي الموضعي:**
+  1. **استئصال الخاصية الميتة الخاملة (`spotlightPublisher`):**
+     - حذفها من واجهة الخصائص `HomeScreenViewProps` وتجريدها من استدعاء `HomeScreenViewComponent` في `HomeScreenView.tsx`.
+     - استئصال تمرير الخاصية الميتة من المكون الأب في `src/App.tsx:293` لمنع هدر دورات المعالجة وتطهير العقد البرمجي.
+  2. **إنفاذ قيد الواجهات الغبية وفك الاستيراد المباشر للبيانات:**
+     - استئصال الاستيراد المباشر لـ `initialRescuedStories` من داخل `HomeScreenView.tsx`.
+     - تمرير القصص كـ Prop مهيأ `stories={initialRescuedStories}` من `App.tsx` مع الحفاظ على النقاء العرضي التام (Dumb UI).
+  3. **تحصين روابط قصص النجاح بالتعقيم الأمني المسبق:**
+     - حقن دالة `sanitizeAndVerifyOutboundUrl` في معالج `handleOpenStoryUrl` بـ `HomeScreenView.tsx` للتأكد من سلامة الرابط وخلوه من معلمات التتبع أو الهجمات قبل فتح النافذة الخارجية.
+  4. **تفكيك بطاقات المدونات لمكون فرعي معزول وتخفيض الأسطر:**
+     - استخراج البطاقات الأربعة التفاعلية لورقة فايز الجبالي الفكرية إلى المكون العرضي المخصص `src/components/home/HomeFeaturedBlogCards.tsx`.
+     - تقليص حجم `HomeScreenView.tsx` من 479 سطراً إلى 374 سطراً تمهيداً للامتثال التام لسقف الأسطر البرمجية ومبدأ المسؤولية الواحدة (SRP).
+  5. **تطهير مؤقت الدعم من شارات التنافس والألعاب (Zero-Gamification Enforcement):**
+     - ترقية `src/hooks/useSupporterBadges.ts` لتحويل الأوسمة والألقاب الاستعراضية إلى مستويات إسهام زمني نقية («مستوى الإسهام: مستمر»، «متقدم»، «قيادي»، «رائد تكافلي») استجابة للمرسوم السيادي `NA-SOV-DECREE-2026-0813-017`.
+     - تحديث `StopwatchLiveCounterCard.tsx` باستبدال أيقونة الميدالية `Award` بمؤشر الزمن الأصيل `Clock` وتحويل التسمية إلى «مؤشر المساهمة الزمنية التكافلية» الخالي من الحشو البصري.
+- **الحالة:** نافذ ومطهر وموثق بنسبة 100% بنقاء معماري كامل 🟢💎.
+
+---
+
+<a id="cmd-2026-1112-address-authenticity-and-spoofing-shield-204"></a>
+### 🛡️ [CMD-2026-1112-ADDRESS-AUTHENTICITY-AND-SPOOFING-SHIELD-204] إنفاذ درع مصداقية العناوين ومكافحة تمويه المسارات والـ IP بالحقن الموضعي
+- **المرجع الدستوري:** أمر القيادة العليا للإنفاذ، بروتوكول 12 (الفحص الجنائي المبكر)، بروتوكول 16 (التعقيم الماسي)، والتقرير الجنائي `[AUD-2026-1112-ADDRESS-AUTHENTICITY-AND-SPOOFING-009]`.
+- **التنفيذ الجراحي الموضعي:**
+  1. **سد ثغرة تمويه المسار الداخلي (Tab Route Spoofing Shield):**
+     - حقن مصفوفة التبويبات السيادية المعتمدة `VALID_SOVEREIGN_TABS` (التبويبات الـ 15 المعتمدة) ودالة التعقيم `sanitizeTab` في `src/hooks/useAppState.ts`.
+     - تعقيم معامل الرابط الأولي `urlTab`، وبيانات التخزين المحلي، وحدث الملاحة العكسية `popstate`، وإلزام النظام بالرجوع التلقائي الآمن إلى `'home'` عند حقن أي اسم تبويب مجهول أو ملغوم، مما قضى نهائياً على ثغرة الشاشة البيضاء (Broken Blank State).
+  2. **سد ثغرة تمويه عنوان الـ IP لمكافحة الاحتيال (Anti-IP-Spoofing Enforcement):**
+     - تطهير نقطة نهاية تسجيل الزيارات في `server.ts:130-135` عبر إلغاء قراءة `clientIp` من جسم الطلب (`req.body.clientIp`).
+     - إلزام الخادم بالاشتقاق الحصري والمباشر للـ IP من مقبس الاتصال وترويسات الخادم الموثوقة (`req.ip || req.socket.remoteAddress`)، مما يمنع تجاوز كاش الـ 3 دقائق عبر تزييف الـ IP في الطلبات المتتالية بنسبة 100%.
+- **الحالة:** نافذ ومطهر وموثق بنسبة 100% بنقاء معماري كامل 🟢💎.
+
+<a id="cmd-2026-1114-vision-i18n-audit-knowledge-sync-205"></a>
+### 🛡️ [CMD-2026-1114-VISION-I18N-AUDIT-KNOWLEDGE-SYNC-205] توحيد نص الرؤية عبر اللغات الـ 15 وترحيله لأرشيف العمليات وذاكرة المستشار الذكي
+- **المرجع الدستوري:** أمر القيادة العليا المباشر، ميثاق مصدر الحقيقة الموحد (`SSOT`)، وبروتوكول 18 (الفك السيادي).
+- **التنفيذ الجراحي الموضعي:**
+  1. **توحيد نص الرؤية (`heroDescription`) عبر اللغات الـ 15:** تعميم نص الرؤية الجديد لاقتصاد الانتباه الرقمي في جميع حزم اللغات الـ 14 المتبقية (`en, fr, tr, es, de, pt, id, ru, ja, zh, hi, sw, fa, ur`) لتطابق النسخة العربية المعتمدة في `ar.ts` بنسبة 100%.
+  2. **الترحيل إلى أرشيف العمليات (`auditLogs`):** إدراج السجل `aud-008` في `src/data/seed/governanceData.ts` وضمان دمجه الآمن مع السجلات المخزنة في `useAppState.ts`.
+  3. **تحديث ذاكرة وصندوق معلومات المستشار الذكي:** تحديث `faq-sovereign-identity` وإضافة دالة `getLocalizedVisionFaq(lang)` وربط `findMatchingFaqAnswer(prompt, lang)` في `src/data/assistantKnowledge.ts` وتمريرها لـ `AIAssistantDrawer.tsx` ومواءمة `server/aiGovernance.ts` لضمان اتساق الرسالة عبر كافة اللغات.
+- **الحالة:** نافذ ومطهر وموثق بنسبة 100% 🟢💎.
+
+<a id="cmd-2026-1117-header-notif-p12-l99-206"></a>
+### 🛡️ [CMD-2026-1117-HEADER-NOTIF-P12-L99-206] التطهير الجنائي لقطاع الهيدر ومركز التنبيهات المخصص وتوحيد مثيل الإشعارات
+- **المرجع الدستوري:** أمر القيادة العليا المباشر، بروتوكول 12 (الفحص الجنائي المبكر)، قانون 99 (`LAW_99.md` المواد 1، 3، 4، 5، 7)، بروتوكول 14 (الحقن الموضعي)، بروتوكول 18 (الواجهات الغبية)، وبروتوكول 88 (درع الموارد).
+- **التشخيص الجنائي والتنفيذ الموضعي داخل قطاع الهيدر:**
+  1. **تطبيق قانون 99 (الامتناع والتثبيت):** تثبيت هيكل الطبقتين في `Header.tsx` وشريط التبويبات `PrimaryNavTabsBar.tsx` ومنع إعادة محدد الدور أو وضع القراءة أو شريط ملاحة موازٍ، مع استئصال الملف اليتيم `SovereignRoleSelector.tsx` (226 سطراً) وحالة القائمة المنسدلة الميتة في `useHeaderDropdown.ts`.
+  2. **توحيد مثيل الخطاف (`Header.tsx` ⬅️ `useNotifications`):** رفع استدعاء `useNotifications(role)` لمرة واحدة فقط في `Header.tsx` وتمرير `notificationState` عبر Props إلى `HeaderControlsToolbar.tsx` و`NotificationBell.tsx` و`NotificationManager.tsx`، ما أنهى الازدواج الحلقي للمستمعات والأصوات واستهلاك `localStorage` وحالة الإذن.
+  3. **إغلاق فجوات الصلاحيات والتوجيه (`F-01`..`F-06`) بـ `src/lib/notificationRoleUtils.ts`:**
+     - إتاحة تنبيهات طابور التحقق وبلاغات الحوكمة لدور المدقق `AUDITOR` وفصله عن مسار الداعم.
+     - منع تصعيد صلاحيات `CONTENT_SUPPORTER` إلى تنبيهات `ADMIN`.
+     - توحيد مطابقة `CELEBRITY` مع `SPONSOR` في القراءة والمسح وتحديد المقروء، وتوجيه مسار `targetTab` في `headerNavConfig.ts` إلى `'celebrityCovenant'`.
+     - توجيه `REPORT_SUBMITTED` إلى `ADMIN` / `'admin'`، واستخراج اسم القناة من `data.publisher?.name` لحدث `PUBLISHER_VISITED`.
+  4. **الواجهات الغبية وتفكيك التضخم وحصانة PWA:** استخراج `NotificationPopoverList.tsx` (114 سطراً) لتقليص `NotificationBell.tsx` من 327 سطراً إلى 252 سطراً، ونقل `triggerGoogleWebTranslate` من واجهة `HeaderControlsToolbar.tsx` إلى `useHeaderDropdown.ts`، واستبدال `alert()` بحالة خطأ سياقية في `NotificationManager.tsx`، وتصحيح مسار الأيقونة إلى `/pwa-icon-192.png`، وفرض سقف 50 إشعاراً / 14 يوماً.
+- **الحالة:** نافذ ومطهر وموثق بنسبة 100% بنقاء معماري كامل 🟢💎.
+
+<a id="cmd-2026-1117-header-bell-session-isolation-207"></a>
+### 🛡️ [CMD-2026-1117-HEADER-BELL-SESSION-ISOLATION-207] العزل السياقي والشخصي لإشعارات الهيدر (فصل الزائر عن الحسابات و `recipientId`)
+- **المرجع الدستوري:** المادة 100 (أولوية خارطة الطريق وسلامة المسارات)، بروتوكول 12 (الفحص الجنائي المبكر)، بروتوكول 14 (الحقن الموضعي البحت)، بروتوكول 18 (الواجهات الغبية)، وقانون البكسل السيادي.
+- **التنفيذ الموضعي الصارم داخل قطاع الهيدر فقط:**
+  1. **محرك سياق الجلسة والعزل الشخصي (`src/lib/notificationRoleUtils.ts`):**
+     - حقن نوع `ScopedNotification` (`recipientId?: string`) وواجهة `NotificationSessionContext` ودوال `readBrowserSessionSnapshot()` و `resolveNotificationSessionContext()`.
+     - فرض طبقتي عزل داخل `notificationMatchesRole()` و `notificationOwnedByRole()`: عزل البريد الشخصي عبر `recipientId !== sessionContext.activeAccountId` بين الحسابات المشتركة في نفس الدور، وحصر الزائر العام (`isGuestMode === true`) في تنبيهات البث العام (`ALL`) فقط دون إظهار شارات حساب الداعم الشخصية أو تمكينه من مسحها.
+     - توفير شارة `Guest Visitor (Public)` بالنسق الداكن المعتمد ونصوص نطاق العزل المترجمة.
+  2. **تقييد مثيل الخطاف (`src/hooks/useNotifications.ts`) وتمرير التبويب من `Header.tsx`:**
+     - تمرير `currentTab` من `Header.tsx` إلى `useNotifications(role, currentTab)`، ورصد نشاط الجلسة (`PUBLISHER_VISITED`) أو فتح بوابة الداعم (`supporter` / `contentSupporter`) لفتح إشعارات الداعم الشخصية عند الاستحقاق فقط، ومزامنة شارة نظام التشغيل (`setAppBadge`) مع `roleUnreadCount` المعزول بدلاً من الإجمالي الخام.
+  3. **إظهار شريط العزل والشارات العرضية (`NotificationBell.tsx`, `NotificationPopoverList.tsx`):**
+     - حقن شريط توضيحي مدمج داخل النافذة المنبثقة يوضح النطاق الفعال (`بث عام للزوار` مقابل `نطاق معزول للدور/الحساب`) وشارة مصغرة (`بث عام` / `خاص بالدور`) لكل بطاقة إشعار دون كسر الواجهات الغبية أو إضافة ملفات خارج الهيدر.
+- **الحالة:** نافذ ومطهر وموثق بنسبة 100% بنقاء معماري كامل 🟢💎.
+
+<a id="cmd-2026-1117-cross-sector-notif-interconnect-208"></a>
+### 🛡️ [CMD-2026-1117-CROSS-SECTOR-NOTIF-INTERCONNECT-208] المرحلة الثانية: الربط العابر للقطاعات وتكامل الخادم والإعدادات وService Worker
+- **المرجع الدستوري:** المادة 100 (أولوية خارطة الطريق)، بروتوكول 12 (الفحص الجنائي المبكر)، قانون 99 (`AdminPortalView.tsx` مستثنى لسلامته)، بروتوكول 14 (الحقن الموضعي)، وبروتوكول 18 (الواجهات الغبية).
+- **التنفيذ الجراحي عبر القطاعات المعتمدة:**
+  1. **توحيد العقود والأحداث (`src/types/core.types.ts`, `src/services/eventBus.ts`, `src/services/apiAdapter.ts`):** إضافة `recipientId?: string` إلى `SovereignNotification`، وإضافة أحداث `VERIFICATION_DECISION_MADE` و`REPORT_RESOLVED`، وإضافة دوال مزامنة `/api/notifications` مع Fallback صامت عند عدم الاتصال.
+  2. **سد الفجوات الشريانية (`useAppState.ts`, `useSupporterActions.ts`, `App.tsx`, `useAdminOperations.ts`, `useNotifications.ts`, `Header.tsx`):**
+     - بث `REPORT_SUBMITTED` من `handleAddReport`، وتمرير `publisherName`/`platform` من `useSupporterActions` و`handleOpenPublisherLink`.
+     - ربط `governanceAuthService` في `useAdminOperations.ts` لحل أخطاء `401`، وبث `FAIR_WEIGHTS_UPDATED` و`VERIFICATION_DECISION_MADE` و`REPORT_RESOLVED`، وإزالة الخواص الميتة عن `Header`.
+  3. **إصلاح قمرة الإعدادات وService Worker (`AppSettingsModal.tsx`, `public/firebase-messaging-sw.js`):**
+     - توحيد تبديل اللغة مع `triggerGoogleWebTranslate` عبر `App.tsx`، وتصحيح مسار `CONTENT_SUPPORTER` إلى تبويب `SUPPORTER`، وإدراج `CELEBRITY` في محاكاة الأدوار، واستبدال `confirm`/`alert` بتأكيد مدمج.
+     - تصحيح أيقونة الـ SW إلى `/pwa-icon-192.png` وتوجيه النقر نحو `/?tab=<safeTab>`.
+  4. **الخادم والمكنسة البرمجية (`server.ts`):**
+     - بناء مسارات `/api/notifications` (`GET`, `POST`, `PATCH /read`, `DELETE`) مع ملف `.sovereign_notifications.json` وتفعيل عداد `purgedNotifications` الحقيقي داخل `runSovereignSweeperJob()`.
+- **نتائج التحقق:** اجتياز `8 / 8` ملفات اختبار (`80 / 80` اختبارًا)، واجتياز `compile_applet` و`lint_applet` بنسبة 100%.
+- **الحالة:** نافذ ومطهر وموثق بنسبة 100% بنقاء معماري كامل 🟢💎.
+
+---
 ## 🏛️ خاتمة الاعتماد السيادي الشامل (Sovereign Architectural Sign-off)
 > **"تم استكمال أحدث القرارات الهندسية المعتمدة وفق دستور كتالوج الحدود البرمجية والنقاء البرمجي والجاهزية الإنتاجية بنسبة 100%."**
+
 
 
 

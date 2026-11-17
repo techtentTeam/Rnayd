@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Award, CheckCircle2, ChevronDown, Download, Eye, FileCheck, FolderArchive, History, Lock, QrCode, ShieldCheck, Sparkles, Zap } from 'lucide-react';
 import { AccordionEmptyState } from '../layout/AccordionEmptyState';
 import { Language, SovereignCertificate, SovereignVaultRecord } from '../../types';
+import { HelpTooltip } from '../common/HelpTooltip';
 
 export type { SovereignCertificate, SovereignVaultRecord };
 
@@ -67,9 +68,6 @@ export const SovereignVault: React.FC<SovereignVaultProps> = React.memo(({
                 <span>NA-PROTOCOL-018</span>
               </span>
             </div>
-            <p className="text-xs text-slate-400 mt-0.5">
-              {isAr ? 'توثيق شرفي سيادي غير مالي للشهادات وتوجيهات الدفعة المرورية محمي حواكمياً بوضعية الشبح' : 'Honorary sovereign non-monetary certificates and traffic boost logs under Ghost Shield.'}
-            </p>
           </div>
         </div>
 
@@ -101,6 +99,7 @@ export const SovereignVault: React.FC<SovereignVaultProps> = React.memo(({
           >
             <ChevronDown className={`w-5 h-5 text-amber-400 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} />
           </button>
+          <HelpTooltip id="cqm-sup-vault-btn" helpKey="supVault" lang={lang} accent="amber" />
         </div>
       </div>
 

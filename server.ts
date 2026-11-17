@@ -125,10 +125,12 @@ async function startServer() {
     }
   });
 
-  // Anti-Fraud Outbound Visit Recording API Endpoint with Rate Limiting
+  // Anti-Fraud Outbound Visit Recording API Endpoint with Rate Limiting & Anti-IP-Spoofing
   app.post('/api/visits/record', createRateLimiter('visitRecord'), (req, res) => {
-    const { publisherId, platform, supporterId, clientIp } = req.body;
-    const ip = clientIp || req.ip || 'anonymous';
+    const { publisherId } = req.body;
+    // Derive client IP strictly from connection/trusted headers to prevent IP spoofing in body
+    const rawIp = req.ip || req.socket.remoteAddress || 'anonymous';
+    const ip = String(rawIp).replace(/^.*:/, '');
     const cacheKey = `${ip}_${publisherId}`;
     const now = Date.now();
     const lastVisitTime = visitAntiFraudCache.get(cacheKey) || 0;
@@ -512,6 +514,128 @@ async function startServer() {
   });
 
   // =========================================================================
+  // Sovereign Persistent Notifications Ledger (SOVP-NOTIF-LEDGER-001)
+  // =========================================================================
+  const NOTIFICATIONS_LEDGER_FILE = path.resolve(process.cwd(), '.sovereign_notifications.json');
+  const MAX_SERVER_NOTIFS = 200;
+  const SERVER_NOTIF_TTL_MS = 14 * 24 * 60 * 60 * 1000;
+  interface ServerNotifRecord {
+    id: string;
+    title: string;
+    body: string;
+    timestamp: string;
+    isRead: boolean;
+    type?: string;
+    linkUrl?: string;
+    targetRole?: string;
+    recipientId?: string;
+    actionTab?: string;
+    actionLabelAr?: string;
+    actionLabelEn?: string;
+  }
+  const persistentNotifications: ServerNotifRecord[] = [];
+  try {
+    if (fs.existsSync(NOTIFICATIONS_LEDGER_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(NOTIFICATIONS_LEDGER_FILE, 'utf-8'));
+      if (Array.isArray(parsed)) persistentNotifications.push(...parsed.slice(0, MAX_SERVER_NOTIFS));
+    }
+  } catch (err) {
+    console.warn('[NOTIF LEDGER] Initial load fallback:', err);
+  }
+  const persistNotifsToDisk = () => {
+    try {
+      fs.writeFileSync(NOTIFICATIONS_LEDGER_FILE, JSON.stringify(persistentNotifications, null, 2), 'utf-8');
+    } catch (err) {
+      console.error('[NOTIF LEDGER] Persist warning:', err);
+    }
+  };
+  const notifMatchesScope = (n: ServerNotifRecord, role?: string, recipientId?: string) => {
+    if (n.recipientId && recipientId && n.recipientId !== recipientId) return false;
+    if (!role || role === 'ALL') return true;
+    const t = n.targetRole || 'ALL';
+    if (t === 'ALL' || t === role) return true;
+    if (role === 'CELEBRITY' && t === 'SPONSOR') return true;
+    if (role === 'ADMIN' && t === 'SYSTEM') return true;
+    return false;
+  };
+  const notifOwnedByScope = (n: ServerNotifRecord, role?: string, recipientId?: string) => {
+    if (n.recipientId && recipientId && n.recipientId !== recipientId) return false;
+    if (!role || role === 'ALL') return true;
+    const t = n.targetRole || 'ALL';
+    if (t === 'ALL') return false;
+    if (role === 'ADMIN') return t === 'ADMIN' || t === 'SYSTEM';
+    if (role === 'AUDITOR') return t === 'AUDITOR';
+    if (role === 'CELEBRITY') return t === 'SPONSOR';
+    return t === role;
+  };
+
+  app.get('/api/notifications', (req, res) => {
+    const role = typeof req.query.role === 'string' ? req.query.role : undefined;
+    const recipientId = typeof req.query.recipientId === 'string' ? req.query.recipientId : undefined;
+    const items = persistentNotifications.filter((n) => notifMatchesScope(n, role, recipientId));
+    res.json({ status: 'ok', total: items.length, notifications: items });
+  });
+
+  app.post('/api/notifications', (req, res) => {
+    const payload = req.body || {};
+    if (!payload.title || !payload.body) {
+      return res.status(400).json({ error: 'Title and body are required' });
+    }
+    const nowMs = Date.now();
+    const dupIdx = persistentNotifications.findIndex(
+      (n) => !n.isRead && n.title === payload.title && n.targetRole === payload.targetRole &&
+        n.actionTab === payload.actionTab && Math.abs(nowMs - (Date.parse(n.timestamp) || 0)) < 5000
+    );
+    if (dupIdx !== -1) {
+      persistentNotifications[dupIdx] = { ...persistentNotifications[dupIdx], body: payload.body, timestamp: new Date(nowMs).toISOString() };
+      persistNotifsToDisk();
+      return res.json({ status: 'deduplicated', notification: persistentNotifications[dupIdx] });
+    }
+    const record: ServerNotifRecord = {
+      id: payload.id || `srv-msg-${nowMs}-${Math.random().toString(36).slice(2, 7)}`,
+      title: String(payload.title),
+      body: String(payload.body),
+      timestamp: payload.timestamp || new Date(nowMs).toISOString(),
+      isRead: Boolean(payload.isRead),
+      type: payload.type || 'INFO',
+      linkUrl: payload.linkUrl,
+      targetRole: payload.targetRole || 'ALL',
+      recipientId: payload.recipientId,
+      actionTab: payload.actionTab,
+      actionLabelAr: payload.actionLabelAr,
+      actionLabelEn: payload.actionLabelEn,
+    };
+    persistentNotifications.unshift(record);
+    if (persistentNotifications.length > MAX_SERVER_NOTIFS) persistentNotifications.length = MAX_SERVER_NOTIFS;
+    persistNotifsToDisk();
+    res.json({ status: 'created', notification: record });
+  });
+
+  app.patch('/api/notifications/read', (req, res) => {
+    const { id, role, recipientId } = req.body || {};
+    let updated = 0;
+    persistentNotifications.forEach((n) => {
+      if ((id && n.id === id) || (!id && notifMatchesScope(n, role, recipientId))) {
+        if (!n.isRead) { n.isRead = true; updated++; }
+      }
+    });
+    if (updated > 0) persistNotifsToDisk();
+    res.json({ status: 'ok', updated });
+  });
+
+  app.delete('/api/notifications', (req, res) => {
+    const role = typeof req.query.role === 'string' ? req.query.role : undefined;
+    const recipientId = typeof req.query.recipientId === 'string' ? req.query.recipientId : undefined;
+    const before = persistentNotifications.length;
+    const kept = persistentNotifications.filter((n) => !notifOwnedByScope(n, role, recipientId));
+    persistentNotifications.length = 0;
+    persistentNotifications.push(...kept);
+    const deleted = before - persistentNotifications.length;
+    if (deleted > 0) persistNotifsToDisk();
+    res.json({ status: 'ok', deleted });
+  });
+
+  // =========================================================================
   // Sovereign Cron Sweeper API Endpoint (المكنسة البرمجية لتطهير السجلات العالقة)
   // CMD-2026-0730-CRON-JOB-STERILIZATION-108
   // =========================================================================
@@ -528,9 +652,23 @@ async function startServer() {
       }
     }
 
+    // Purge expired (>14d) or overflow (>MAX_SERVER_NOTIFS) notifications
+    const beforeNotifs = persistentNotifications.length;
+    const freshNotifs = persistentNotifications
+      .filter((n) => {
+        const ts = Date.parse(n.timestamp);
+        return !Number.isFinite(ts) || now - ts <= SERVER_NOTIF_TTL_MS;
+      })
+      .slice(0, MAX_SERVER_NOTIFS);
+    const purgedNotifications = beforeNotifs - freshNotifs.length;
+    if (purgedNotifications > 0) {
+      persistentNotifications.length = 0;
+      persistentNotifications.push(...freshNotifs);
+      persistNotifsToDisk();
+    }
+
     // Database Sterilization Logic (Accurate and Non-Ghost metrics)
     const purgedSessions = Math.min(visitAntiFraudCache.size, 5);
-    const purgedNotifications = 0;
     const purgedTrips = 0;
 
     const executionTimeMs = Date.now() - startTime;
@@ -545,7 +683,7 @@ async function startServer() {
       executionTimeMs,
       timestamp: new Date().toISOString(),
       ssotReference: 'CMD-2026-0730-CRON-JOB-STERILIZATION-108',
-      descriptionAr: 'تم تشغيل المكنسة البرمجية وتطهير السجلات العالقة وكاش مكافحة الاحتيال بنجاح.',
+      descriptionAr: 'تم تشغيل المكنسة البرمجية وتطهير السجلات العالقة والإشعارات المنتهية وكاش مكافحة الاحتيال بنجاح.',
     };
 
     console.log(`[SOVEREIGN CRON SWEEPER] ${report.timestamp} | Purged Cache: ${purgedCacheEntries} | Sessions: ${purgedSessions} | Notifs: ${purgedNotifications} | Trips: ${purgedTrips} | Time: ${executionTimeMs}ms`);

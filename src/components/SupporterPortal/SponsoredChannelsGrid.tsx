@@ -4,6 +4,7 @@ import { ChevronDown, Radio } from 'lucide-react';
 import { Publisher, PlatformType } from '../../types';
 import { AccordionEmptyState } from '../layout/AccordionEmptyState';
 import { UnifiedPublisherCard } from '../UnifiedPublisherCard';
+import { HelpTooltip } from '../common/HelpTooltip';
 
 interface SponsoredChannelsGridProps {
   sponsoredPublishers: Publisher[];
@@ -49,11 +50,6 @@ export const SponsoredChannelsGrid: React.FC<SponsoredChannelsGridProps> = React
                 {sponsoredPublishers.length}
               </span>
             </h3>
-            <p className="text-[11px] text-slate-400 font-medium mt-0.5">
-              {isAr
-                ? 'إدارة كفالاتك المباشرة، ومتابعة النشاط ونقاء المحتوى الميداني'
-                : 'Monitor active channel sponsorships, publishing cadence, and integrity metrics'}
-            </p>
           </div>
         </div>
 
@@ -67,6 +63,7 @@ export const SponsoredChannelsGrid: React.FC<SponsoredChannelsGridProps> = React
             <span>{isOpen ? (isAr ? 'طَي الكروت' : 'Collapse') : (isAr ? 'عرض الكروت' : 'View Channels')}</span>
             <ChevronDown className={`w-4 h-4 text-amber-400 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} />
           </button>
+          <HelpTooltip id="cqm-sup-sponsored-grid-btn" helpKey="supSponsoredGrid" accent="amber" />
         </div>
       </div>
 

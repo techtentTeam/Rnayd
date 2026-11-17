@@ -1,6 +1,7 @@
 import React, { useId } from 'react';
 import { HeartHandshake, Crown, EyeOff, Lock, AlertTriangle, CheckCircle2, FileCheck2 } from 'lucide-react';
 import { SPECIALTIES_LIST } from './covenantData';
+import { HelpTooltip } from '../common/HelpTooltip';
 
 interface CovenantFormProps {
   isAr: boolean;
@@ -41,18 +42,14 @@ export const CovenantForm: React.FC<CovenantFormProps> = ({
 
   return (
     <form onSubmit={onSubmit} className="rounded-3xl bg-slate-900/90 border border-blue-500/30 p-5 sm:p-7 space-y-6 shadow-2xl">
-      <div className="border-b border-slate-800 pb-4">
+      <div className="flex items-start justify-between gap-3 border-b border-slate-800 pb-4">
         <div className="flex items-center gap-2">
           <HeartHandshake className="w-5 h-5 text-blue-400" />
           <h2 className="text-base sm:text-lg font-black text-white">
             {isAr ? 'تحديد هوية وصفة المتبني أو الكفيل' : 'Sponsor Identity & Role Configuration'}
           </h2>
         </div>
-        <p className="text-xs text-slate-400 mt-1">
-          {isAr
-            ? 'اختر بين الظهور العلني بصفتك مؤثراً، أو اعتماد نمط التخفي السيادي لصيانة الخصوصية والأمان الميداني.'
-            : 'Select between public figure advocacy or sovereign phantom mode for ultimate field discretion.'}
-        </p>
+        <HelpTooltip id="cqm-covenant-form-btn" helpKey="covenantForm" accent="indigo" />
       </div>
 
       {/* Sponsor Mode Switcher */}

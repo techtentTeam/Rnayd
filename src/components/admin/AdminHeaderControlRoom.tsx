@@ -2,6 +2,7 @@ import React from 'react';
 import { AlertTriangle, BookOpen, Compass, Cpu, FileText, HeartHandshake, LogOut, ShieldAlert, ShieldCheck, SlidersHorizontal, Trash2, UserCheck, Wifi } from 'lucide-react';
 
 import { AuditLog, VerificationQueueItem, ReportItem } from '../../types';
+import { HelpTooltip } from '../common/HelpTooltip';
 
 interface AdminHeaderControlRoomProps {
   auditLogs: AuditLog[];
@@ -53,13 +54,10 @@ export const AdminHeaderControlRoom: React.FC<AdminHeaderControlRoomProps> = Rea
             <h2 className="text-2xl md:text-3xl font-black text-white tracking-wide flex items-center gap-2">
               <span>غرفة عمليات التحكم في النظام والإشراف عليه</span>
             </h2>
-            <p className="text-slate-300 text-xs md:text-sm max-w-2xl leading-relaxed">
-              المركز المرجعي السيادي للتحكم المباشر في خوارزميات العدالة، تشفير الربط، سجلات التدقيق والحوكمة، معالجة المراجعات والبلاغات.
-            </p>
           </div>
 
           {/* Quick Exit Action */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
             <button
               onClick={onLogout}
               className="flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-rose-300 border border-rose-500/30 text-xs font-bold transition shadow-md cursor-pointer"
@@ -67,6 +65,7 @@ export const AdminHeaderControlRoom: React.FC<AdminHeaderControlRoomProps> = Rea
               <LogOut className="w-4 h-4 text-rose-400" />
               <span>إغلاق غرفة العمليات (خروج)</span>
             </button>
+            <HelpTooltip id="cqm-admin-control-room-btn" helpKey="adminControlRoom" accent="amber" />
           </div>
         </div>
 

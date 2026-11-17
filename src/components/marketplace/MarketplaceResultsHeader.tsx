@@ -10,6 +10,7 @@ import {
   SortByType,
 } from '../../types';
 import { translations } from '../../lib/i18n';
+import { HelpTooltip } from '../common/HelpTooltip';
 
 export type { SortByType };
 
@@ -253,6 +254,7 @@ export const MarketplaceResultsHeader: React.FC<MarketplaceResultsHeaderProps> =
             <span>{isAr ? `تحديث ديناميكي: ${sortBadgeInfo.label}` : `Dynamic: ${sortBadgeInfo.label}`}</span>
           </div>
         )}
+        <HelpTooltip id="cqm-mkt-results-bar-btn" helpKey="mktResultsBar" lang={lang} accent="amber" />
       </div>
     </div>
   );

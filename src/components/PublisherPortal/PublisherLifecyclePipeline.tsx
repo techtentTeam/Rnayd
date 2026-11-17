@@ -7,6 +7,7 @@ import {
   getLifecycleStagesForEntity,
 } from '../../services/publisherLifecycleService';
 import { PublisherStageCard } from './PublisherStageCard';
+import { HelpTooltip } from '../common/HelpTooltip';
 
 export interface StageItem {
   key: string;
@@ -65,28 +66,31 @@ export const PublisherLifecyclePipeline: React.FC<PublisherLifecyclePipelineProp
                 : (t.lifecyclePipelineTitle || (isAr ? 'مسار دورة حياة القناة الميدانية نحو الاكتفاء (5 مراحل سيادية)' : 'Channel Lifecycle to Self-Reliance (5 Sovereign Stages)')))}
           </span>
         </h3>
-        {currentStage && (
-          <span
-            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border shadow-sm ${
-              isInitiative
-                ? 'bg-amber-950/80 text-amber-300 border-amber-500/40'
-                : 'bg-emerald-950/80 text-emerald-300 border-emerald-500/40'
-            }`}
-          >
-            <Sparkles
-              className={`w-3.5 h-3.5 ${
-                isInitiative ? 'text-amber-400' : 'text-emerald-400'
+        <div className="flex items-center gap-2 self-end sm:self-auto">
+          {currentStage && (
+            <span
+              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border shadow-sm ${
+                isInitiative
+                  ? 'bg-amber-950/80 text-amber-300 border-amber-500/40'
+                  : 'bg-emerald-950/80 text-emerald-300 border-emerald-500/40'
               }`}
-            />
-            <span>
-              {t.stageProgressLabel
-                ? `${t.stageProgressLabel} ${activeStep}/5`
-                : (isAr
-                  ? `${isInitiative ? 'مبادرتكم' : 'قناتكم'} في المرحلة: ${activeStep}/5`
-                  : `Active Status in Stage: ${activeStep}/5`)}
+            >
+              <Sparkles
+                className={`w-3.5 h-3.5 ${
+                  isInitiative ? 'text-amber-400' : 'text-emerald-400'
+                }`}
+              />
+              <span>
+                {t.stageProgressLabel
+                  ? `${t.stageProgressLabel} ${activeStep}/5`
+                  : (isAr
+                    ? `${isInitiative ? 'مبادرتكم' : 'قناتكم'} في المرحلة: ${activeStep}/5`
+                    : `Active Status in Stage: ${activeStep}/5`)}
+              </span>
             </span>
-          </span>
-        )}
+          )}
+          <HelpTooltip id="cqm-pub-lifecycle-btn" helpKey="pubLifecycle" lang={lang} accent="emerald" />
+        </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">

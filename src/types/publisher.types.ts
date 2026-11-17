@@ -125,6 +125,8 @@ export interface PublisherCardProps {
   isFrozen?: boolean;
   /** Computed FairEngine rank index */
   rankIndex?: number;
+  /** Enables Cognitive Question Mark (CQM) button on contextual cards */
+  showCognitiveHelp?: boolean;
   /** Delegate event: Open publisher's verified external platform link */
   onOpenPublisher?: (publisher: Publisher) => void;
   /** Backward-compatible alias for onOpenPublisher */

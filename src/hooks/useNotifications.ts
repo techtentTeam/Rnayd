@@ -1,106 +1,42 @@
-import { useState, useEffect, useCallback } from 'react';
-import { SovereignNotification } from '../types';
+import { useState, useEffect, useCallback, useMemo } from 'react';
+import { SovereignNotification, UserRole } from '../types';
 import { eventBus, SectorEvent } from '../services/eventBus';
+import { apiAdapter } from '../services/apiAdapter';
+import {
+  NotificationFilterMode,
+  notificationMatchesRole,
+  notificationOwnedByRole,
+  playSovereignChime,
+  readBrowserSessionSnapshot,
+  resolveNotificationSessionContext,
+  sanitizeNotificationsList,
+  ScopedNotification,
+  sortAndFilterNotifications,
+} from '../lib/notificationRoleUtils';
 
 const STORAGE_KEY = 'noor_amani_sovereign_notifications_v1';
 const SOUND_PREF_KEY = 'noor_amani_notification_sound_enabled';
+let swRegistrationTriggered = false;
 
 const INITIAL_NOTIFICATIONS: SovereignNotification[] = [
-  {
-    id: 'msg-supporter-101',
-    title: 'تأكيد إسناد القنوات الميدانية',
-    body: 'سجل إسنادك لقنوات الأمل نشط. تم احتساب فتح الروابط المحايدة ضمن مؤشر التمكين الذاتي.',
-    timestamp: new Date().toISOString(),
-    isRead: false,
-    type: 'SUCCESS',
-    targetRole: 'SUPPORTER',
-    actionTab: 'supporter',
-    actionLabelAr: 'سجل إسنادي',
-    actionLabelEn: 'My Support Log',
-  },
-  {
-    id: 'msg-publisher-102',
-    title: 'حوكمة فهرسة القناة الميدانية',
-    body: 'تمت مطابقة معايير التوثيق الميداني لقناتك، وخوارزمية العدالة FairScore تمنحك أولوية الظهور العادل.',
-    timestamp: new Date(Date.now() - 1800000).toISOString(),
-    isRead: false,
-    type: 'SYSTEM',
-    targetRole: 'PUBLISHER',
-    actionTab: 'publisher',
-    actionLabelAr: 'بوابة الناشر',
-    actionLabelEn: 'Publisher Portal',
-  },
-  {
-    id: 'msg-sponsor-103',
-    title: 'فرصة تبني واحتضان بمسار دلال',
-    body: 'تم إدراج مبادرة نسائية تعليمية جديدة في مسرح الكفالة بانتظار الرعاية والإسناد المباشر.',
-    timestamp: new Date(Date.now() - 3600000).toISOString(),
-    isRead: false,
-    type: 'INFO',
-    targetRole: 'SPONSOR',
-    actionTab: 'dalal',
-    actionLabelAr: 'مسرح الكفالة',
-    actionLabelEn: 'Sponsorship Theatre',
-  },
-  {
-    id: 'msg-general-104',
-    title: 'رادار الأزمات الإنسانية الدولية (UN Radar)',
-    body: 'إنذار جديد من تقارير OCHA و IPC لرصد بؤر الاحتياج في غزة والسودان وتوجيه الدعم المرجعي إليها.',
-    timestamp: new Date(Date.now() - 7200000).toISOString(),
-    isRead: true,
-    type: 'WARNING',
-    targetRole: 'ALL',
-    actionTab: 'home',
-    actionLabelAr: 'استعراض الرادار',
-    actionLabelEn: 'View Radar',
-  },
+  { id: 'msg-supporter-101', title: 'تأكيد إسناد القنوات الميدانية', body: 'سجل إسنادك لقنوات الأمل نشط. تم احتساب فتح الروابط المحايدة ضمن مؤشر التمكين الذاتي.', timestamp: new Date().toISOString(), isRead: false, type: 'SUCCESS', targetRole: 'SUPPORTER', actionTab: 'supporter', actionLabelAr: 'سجل إسنادي', actionLabelEn: 'My Support Log' },
+  { id: 'msg-publisher-102', title: 'حوكمة فهرسة القناة الميدانية', body: 'تمت مطابقة معايير التوثيق الميداني لقناتك، وخوارزمية العدالة FairScore تمنحك أولوية الظهور العادل.', timestamp: new Date(Date.now() - 1800000).toISOString(), isRead: false, type: 'SYSTEM', targetRole: 'PUBLISHER', actionTab: 'publisher', actionLabelAr: 'بوابة الناشر', actionLabelEn: 'Publisher Portal' },
+  { id: 'msg-sponsor-103', title: 'فرصة تبني واحتضان بمسار دلال', body: 'تم إدراج مبادرة نسائية تعليمية جديدة في مسرح الكفالة بانتظار الرعاية والإسناد المباشر.', timestamp: new Date(Date.now() - 3600000).toISOString(), isRead: false, type: 'INFO', targetRole: 'SPONSOR', actionTab: 'dalal', actionLabelAr: 'مسرح الكفالة', actionLabelEn: 'Sponsorship Theatre' },
+  { id: 'msg-general-104', title: 'رادار الأزمات الإنسانية الدولية (UN Radar)', body: 'إنذار جديد من تقارير OCHA و IPC لرصد بؤر الاحتياج في غزة والسودان وتوجيه الدعم المرجعي إليها.', timestamp: new Date(Date.now() - 7200000).toISOString(), isRead: true, type: 'WARNING', targetRole: 'ALL', actionTab: 'home', actionLabelAr: 'استعراض الرادار', actionLabelEn: 'View Radar' },
 ];
 
-// Synthetic Sovereign Audio Chime Generator using Web Audio API (Zero external asset dependency)
-const playSovereignChime = () => {
-  try {
-    const AudioContextClass = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    if (!AudioContextClass) return;
-
-    const ctx = new AudioContextClass();
-    const osc1 = ctx.createOscillator();
-    const osc2 = ctx.createOscillator();
-    const gain = ctx.createGain();
-
-    osc1.type = 'sine';
-    osc2.type = 'triangle';
-
-    // Harmonic double bell tone (E5 -> B5)
-    osc1.frequency.setValueAtTime(659.25, ctx.currentTime);
-    osc2.frequency.setValueAtTime(987.77, ctx.currentTime + 0.1);
-
-    gain.gain.setValueAtTime(0, ctx.currentTime);
-    gain.gain.linearRampToValueAtTime(0.15, ctx.currentTime + 0.05);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.8);
-
-    osc1.connect(gain);
-    osc2.connect(gain);
-    gain.connect(ctx.destination);
-
-    osc1.start(ctx.currentTime);
-    osc2.start(ctx.currentTime + 0.1);
-    osc1.stop(ctx.currentTime + 0.8);
-    osc2.stop(ctx.currentTime + 0.8);
-  } catch (err) {
-    console.warn('[Noor Al-Amani Audio] Could not play chime:', err);
-  }
-};
-
-export function useNotifications() {
-  const [notifications, setNotifications] = useState<SovereignNotification[]>(() => {
+export function useNotifications(activeRole: UserRole = 'SUPPORTER', currentTab?: string) {
+  const [notifications, setNotifications] = useState<ScopedNotification[]>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) return JSON.parse(saved);
+      if (saved) return sanitizeNotificationsList(JSON.parse(saved));
     } catch (e) {
       console.warn('Failed to parse notifications from storage:', e);
     }
     return INITIAL_NOTIFICATIONS;
   });
+
+  const [notificationError, setNotificationError] = useState<string | null>(null);
 
   const [isSoundEnabled, setIsSoundEnabled] = useState<boolean>(() => {
     try {
@@ -119,6 +55,9 @@ export function useNotifications() {
   });
 
   const [fcmToken, setFcmToken] = useState<string | null>(null);
+  const [hasSessionActivity, setHasSessionActivity] = useState<boolean>(false);
+  const [filterMode, setFilterMode] = useState<NotificationFilterMode>('ALL');
+  const [profileRevision, setProfileRevision] = useState<number>(0);
 
   // Sync to localStorage
   useEffect(() => {
@@ -137,77 +76,151 @@ export function useNotifications() {
     }
   }, [isSoundEnabled]);
 
+  // Sync live supporter profile updates within the active tab or cross-tab storage
+  useEffect(() => {
+    const bumpRevision = () => setProfileRevision((rev) => rev + 1);
+    const handleStorage = (e: StorageEvent) => {
+      if (!e.key || e.key === 'noor_supporter_profile') bumpRevision();
+    };
+    window.addEventListener('storage', handleStorage);
+    const unsubSupported = eventBus.subscribe('SUPPORTED_CHANNELS_UPDATED', bumpRevision);
+    return () => {
+      window.removeEventListener('storage', handleStorage);
+      unsubSupported();
+    };
+  }, []);
+
+  const sessionContext = useMemo(() => {
+    void profileRevision;
+    const profileSnapshot = readBrowserSessionSnapshot();
+    return resolveNotificationSessionContext(activeRole, {
+      ...profileSnapshot,
+      hasSessionActivity,
+      currentTab,
+    });
+  }, [activeRole, currentTab, hasSessionActivity, profileRevision]);
+
   const unreadCount = notifications.filter((n) => !n.isRead).length;
 
-  // Sync OS Launcher App Badge API
-  useEffect(() => {
-    if (typeof window !== 'undefined' && 'navigator' in window) {
-      const nav = navigator as Navigator & {
-        setAppBadge?: (count?: number) => Promise<void>;
-        clearAppBadge?: () => Promise<void>;
-      };
+  const roleNotifications = useMemo(
+    () =>
+      sortAndFilterNotifications(
+        notifications.filter((n) => notificationMatchesRole(n, activeRole, sessionContext)),
+        'ALL'
+      ),
+    [notifications, activeRole, sessionContext]
+  );
 
-      if (unreadCount > 0 && nav.setAppBadge) {
-        nav.setAppBadge(unreadCount).catch((err) => {
-          console.error("Error in Noor Al-Amani Module:", err);
-        });
-      } else if (unreadCount === 0 && nav.clearAppBadge) {
-        nav.clearAppBadge().catch((err) => {
-          console.error("Error in Noor Al-Amani Module:", err);
-        });
-      }
+  const filteredRoleNotifications = useMemo(
+    () => sortAndFilterNotifications(roleNotifications, filterMode),
+    [roleNotifications, filterMode]
+  );
+
+  const roleUnreadCount = useMemo(
+    () => roleNotifications.filter((n) => !n.isRead).length,
+    [roleNotifications]
+  );
+
+  const hasOwnedRoleNotifications = useMemo(
+    () => roleNotifications.some((n) => notificationOwnedByRole(n, activeRole, sessionContext)),
+    [roleNotifications, activeRole, sessionContext]
+  );
+
+  // Sync OS Launcher App Badge API strictly with active role/session unread count
+  useEffect(() => {
+    if (typeof window === 'undefined' || !('navigator' in window)) return;
+    const nav = navigator as Navigator & { setAppBadge?: (count?: number) => Promise<void>; clearAppBadge?: () => Promise<void> };
+    if (roleUnreadCount > 0 && nav.setAppBadge) {
+      nav.setAppBadge(roleUnreadCount).catch((err) => console.error('Error in Noor Al-Amani Module:', err));
+    } else if (roleUnreadCount === 0 && nav.clearAppBadge) {
+      nav.clearAppBadge().catch((err) => console.error('Error in Noor Al-Amani Module:', err));
     }
-  }, [unreadCount]);
+  }, [roleUnreadCount]);
 
-  // Register Service Worker for PWA / FCM
+  // Register Service Worker for PWA / FCM (Guarded Single Registration)
   useEffect(() => {
-    if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
+    if (!swRegistrationTriggered && typeof window !== 'undefined' && 'serviceWorker' in navigator) {
+      swRegistrationTriggered = true;
       navigator.serviceWorker
         .register('/firebase-messaging-sw.js')
-        .then((reg) => {
-          console.log('[Noor Al-Amani] Notification Service Worker registered:', reg.scope);
-        })
-        .catch((err) => {
-          console.warn('[Noor Al-Amani] SW registration note:', err);
-        });
+        .then((reg) => console.log('[Noor Al-Amani] Notification Service Worker registered:', reg.scope))
+        .catch((err) => console.warn('[Noor Al-Amani] SW registration note:', err));
     }
   }, []);
 
-  const markAsRead = useCallback((id: string) => {
-    setNotifications((prev) =>
-      prev.map((n) => (n.id === id ? { ...n, isRead: true } : n))
-    );
-  }, []);
-
-  const markAllAsRead = useCallback(() => {
-    setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
-  }, []);
-
-  const clearAll = useCallback(() => {
-    setNotifications([]);
-  }, []);
-
-  const clearRoleNotifications = useCallback((targetRole?: string) => {
-    setNotifications((prev) => {
-      if (!targetRole || targetRole === 'ALL') return [];
-      return prev.filter((n) => n.targetRole !== targetRole);
+  // Fetch server notification ledger gracefully and merge without losing local items
+  useEffect(() => {
+    let active = true;
+    apiAdapter.fetchNotifications(activeRole, sessionContext.activeAccountId).then((res) => {
+      if (!active || !res.success || res.notifications.length === 0) return;
+      setNotifications((prev) => {
+        const byId = new Set(prev.map((n) => n.id));
+        const incoming = (res.notifications as ScopedNotification[]).filter((n) => n && n.id && !byId.has(n.id));
+        return incoming.length > 0 ? sanitizeNotificationsList([...incoming, ...prev]) : prev;
+      });
     });
+    return () => { active = false; };
+  }, [activeRole, sessionContext.activeAccountId]);
+
+  const markAsRead = useCallback((id: string) => {
+    setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, isRead: true } : n)));
+    void apiAdapter.markNotificationsRead({ id });
   }, []);
 
-  const toggleSound = useCallback(() => {
-    setIsSoundEnabled((prev) => !prev);
-  }, []);
+  const markAllAsRead = useCallback(
+    (targetRole?: UserRole) => {
+      const scopedRole = targetRole || activeRole;
+      setNotifications((prev) =>
+        prev.map((n) => (notificationMatchesRole(n, scopedRole, sessionContext) ? { ...n, isRead: true } : n))
+      );
+      void apiAdapter.markNotificationsRead({ role: scopedRole, recipientId: sessionContext.activeAccountId });
+    },
+    [activeRole, sessionContext]
+  );
+
+  const clearAll = useCallback(() => setNotifications([]), []);
+  const clearRoleNotifications = useCallback(
+    (targetRole?: UserRole | 'ALL') => {
+      const scopedRole = targetRole || activeRole;
+      setNotifications((prev) =>
+        scopedRole === 'ALL' ? [] : prev.filter((n) => !notificationOwnedByRole(n, scopedRole, sessionContext))
+      );
+      void apiAdapter.clearServerNotifications(scopedRole, sessionContext.activeAccountId);
+    },
+    [activeRole, sessionContext]
+  );
+  const clearNotificationError = useCallback(() => setNotificationError(null), []);
+  const toggleSound = useCallback(() => setIsSoundEnabled((prev) => !prev), []);
 
   const addNotification = useCallback(
     (notif: Omit<SovereignNotification, 'id' | 'timestamp' | 'isRead'>) => {
-      const newMsg: SovereignNotification = {
-        ...notif,
-        id: `msg-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`,
-        timestamp: new Date().toISOString(),
-        isRead: false,
-      };
+      const nowMs = Date.now();
+      const nowIso = new Date(nowMs).toISOString();
 
-      setNotifications((prev) => [newMsg, ...prev]);
+      setNotifications((prev) => {
+        const dupIdx = prev.findIndex(
+          (n) =>
+            !n.isRead &&
+            n.title === notif.title &&
+            n.targetRole === notif.targetRole &&
+            n.actionTab === notif.actionTab &&
+            Math.abs(nowMs - (Date.parse(n.timestamp) || 0)) < 5000
+        );
+        if (dupIdx !== -1) {
+          const merged = prev.map((item, idx) =>
+            idx === dupIdx ? { ...item, body: notif.body, timestamp: nowIso } : item
+          );
+          return sanitizeNotificationsList(merged, nowMs);
+        }
+        const newMsg: SovereignNotification = {
+          ...notif,
+          id: `msg-${nowMs}-${Math.random().toString(36).slice(2, 7)}`,
+          timestamp: nowIso,
+          isRead: false,
+        };
+        void apiAdapter.pushNotification(newMsg as unknown as Record<string, unknown>);
+        return sanitizeNotificationsList([newMsg, ...prev], nowMs);
+      });
 
       if (isSoundEnabled) {
         playSovereignChime();
@@ -219,8 +232,13 @@ export function useNotifications() {
   // Sovereign Real Live Event Subscriptions
   useEffect(() => {
     const unsubPublisher = eventBus.subscribe('PUBLISHER_VISITED', (event: SectorEvent) => {
-      const data = (event.payload || {}) as { publisherName?: string; channelName?: string; id?: string };
-      const name = data.channelName || data.publisherName || 'قناة أمل ميدانية';
+      setHasSessionActivity(true);
+      const data = (event.payload || {}) as {
+        publisherName?: string;
+        channelName?: string;
+        publisher?: { name?: string };
+      };
+      const name = data.channelName || data.publisherName || data.publisher?.name || 'قناة أمل ميدانية';
       addNotification({
         title: 'احتساب إسناد مباشر للقناة',
         body: `تم احتساب فتحك للرابط المرجعي لقناة «${name}» بنجاح في مؤشر التمكين الذاتي.`,
@@ -250,8 +268,8 @@ export function useNotifications() {
         title: 'استلام بلاغ تدقيق حوكمي',
         body: `تم تسجيل بلاغ تدقيق برقم أمني مؤرخ (${data.reason || 'مراجعة معايير'}). النظام قيد الفحص المحايد.`,
         type: 'WARNING',
-        targetRole: 'SYSTEM',
-        actionTab: 'publisher',
+        targetRole: 'ADMIN',
+        actionTab: 'admin',
         actionLabelAr: 'سجل الحوكمة',
         actionLabelEn: 'Audit Log',
       });
@@ -286,37 +304,47 @@ export function useNotifications() {
       }
     });
 
-    return () => {
-      unsubPublisher();
-      unsubWeights();
-      unsubReport();
-      unsubVerification();
-    };
+    const unsubDecision = eventBus.subscribe('VERIFICATION_DECISION_MADE', (event: SectorEvent) => {
+      const d = (event.payload || {}) as { decision?: string; publisherName?: string; note?: string };
+      const titleMap: Record<string, string> = { APPROVED: 'اعتماد توثيق القناة الميدانية', REJECTED: 'نتيجة مراجعة طلب التوثيق', NEEDS_INFO: 'طلب استكمال بيانات التوثيق' };
+      addNotification({
+        title: titleMap[d.decision || ''] || 'تحديث حالة التوثيق',
+        body: `القناة «${d.publisherName || 'الميدانية'}»: ${d.note || 'تم تسجيل القرار الحوكمي في طابور التحقق.'}`,
+        type: d.decision === 'APPROVED' ? 'SUCCESS' : d.decision === 'REJECTED' ? 'WARNING' : 'INFO',
+        targetRole: 'PUBLISHER', actionTab: 'publisher', actionLabelAr: 'بوابة الناشر', actionLabelEn: 'Publisher Portal',
+      });
+    });
+
+    const unsubResolved = eventBus.subscribe('REPORT_RESOLVED', (event: SectorEvent) => {
+      const d = (event.payload || {}) as { reportId?: string };
+      addNotification({
+        title: 'إغلاق ومعالجة بلاغ حوكمي',
+        body: `تم البت في البلاغ رقم (${d.reportId || 'N/A'}) وتحديث سجل النزاهة والحوكمة.`,
+        type: 'SUCCESS', targetRole: 'AUDITOR', actionTab: 'admin', actionLabelAr: 'سجل الحوكمة', actionLabelEn: 'Audit Log',
+      });
+    });
+
+    return () => { unsubPublisher(); unsubWeights(); unsubReport(); unsubVerification(); unsubDecision(); unsubResolved(); };
   }, [addNotification]);
 
-  // Request Notification Permission
+  // Request Notification Permission (Zero window.alert for iframe safety)
   const requestPermission = useCallback(async () => {
     if (typeof window === 'undefined' || !('Notification' in window)) {
-      alert('نظام التشغيل / المتصفح الحالي لا يدعم الإشعارات المباشرة.');
+      setNotificationError('نظام التشغيل / المتصفح الحالي لا يدعم الإشعارات المباشرة.');
       return 'denied' as NotificationPermission;
     }
 
     try {
+      setNotificationError(null);
       const res = await Notification.requestPermission();
       setPermission(res);
       if (res === 'granted') {
-        // Generate simulated FCM Token for device binding
-        const mockToken = `fcm_token_noor_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+        const mockToken = `fcm_token_noor_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
         setFcmToken(mockToken);
 
-        // Show native test notification
         if ('serviceWorker' in navigator) {
           const reg = await navigator.serviceWorker.ready;
-          reg.showNotification('منصة نور الأماني', {
-            body: 'تم تفعيل إشعارات الهاتف بنجاح.',
-            icon: '/manifest.json',
-            tag: 'welcome-noor',
-          });
+          reg.showNotification('منصة نور الأماني', { body: 'تم تفعيل إشعارات الهاتف بنجاح.', icon: '/pwa-icon-192.png', tag: 'welcome-noor' });
         }
       }
       return res;
@@ -326,29 +354,10 @@ export function useNotifications() {
     }
   }, []);
 
-  const sendTestNotification = useCallback(() => {
-    const topics = [
-      { title: 'إشعار توثيق قناة جديد', body: 'تم توثيق قناة ميدانية جديدة بنجاح وترفيع رتبة الثقة.', type: 'SUCCESS' as const },
-      { title: 'نداء دعم إنساني عاجل', body: 'قام أحد الداعمين بفتح رابط تغطية ميدانية مباشرة.', type: 'INFO' as const },
-      { title: 'تحديث مؤشر التوازن الإقليمي', body: 'تم تعديل أوزان خوارزمية العدالة لزيادة فرص الاستجابة الميدانية.', type: 'SYSTEM' as const },
-    ];
-    const picked = topics[Math.floor(Math.random() * topics.length)];
-    addNotification(picked);
-  }, [addNotification]);
-
   return {
-    notifications,
-    unreadCount,
-    permission,
-    fcmToken,
-    isSoundEnabled,
-    requestPermission,
-    markAsRead,
-    markAllAsRead,
-    clearAll,
-    clearRoleNotifications,
-    toggleSound,
-    addNotification,
-    sendTestNotification,
+    notifications, roleNotifications, filteredRoleNotifications, filterMode, setFilterMode,
+    unreadCount, roleUnreadCount, hasOwnedRoleNotifications, isGuestMode: sessionContext.isGuestMode,
+    permission, fcmToken, isSoundEnabled, notificationError, requestPermission, clearNotificationError,
+    markAsRead, markAllAsRead, clearAll, clearRoleNotifications, toggleSound, addNotification,
   };
 }

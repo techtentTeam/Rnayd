@@ -1,5 +1,5 @@
 import React from 'react';
-import { Globe, Sparkles } from 'lucide-react';
+import { ChevronDown, Globe, Sparkles } from 'lucide-react';
 import { CONTINENTS } from '../../lib/geoData';
 
 interface StopwatchGlobalAffinityBarProps {
@@ -35,34 +35,24 @@ export const StopwatchGlobalAffinityBar: React.FC<StopwatchGlobalAffinityBarProp
         </button>
       </div>
 
-      {/* Continent / Regional Filter Pills */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none text-[11px]">
-        <button
-          type="button"
-          onClick={() => onSelectContinent('ALL')}
-          className={`px-2.5 py-1 rounded-lg font-bold transition whitespace-nowrap cursor-pointer ${
-            selectedContinent === 'ALL'
-              ? 'bg-emerald-500 text-slate-950 shadow'
-              : 'bg-slate-900 text-slate-400 hover:text-slate-200 border border-slate-800'
-          }`}
+      {/* Continent / Regional Filter Dropdown */}
+      <div className="relative">
+        <select
+          value={selectedContinent}
+          onChange={(e) => onSelectContinent(e.target.value)}
+          aria-label={isAr ? 'اختر النطاق الجغرافي أو الإقليم' : 'Select Geographical Region'}
+          className="w-full appearance-none bg-slate-900 border border-slate-700 hover:border-emerald-500/50 focus:border-emerald-500 text-slate-200 rounded-xl px-3.5 py-2 text-xs font-bold focus:outline-none transition cursor-pointer pl-9 rtl:pl-9 rtl:pr-3.5 ltr:pr-9 ltr:pl-3.5 shadow-inner"
         >
-          🌐 {isAr ? 'عالمي (الكل)' : 'Global (All)'}
-        </button>
-        {CONTINENTS.map((cont) => (
-          <button
-            key={cont.code}
-            type="button"
-            onClick={() => onSelectContinent(cont.code)}
-            className={`px-2.5 py-1 rounded-lg font-bold transition whitespace-nowrap flex items-center gap-1 cursor-pointer ${
-              selectedContinent === cont.code
-                ? 'bg-emerald-500 text-slate-950 shadow'
-                : 'bg-slate-900 text-slate-400 hover:text-slate-200 border border-slate-800'
-            }`}
-          >
-            <span>{cont.icon}</span>
-            <span>{isAr ? cont.nameAr : cont.nameEn}</span>
-          </button>
-        ))}
+          <option value="ALL" className="bg-slate-900 text-white">
+            🌐 {isAr ? 'عالمي (الكل)' : 'Global (All)'}
+          </option>
+          {CONTINENTS.map((cont) => (
+            <option key={cont.code} value={cont.code} className="bg-slate-900 text-white">
+              {cont.icon} {isAr ? cont.nameAr : cont.nameEn}
+            </option>
+          ))}
+        </select>
+        <ChevronDown className="absolute left-3 rtl:left-3 rtl:right-auto ltr:right-3 ltr:left-auto top-1/2 -translate-y-1/2 w-4 h-4 text-emerald-400 pointer-events-none" />
       </div>
     </div>
   );

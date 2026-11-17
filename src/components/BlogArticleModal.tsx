@@ -1,8 +1,16 @@
-import React, { useState } from 'react';
-import { Award, BookOpen, Bookmark, Check, ChevronDown, ChevronLeft, Clock, Feather, FileText, List, Share2, ShieldCheck, Sparkles, UserCheck, X } from 'lucide-react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { AlertCircle, Award, BookOpen, Bookmark, Check, ChevronDown, ChevronLeft, Clock, Feather, FileText, List, Share2, ShieldCheck, Sparkles, UserCheck, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Language } from '../types';
-
+import {
+  BLOG_SECTIONS,
+  BlogFontSize,
+  buildCanonicalBlogShareUrl,
+  copyVerifiedTextToClipboard,
+  loadBlogFontSize,
+  sanitizeBlogSection,
+  saveBlogFontSize,
+} from '../lib/blogAddressUtils';
 
 interface BlogArticleModalProps {
   isOpen: boolean;
@@ -10,6 +18,7 @@ interface BlogArticleModalProps {
   lang: Language;
   isReadingMode?: boolean;
   onToggleReadingMode?: (active: boolean) => void;
+  initialSection?: string;
 }
 
 export const BlogArticleModal: React.FC<BlogArticleModalProps> = ({
@@ -18,31 +27,46 @@ export const BlogArticleModal: React.FC<BlogArticleModalProps> = ({
   lang,
   isReadingMode = false,
   onToggleReadingMode,
+  initialSection = 'sec-title',
 }) => {
   const isAr = lang === 'ar';
-  const [copied, setCopied] = useState(false);
-  const [fontSize, setFontSize] = useState<'normal' | 'lg' | 'xl'>('normal');
-  const [activeSection, setActiveSection] = useState<string>('sec-abstract');
+  const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const [fontSize, setFontSize] = useState<BlogFontSize>(() => loadBlogFontSize());
+  const [activeSection, setActiveSection] = useState<string>(() => sanitizeBlogSection(initialSection));
 
-  const handleCopyLink = () => {
-    try {
-      navigator.clipboard.writeText(window.location.href);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2500);
-    } catch (err) {
-      console.error("Error in Noor Al-Amani Module:", err);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2500);
-    }
-  };
+  useEffect(() => {
+    if (!isOpen) return;
+    const safeTarget = sanitizeBlogSection(initialSection);
+    setActiveSection(safeTarget);
+    const timer = window.setTimeout(() => {
+      const targetEl = document.getElementById(safeTarget);
+      if (targetEl) {
+        targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }, 120);
+    return () => window.clearTimeout(timer);
+  }, [isOpen, initialSection]);
 
-  const scrollToSection = (id: string) => {
-    setActiveSection(id);
-    const element = document.getElementById(id);
+  const handleChangeFontSize = useCallback((nextSize: BlogFontSize) => {
+    setFontSize(nextSize);
+    saveBlogFontSize(nextSize);
+  }, []);
+
+  const handleCopyLink = useCallback(async () => {
+    const canonicalShareUrl = buildCanonicalBlogShareUrl(activeSection);
+    const succeeded = await copyVerifiedTextToClipboard(canonicalShareUrl);
+    setCopyStatus(succeeded ? 'copied' : 'failed');
+    window.setTimeout(() => setCopyStatus('idle'), 2500);
+  }, [activeSection]);
+
+  const scrollToSection = useCallback((id: string) => {
+    const safeId = sanitizeBlogSection(id);
+    setActiveSection(safeId);
+    const element = document.getElementById(safeId);
     if (element) {
       element.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
-  };
+  }, []);
 
   if (!isOpen) return null;
 
@@ -52,18 +76,7 @@ export const BlogArticleModal: React.FC<BlogArticleModalProps> = ({
     xl: 'text-lg sm:text-xl leading-loose',
   };
 
-  const sectionsList = [
-    { id: 'sec-title', titleAr: 'عنوان المقال والمؤلف', titleEn: 'Title & Author' },
-    { id: 'sec-intro', titleAr: 'مقدمة: دور التقنية وإنسانيتها', titleEn: 'Intro: Tech & Humanity' },
-    { id: 'sec-1', titleAr: 'أولًا: إعادة الإنسان إلى مركز التقنية', titleEn: '1. Human at the Center' },
-    { id: 'sec-2', titleAr: 'ثانيًا: تحويل الاتصال إلى علاقة إنسانية', titleEn: '2. Connection to Human Rel.' },
-    { id: 'sec-3', titleAr: 'ثالثًا: تحويل الانتباه إلى مسؤولية', titleEn: '3. Attention as Responsibility' },
-    { id: 'sec-4', titleAr: 'رابعًا: بناء ثقافة المشاركة اليومية', titleEn: '4. Daily Participation Culture' },
-    { id: 'sec-5', titleAr: 'خامسًا: التقنية كجسر بين المجتمعات', titleEn: '5. Tech as Bridge' },
-    { id: 'sec-6', titleAr: 'سادسًا: من المنافسة إلى التكامل', titleEn: '6. Competition to Integration' },
-    { id: 'sec-7', titleAr: 'سابعًا: الإنسان والكوكب... مسؤولية مشتركة', titleEn: '7. Human & Planet' },
-    { id: 'sec-8', titleAr: 'ثامنًا: حضارة يقودها الأثر والميثاق الحضاري', titleEn: '8. Impact Civil. & Covenant' },
-  ];
+  const sectionsList = BLOG_SECTIONS;
 
   return (
     <AnimatePresence>
@@ -102,12 +115,14 @@ export const BlogArticleModal: React.FC<BlogArticleModalProps> = ({
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               {/* Reading Mode Button */}
               {onToggleReadingMode && (
                 <button
+                  type="button"
+                  aria-pressed={isReadingMode}
                   onClick={() => onToggleReadingMode(!isReadingMode)}
-                  className={`px-2.5 py-1 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 ${
+                  className={`px-2.5 py-1 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 cursor-pointer ${
                     isReadingMode
                       ? 'bg-amber-500/20 text-amber-300 border-amber-500/40 shadow-sm'
                       : 'bg-slate-800/80 text-slate-300 border-slate-700/60 hover:text-white'
@@ -120,10 +135,12 @@ export const BlogArticleModal: React.FC<BlogArticleModalProps> = ({
               )}
 
               {/* Font Size Selector */}
-              <div className="hidden sm:flex items-center gap-1 bg-slate-800/80 p-1 rounded-xl border border-slate-700/60">
+              <div className="flex items-center gap-1 bg-slate-800/80 p-1 rounded-xl border border-slate-700/60">
                 <button
-                  onClick={() => setFontSize('normal')}
-                  className={`px-2 py-0.5 text-xs font-bold rounded-lg transition ${
+                  type="button"
+                  aria-pressed={fontSize === 'normal'}
+                  onClick={() => handleChangeFontSize('normal')}
+                  className={`px-2 py-0.5 text-xs font-bold rounded-lg transition cursor-pointer ${
                     fontSize === 'normal'
                       ? 'bg-emerald-500 text-slate-950 shadow-sm'
                       : 'text-slate-400 hover:text-white'
@@ -133,8 +150,10 @@ export const BlogArticleModal: React.FC<BlogArticleModalProps> = ({
                   A
                 </button>
                 <button
-                  onClick={() => setFontSize('lg')}
-                  className={`px-2 py-0.5 text-xs font-bold rounded-lg transition ${
+                  type="button"
+                  aria-pressed={fontSize === 'lg'}
+                  onClick={() => handleChangeFontSize('lg')}
+                  className={`px-2 py-0.5 text-xs font-bold rounded-lg transition cursor-pointer ${
                     fontSize === 'lg'
                       ? 'bg-emerald-500 text-slate-950 shadow-sm'
                       : 'text-slate-400 hover:text-white'
@@ -144,8 +163,10 @@ export const BlogArticleModal: React.FC<BlogArticleModalProps> = ({
                   A+
                 </button>
                 <button
-                  onClick={() => setFontSize('xl')}
-                  className={`px-2 py-0.5 text-xs font-bold rounded-lg transition ${
+                  type="button"
+                  aria-pressed={fontSize === 'xl'}
+                  onClick={() => handleChangeFontSize('xl')}
+                  className={`px-2 py-0.5 text-xs font-bold rounded-lg transition cursor-pointer ${
                     fontSize === 'xl'
                       ? 'bg-emerald-500 text-slate-950 shadow-sm'
                       : 'text-slate-400 hover:text-white'
@@ -158,13 +179,21 @@ export const BlogArticleModal: React.FC<BlogArticleModalProps> = ({
 
               {/* Share Button */}
               <button
+                type="button"
                 onClick={handleCopyLink}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition"
+                aria-label={isAr ? 'نسخ رابط القسم الحالي للمشاركة' : 'Copy direct article section link'}
+                title={isAr ? 'نسخ الرابط الموثق للمقال والقسم الحالي' : 'Copy verified link to current article section'}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition cursor-pointer"
               >
-                {copied ? (
+                {copyStatus === 'copied' ? (
                   <>
                     <Check className="w-3.5 h-3.5 text-emerald-400" />
                     <span className="text-emerald-400">{isAr ? 'تم النسخ' : 'Copied'}</span>
+                  </>
+                ) : copyStatus === 'failed' ? (
+                  <>
+                    <AlertCircle className="w-3.5 h-3.5 text-rose-400" />
+                    <span className="text-rose-400">{isAr ? 'تعذر النسخ' : 'Copy Failed'}</span>
                   </>
                 ) : (
                   <>
@@ -176,8 +205,10 @@ export const BlogArticleModal: React.FC<BlogArticleModalProps> = ({
 
               {/* Close Button */}
               <button
+                type="button"
                 onClick={onClose}
-                className="p-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-400 hover:text-white border border-slate-700 transition"
+                aria-label={isAr ? 'إغلاق المقال' : 'Close article'}
+                className="p-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-400 hover:text-white border border-slate-700 transition cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -265,7 +296,7 @@ export const BlogArticleModal: React.FC<BlogArticleModalProps> = ({
             </aside>
 
             {/* Complete Article Body Scroll */}
-            <main className="flex-1 p-5 sm:p-8 md:p-10 overflow-y-auto space-y-8 text-slate-200 scroll-smooth">
+            <main className="flex-1 p-5 sm:p-8 md:p-10 overflow-y-auto space-y-8 text-slate-200 scroll-smooth reading-content-card">
               {/* Title Section (sec-title) */}
               <div id="sec-title" className="space-y-4 border-b border-slate-800 pb-8">
                 <div className="flex items-center gap-2 flex-wrap">
@@ -277,6 +308,11 @@ export const BlogArticleModal: React.FC<BlogArticleModalProps> = ({
                     <Award className="w-3.5 h-3.5 text-amber-400" />
                     <span>{isAr ? 'حقوق النشر محفوظة' : 'All Rights Reserved'}</span>
                   </span>
+                  {!isAr && (
+                    <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-amber-500/10 text-amber-300 text-xs font-semibold border border-amber-500/30">
+                      <span>Original Arabic Reference Essay</span>
+                    </span>
+                  )}
                 </div>
 
                 <h1 className="text-2xl sm:text-3xl md:text-4xl font-black text-white tracking-tight leading-tight">
@@ -304,7 +340,7 @@ export const BlogArticleModal: React.FC<BlogArticleModalProps> = ({
               </div>
 
               {/* Main Text Content */}
-              <div className={`space-y-8 text-slate-300 font-sans ${fontClasses[fontSize]}`}>
+              <article dir="rtl" className={`space-y-8 text-slate-300 font-sans ${fontClasses[fontSize]}`}>
                 {/* Intro Section (sec-intro) */}
                 <section id="sec-intro" className="space-y-4 pt-2 border-b border-slate-800/60 pb-8">
                   <p className="leading-relaxed text-base sm:text-lg text-slate-200">
@@ -464,7 +500,7 @@ export const BlogArticleModal: React.FC<BlogArticleModalProps> = ({
                     </p>
                   </div>
                 </section>
-              </div>
+              </article>
 
               {/* Footer Summary Box */}
               <div className="bg-slate-950 p-6 rounded-2xl border border-slate-800 space-y-3">

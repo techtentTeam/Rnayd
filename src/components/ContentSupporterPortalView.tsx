@@ -17,6 +17,7 @@ import {
 } from '../hooks/useContentSupporterAccount';
 import { UnifiedPublisherCard } from './UnifiedPublisherCard';
 import { SupporterCockpitHeader } from './SupporterPortal/SupporterCockpitHeader';
+import { HelpTooltip } from './common/HelpTooltip';
 
 type FilterTabType = SupporterFilterTab;
 
@@ -197,22 +198,20 @@ export const ContentSupporterPortalView: React.FC<ContentSupporterPortalViewProp
 
       {/* Channel Cards Section */}
       {displayedPublishers.length === 0 ? (
-        <div className="text-center py-16 bg-slate-900/60 rounded-3xl border border-slate-800/80 p-6 shadow-inner">
+        <div className="relative text-center py-16 bg-slate-900/60 rounded-3xl border border-slate-800/80 p-6 shadow-inner">
+          <div className="absolute top-4 end-4">
+            <HelpTooltip id="cqm-cs-empty-state-btn" helpKey="csEmptyState" lang={lang} accent="emerald" />
+          </div>
           <div className="w-16 h-16 rounded-3xl bg-slate-800/60 text-slate-500 flex items-center justify-center mx-auto mb-4 border border-slate-700/50">
             <Compass className="w-8 h-8 opacity-60" />
           </div>
-          <h3 className="text-lg font-black text-white mb-2">
+          <h3 className="text-lg font-black text-white mb-5">
             {searchQuery
               ? (isAr ? 'لا توجد نتائج تطابق بحثك في قنوات حسابك' : 'No matching channels found')
               : filterTab === 'FROZEN'
               ? (isAr ? 'لا توجد قنوات مجمّدة حالياً في حسابك' : 'No frozen channels')
               : (isAr ? 'لم تختر أي قنوات بعد من شاشة المنصة الرئيسية' : 'No channels in your supporter account')}
           </h3>
-          <p className="text-slate-400 text-xs sm:text-sm mb-6 max-w-md mx-auto leading-relaxed">
-            {isAr
-              ? 'تصفح شاشة المنصة الرئيسية واكتشف القنوات الإنسانية الميدانية واضغط على زر "دعم القناة" لتنضم مباشرة إلى حسابك هنا وتتابعها بكل سهولة.'
-              : 'Explore the main platform directory and select humanitarian channels to support them and track them here.'}
-          </p>
           <button
             type="button"
             onClick={handleNavigateToDirectory}

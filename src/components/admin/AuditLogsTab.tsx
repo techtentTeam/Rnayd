@@ -7,6 +7,7 @@ import { AuditFilterToolbar } from './AuditFilterToolbar';
 import { AuditSearchHeader } from './AuditSearchHeader';
 import { AuditQuickShortcuts } from './AuditQuickShortcuts';
 import { useAuditLogFilters } from '../../hooks/useAuditLogFilters';
+import { HelpTooltip } from '../common/HelpTooltip';
 
 const IntegrityHealthRadar = lazy(() =>
   import('../features/IntegrityHealthRadar').then((module) => ({
@@ -87,19 +88,19 @@ export const AuditLogsTab: React.FC<AuditLogsTabProps> = React.memo(({
               </span>
             )}
           </div>
-          <p className="text-xs text-slate-400">
-            شاشة شاملة لتتبع وقراءة كافة سجلات النشاط والتغييرات المباشرة بتبعية رقمية، مع ميزة التصنيف والبحث النصي الذكي بالسجلات.
-          </p>
         </div>
 
-        <AuditSearchHeader
-          isReadingMode={isReadingMode}
-          onToggleReadingMode={onToggleReadingMode}
-          auditTimeRange={auditTimeRange}
-          setAuditTimeRange={setAuditTimeRange}
-          auditSearchQuery={auditSearchQuery}
-          setAuditSearchQuery={setAuditSearchQuery}
-        />
+        <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap w-full sm:w-auto justify-end">
+          <AuditSearchHeader
+            isReadingMode={isReadingMode}
+            onToggleReadingMode={onToggleReadingMode}
+            auditTimeRange={auditTimeRange}
+            setAuditTimeRange={setAuditTimeRange}
+            auditSearchQuery={auditSearchQuery}
+            setAuditSearchQuery={setAuditSearchQuery}
+          />
+          <HelpTooltip id="cqm-admin-audit-btn" helpKey="adminAudit" accent="indigo" />
+        </div>
       </div>
 
       {/* Quick Search Shortcuts */}

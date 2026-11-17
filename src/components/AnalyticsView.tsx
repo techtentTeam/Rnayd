@@ -19,6 +19,7 @@ import { PublisherWeeklyGrowthChart } from './PublisherWeeklyGrowthChart';
 import { GeographicalHeatmap } from './features/GeographicalHeatmap';
 import { PredictiveGrowthChart } from './features/PredictiveGrowthChart';
 import { usePredictiveGrowth } from '../hooks/usePredictiveGrowth';
+import { HelpTooltip } from './common/HelpTooltip';
 
 interface AnalyticsViewProps {
   publishers: Publisher[];
@@ -64,9 +65,12 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ publishers, lang }
       {/* Header Banner */}
       <div className="bg-gradient-to-r from-slate-900 via-slate-900 to-slate-950 border border-slate-800 rounded-2xl p-6 shadow-xl">
         <div className="space-y-2">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 text-cyan-400 text-xs font-semibold border border-cyan-500/20">
-            <BarChart3 className="w-3.5 h-3.5" />
-            <span>{t.analyticsSystem}</span>
+          <div className="flex items-center justify-between gap-3">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 text-cyan-400 text-xs font-semibold border border-cyan-500/20">
+              <BarChart3 className="w-3.5 h-3.5" />
+              <span>{t.analyticsSystem}</span>
+            </div>
+            <HelpTooltip id="cqm-analytics-header-btn" helpKey="analyticsHeader" lang={lang} accent="blue" />
           </div>
           <h2 className="text-xl md:text-2xl font-bold text-white tracking-wide">
             {lang === 'ar' ? 'مؤشرات الأداء والأثر الإنساني الرقمي' : 'Humanitarian Impact & Redirection Analytics'}
@@ -82,7 +86,10 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ publishers, lang }
         <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-2 shadow-lg">
           <div className="flex items-center justify-between text-slate-400 text-xs">
             <span>{t.totalPublishersCard}</span>
-            <Users className="w-4 h-4 text-emerald-400" />
+            <div className="flex items-center gap-1.5">
+              <Users className="w-4 h-4 text-emerald-400" />
+              <HelpTooltip id="cqm-analytics-kpi-publishers-btn" helpKey="analyticsKpiPublishers" lang={lang} accent="emerald" />
+            </div>
           </div>
           <div className="text-2xl font-extrabold text-white">{publishers.length}</div>
           <p className="text-[11px] text-emerald-400 font-medium">
@@ -93,7 +100,10 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ publishers, lang }
         <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-2 shadow-lg">
           <div className="flex items-center justify-between text-slate-400 text-xs">
             <span>{t.totalOutboundVisitsCard}</span>
-            <ExternalLink className="w-4 h-4 text-cyan-400" />
+            <div className="flex items-center gap-1.5">
+              <ExternalLink className="w-4 h-4 text-cyan-400" />
+              <HelpTooltip id="cqm-analytics-kpi-visits-btn" helpKey="analyticsKpiVisits" lang={lang} accent="blue" />
+            </div>
           </div>
           <div className="text-2xl font-extrabold text-cyan-400">
             {totalOutboundVisits.toLocaleString()}
@@ -106,7 +116,10 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ publishers, lang }
         <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-2 shadow-lg">
           <div className="flex items-center justify-between text-slate-400 text-xs">
             <span>{t.dalalTransitionCard}</span>
-            <BookOpen className="w-4 h-4 text-teal-400" />
+            <div className="flex items-center gap-1.5">
+              <BookOpen className="w-4 h-4 text-teal-400" />
+              <HelpTooltip id="cqm-analytics-kpi-dalal-btn" helpKey="analyticsKpiDalal" lang={lang} accent="teal" />
+            </div>
           </div>
           <div className="text-2xl font-extrabold text-teal-300">{dalalCount}</div>
           <p className="text-[11px] text-teal-400/80 font-medium">
@@ -117,7 +130,10 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ publishers, lang }
         <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-2 shadow-lg">
           <div className="flex items-center justify-between text-slate-400 text-xs">
             <span>{t.raedaGraduatedCard}</span>
-            <Award className="w-4 h-4 text-indigo-400" />
+            <div className="flex items-center gap-1.5">
+              <Award className="w-4 h-4 text-indigo-400" />
+              <HelpTooltip id="cqm-analytics-kpi-raeda-btn" helpKey="analyticsKpiRaeda" lang={lang} accent="indigo" />
+            </div>
           </div>
           <div className="text-2xl font-extrabold text-indigo-300">{raedaCount}</div>
           <p className="text-[11px] text-indigo-400/80 font-medium">
@@ -133,10 +149,13 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ publishers, lang }
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         {/* Chart 1: Outbound Visits by Category */}
         <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4 shadow-xl">
-          <h3 className="text-sm font-bold text-white flex items-center gap-2">
-            <TrendingUp className="w-4 h-4 text-emerald-400" />
-            <span>{t.visitsByCategory}</span>
-          </h3>
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-sm font-bold text-white flex items-center gap-2">
+              <TrendingUp className="w-4 h-4 text-emerald-400" />
+              <span>{t.visitsByCategory}</span>
+            </h3>
+            <HelpTooltip id="cqm-analytics-cat-chart-btn" helpKey="analyticsCatChart" lang={lang} accent="emerald" />
+          </div>
 
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
@@ -154,10 +173,13 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ publishers, lang }
 
         {/* Chart 2: Platform Channels Share */}
         <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4 shadow-xl">
-          <h3 className="text-sm font-bold text-white flex items-center gap-2">
-            <BarChart3 className="w-4 h-4 text-cyan-400" />
-            <span>{lang === 'ar' ? 'توزيع الناشرين حسب المنصات' : 'Publishers by Platform'}</span>
-          </h3>
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-sm font-bold text-white flex items-center gap-2">
+              <BarChart3 className="w-4 h-4 text-cyan-400" />
+              <span>{lang === 'ar' ? 'توزيع الناشرين حسب المنصات' : 'Publishers by Platform'}</span>
+            </h3>
+            <HelpTooltip id="cqm-analytics-platform-chart-btn" helpKey="analyticsPlatformChart" lang={lang} accent="blue" />
+          </div>
 
           <div className="h-64 w-full flex items-center justify-center">
             <ResponsiveContainer width="100%" height="100%">

@@ -2,6 +2,7 @@ import React from 'react';
 import { RotateCcw, SlidersHorizontal } from 'lucide-react';
 
 import { FairEngineWeights } from '../../types';
+import { HelpTooltip } from '../common/HelpTooltip';
 
 interface FairEngineWeightsTabProps {
   weights: FairEngineWeights;
@@ -22,19 +23,19 @@ export const FairEngineWeightsTab: React.FC<FairEngineWeightsTabProps> = React.m
             <SlidersHorizontal className="w-5 h-5 text-amber-400" />
             <span>معاملات وأوزان محرك العدالة الذكي (FAIR Engine Configuration)</span>
           </h3>
-          <p className="text-xs text-slate-300">
-            تحديد الثقل الحسابي للأنشطة المختلفة لتوزيع فرص الظهور والدعم بين الناشرين دون محاباة.
-          </p>
         </div>
 
-        <button
-          type="button"
-          onClick={onResetWeights}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold transition border border-slate-700 cursor-pointer"
-        >
-          <RotateCcw className="w-3.5 h-3.5 text-slate-400" />
-          <span>استعادة الأوزان الافتراضية</span>
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={onResetWeights}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold transition border border-slate-700 cursor-pointer"
+          >
+            <RotateCcw className="w-3.5 h-3.5 text-slate-400" />
+            <span>استعادة الأوزان الافتراضية</span>
+          </button>
+          <HelpTooltip id="cqm-admin-weights-btn" helpKey="adminWeights" accent="amber" />
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

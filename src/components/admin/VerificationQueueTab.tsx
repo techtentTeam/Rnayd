@@ -14,6 +14,7 @@ import {
 
 import { VerificationQueueItem, Publisher, RubricScores } from '../../types';
 import { SupervisorLinksReview } from '../SupervisorLinksReview';
+import { HelpTooltip } from '../common/HelpTooltip';
 
 interface VerificationQueueTabProps {
   verificationQueue: VerificationQueueItem[];
@@ -63,15 +64,11 @@ export const VerificationQueueTab: React.FC<VerificationQueueTabProps> = React.m
 
       <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-6 shadow-xl">
         <div className="flex items-center justify-between border-b border-slate-800 pb-4">
-          <div>
-            <h3 className="text-base font-bold text-white flex items-center gap-2">
-              <UserCheck className="w-5 h-5 text-emerald-400" />
-              <span>طابور المراجعة والتحقق للحوكمة المرجعية ({verificationQueue.length})</span>
-            </h3>
-            <p className="text-xs text-slate-400 mt-1">
-              مراجعة وتدقيق أهليات الناشرين وفق معايير الحوكمة المرجعية والتحقق الهجين.
-            </p>
-          </div>
+          <h3 className="text-base font-bold text-white flex items-center gap-2">
+            <UserCheck className="w-5 h-5 text-emerald-400" />
+            <span>طابور المراجعة والتحقق للحوكمة المرجعية ({verificationQueue.length})</span>
+          </h3>
+          <HelpTooltip id="cqm-admin-verification-btn" helpKey="adminVerification" lang={lang} accent="emerald" />
         </div>
 
         {verificationQueue.length === 0 ? (
@@ -609,9 +606,12 @@ export const VerificationQueueTab: React.FC<VerificationQueueTabProps> = React.m
               <ShieldCheck className="w-4 h-4 text-emerald-400" />
               <span>{lang === 'ar' ? 'سجل حالات القنوات المسجلة في النظام (دورة الحياة والحوكمة)' : 'Registered Publishers Lifecycle Records'}</span>
             </h3>
-            <span className="text-xs font-mono text-emerald-400 bg-emerald-950 px-2.5 py-1 rounded-full border border-emerald-800 font-bold">
-              {publishers.length} {lang === 'ar' ? 'قناة' : 'Channels'}
-            </span>
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-mono text-emerald-400 bg-emerald-950 px-2.5 py-1 rounded-full border border-emerald-800 font-bold">
+                {publishers.length} {lang === 'ar' ? 'قناة' : 'Channels'}
+              </span>
+              <HelpTooltip id="cqm-admin-publishers-dir-btn" helpKey="adminPublishersDir" lang={lang} accent="emerald" />
+            </div>
           </div>
 
           <div className="divide-y divide-slate-800">

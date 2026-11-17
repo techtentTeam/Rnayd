@@ -1,5 +1,6 @@
 import React from 'react';
 import { Cpu, KeyRound, Lock, LogIn, ShieldAlert, UserCheck, Zap } from 'lucide-react';
+import { HelpTooltip } from '../common/HelpTooltip';
 
 
 interface AdminGatekeeperProps {
@@ -23,6 +24,9 @@ export const AdminGatekeeper: React.FC<AdminGatekeeperProps> = React.memo(({
         {/* Top Decorative Lights */}
         <div className="absolute top-0 right-0 w-80 h-80 bg-rose-500/10 rounded-full blur-3xl -z-0 pointer-events-none" />
         <div className="absolute bottom-0 left-0 w-80 h-80 bg-indigo-500/10 rounded-full blur-3xl -z-0 pointer-events-none" />
+        <div className="absolute top-5 end-5 z-20">
+          <HelpTooltip id="cqm-admin-gatekeeper-btn" helpKey="adminGatekeeper" accent="amber" />
+        </div>
 
         {/* Header Badge & Title */}
         <div className="text-center space-y-3 relative z-10">
@@ -34,9 +38,6 @@ export const AdminGatekeeper: React.FC<AdminGatekeeperProps> = React.memo(({
           <h2 className="text-2xl sm:text-3xl font-black text-white tracking-wide">
             شاشة تسجيل دخول مدير النظام
           </h2>
-          <p className="text-slate-300 text-xs sm:text-sm max-w-xl mx-auto leading-relaxed">
-            بوابة الوصول الإداري السيادي - غرفة عمليات التحكم في النظام والإشراف المباشر منصة نور الأماني
-          </p>
         </div>
 
         {/* Development Mode Notice Bar */}

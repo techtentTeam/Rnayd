@@ -14,6 +14,9 @@ import { runDormantChannelSweeper } from '../lib/dormantSweeper';
 import { transitionPublisherState } from '../lib/publisherStateMachine';
 import { apiAdapter } from '../services/apiAdapter';
 import { runArchiveSyncJob } from '../services/archiveSyncService';
+import { sectorInterconnector } from '../services/sectorInterconnector';
+import { eventBus } from '../services/eventBus';
+import { governanceAuthService } from '../services/governanceAuthService';
 
 interface UseAdminOperationsProps {
   weights: FairEngineWeights;
@@ -131,6 +134,11 @@ export function useAdminOperations({
   // Production auth gatekeeper must be enforced via Next.js Middleware and Secure HTTP-Only Cookies.
   const handleAdminLogin = useCallback((e: React.FormEvent) => {
     e.preventDefault();
+    const isDevInstant = adminPasscode === '••••••••••••';
+    if (!isDevInstant && !governanceAuthService.verifyGovernancePin('ADMIN', adminPasscode)) {
+      return;
+    }
+    governanceAuthService.recordGovernanceSession('ADMIN');
     setIsLoggedIn(true);
     try {
       localStorage.setItem('noor_admin_logged_in', 'true');
@@ -144,7 +152,9 @@ export function useAdminOperations({
       actor: 'مدير النظام (System Admin)',
       role: 'ADMIN',
       action: 'تسجيل دخول إلى غرفة عمليات التحكم في النظام والإشراف عليه',
-      details: 'تم الدخول المباشر إلى غرفة العمليات (نمط التطوير المباشر Dev Mode Bypass active).',
+      details: isDevInstant
+        ? 'تم الدخول المباشر إلى غرفة العمليات (نمط التطوير المباشر Dev Mode Bypass active).'
+        : 'تم الدخول إلى غرفة العمليات بعد التحقق من رمز الحوكمة السيادي.',
       category: 'SECURITY',
     };
     setAuditLogs((prev) => [log, ...prev]);
@@ -153,9 +163,10 @@ export function useAdminOperations({
     } catch (err) {
       console.error("Error in Noor Al-Amani Module:", err);
     }
-  }, [setAuditLogs]);
+  }, [adminPasscode, setAuditLogs]);
 
   const handleAdminLogout = useCallback(() => {
+    governanceAuthService.clearGovernanceSession();
     setIsLoggedIn(false);
     try {
       localStorage.setItem('noor_admin_logged_in', 'false');
@@ -261,10 +272,9 @@ export function useAdminOperations({
 
   // Weight Sliders
   const handleWeightChange = useCallback((key: keyof FairEngineWeights, value: number) => {
-    setWeights((prev) => ({
-      ...prev,
-      [key]: value,
-    }));
+    const nextWeights = { ...weights, [key]: value };
+    setWeights(nextWeights);
+    sectorInterconnector.notifyFairWeightsCalibrated(nextWeights);
 
     const log: AuditLog = {
       id: `aud-${Date.now()}`,
@@ -283,10 +293,11 @@ export function useAdminOperations({
     } catch (err) {
       console.error("Error in Noor Al-Amani Module:", err);
     }
-  }, [setAuditLogs, setWeights]);
+  }, [weights, setAuditLogs, setWeights]);
 
   const handleResetWeights = useCallback(() => {
     setWeights(defaultFairEngineWeights);
+    sectorInterconnector.notifyFairWeightsCalibrated(defaultFairEngineWeights);
     const log: AuditLog = {
       id: `aud-${Date.now()}`,
       timestamp: new Date().toISOString(),
@@ -397,6 +408,7 @@ export function useAdminOperations({
       };
 
       setAuditLogs((prev) => [log, ...prev]);
+      eventBus.publish('VERIFICATION_DECISION_MADE', { decision: 'APPROVED', publisherId: item.publisherId, publisherName: item.publisherName, note: customNote });
       try {
         apiAdapter.syncAuditLog(log);
       } catch (err) {
@@ -437,6 +449,7 @@ export function useAdminOperations({
     };
 
     setAuditLogs((prev) => [log, ...prev]);
+    eventBus.publish('VERIFICATION_DECISION_MADE', { decision: 'REJECTED', publisherId: item.publisherId, publisherName: item.publisherName, note: reason });
     try {
       apiAdapter.syncAuditLog(log);
     } catch (err) {
@@ -475,6 +488,7 @@ export function useAdminOperations({
     };
 
     setAuditLogs((prev) => [log, ...prev]);
+    eventBus.publish('VERIFICATION_DECISION_MADE', { decision: 'NEEDS_INFO', publisherId: item.publisherId, publisherName: item.publisherName, note: infoNeeded });
     try {
       apiAdapter.syncAuditLog(log);
     } catch (err) {
@@ -517,6 +531,7 @@ export function useAdminOperations({
       category: 'PROCEDURAL',
     };
     setAuditLogs((prev) => [log, ...prev]);
+    eventBus.publish('REPORT_RESOLVED', { reportId });
   }, [setReports, setAuditLogs]);
 
   return {

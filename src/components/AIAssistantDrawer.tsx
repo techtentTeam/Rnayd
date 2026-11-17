@@ -7,6 +7,7 @@ import {
   NOOR_ALAMANI_ASSISTANT_GUIDE,
   NOOR_ASSISTANT_KNOWLEDGE_BASE,
   findMatchingFaqAnswer,
+  getLocalizedVisionFaq,
 } from '../data/assistantKnowledge';
 
 
@@ -71,17 +72,28 @@ export const AIAssistantDrawer: React.FC<AIAssistantDrawerProps> = ({
       categoryLabel: isAr ? 'المنعة الذاتية والسيادة' : 'Immunity & Sovereignty',
     }));
 
-    const faqItems: UnifiedQA[] = NOOR_ASSISTANT_KNOWLEDGE_BASE.map((f) => ({
-      id: f.id,
-      question: f.question,
-      answer: f.answer,
-      category: 'faq',
-      categoryLabel: isAr ? 'الأسئلة الشائعة والحوكمة' : 'FAQ & Governance',
-      keywords: f.keywords,
-    }));
+    const visionFaq = getLocalizedVisionFaq(lang);
+    const faqItems: UnifiedQA[] = [
+      {
+        id: visionFaq.id,
+        question: visionFaq.question,
+        answer: visionFaq.answer,
+        category: 'faq',
+        categoryLabel: isAr ? 'الأسئلة الشائعة والحوكمة' : 'FAQ & Governance',
+        keywords: visionFaq.keywords,
+      },
+      ...NOOR_ASSISTANT_KNOWLEDGE_BASE.filter((f) => f.id !== 'faq-sovereign-identity').map((f) => ({
+        id: f.id,
+        question: f.question,
+        answer: f.answer,
+        category: 'faq' as const,
+        categoryLabel: isAr ? 'الأسئلة الشائعة والحوكمة' : 'FAQ & Governance',
+        keywords: f.keywords,
+      })),
+    ];
 
     return [...guideItems, ...faqItems];
-  }, [isAr]);
+  }, [isAr, lang]);
 
   // Filtered QA items based on active category and search query
   const filteredKnowledge = useMemo(() => {
@@ -139,7 +151,7 @@ export const AIAssistantDrawer: React.FC<AIAssistantDrawerProps> = ({
 
     try {
       // Step 1: Check knowledge base first for instant exact response
-      const matchedAnswer = findMatchingFaqAnswer(finalPrompt);
+      const matchedAnswer = findMatchingFaqAnswer(finalPrompt, lang);
       if (matchedAnswer) {
         setMessages((prev) => [...prev, { role: 'assistant', text: matchedAnswer }]);
         setLoading(false);
@@ -172,7 +184,7 @@ export const AIAssistantDrawer: React.FC<AIAssistantDrawerProps> = ({
     } finally {
       setLoading(false);
     }
-  }, [prompt, loading, isAr]);
+  }, [prompt, loading, isAr, lang]);
 
   const toggleAccordion = useCallback((e?: React.SyntheticEvent) => {
     if (e) {

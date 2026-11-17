@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Activity, AlertTriangle, CheckCircle2, ChevronDown, Eye, FileCheck2, Lock, ShieldCheck } from 'lucide-react';
 import { Language, IntegrityChannelItem } from '../../types';
+import { HelpTooltip } from '../common/HelpTooltip';
 
 export type { IntegrityChannelItem };
 
@@ -92,11 +93,6 @@ export const IntegrityHealthRadar: React.FC<IntegrityHealthRadarProps> = React.m
                 NA-EXEC-013
               </span>
             </div>
-            <p className="text-xs text-slate-400 mt-0.5">
-              {isAr
-                ? 'مراقبة بصرية حية لسلامة القنوات المكفولة ومنع التلوث الإعلاني وفق بروتوكول الواجهات الصامتة'
-                : 'Live visual telemetry monitoring sponsored channel purity and integrity without API calls.'}
-            </p>
           </div>
         </div>
 
@@ -122,6 +118,7 @@ export const IntegrityHealthRadar: React.FC<IntegrityHealthRadarProps> = React.m
           >
             <ChevronDown className={`w-5 h-5 text-cyan-400 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} />
           </button>
+          <HelpTooltip id="cqm-sup-radar-btn" helpKey="supRadar" lang={lang} accent="teal" />
         </div>
       </div>
 

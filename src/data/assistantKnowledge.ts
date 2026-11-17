@@ -3,6 +3,9 @@
  * قاعدة المعرفة الشفافة لمساعد "نور الأماني الذكي" الموجهة للمستخدم النهائي
  */
 
+import { Language } from '../types';
+import { translations } from '../lib/i18n';
+
 export interface AssistantQAPair {
   id: string;
   question: string;
@@ -56,8 +59,19 @@ export const NOOR_ASSISTANT_KNOWLEDGE_BASE: AssistantFaqItem[] = [
   {
     id: 'faq-sovereign-identity',
     question: 'ما هي الهوية الفلسفية والجوهرية لمنصة نور الأماني؟',
-    answer: 'الكرامة قبل الإحسان؛ المنصة ليست جهة تبرعات مالية تقليدية، بل هي دليل سيادي إنساني مرجعي يربط الداعم بصانع المحتوى العصامي، مانحاً الانتباه والوقت كقيمة إنتاجية حقيقية. الهدف الاستراتيجي هو تمكين الأفراد والمبادرات والمجتمعات المتضررة ودعم استقلاليتهم المادية دون المساس بكبريائهم.',
-    keywords: ['الهوية الفلسفية', 'الكرامة قبل الإحسان', 'الجوهر', 'دليل سيادي', 'الهدف الاستراتيجي'],
+    answer:
+      'نحن نستثمر اقتصاد الانتباه الرقمي لأننا نؤمن بحق الإنسان في بناء كرامته من ثمرة عمله، وتحويل المشاهدة والإعجاب والمشاركة في محتوى الناشرين في المناطق المنكوبة والفقيرة وجعلها أدوات دعم حقيقية تسهم في الاستقرار المالي والاجتماعي كواجب إنساني وليس مجاملات.',
+    keywords: [
+      'الهوية الفلسفية',
+      'اقتصاد الانتباه الرقمي',
+      'نص الرؤية',
+      'ثمرة عمله',
+      'المناطق المنكوبة والفقيرة',
+      'الاستقرار المالي والاجتماعي',
+      'واجب إنساني',
+      'digital attention economy',
+      'humanitarian duty',
+    ],
   },
   {
     id: 'faq-psychological-mapping',
@@ -658,13 +672,84 @@ export const NOOR_ASSISTANT_KNOWLEDGE_BASE: AssistantFaqItem[] = [
       'مزامنة الرابط',
     ],
   },
+  {
+    id: 'faq-header-dedicated-notifications-center',
+    question: 'كيف يعمل مركز التنبيهات المخصص في الهيدر وكيف يضمن عزل الأدوار؟',
+    answer:
+      'يعمل مركز التنبيهات المخصص (NotificationBell) في الهيدر عبر مثيل موحد واحد من useNotifications يُدار من الحاوية العليا Header.tsx لمنع تكرار الإشعارات أو الأصوات، ويلتزم بعزل الأدوار الصارم (CMD-159 / CMD-206): يرى الداعم ومسند المحتوى تنبيهات إسناد القنوات فقط، ويرى الناشر تحديثات FairScore وبوابته، ويرى الكفيل (CELEBRITY/SPONSOR) فرص مسار دلال وكفالاته، بينما يتلقى المدير والمدقق (ADMIN / AUDITOR) تنبيهات طابور التحقق وبلاغات التدقيق الحوكمي فورياً، مع احترام قيود التحديد والمسح الدوري وحماية الذاكرة بسقف 50 إشعاراً ومدة 14 يوماً.',
+    keywords: [
+      'مركز التنبيهات',
+      'مركز التنبيهات المخصص',
+      'جرس التنبيهات',
+      'NotificationBell',
+      'عزل الأدوار',
+      'الهيدر',
+      'إشعارات المدقق',
+      'طابور التحقق',
+      'notification center',
+      'dedicated notifications',
+    ],
+  },
 ];
+
+const VISION_FAQ_TITLES: Record<Language, string> = {
+  ar: 'ما هي الرؤية الأساسية لمنصة نور الأماني في اقتصاد الانتباه الرقمي؟',
+  en: 'What is Noor Al-Amani\'s core vision in the digital attention economy?',
+  fr: 'Quelle est la vision fondamentale de Noor Al-Amani dans l\'économie de l\'attention numérique ?',
+  tr: 'Noor Al-Amani\'nin dijital dikkat ekonomisindeki temel vizyonu nedir?',
+  es: '¿Cuál es la visión central de Noor Al-Amani en la economía de la atención digital?',
+  de: 'Was ist die Kernvision von Noor Al-Amani in der digitalen Aufmerksamkeitsökonomie?',
+  pt: 'Qual é a visão central da Noor Al-Amani na economia da atenção digital?',
+  id: 'Apa visi utama Noor Al-Amani dalam ekonomi perhatian digital?',
+  ru: 'Какова основная миссия Noor Al-Amani в цифровой экономике внимания?',
+  ja: 'デジタル・アテンション・エコノミーにおけるヌール・アル＝アマニの中核的ビジョンとは何ですか？',
+  zh: '诺尔·阿玛尼在数字注意力经济中的核心愿景是什么？',
+  hi: 'डिजिटल ध्यान अर्थव्यवस्था में नूर अल-अमानी का मुख्य दृष्टिकोण क्या है?',
+  sw: 'Ni nini maono makuu ya Noor Al-Amani katika uchumi wa umakini wa kidijitali?',
+  fa: 'چشم‌انداز اصلی نور الامانی در اقتصاد توجه دیجیتال چیست؟',
+  ur: 'ڈیجیٹل توجہ کی معیشت میں نور الامانی کا بنیادی وژن کیا ہے؟',
+};
+
+export function getLocalizedVisionFaq(lang: Language): AssistantFaqItem {
+  const dict = translations[lang] || translations.en;
+  return {
+    id: 'faq-digital-attention-vision',
+    question: VISION_FAQ_TITLES[lang] || VISION_FAQ_TITLES.en,
+    answer: dict.heroDescription,
+    keywords: [
+      'رؤية المنصة',
+      'نص الرؤية',
+      'اقتصاد الانتباه الرقمي',
+      'المناطق المنكوبة',
+      'الاستقرار المالي والاجتماعي',
+      'واجب إنساني',
+      'vision',
+      'attention economy',
+      'humanitarian duty',
+      'vizyon',
+      'dikkat ekonomisi',
+    ],
+  };
+}
 
 /**
  * Match user prompt against knowledge base
  */
-export function findMatchingFaqAnswer(prompt: string): string | null {
+export function findMatchingFaqAnswer(prompt: string, lang: Language = 'ar'): string | null {
   const normalized = prompt.trim().toLowerCase();
+
+  const localizedVision = getLocalizedVisionFaq(lang);
+  if (
+    normalized.includes(localizedVision.question.toLowerCase()) ||
+    normalized.includes('رؤية') ||
+    normalized.includes('vision') ||
+    normalized.includes('vizyon') ||
+    normalized.includes('اقتصاد الانتباه') ||
+    normalized.includes('attention economy') ||
+    normalized.includes('dikkat ekonomisi')
+  ) {
+    return localizedVision.answer;
+  }
 
   for (const qa of NOOR_ALAMANI_ASSISTANT_GUIDE) {
     if (normalized.includes(qa.question.toLowerCase())) {
@@ -687,6 +772,16 @@ export function findMatchingFaqAnswer(prompt: string): string | null {
 
   if (normalized.includes('اعدادات') || normalized.includes('إعدادات') || normalized.includes('settings') || normalized.includes('تفضيلات')) {
     return 'قمرة الإعدادات والتفضيلات السيادية لنور الأماني مفصولة بحسب الأدوار الحوكمية: تتيح للداعم ضبط تنبيهات إسناد القنوات وفحص الروابط المحايدة، وللناشر متابعة حالة التوثيق الميداني والـ FairScore، وللكفيل تفعيل وضع الشبح الصامت (Silent Ghost)، وللعموم ضبط وضع القراءة وتوفير البيانات 0KB WASM وتطهير الكاش.';
+  }
+
+  if (
+    normalized.includes('مركز التنبيهات') ||
+    normalized.includes('جرس التنبيهات') ||
+    normalized.includes('الاشعارات') ||
+    normalized.includes('الإشعارات') ||
+    normalized.includes('notification')
+  ) {
+    return 'مركز التنبيهات المخصص في الهيدر يعمل بمثيل موحد خالٍ من التكرار ومعزول الصلاحيات بدقة حسب دورك: الداعم ومسند المحتوى يريان تنبيهات الإسناد، والناشر يرى تحديثات FairScore، والكفيل يرى تنبيهات مسار دلال، والمدير والمدقق (ADMIN/AUDITOR) يتلقيان إشعارات طابور التحقق وبلاغات الحوكمة، مع دعم مسح وتحديد تنبيهات حسابك فقط دون المساس بالأدوار الأخرى.';
   }
 
   for (const item of NOOR_ASSISTANT_KNOWLEDGE_BASE) {

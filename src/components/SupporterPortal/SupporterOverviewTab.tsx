@@ -3,6 +3,7 @@ import { Activity, ChevronLeft, Crown, Loader2, MessageSquare, ShieldCheck, Spar
 import { Publisher, PlatformType, AccountTabType } from '../../types';
 import { SponsoredChannelsGrid } from './SponsoredChannelsGrid';
 import { SupporterProfileData } from './supporterMockData';
+import { HelpTooltip } from '../common/HelpTooltip';
 
 interface SupporterOverviewTabProps {
   isAr: boolean;
@@ -100,21 +101,19 @@ export const SupporterOverviewTab: React.FC<SupporterOverviewTabProps> = React.m
                   {isAr ? 'مباشر' : 'LIVE'}
                 </span>
               </h3>
-              <p className="text-[11px] text-slate-400 mt-0.5">
-                {isAr
-                  ? 'رصد نبض الانتشار وساعات الإسناد المعنوي التي حققتها كفالاتك الميدانية'
-                  : 'Real-time overview of reach and non-monetary support delivered across channels'}
-              </p>
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={onOpenConceptGuide}
-            className="text-[11px] text-amber-400 hover:text-amber-300 font-bold underline underline-offset-4 cursor-pointer self-end sm:self-auto"
-          >
-            {isAr ? 'ميثاق الشرف والسيادة الأخلاقية' : 'Celebrity Sovereign Covenant'}
-          </button>
+          <div className="flex items-center gap-2 self-end sm:self-auto">
+            <button
+              type="button"
+              onClick={onOpenConceptGuide}
+              className="text-[11px] text-amber-400 hover:text-amber-300 font-bold underline underline-offset-4 cursor-pointer"
+            >
+              {isAr ? 'ميثاق الشرف والسيادة الأخلاقية' : 'Celebrity Sovereign Covenant'}
+            </button>
+            <HelpTooltip id="cqm-sup-overview-deck-btn" helpKey="supOverviewDeck" accent="amber" />
+          </div>
         </div>
 
         {/* 4 Executive Metric Pills */}
@@ -174,11 +173,6 @@ export const SupporterOverviewTab: React.FC<SupporterOverviewTabProps> = React.m
                 {isLoggedIn ? (isAr ? 'كفيل نشط' : 'Active Sponsor') : (isAr ? 'انضمام كفيل' : 'Sponsor Onboarding')}
               </span>
             </h4>
-            <p className="text-[11px] text-slate-300 mt-0.5">
-              {isAr
-                ? 'إعادة هيكلة الكفالة القائمة أو استكشاف وتبني قناة ميدانية جديدة بنقرة واحدة'
-                : 'Restructure active sponsorships or adopt new field channels in one click.'}
-            </p>
           </div>
         </div>
 
@@ -215,6 +209,8 @@ export const SupporterOverviewTab: React.FC<SupporterOverviewTabProps> = React.m
             <MessageSquare className="w-3.5 h-3.5 shrink-0 text-emerald-400" />
             <span className="whitespace-nowrap">{isAr ? 'توجيه أحادي' : 'Direct Guidance'}</span>
           </button>
+
+          <HelpTooltip id="cqm-sup-jasmine-bar-btn" helpKey="supJasmineBar" accent="emerald" />
         </div>
       </div>
 

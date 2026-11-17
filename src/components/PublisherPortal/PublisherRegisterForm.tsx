@@ -7,6 +7,7 @@ import { PublisherEntityTypeSelector } from './PublisherEntityTypeSelector';
 import { PublisherGeoCrisisSection } from './PublisherGeoCrisisSection';
 import { PublisherTaxonomySection } from './PublisherTaxonomySection';
 import { PublisherPlatformUrlSection } from './PublisherPlatformUrlSection';
+import { HelpTooltip } from '../common/HelpTooltip';
 
 interface PublisherRegisterFormProps {
   isAr: boolean;
@@ -111,13 +112,16 @@ export const PublisherRegisterForm: React.FC<PublisherRegisterFormProps> = ({
           </h3>
           <p className="text-xs text-slate-400 mt-0.5">{officialDataForVerification}</p>
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          className="px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-xs text-slate-400 hover:text-white transition cursor-pointer"
-        >
-          ✕ {isAr ? 'إغلاق' : 'Close'}
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-xs text-slate-400 hover:text-white transition cursor-pointer"
+          >
+            ✕ {isAr ? 'إغلاق' : 'Close'}
+          </button>
+          <HelpTooltip id="cqm-pub-register-btn" helpKey="pubRegister" lang={lang} accent="emerald" />
+        </div>
       </div>
 
       {/* Submission Success Notification */}
@@ -367,12 +371,6 @@ export const PublisherRegisterForm: React.FC<PublisherRegisterFormProps> = ({
               style={{ width: `${verificationReadiness}%` }}
             />
           </div>
-
-          <p className="text-[10px] text-slate-400">
-            {isAr
-              ? 'كلما اكتملت الحقول الميدانية بدقة (الاسم، الموقع، الرابط، والتصنيف المعياري) ارتفعت سرعة التحقق وقوة الترتيب العادل (FairScore).'
-              : 'Complete all mandatory field points to maximize early verification and FairScore weighting.'}
-          </p>
         </div>
 
         {/* 10. Action Buttons */}

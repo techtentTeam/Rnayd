@@ -4,6 +4,7 @@ import { Publisher, SupporterAction, Language } from '../types';
 import { useImpactAnalytics } from '../hooks/useImpactAnalytics';
 
 import { motion } from 'framer-motion';
+import { HelpTooltip } from './common/HelpTooltip';
 
 interface HybridImpactViewProps {
   publishers: Publisher[];
@@ -37,19 +38,17 @@ export const HybridImpactView: React.FC<HybridImpactViewProps> = ({
   if (userPublishers.length === 0) {
     return (
       <div className="max-w-3xl mx-auto p-4 sm:p-6 lg:p-8 space-y-8 animate-fade-in pb-32">
-        <div className="text-center space-y-4 py-20">
+        <div className="relative text-center space-y-4 py-20">
+          <div className="absolute top-4 end-4">
+            <HelpTooltip id="cqm-impact-empty-btn" helpKey="impactEmpty" lang={lang} accent="emerald" />
+          </div>
           <div className="w-16 h-16 mx-auto bg-slate-900 border border-slate-800 rounded-full flex items-center justify-center text-slate-500 shadow-inner">
             <Heart className="w-8 h-8" />
           </div>
           <h2 className="text-xl sm:text-2xl font-bold text-white tracking-wide">
             {isAr ? 'أثرك الفردي لم يبدأ بعد' : 'Your Personal Impact Awaits'}
           </h2>
-          <p className="text-sm text-slate-400 max-w-md mx-auto leading-relaxed">
-            {isAr 
-              ? 'تصفح الدليل بحرية ودون قيود. بمجرد تفاعلك مع أي صانع محتوى أو مبادرة، ستُبنى هنا مساحتك الخاصة التي تروي قصة أثرك الإنساني وكيف أسهمت في استقرارهم.'
-              : 'Browse the directory freely without barriers. Once you interact with any creator or initiative, your personal space will be built here, telling the story of your human impact and how you contributed to their stability.'}
-          </p>
-          <div className="pt-6">
+          <div className="pt-4">
             <button
               onClick={() => setCurrentTab('home')}
               className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-slate-800 hover:bg-slate-700 text-white font-medium transition-all shadow-sm border border-slate-700/50"
@@ -90,26 +89,27 @@ export const HybridImpactView: React.FC<HybridImpactViewProps> = ({
       
       {/* HEADER */}
       <div className="space-y-2">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-500/10 border border-rose-500/20 text-rose-400 text-[10px] font-bold font-mono tracking-wider mb-2">
-          <Award className="w-3.5 h-3.5" />
-          <span>{isAr ? 'ملف الأثر الهجين (Hybrid Impact)' : 'Hybrid Impact Profile'}</span>
+        <div className="flex items-center justify-between gap-3 mb-2">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-500/10 border border-rose-500/20 text-rose-400 text-[10px] font-bold font-mono tracking-wider">
+            <Award className="w-3.5 h-3.5" />
+            <span>{isAr ? 'ملف الأثر الهجين (Hybrid Impact)' : 'Hybrid Impact Profile'}</span>
+          </div>
+          <HelpTooltip id="cqm-impact-header-btn" helpKey="impactHeader" lang={lang} accent="amber" />
         </div>
         <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
           {isAr ? 'بصمتك الإنسانية' : 'Your Human Footprint'}
         </h1>
-        <p className="text-sm text-slate-400 max-w-2xl leading-relaxed">
-          {isAr 
-            ? 'نحن لا نؤمن بلغة الأرقام المجردة. هنا، نربطك بصناع المحتوى الذين منحتهم انتباهك، لتلمس استقرارهم خطوة بخطوة، وتشعر بنبض القطاع الذي ساهمت في نهضته.' 
-            : 'We do not believe in abstract numbers. Here, we connect you with the creators you gave your attention to, so you can feel their stability step by step, and the pulse of the sector you helped rise.'}
-        </p>
       </div>
 
       {/* SECTION 1: DIRECT INDIVIDUAL FOCUS (Soft Interactive Paths) */}
       <section className="space-y-6">
-        <h2 className="text-lg font-bold text-slate-100 flex items-center gap-2">
-          <Heart className="w-5 h-5 text-emerald-400" />
-          <span>{isAr ? 'ثمار دعمك المباشر' : 'Fruits of Your Direct Support'}</span>
-        </h2>
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-lg font-bold text-slate-100 flex items-center gap-2">
+            <Heart className="w-5 h-5 text-emerald-400" />
+            <span>{isAr ? 'ثمار دعمك المباشر' : 'Fruits of Your Direct Support'}</span>
+          </h2>
+          <HelpTooltip id="cqm-impact-direct-btn" helpKey="impactDirect" lang={lang} accent="emerald" />
+        </div>
         
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {userPublishers.slice(0, 4).map((pub, idx) => (
@@ -171,11 +171,14 @@ export const HybridImpactView: React.FC<HybridImpactViewProps> = ({
                 : `Based on your interest, here is the stability status of ${getCategoryName(dominantCategory)}`}
             </p>
           </div>
-          <div className="text-right">
-             <div className="text-2xl font-black text-white">{sectorProgress}%</div>
-             <div className="text-[10px] text-teal-400 font-mono tracking-wide">
-               {isAr ? 'مؤشر الاستقرار القطاعي' : 'SECTOR STABILITY INDEX'}
-             </div>
+          <div className="flex items-center gap-3">
+            <div className="text-right">
+               <div className="text-2xl font-black text-white">{sectorProgress}%</div>
+               <div className="text-[10px] text-teal-400 font-mono tracking-wide">
+                 {isAr ? 'مؤشر الاستقرار القطاعي' : 'SECTOR STABILITY INDEX'}
+               </div>
+            </div>
+            <HelpTooltip id="cqm-impact-pulse-btn" helpKey="impactPulse" lang={lang} accent="teal" />
           </div>
         </div>
 
@@ -216,14 +219,6 @@ export const HybridImpactView: React.FC<HybridImpactViewProps> = ({
                 <LineChart className="w-4 h-4 opacity-70" />
               </div>
             </div>
-          </div>
-          
-          <div className="mt-8 pt-6 border-t border-slate-800/50">
-            <p className="text-sm text-slate-300 leading-relaxed text-center sm:text-start">
-              {isAr 
-                ? 'مساهمتك الفردية الهادئة تصنع مع مساهمات الآخرين تياراً مستمراً ينتشل هذا القطاع من الركود إلى الاستقلال الحقيقي.'
-                : 'Your quiet individual contribution, together with others, creates a continuous current that lifts this sector from stagnation to true independence.'}
-            </p>
           </div>
         </div>
       </section>

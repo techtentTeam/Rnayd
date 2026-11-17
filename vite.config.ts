@@ -103,6 +103,12 @@ export default defineConfig(() => {
       rollupOptions: {
         output: {
           manualChunks(id) {
+            if (id.includes('src/lib/i18n/locales/') || id.includes('src\\lib\\i18n\\locales\\')) {
+              const match = id.match(/locales[/\\]([^/.]+)/);
+              if (match && match[1] !== 'index') {
+                return `i18n-${match[1]}`;
+              }
+            }
             if (id.includes('node_modules')) {
               if (id.includes('recharts') || id.includes('d3')) {
                 return 'vendor-charts';

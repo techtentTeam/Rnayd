@@ -21,6 +21,7 @@ import { FutureExtensionsTab } from './admin/FutureExtensionsTab';
 import { AdminCreatorTaxonomyManager } from './admin/AdminCreatorTaxonomyManager';
 import { AdminHumanitarianTaxonomyManager } from './admin/AdminHumanitarianTaxonomyManager';
 import { ErrorDictionaryExplorer } from './ErrorDictionaryExplorer';
+import { HelpTooltip } from './common/HelpTooltip';
 
 
 interface AdminPortalViewProps {
@@ -159,23 +160,23 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
                 <Wifi className="w-5 h-5 text-emerald-400" />
                 <span>إدارة تشفير الاتصالات والربط السيادي (Sovereign Encryption Node)</span>
               </h3>
-              <p className="text-xs text-slate-300">
-                التحكم المباشر في تشفير القنوات ومقابض الربط لمنع الاعتراض وحماية بيانات المستخدمين والناشرين.
-              </p>
             </div>
 
-            <button
-              type="button"
-              onClick={handleToggleEncryption}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition shadow-lg cursor-pointer ${
-                isEncryptionActive
-                  ? 'bg-emerald-500 text-slate-950 hover:bg-emerald-400'
-                  : 'bg-rose-600 text-white hover:bg-rose-500'
-              }`}
-            >
-              <ShieldCheck className="w-4 h-4" />
-              <span>{isEncryptionActive ? 'التشفير نشط (انقر للتعطيل)' : 'تفعيل التشفير المتقدم'}</span>
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleToggleEncryption}
+                className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition shadow-lg cursor-pointer ${
+                  isEncryptionActive
+                    ? 'bg-emerald-500 text-slate-950 hover:bg-emerald-400'
+                    : 'bg-rose-600 text-white hover:bg-rose-500'
+                }`}
+              >
+                <ShieldCheck className="w-4 h-4" />
+                <span>{isEncryptionActive ? 'التشفير نشط (انقر للتعطيل)' : 'تفعيل التشفير المتقدم'}</span>
+              </button>
+              <HelpTooltip id="cqm-admin-encryption-btn" helpKey="adminEncryption" lang={lang} accent="emerald" />
+            </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

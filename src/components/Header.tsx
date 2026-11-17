@@ -1,4 +1,4 @@
-import React, { useCallback } from 'react';
+import React, { useCallback, useMemo } from 'react';
 import { ShieldCheck } from 'lucide-react';
 import { Language, UserRole } from '../types';
 import { translations } from '../lib/i18n';
@@ -6,6 +6,9 @@ import { HeaderControlsToolbar } from './header/HeaderControlsToolbar';
 import { PrimaryNavTabsBar } from './header/PrimaryNavTabsBar';
 import { HeaderBrandIdentity } from './header/HeaderBrandIdentity';
 import { useHeaderDropdown } from '../hooks/useHeaderDropdown';
+import { useNotifications } from '../hooks/useNotifications';
+import { NotificationBellStateProps } from './NotificationBell';
+import { getNotificationCenterLabels } from '../lib/notificationRoleUtils';
 
 interface HeaderProps {
   currentTab: string;
@@ -13,9 +16,6 @@ interface HeaderProps {
   lang: Language;
   setLang: (lang: Language) => void;
   role: UserRole;
-  setRole: (role: UserRole) => void;
-  isReadingMode: boolean;
-  onToggleReadingMode: (active: boolean) => void;
   onOpenSettings: () => void;
   onOpenAiAssistant?: () => void;
   onOpenFocusMode?: () => void;
@@ -25,10 +25,9 @@ interface HeaderProps {
 /**
  * Sovereign Header Shell (Tier 1 & Tier 2 Orchestrator)
  * [CMD-2026-0927-HEADER-DECOMPOSITION-138]
- * [CMD-2026-0929-HEADER-ROLE-BADGE-CONVERSION-148]
  * [CMD-2026-0929-HEADER-PURGE-ROLE-BADGE-150]
- * Decomposed under Boundary Catalog Law (<= 200 lines).
- * Completely purged redundant role badge/button from desktop and mobile viewports.
+ * [CMD-2026-1117-HEADER-NOTIF-P12-L99-206]
+ * Single authoritative instance of useNotifications(role) shared between mobile and desktop toolbars.
  */
 export const Header: React.FC<HeaderProps> = React.memo(({
   currentTab,
@@ -36,9 +35,6 @@ export const Header: React.FC<HeaderProps> = React.memo(({
   lang,
   setLang,
   role,
-  setRole: _setRole,
-  isReadingMode,
-  onToggleReadingMode,
   onOpenSettings,
   onOpenAiAssistant,
   onOpenFocusMode,
@@ -46,16 +42,60 @@ export const Header: React.FC<HeaderProps> = React.memo(({
 }) => {
   const t = translations[lang];
   const isAr = lang === 'ar';
+  const labels = useMemo(() => getNotificationCenterLabels(lang), [lang]);
 
-  const { isOnline } = useHeaderDropdown();
+  const { isOnline, handleLanguageSelect } = useHeaderDropdown();
+  const notificationsHook = useNotifications(role, currentTab);
+
+  const notificationState = useMemo<NotificationBellStateProps>(
+    () => ({
+      roleNotifications: notificationsHook.roleNotifications,
+      filteredRoleNotifications: notificationsHook.filteredRoleNotifications,
+      filterMode: notificationsHook.filterMode,
+      setFilterMode: notificationsHook.setFilterMode,
+      roleUnreadCount: notificationsHook.roleUnreadCount,
+      hasOwnedRoleNotifications: notificationsHook.hasOwnedRoleNotifications,
+      isGuestMode: notificationsHook.isGuestMode,
+      permission: notificationsHook.permission,
+      isSoundEnabled: notificationsHook.isSoundEnabled,
+      notificationError: notificationsHook.notificationError,
+      requestPermission: notificationsHook.requestPermission,
+      clearNotificationError: notificationsHook.clearNotificationError,
+      markAsRead: notificationsHook.markAsRead,
+      markAllAsRead: notificationsHook.markAllAsRead,
+      clearRoleNotifications: notificationsHook.clearRoleNotifications,
+      toggleSound: notificationsHook.toggleSound,
+    }),
+    [
+      notificationsHook.roleNotifications,
+      notificationsHook.filteredRoleNotifications,
+      notificationsHook.filterMode,
+      notificationsHook.setFilterMode,
+      notificationsHook.roleUnreadCount,
+      notificationsHook.hasOwnedRoleNotifications,
+      notificationsHook.isGuestMode,
+      notificationsHook.permission,
+      notificationsHook.isSoundEnabled,
+      notificationsHook.notificationError,
+      notificationsHook.requestPermission,
+      notificationsHook.clearNotificationError,
+      notificationsHook.markAsRead,
+      notificationsHook.markAllAsRead,
+      notificationsHook.clearRoleNotifications,
+      notificationsHook.toggleSound,
+    ]
+  );
 
   const handleNavigateHome = useCallback(() => {
     setCurrentTab('home');
   }, [setCurrentTab]);
 
-  const handleToggleReadingMode = useCallback(() => {
-    onToggleReadingMode(!isReadingMode);
-  }, [isReadingMode, onToggleReadingMode]);
+  const onSelectLanguage = useCallback(
+    (selectedLang: Language) => {
+      handleLanguageSelect(selectedLang, setLang);
+    },
+    [handleLanguageSelect, setLang]
+  );
 
   return (
     <header className="sticky top-0 z-40 bg-slate-950/95 backdrop-blur-xl border-b border-slate-800/90 shadow-2xl">
@@ -74,15 +114,13 @@ export const Header: React.FC<HeaderProps> = React.memo(({
             <div className="flex items-center gap-1 sm:gap-1.5 md:hidden shrink-0">
               <HeaderControlsToolbar
                 lang={lang}
-                setLang={setLang}
+                onSelectLanguage={onSelectLanguage}
                 role={role}
                 onNavigateTab={setCurrentTab}
-                isReadingMode={isReadingMode}
-                onToggleReadingMode={handleToggleReadingMode}
                 onOpenSettings={onOpenSettings}
                 onOpenAiAssistant={onOpenAiAssistant}
                 onOpenFocusMode={onOpenFocusMode}
-                isAr={isAr}
+                notificationState={notificationState}
                 isMobile
               />
             </div>
@@ -99,21 +137,19 @@ export const Header: React.FC<HeaderProps> = React.memo(({
               <span className="text-emerald-300">{t.headerImmunity || (isAr ? 'المناعة السيادية 100%' : 'Immunity 100%')}</span>
               <span className="text-slate-700">|</span>
               <span className={isOnline ? 'text-emerald-400' : 'text-amber-400'}>
-                {isOnline ? (isAr ? 'الاتصال: نشط' : 'Immunity: Active') : (isAr ? 'الاتصال: صامد' : 'Immunity: Resilient')}
+                {isOnline ? labels.onlineLabel : labels.offlineLabel}
               </span>
             </div>
 
             <HeaderControlsToolbar
               lang={lang}
-              setLang={setLang}
+              onSelectLanguage={onSelectLanguage}
               role={role}
               onNavigateTab={setCurrentTab}
-              isReadingMode={isReadingMode}
-              onToggleReadingMode={handleToggleReadingMode}
               onOpenSettings={onOpenSettings}
               onOpenAiAssistant={onOpenAiAssistant}
               onOpenFocusMode={onOpenFocusMode}
-              isAr={isAr}
+              notificationState={notificationState}
             />
           </div>
         </div>
