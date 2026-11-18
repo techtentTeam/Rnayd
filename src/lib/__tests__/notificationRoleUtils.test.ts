@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
+  buildNotificationNavigationContext,
+  canNavigateNotificationAction,
   getRoleHeaderInfo,
   notificationMatchesRole,
   notificationOwnedByRole,
@@ -222,5 +224,31 @@ describe('notificationRoleUtils — Protocol 12 & Law 99 Role Matrix', () => {
     const sanitized = sanitizeNotificationsList([...olderFifty, newestOutOfOrder], now);
     expect(sanitized.length).toBe(50);
     expect(sanitized[0].id).toBe('newest-tail');
+  });
+
+  it('guards actionTab navigation by role and builds unified navigationContext payloads (Artery 4)', () => {
+    const adminQueueNotice: ScopedNotification = {
+      id: 'n-queue',
+      title: 'Verification Queue',
+      body: 'Pending review',
+      timestamp: new Date().toISOString(),
+      isRead: false,
+      targetRole: 'ADMIN',
+      actionTab: 'admin',
+      actionContext: { targetAdminTab: 'VERIFICATION' },
+    };
+
+    expect(canNavigateNotificationAction(adminQueueNotice, 'ADMIN')).toBe(true);
+    expect(canNavigateNotificationAction(adminQueueNotice, 'AUDITOR')).toBe(false);
+    expect(canNavigateNotificationAction(adminQueueNotice, 'SUPPORTER')).toBe(false);
+    expect(canNavigateNotificationAction({ ...adminQueueNotice, actionTab: 'analytics' }, 'AUDITOR')).toBe(true);
+    expect(canNavigateNotificationAction({ ...adminQueueNotice, actionTab: undefined }, 'ADMIN')).toBe(false);
+
+    expect(buildNotificationNavigationContext(adminQueueNotice)).toEqual({
+      source: 'notification',
+      notificationId: 'n-queue',
+      targetAdminTab: 'VERIFICATION',
+    });
+    expect(buildNotificationNavigationContext({ ...adminQueueNotice, actionTab: undefined })).toBeUndefined();
   });
 });

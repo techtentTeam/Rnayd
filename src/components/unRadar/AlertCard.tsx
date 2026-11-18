@@ -7,6 +7,7 @@ import {
   HUMANITARIAN_CLUSTERS_META,
   getRecommendedEngagementCampaign,
 } from '../../services/unCrisisIntelligenceService';
+import { HelpTooltip } from '../common/HelpTooltip';
 
 interface AlertCardProps {
   isAr: boolean;
@@ -117,6 +118,7 @@ export const AlertCard: React.FC<AlertCardProps> = React.memo(({
               <Copy className="w-2.5 h-2.5" />
             )}
           </button>
+          <HelpTooltip id={`cqm-un-alert-card-${alert.id}-btn`} helpKey="unRadarAlertCard" accent="emerald" />
         </div>
       </div>
 

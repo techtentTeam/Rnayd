@@ -9,6 +9,8 @@ interface AdminGatekeeperProps {
   adminPasscode: string;
   setAdminPasscode: (val: string) => void;
   onLogin: (e: React.FormEvent) => void;
+  authError?: string | null;
+  isSubmitting?: boolean;
 }
 
 export const AdminGatekeeper: React.FC<AdminGatekeeperProps> = React.memo(({
@@ -17,6 +19,8 @@ export const AdminGatekeeper: React.FC<AdminGatekeeperProps> = React.memo(({
   adminPasscode,
   setAdminPasscode,
   onLogin,
+  authError = null,
+  isSubmitting = false,
 }) => {
   return (
     <div className="max-w-3xl mx-auto space-y-6 py-6 px-4">
@@ -40,14 +44,14 @@ export const AdminGatekeeper: React.FC<AdminGatekeeperProps> = React.memo(({
           </h2>
         </div>
 
-        {/* Development Mode Notice Bar */}
-        <div className="bg-amber-950/50 border-2 border-amber-500/60 rounded-2xl p-4 sm:p-5 text-xs space-y-2 relative z-10 shadow-lg shadow-amber-950/30">
-          <div className="flex items-center gap-2 font-black text-amber-300 text-sm">
-            <Zap className="w-5 h-5 text-amber-400 animate-bounce" />
-            <span>شريط تنبيه مرحلة الدخول للتطوير (Dev Mode Instant Access):</span>
+        {/* Sovereign PIN Gate Notice Bar */}
+        <div className="bg-rose-950/40 border border-rose-500/40 rounded-2xl p-4 sm:p-5 text-xs space-y-2 relative z-10 shadow-lg">
+          <div className="flex items-center gap-2 font-black text-rose-300 text-sm">
+            <Zap className="w-4 h-4 text-rose-400" />
+            <span>بوابة التحقق السيادي لغرفة العمليات (Sovereign Gatekeeper):</span>
           </div>
           <p className="text-slate-200 leading-relaxed font-medium">
-            لتسهيل عمليات البرمجة، التطوير، والتجربة الميدانية السريعة، تم تفعيل <strong>مقبض الدخول الفوري والمباشر بنقرة زر واحدة</strong> بدون اشتراط التحقق الإلكتروني أو كلمة المرور حالياً. يمكنك النقر أدناه للدخول المباشر إلى غرفة العمليات السحابية.
+            الدخول إلى غرفة عمليات الحوكمة مقيد حصراً بدور <strong>ADMIN</strong> ويتطلب التحقق الفعلي من رمز الحماية السيادي عبر الخادم المركزي وتوليد جلسة مشفرة وموقعة.
           </p>
         </div>
 
@@ -65,30 +69,44 @@ export const AdminGatekeeper: React.FC<AdminGatekeeperProps> = React.memo(({
                 onChange={(e) => setAdminEmail(e.target.value)}
                 className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-rose-500 transition font-mono"
                 placeholder="admin@nooralamani.gov"
+                required
               />
             </div>
 
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-slate-300 flex items-center gap-2">
                 <Lock className="w-3.5 h-3.5 text-rose-400" />
-                <span>رمز حماية غرفة العمليات</span>
+                <span>رمز حماية غرفة العمليات (PIN)</span>
               </label>
               <input
                 type="password"
                 value={adminPasscode}
                 onChange={(e) => setAdminPasscode(e.target.value)}
                 className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-rose-500 transition font-mono"
-                placeholder="••••••••••••"
+                placeholder="أدخل رمز الحوكمة السيادي..."
+                required
               />
             </div>
           </div>
 
+          {authError && (
+            <div
+              role="alert"
+              className="p-3 rounded-xl bg-rose-950/70 border border-rose-500/60 text-rose-200 text-xs font-bold"
+            >
+              {authError}
+            </div>
+          )}
+
           <button
             type="submit"
-            className="w-full mt-2 flex items-center justify-center gap-2 bg-slate-900 hover:bg-slate-800 font-black py-4 px-6 rounded-2xl text-sm transition transform active:scale-98 border border-cyan-500/50 hover:border-cyan-400 cursor-pointer shadow-[0_0_10px_rgba(34,211,238,0.3)]"
+            disabled={isSubmitting}
+            className="w-full mt-2 flex items-center justify-center gap-2 bg-slate-900 hover:bg-slate-800 disabled:opacity-60 font-black py-4 px-6 rounded-2xl text-sm transition transform active:scale-98 border border-cyan-500/50 hover:border-cyan-400 cursor-pointer shadow-[0_0_10px_rgba(34,211,238,0.3)]"
           >
-            <LogIn className="w-5 h-5 text-cyan-400 animate-pulse drop-shadow-[0_0_5px_rgba(34,211,238,0.5)]" />
-            <span className="text-yellow-400 drop-shadow-[0_0_5px_rgba(250,204,21,0.5)]">الدخول الفوري والمباشر إلى غرفة العمليات (نقرة زر واحدة للتطوير)</span>
+            <LogIn className="w-5 h-5 text-cyan-400" />
+            <span className="text-yellow-400">
+              {isSubmitting ? 'جاري التحقق من الخادم...' : 'تحقق ودخول غرفة العمليات'}
+            </span>
           </button>
         </form>
 

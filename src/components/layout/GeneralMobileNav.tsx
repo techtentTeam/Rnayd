@@ -1,13 +1,15 @@
 import React from 'react';
 import { BookOpen, Compass, Home, Radio, Sparkles } from 'lucide-react';
 
-import { Language } from '../../types';
+import { Language, UserRole } from '../../types';
+import { canAccessTab } from '../../lib/roleGuard';
 
 export interface GeneralMobileNavProps {
   currentTab: string;
   setCurrentTab: (tab: string) => void;
   onOpenPortalsSheet: () => void;
   lang: Language;
+  role?: UserRole;
 }
 
 export const GeneralMobileNav: React.FC<GeneralMobileNavProps> = React.memo(({
@@ -15,8 +17,12 @@ export const GeneralMobileNav: React.FC<GeneralMobileNavProps> = React.memo(({
   setCurrentTab,
   onOpenPortalsSheet,
   lang,
+  role = 'SUPPORTER',
 }) => {
   const isAr = lang === 'ar';
+  const isMoreActive =
+    ['raeda', 'publisher', 'supporter', 'analytics'].includes(currentTab) ||
+    (['admin', 'errors'].includes(currentTab) && canAccessTab(currentTab, role));
 
   return (
     <nav
@@ -79,7 +85,7 @@ export const GeneralMobileNav: React.FC<GeneralMobileNavProps> = React.memo(({
         type="button"
         onClick={onOpenPortalsSheet}
         className={`flex-1 flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-xl transition-all duration-200 min-h-[44px] min-w-[44px] touch-manipulation active:scale-95 border border-indigo-500/20 bg-indigo-950/30 ${
-          ['raeda', 'publisher', 'supporter', 'analytics', 'admin', 'errors'].includes(currentTab)
+          isMoreActive
             ? 'text-indigo-400 font-extrabold border-indigo-500/50'
             : 'text-indigo-400 hover:text-indigo-300'
         }`}

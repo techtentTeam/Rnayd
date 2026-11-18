@@ -1,12 +1,14 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Language } from '../types';
+import { Language, UserRole } from '../types';
 import { triggerGoogleWebTranslate } from '../services/translationService';
+import { canAccessTab } from '../lib/roleGuard';
+import { syncBrowserUrlForHeaderNavigation } from '../lib/headerNavigationUtils';
 
 /**
- * Sovereign Header Connectivity & Language Control Hook
+ * Sovereign Header Connectivity, Language & Arterial Navigation Control Hook
  * [CMD-2026-0927-HEADER-DECOMPOSITION-138]
  * [CMD-2026-1117-HEADER-NOTIF-P12-L99-206]
- * Amputated unused role dropdown dead state; retains network status & service language dispatch.
+ * [CMD-2026-1118-HEADER-ARTERIAL-NAV-212]
  */
 export function useHeaderDropdown() {
   const [isOnline, setIsOnline] = useState(
@@ -34,8 +36,25 @@ export function useHeaderDropdown() {
     []
   );
 
+  const dispatchHeaderNavigation = useCallback(
+    (
+      targetTab: string,
+      role: UserRole,
+      onNavigate: (tab: string, context?: Record<string, unknown>) => void,
+      context?: Record<string, unknown>
+    ) => {
+      if (!canAccessTab(targetTab, role)) {
+        return;
+      }
+      onNavigate(targetTab, context);
+      syncBrowserUrlForHeaderNavigation(targetTab);
+    },
+    []
+  );
+
   return {
     isOnline,
     handleLanguageSelect,
+    dispatchHeaderNavigation,
   };
 }

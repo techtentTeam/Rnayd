@@ -19,7 +19,16 @@ export const HeaderBrandIdentity: React.FC<HeaderBrandIdentityProps> = React.mem
 }) => {
   return (
     <div
+      role="button"
+      tabIndex={0}
+      aria-label={platformName}
       onClick={onNavigateHome}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onNavigateHome();
+        }
+      }}
       className="flex items-center gap-2 sm:gap-3 cursor-pointer group min-w-0 shrink"
     >
       <div className="relative w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-emerald-500 via-teal-600 to-emerald-800 flex items-center justify-center text-white shadow-lg shadow-emerald-950/50 border border-emerald-400/40 group-hover:scale-105 transition-transform duration-300 shrink-0">

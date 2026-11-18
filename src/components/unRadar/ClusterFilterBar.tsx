@@ -3,6 +3,7 @@ import { Filter } from 'lucide-react';
 
 import { HumanitarianClusterType } from '../../types';
 import { HUMANITARIAN_CLUSTERS_META } from '../../services/unCrisisIntelligenceService';
+import { HelpTooltip } from '../common/HelpTooltip';
 
 interface ClusterFilterBarProps {
   isAr: boolean;
@@ -31,15 +32,18 @@ export const ClusterFilterBar: React.FC<ClusterFilterBarProps> = React.memo(({
           {isAr ? 'معايير IASC الدولية' : 'IASC Global Standards'}
         </span>
       </div>
-      {selectedCluster !== 'ALL' && (
-        <button
-          id="un-radar-clear-cluster-filter-btn"
-          onClick={() => onSelectCluster('ALL')}
-          className="text-[10px] text-cyan-400 hover:text-cyan-300 underline font-medium"
-        >
-          {isAr ? 'عرض كافة الكتل' : 'All clusters'}
-        </button>
-      )}
+      <div className="flex items-center gap-2 shrink-0">
+        {selectedCluster !== 'ALL' && (
+          <button
+            id="un-radar-clear-cluster-filter-btn"
+            onClick={() => onSelectCluster('ALL')}
+            className="text-[10px] text-cyan-400 hover:text-cyan-300 underline font-medium"
+          >
+            {isAr ? 'عرض كافة الكتل' : 'All clusters'}
+          </button>
+        )}
+        <HelpTooltip id="cqm-un-radar-clusters-btn" helpKey="unRadarClusters" accent="sky" />
+      </div>
     </div>
     <div className="flex flex-wrap gap-1.5">
       <button

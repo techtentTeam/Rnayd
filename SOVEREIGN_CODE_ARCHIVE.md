@@ -1156,6 +1156,53 @@
 - **نتائج التحقق:** اجتياز `8 / 8` ملفات اختبار (`80 / 80` اختبارًا)، واجتياز `compile_applet` و`lint_applet` بنسبة 100%.
 - **الحالة:** نافذ ومطهر وموثق بنسبة 100% بنقاء معماري كامل 🟢💎.
 
+<a id="cmd-2026-1118-header-home-article100-consolidation-209"></a>
+### 🛡️ [CMD-2026-1118-HEADER-HOME-ARTICLE100-CONSOLIDATION-209] التوحيد المركزي لبطاقات الشاشة الرئيسية وتحصين مسارات الهيدر (المادة 100 وبروتوكول 14)
+- **المرجع الدستوري:** أمر القيادة العليا المقيد بقطاعي الهيدر والشاشة الرئيسية، المادة (100) (توحيد البطاقات وأولوية خارطة الطريق)، بروتوكول (14) (الحقن الموضعي البحت وسقف 400 سطر)، قانون (99) (الامتناع الإلزامي عن مساس بنية الهيدر المحصنة في `CMD-206/207`)، وبروتوكول (88).
+- **النطاق الحصري المنفذ (صفر مساس بالملفات الخارجية):**
+  1. **قطاع الهيدر (`Header`):**
+     - **`src/hooks/useNotifications.ts` (`363` سطراً):** تصحيح توجيه إشعار `REPORT_RESOLVED` لدور المدقق (`AUDITOR`) من التبويب الإداري المقيد `'admin'` إلى بوابة المؤشرات المعتمدة `'analytics'` (`actionLabelAr: 'مؤشرات النزاهة'`).
+     - **`src/components/NotificationBell.tsx` (`304` سطراً):** إضافة مستمع مفتاح `Escape` لإغلاق النافذة المنبثقة بسلاسة ودعم `aria-haspopup="true"` لزر الجرس.
+     - **`src/components/header/HeaderBrandIdentity.tsx` (`55` سطراً):** تزويد شعار الهيدر التفاعلي بدلالات لوحة المفاتيح (`role="button"`, `tabIndex={0}`, `aria-label`, `Enter`/`Space`).
+     - **`src/components/NotificationManager.tsx` (`159` سطراً):** توحيد الحفظ الموضعي `useMemo` لاسترجاع تسميات مركز التنبيهات وفق بروتوكول (88).
+  2. **قطاع الشاشة الرئيسية (`HomeScreen`):**
+     - **`src/components/home/homeCardsConfig.ts` (`266` سطراً):** إنشاء نقطة أصل وترجمة موحدة (`buildHomeStatCards`, `buildHomeSectorCards`, `buildHomeBlogCards`) تدمج بطاقات الإحصائيات الـ 4 وبطاقات القطاعات الـ 3 وبطاقات المدونات الـ 4 في مصدر مركزي واحد متوافق مع جميع مفاتيح `CQM` والترجمة المعتمدة.
+     - **`src/components/HomeScreenView.tsx` (`388` سطراً، تقليصاً من `501`):** استئصال الدوال المكررة والأسطر الميتة وتمرير خاصية `onOpenStoryUrl` الاختيارية، مع استبدال التكتلات المكررة للبطاقات بالعارض الموحد ودعم لوحة المفاتيح (`Enter`/`Space`)، مما ضبط حجم الملف تحت سقف 400 سطر المعتمد.
+     - **`src/components/home/HomeFeaturedBlogCards.tsx` (`90` سطراً، تقليصاً من `200`):** ربط بطاقات المدونات الـ 4 بالمنشئ المركزي `buildHomeBlogCards` وإضافة دعم لوحة المفاتيح دون تغيير لوحة ألوان Tailwind المعتمدة.
+     - **`src/components/RescuedLivelihoodsSection.tsx` (`209` سطراً):** تعزيز ترويسة الأكورديون بسمات الوصول (`role="button"`, `tabIndex={0}`, `aria-expanded`, `Enter`/`Space`).
+- **نتائج التحقق:** اجتياز `8 / 8` ملفات اختبار (`82 / 82` اختباراً)، واجتياز `compile_applet` و`lint_applet` بنسبة 100%.
+- **الحالة:** نافذ ومطهر وموثق بنسبة 100% بنقاء معماري كامل 🟢💎.
+
+<a id="cmd-2026-1118-role-function-separation-p2-210"></a>
+### 🛡️ [CMD-2026-1118-ROLE-FUNCTION-SEPARATION-P2-210] المرحلة الثانية (القسم الثاني): فصل الأدوار والوظائف (الحزمتان أ + ب) وتوقيع جلسات الخادم بـ HMAC-SHA256
+- **المرجع الدستوري:** أمر القيادة العليا بالانتقال إلى المرحلة الثانية (فصل الأدوار والوظائف)، قانون (99) (الامتناع عن إغلاق بوابات الزوار `supporter`/`contentSupporter`/`publisher` في `headerNavConfig.ts:67-71` والحفاظ على ربط `analytics` في التذييل)، بروتوكول (12)، بروتوكول (14) (الحقن الموضعي البحت)، وبروتوكول (18/19).
+- **الحزمة (أ) — فصل الأدوار في الواجهات والتنقل:**
+  1. **السياسة المركزية للصلاحيات (`src/lib/roleGuard.ts` — `49` سطراً):** توحيد `VALID_USER_ROLES` و`RESTRICTED_TAB_ROLES` (`admin: ['ADMIN']`، `errors: ['ADMIN', 'AUDITOR']`) ودوال `canAccessTab` و`enforceTabRole` مع الإبقاء على بوابات الزوار والتسجيل الأولي مفتوحة وفق `AI_COPILOT_SSOT.md`.
+  2. **إخفاء الروابط المقيدة (`Footer.tsx`, `ContextualMobileNav.tsx`, `GeneralMobileNav.tsx`):** تمرير `role` وحجب رابط الإدارة عن غير `ADMIN` وحجب رابط قاموس الأخطاء عن غير `ADMIN`/`AUDITOR`.
+  3. **حارس الأدوار في التوجيه والتركيب (`useAppState.ts`, `App.tsx`, `AppSettingsModal.tsx`):** فرض `enforceTabRole` في قراءة الرابط الأولي، و`localStorage`، و`handleTabChange`، و`popstate`، وتغيير الدور من قمرة التطوير، ومسح جلسات الحوكمة عند تبديل الدور، وحماية عرض `AdminPortalView` و`ErrorDictionaryExplorer` برمجياً.
+  4. **إغلاق تجاوز التطوير في بوابة الإدارة (`AdminGatekeeper.tsx`, `useAdminOperations.ts`, `AdminPortalView.tsx`):** بتر زر التجاوز الفوري في بيئة التطوير وإلزامية المصادقة الفعلية بالبريد والـ PIN مقابل الخادم وعرض رسائل الخطأ بوضوح.
+- **الحزمة (ب) — تحصين الخادم والتوثيق التوقيعي والتخزين المستديم:**
+  1. **تفكيك `server.ts` (`224` سطراً) وإنشاء وحدات الحوكمة والأمن المعيارية:**
+     - `server/governanceAuth.ts` (`224` سطراً): إصدار والتحقق من رموز `SOV-HMAC-v1.*` الموقعة خادمياً عبر `HMAC-SHA256` و`crypto.timingSafeEqual`، وإلزامية `CRON_SECRET` بوضع Fail-Closed وإزالة تجاوز `x-internal-sweeper` بالكامل.
+     - `server/auditRoutes.ts` (`199` سطراً): قفل `GET /api/audit/logs` و`GET /api/audit/verify` و`POST /api/audit-log` حصراً على `ADMIN`/`AUDITOR` مع اشتقاق الفاعل من الجلسة الموثقة (`req.authSession`).
+     - `server/governanceRoutes.ts` (`219` سطراً): حفظ أوزان محرك العدالة (`.sovereign_fair_weights.json`) وطابور التحقق (`.sovereign_verification_queue.json`) على القرص وتقييد التعديلات بالصلاحيات والتحقق الصارم من القيم.
+     - `server/notificationsRoutes.ts` (`265` سطراً): قصر القراءة المجهولة على بث `ALL` فقط، وربط القراءة والإنشاء والقراءة/الحذف للدور الخاص بـ `req.authSession.role` و`recipientId` لمنع أي تصعيد عبر query/body.
+     - `server/reportsRoutes.ts` (`150` سطراً): توحيد حمولات `/api/reports/submit` (`details`/`evidenceDetails`, `publisherName`, `reporterType`) وحفظ البلاغات (`.sovereign_reports.json`) وتوليد إشعار `ADMIN` خادمياً وإضافة `GET /api/reports` و`PATCH /api/reports/:id/resolve`.
+  2. **الجسر المحدث للعميل (`governanceAuthService.ts`, `apiAdapter.ts`, `useAdminOperations.ts`, `.env.example`):** ربط المصادقة الفورية بـ `/api/governance/session`، وإرسال رموز Bearer الموقعة في طلبات الإدارة والعدالة والتحقق والمكنسة، ومزامنة تحديث الأوزان وحل البلاغات مع الخادم، مع الحفاظ التام على التوافقية لاختبارات الوحدة القائمة.
+- **نتائج التحقق:** إضافة `9` اختبارات وحدة جديدة (`roleGuard.test.ts` و`serverGovernanceAuth.test.ts`) واجتياز `10 / 10` ملفات اختبار (`91 / 91` اختباراً)، واجتياز `compile_applet` و`lint_applet` وفحص `eslint server.ts server/` بنسبة 100%.
+- **الحالة:** نافذ ومطهر وموثق بنسبة 100% بنقاء معماري كامل 🟢💎.
+
+<a id="cmd-2026-1118-header-notif-context-artery-211"></a>
+### 🛡️ [CMD-2026-1118-HEADER-NOTIF-CONTEXT-ARTERY-211] ربط شريان سياق الإشعارات وحارس الصلاحيات في قطاع الهيدر (المسار 1 — نطاق الهيدر المقيد)
+- **المرجع الدستوري:** المادة (100)، قانون (99)، بروتوكول (12)، بروتوكول (18/19)، والقيد الميداني بالعمل داخل قطاع الهيدر فقط مع الإبقاء على المستهلكات العابرة للقطاعات دون تعديل لحين صدور استثناء نطاق صريح.
+- **التعديلات المنفذة (ضمن 6 ملفات بالهيدر + اختبارات الوحدة):**
+  1. **`src/lib/notificationRoleUtils.ts` (`398` سطراً):** توسيع `ScopedNotification` بحقل `actionContext?: Record<string, unknown>`، وإضافة الدالتين النقيتين `canNavigateNotificationAction` (المربوطة بـ `canAccessTab` من `roleGuard.ts`) و`buildNotificationNavigationContext`.
+  2. **`src/hooks/useNotifications.ts` (`365` سطراً):** دعم `actionContext` في `addNotification` وإرفاق `{ targetAdminTab: 'REPORTS' }` لبلاغ `REPORT_SUBMITTED` و`{ targetAdminTab: 'VERIFICATION' }` لطلب `VERIFICATION_REQUEST_ADDED`.
+  3. **`src/components/Header.tsx` (`170` سطراً) و`src/components/header/HeaderControlsToolbar.tsx` (`195` سطراً):** توسيع عقد `setCurrentTab` / `onNavigateTab` لتمرير `(tab: string, context?: Record<string, unknown>)` نحو `handleTabChange` دون بتر السياق.
+  4. **`src/components/NotificationBell.tsx` (`313` سطراً) و`src/components/header/NotificationPopoverList.tsx` (`137` سطراً):** تطبيق حارس `canNavigateAction` لإخفاء وحجب أزرار الانتقال المحظورة على الدور (مثل زر `admin` أمام `AUDITOR`) وتمرير حزمة `navigationContext` عند النقر مع الحفاظ التام على نمط Dumb UI.
+- **نتائج التحقق:** إضافة اختبار وحدة جديدة في `src/lib/__tests__/notificationRoleUtils.test.ts` واجتياز `10 / 10` ملفات اختبار (`92 / 92` اختباراً)، واجتياز `compile_applet` و`lint_applet` بنسبة 100%.
+- **الحالة:** نافذ ومطهر وموثق بنسبة 100% ضمن نطاق الهيدر المعتمد 🟢💎.
+
 ---
 ## 🏛️ خاتمة الاعتماد السيادي الشامل (Sovereign Architectural Sign-off)
 > **"تم استكمال أحدث القرارات الهندسية المعتمدة وفق دستور كتالوج الحدود البرمجية والنقاء البرمجي والجاهزية الإنتاجية بنسبة 100%."**

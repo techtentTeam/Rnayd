@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Award, BarChart3, BookOpen, Bot, Compass, Crown, FileText, Home, LogIn, Radio, ShieldAlert, ShieldCheck, Sparkles } from 'lucide-react';
 
-import { Language } from '../../types';
+import { Language, UserRole } from '../../types';
 import { translations } from '../../lib/i18n';
+import { canAccessTab } from '../../lib/roleGuard';
 import { SupporterMobileNav } from './SupporterMobileNav';
 import { PublisherMobileNav } from './PublisherMobileNav';
 import { JasmineMobileNav } from './JasmineMobileNav';
@@ -13,15 +14,19 @@ export interface ContextualMobileNavProps {
   currentTab: string;
   setCurrentTab: (tab: string) => void;
   lang: Language;
+  role?: UserRole;
 }
 
 export const ContextualMobileNav: React.FC<ContextualMobileNavProps> = React.memo(({
   currentTab,
   setCurrentTab,
   lang,
+  role = 'SUPPORTER',
 }) => {
   const t = translations[lang];
   const isAr = lang === 'ar';
+  const canViewAdmin = canAccessTab('admin', role);
+  const canViewErrors = canAccessTab('errors', role);
 
   const [isPortalsSheetOpen, setIsPortalsSheetOpen] = useState(false);
   const [supporterActiveTab, setSupporterActiveTab] = useState('overview');
@@ -89,19 +94,20 @@ export const ContextualMobileNav: React.FC<ContextualMobileNavProps> = React.mem
         />
       )}
 
-      {currentTab === 'admin' && (
+      {currentTab === 'admin' && canViewAdmin && (
         <AdminMobileNav
           onOpenPortalsSheet={handleOpenPortalsSheet}
           lang={lang}
         />
       )}
 
-      {!['supporter', 'publisher', 'jasmine', 'admin'].includes(currentTab) && (
+      {!['supporter', 'publisher', 'jasmine'].includes(currentTab) && !(currentTab === 'admin' && canViewAdmin) && (
         <GeneralMobileNav
           currentTab={currentTab}
           setCurrentTab={setCurrentTab}
           onOpenPortalsSheet={handleOpenPortalsSheet}
           lang={lang}
+          role={role}
         />
       )}
 
@@ -279,31 +285,35 @@ export const ContextualMobileNav: React.FC<ContextualMobileNavProps> = React.mem
                 <span>{t.analyticsSystem}</span>
               </button>
 
-              <button
-                type="button"
-                onClick={() => handleNavigatePortal('admin')}
-                className={`p-3.5 rounded-xl border text-right flex items-center gap-2.5 transition min-h-[44px] touch-manipulation active:scale-95 ${
-                  currentTab === 'admin'
-                    ? 'bg-rose-500/20 border-rose-500 text-rose-200 font-bold'
-                    : 'bg-slate-950 border-slate-800 text-slate-300'
-                }`}
-              >
-                <ShieldAlert className="w-4 h-4 text-rose-400 shrink-0" />
-                <span>{isAr ? 'لوحة الإدارة والحوكمة' : 'Admin & Governance'}</span>
-              </button>
+              {canViewAdmin && (
+                <button
+                  type="button"
+                  onClick={() => handleNavigatePortal('admin')}
+                  className={`p-3.5 rounded-xl border text-right flex items-center gap-2.5 transition min-h-[44px] touch-manipulation active:scale-95 ${
+                    currentTab === 'admin'
+                      ? 'bg-rose-500/20 border-rose-500 text-rose-200 font-bold'
+                      : 'bg-slate-950 border-slate-800 text-slate-300'
+                  }`}
+                >
+                  <ShieldAlert className="w-4 h-4 text-rose-400 shrink-0" />
+                  <span>{isAr ? 'لوحة الإدارة والحوكمة' : 'Admin & Governance'}</span>
+                </button>
+              )}
 
-              <button
-                type="button"
-                onClick={() => handleNavigatePortal('errors')}
-                className={`p-3.5 rounded-xl border text-right flex items-center gap-2.5 transition min-h-[44px] touch-manipulation active:scale-95 ${
-                  currentTab === 'errors'
-                    ? 'bg-amber-500/20 border-amber-500 text-amber-200 font-bold'
-                    : 'bg-slate-950 border-slate-800 text-slate-300'
-                }`}
-              >
-                <Bot className="w-4 h-4 text-amber-400 shrink-0" />
-                <span>{isAr ? 'قاموس الأخطاء' : 'Error Dictionary'}</span>
-              </button>
+              {canViewErrors && (
+                <button
+                  type="button"
+                  onClick={() => handleNavigatePortal('errors')}
+                  className={`p-3.5 rounded-xl border text-right flex items-center gap-2.5 transition min-h-[44px] touch-manipulation active:scale-95 ${
+                    currentTab === 'errors'
+                      ? 'bg-amber-500/20 border-amber-500 text-amber-200 font-bold'
+                      : 'bg-slate-950 border-slate-800 text-slate-300'
+                  }`}
+                >
+                  <Bot className="w-4 h-4 text-amber-400 shrink-0" />
+                  <span>{isAr ? 'قاموس الأخطاء' : 'Error Dictionary'}</span>
+                </button>
+              )}
             </div>
           </div>
         </div>

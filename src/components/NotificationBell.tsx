@@ -10,16 +10,19 @@ import {
 } from 'lucide-react';
 import { NotificationManager } from './NotificationManager';
 import { NotificationPopoverList } from './header/NotificationPopoverList';
-import { Language, SovereignNotification, UserRole } from '../types';
+import { Language, UserRole } from '../types';
 import {
+  buildNotificationNavigationContext,
+  canNavigateNotificationAction,
   getNotificationCenterLabels,
   getRoleHeaderInfo,
   NotificationFilterMode,
+  ScopedNotification,
 } from '../lib/notificationRoleUtils';
 
 export interface NotificationBellStateProps {
-  roleNotifications: SovereignNotification[];
-  filteredRoleNotifications?: SovereignNotification[];
+  roleNotifications: ScopedNotification[];
+  filteredRoleNotifications?: ScopedNotification[];
   filterMode?: NotificationFilterMode;
   setFilterMode?: (mode: NotificationFilterMode) => void;
   roleUnreadCount: number;
@@ -39,7 +42,7 @@ export interface NotificationBellStateProps {
 export interface NotificationBellProps {
   lang: Language;
   role?: UserRole;
-  onNavigateTab?: (tab: string) => void;
+  onNavigateTab?: (tab: string, context?: Record<string, unknown>) => void;
   notificationState: NotificationBellStateProps;
 }
 
@@ -92,11 +95,18 @@ export const NotificationBell: React.FC<NotificationBellProps> = React.memo(({
         setIsOpen(false);
       }
     };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsOpen(false);
+      }
+    };
     if (isOpen) {
       document.addEventListener('mousedown', handleClickOutside);
+      document.addEventListener('keydown', handleKeyDown);
     }
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
     };
   }, [isOpen]);
 
@@ -114,16 +124,21 @@ export const NotificationBell: React.FC<NotificationBellProps> = React.memo(({
     [labels.isAr]
   );
 
+  const canNavigateAction = useCallback(
+    (msg: ScopedNotification) => canNavigateNotificationAction(msg, role),
+    [role]
+  );
+
   const handleActionClick = useCallback(
-    (e: React.MouseEvent, tab?: string, msgId?: string) => {
+    (e: React.MouseEvent, msg: ScopedNotification) => {
       e.stopPropagation();
-      if (msgId) markAsRead(msgId);
-      if (tab && onNavigateTab) {
-        onNavigateTab(tab);
+      if (msg.id) markAsRead(msg.id);
+      if (msg.actionTab && canNavigateNotificationAction(msg, role) && onNavigateTab) {
+        onNavigateTab(msg.actionTab, buildNotificationNavigationContext(msg));
         setIsOpen(false);
       }
     },
-    [markAsRead, onNavigateTab]
+    [markAsRead, onNavigateTab, role]
   );
 
   const handleMarkRoleRead = useCallback(() => {
@@ -145,6 +160,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = React.memo(({
         onClick={() => setIsOpen((prev) => !prev)}
         title={badgeTitle}
         aria-label={badgeTitle}
+        aria-haspopup="true"
         aria-expanded={isOpen}
         className="relative p-2 rounded-xl bg-slate-900/90 border border-slate-800 hover:border-emerald-500/50 hover:bg-slate-800/80 text-slate-300 hover:text-white transition shadow-md flex items-center justify-center cursor-pointer touch-manipulation focus:outline-none"
       >
@@ -277,6 +293,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = React.memo(({
             defaultActionLabel={labels.defaultActionLabel}
             scopePublicTag={labels.scopePublicTag}
             scopePrivateTag={labels.scopePrivateTag}
+            canNavigateAction={canNavigateAction}
             onMarkAsRead={markAsRead}
             onActionClick={handleActionClick}
             formatTime={formatTime}

@@ -1,15 +1,17 @@
 import React from 'react';
 import { BarChart3, ExternalLink, Shield, ShieldAlert } from 'lucide-react';
 
-import { Language } from '../types';
+import { Language, UserRole } from '../types';
 import { translations } from '../lib/i18n';
+import { canAccessTab } from '../lib/roleGuard';
 
 interface FooterProps {
   lang: Language;
+  role?: UserRole;
   onNavigate?: (tab: string) => void;
 }
 
-export const Footer: React.FC<FooterProps> = ({ lang, onNavigate }) => {
+export const Footer: React.FC<FooterProps> = ({ lang, role = 'SUPPORTER', onNavigate }) => {
   const t = translations[lang];
 
   return (
@@ -58,14 +60,16 @@ export const Footer: React.FC<FooterProps> = ({ lang, onNavigate }) => {
               <BarChart3 className="w-3.5 h-3.5 text-cyan-400" />
               <span>{lang === 'ar' ? 'نظام التحليلات ومعايير العدالة' : 'Analytics & Fair Distribution System'}</span>
             </li>
-            <li
-              id="footer-admin-sector-link"
-              onClick={() => onNavigate?.('admin')}
-              className="flex items-center gap-1.5 text-rose-400 font-semibold hover:text-rose-300 transition cursor-pointer"
-            >
-              <ShieldAlert className="w-3.5 h-3.5 text-rose-400" />
-              <span>{lang === 'ar' ? 'قطاع شاشة المشرف - لوحة الإدارة والحوكمة' : 'Admin & Governance Portal'}</span>
-            </li>
+            {canAccessTab('admin', role) && (
+              <li
+                id="footer-admin-sector-link"
+                onClick={() => onNavigate?.('admin')}
+                className="flex items-center gap-1.5 text-rose-400 font-semibold hover:text-rose-300 transition cursor-pointer"
+              >
+                <ShieldAlert className="w-3.5 h-3.5 text-rose-400" />
+                <span>{lang === 'ar' ? 'قطاع شاشة المشرف - لوحة الإدارة والحوكمة' : 'Admin & Governance Portal'}</span>
+              </li>
+            )}
           </ul>
         </div>
 

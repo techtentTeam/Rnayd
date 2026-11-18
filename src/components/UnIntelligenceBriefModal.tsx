@@ -14,6 +14,7 @@ import { AgencyFilterBar } from './unRadar/AgencyFilterBar';
 import { ClusterFilterBar } from './unRadar/ClusterFilterBar';
 import { CountryProfileCard } from './unRadar/CountryProfileCard';
 import { AlertCard } from './unRadar/AlertCard';
+import { HelpTooltip } from './common/HelpTooltip';
 
 interface UnIntelligenceBriefModalProps {
   isOpen: boolean;
@@ -101,15 +102,11 @@ export const UnIntelligenceBriefModal: React.FC<UnIntelligenceBriefModalProps> =
                   <span>{isAr ? 'الأمر السيادي رقم 2.1 - مدعوم بذكاء المسح الإنساني' : '[CMD-2.1] AI Grounded'}</span>
                 </span>
               </div>
-              <p className="text-[11px] sm:text-xs text-slate-400">
-                {isAr
-                  ? 'رصد متكامل لقرارات وتقارير منظمة الصحة العالمية (WHO)، الفاو (FAO IPC)، الـ OCHA، ومفوضية اللاجئين'
-                  : 'Synthesized intelligence from WHO, FAO IPC Famine alerts, UN OCHA appeals, and UNHCR'}
-              </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
+            <HelpTooltip id="cqm-un-radar-header-btn" helpKey="unRadarHeader" lang={lang} accent="emerald" />
             {/* Export / Share Report Button */}
             <button
               id="un-radar-export-brief-btn"
@@ -149,29 +146,32 @@ export const UnIntelligenceBriefModal: React.FC<UnIntelligenceBriefModalProps> =
         {/* Modal Body */}
         <div className="p-3 sm:p-5 overflow-y-auto space-y-3.5 flex-1 text-xs">
           {/* Quick Search & Keyword Filtering Bar */}
-          <div className="relative">
-            <Search className="absolute right-3 rtl:right-3 rtl:left-auto ltr:left-3 ltr:right-auto top-2.5 w-4 h-4 text-slate-400 pointer-events-none" />
-            <input
-              id="un-radar-search-input"
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={
-                isAr
-                  ? 'بحث سريع في عناوين التقارير، الدول، الأوبئة، المجاعات، وأرقام القرارات...'
-                  : 'Search by crisis, disease outbreak, country, famine alert, or resolution ref...'
-              }
-              className="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl pr-9 pl-9 py-2 text-xs text-white placeholder-slate-500 outline-none transition"
-            />
-            {searchQuery && (
-              <button
-                id="un-radar-clear-search-btn"
-                onClick={() => setSearchQuery('')}
-                className="absolute left-3 rtl:left-3 rtl:right-auto ltr:right-3 ltr:left-auto top-2.5 text-slate-400 hover:text-white text-xs"
-              >
-                ✕
-              </button>
-            )}
+          <div className="flex items-center gap-2">
+            <div className="relative flex-1">
+              <Search className="absolute right-3 rtl:right-3 rtl:left-auto ltr:left-3 ltr:right-auto top-2.5 w-4 h-4 text-slate-400 pointer-events-none" />
+              <input
+                id="un-radar-search-input"
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={
+                  isAr
+                    ? 'بحث في التقارير أو الدول أو القرارات...'
+                    : 'Search bulletins, countries, or codes...'
+                }
+                className="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl pr-9 pl-9 py-2 text-xs text-white placeholder-slate-500 outline-none transition"
+              />
+              {searchQuery && (
+                <button
+                  id="un-radar-clear-search-btn"
+                  onClick={() => setSearchQuery('')}
+                  className="absolute left-3 rtl:left-3 rtl:right-auto ltr:right-3 ltr:left-auto top-2.5 text-slate-400 hover:text-white text-xs"
+                >
+                  ✕
+                </button>
+              )}
+            </div>
+            <HelpTooltip id="cqm-un-radar-search-btn" helpKey="unRadarSearch" lang={lang} accent="emerald" />
           </div>
 
           {/* Active Partner Agencies Bar */}
@@ -206,19 +206,25 @@ export const UnIntelligenceBriefModal: React.FC<UnIntelligenceBriefModalProps> =
                     : `Active Humanitarian Bulletins & Alerts (${processedAlerts.length}/${alerts.length}):`}
                 </span>
               </h4>
-              {selectedCountry && selectedCountry !== 'ALL' && (
-                <span className="text-[10px] text-emerald-400 bg-emerald-950/40 px-2 py-0.5 rounded-lg border border-emerald-500/30">
-                  {isAr ? `مرتب حسب مسرح العمليات: ${selectedCountry}` : `Prioritized by: ${selectedCountry}`}
-                </span>
-              )}
+              <div className="flex items-center gap-2 shrink-0">
+                {selectedCountry && selectedCountry !== 'ALL' && (
+                  <span className="text-[10px] text-emerald-400 bg-emerald-950/40 px-2 py-0.5 rounded-lg border border-emerald-500/30">
+                    {isAr ? `مرتب حسب مسرح العمليات: ${selectedCountry}` : `Prioritized by: ${selectedCountry}`}
+                  </span>
+                )}
+                <HelpTooltip id="cqm-un-radar-alerts-list-btn" helpKey="unRadarAlertsList" lang={lang} accent="sky" />
+              </div>
             </div>
 
             <div className="space-y-3">
               {processedAlerts.length === 0 ? (
                 <div
                   id="un-alerts-empty-state"
-                  className="p-8 text-center bg-slate-950/50 rounded-2xl border border-slate-800 text-slate-400 space-y-2"
+                  className="relative p-8 text-center bg-slate-950/50 rounded-2xl border border-slate-800 text-slate-400 space-y-2"
                 >
+                  <div className="absolute top-3 end-3">
+                    <HelpTooltip id="cqm-un-radar-empty-btn" helpKey="unRadarEmpty" lang={lang} accent="amber" />
+                  </div>
                   <p className="text-xs">
                     {isAr
                       ? 'لا توجد إنذارات تطابق عوامل التصفية أو البحث الحالية.'

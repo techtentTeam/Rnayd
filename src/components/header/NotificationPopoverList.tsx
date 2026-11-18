@@ -8,10 +8,10 @@ import {
   ShieldCheck,
   Sparkles,
 } from 'lucide-react';
-import { SovereignNotification } from '../../types';
+import { ScopedNotification } from '../../lib/notificationRoleUtils';
 
 export interface NotificationPopoverListProps {
-  notifications: SovereignNotification[];
+  notifications: ScopedNotification[];
   isAr: boolean;
   isRtl: boolean;
   emptyTitle: string;
@@ -19,8 +19,9 @@ export interface NotificationPopoverListProps {
   defaultActionLabel: string;
   scopePublicTag?: string;
   scopePrivateTag?: string;
+  canNavigateAction?: (msg: ScopedNotification) => boolean;
   onMarkAsRead: (id: string) => void;
-  onActionClick: (e: React.MouseEvent, tab?: string, msgId?: string) => void;
+  onActionClick: (e: React.MouseEvent, msg: ScopedNotification) => void;
   formatTime: (iso: string) => string;
 }
 
@@ -50,6 +51,7 @@ export const NotificationPopoverList: React.FC<NotificationPopoverListProps> = R
   defaultActionLabel,
   scopePublicTag = 'Public',
   scopePrivateTag = 'Scoped',
+  canNavigateAction,
   onMarkAsRead,
   onActionClick,
   formatTime,
@@ -111,10 +113,10 @@ export const NotificationPopoverList: React.FC<NotificationPopoverListProps> = R
                   {msg.targetRole === 'ALL' ? scopePublicTag : scopePrivateTag}
                 </span>
 
-                {msg.actionTab && (
+                {msg.actionTab && (canNavigateAction ? canNavigateAction(msg) : true) && (
                   <button
                     type="button"
-                    onClick={(e) => onActionClick(e, msg.actionTab, msg.id)}
+                    onClick={(e) => onActionClick(e, msg)}
                     className="px-2 py-0.5 rounded-md bg-slate-900 hover:bg-emerald-950/60 border border-slate-800 hover:border-emerald-500/40 text-[10px] font-bold text-emerald-300 transition flex items-center gap-1 cursor-pointer"
                   >
                     <span>

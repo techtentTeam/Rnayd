@@ -28,6 +28,9 @@ import { ContextualMobileNav } from './components/layout/ContextualMobileNav';
 import { usePwaInstall } from './hooks/usePwaInstall';
 import { sanitizeAndVerifyOutboundUrl } from './lib/outboundSecurity';
 import { sanitizeBlogSection } from './lib/blogAddressUtils';
+import { canAccessTab } from './lib/roleGuard';
+import { mergeSupporterProfileOnDisk } from './lib/supporterStorageSync';
+import { type CelebrityCovenantData } from './hooks/useCelebrityCovenant';
 import { apiAdapter } from './services/apiAdapter';
 import { sectorInterconnector } from './services/sectorInterconnector';
 import { triggerGoogleWebTranslate } from './services/translationService';
@@ -50,6 +53,7 @@ export default function App() {
     isReadingMode,
     setIsReadingMode,
     isGhostMode,
+    setIsGhostMode,
     currentTab,
     handleTabChange,
     publishers,
@@ -58,6 +62,7 @@ export default function App() {
     setCelebrities,
     dalalChannels,
     raedaArchive,
+    setRaedaArchive,
     verificationQueue,
     setVerificationQueue,
     reports,
@@ -253,10 +258,72 @@ export default function App() {
     setIsFairEngineModalOpen(false);
   }, [setIsFairEngineModalOpen]);
 
-  const handleAcceptCelebrityCovenant = React.useCallback(() => {
-    setRole('CELEBRITY');
-    handleTabChange('supporter');
-  }, [setRole, handleTabChange]);
+  const handleAcceptCelebrityCovenant = React.useCallback(
+    (covenantPayload?: CelebrityCovenantData) => {
+      setRole('CELEBRITY');
+      const phantomMode = covenantPayload?.sponsorType === 'PHANTOM_SOVEREIGN';
+      setIsGhostMode(phantomMode);
+
+      if (covenantPayload) {
+        const displayName = phantomMode
+          ? (covenantPayload.pseudonym || (lang === 'ar' ? 'كفيل سيادي مجهول' : 'Anonymous Sovereign Sponsor'))
+          : covenantPayload.sponsorName;
+
+        mergeSupporterProfileOnDisk({
+          name: displayName,
+          titleRole:
+            covenantPayload.organization ||
+            (lang === 'ar' ? 'سفير مؤثر — ميثاق المشاهير' : 'Celebrity Ambassador'),
+          role: 'CELEBRITY',
+          isGuest: false,
+          covenantAccepted: true,
+          covenantHash: covenantPayload.signatureHash,
+          sponsorType: covenantPayload.sponsorType,
+        });
+
+        try {
+          sessionStorage.setItem('noor_supporter_logged_in', 'true');
+        } catch (err) {
+          console.error('Error persisting supporter session from covenant:', err);
+        }
+
+        setCelebrities((prev) => {
+          const alreadyExists = prev.some(
+            (c) => c.id === covenantPayload.signatureHash || c.celebrityName === displayName
+          );
+          if (alreadyExists) return prev;
+          const newEntry = {
+            id: `jas-cov-${Date.now()}`,
+            celebrityName: displayName,
+            titleRole: phantomMode
+              ? (lang === 'ar' ? 'كفيل سيادي (وضع الشبح)' : 'Sovereign Sponsor (Ghost Mode)')
+              : (covenantPayload.organization || (lang === 'ar' ? 'سفير ميثاق الياسمين' : 'Jasmine Covenant Ambassador')),
+            avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=200',
+            videoThumbnail: 'https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?auto=format&fit=crop&q=80&w=600',
+            videoUrl: 'https://www.youtube.com/watch?v=example1',
+            humanitarianStatement:
+              lang === 'ar'
+                ? `توقيع ميثاق الكفالة المعنوية الخالصة (${covenantPayload.specialties.slice(0, 2).join(' • ') || 'الدعم الإنساني'}) عبر منصة نور الأماني.`
+                : `Signed the moral non-commercial sponsorship covenant (${covenantPayload.specialties.slice(0, 2).join(' • ') || 'Humanitarian Support'}).`,
+            verifiedBadge: true,
+            sharedReferenceBioLink: `https://noor-al-amani.org/ref/${covenantPayload.signatureHash}`,
+            endorsedCampaign: covenantPayload.specialties[0] || (lang === 'ar' ? 'مبادرة الدعم الإنساني' : 'Humanitarian Support'),
+            date: covenantPayload.timestamp.slice(0, 10),
+          };
+          return [newEntry, ...prev];
+        });
+      }
+
+      handleTabChange('supporter', {
+        fromCovenant: true,
+        targetSubTab: 'overview',
+        covenantHash: covenantPayload?.signatureHash,
+        sponsorType: covenantPayload?.sponsorType,
+        isGhostMode: phantomMode,
+      });
+    },
+    [setRole, setIsGhostMode, setCelebrities, handleTabChange, lang]
+  );
 
   const handleNavigateToSupporter = React.useCallback(() => {
     handleTabChange('supporter');
@@ -337,6 +404,8 @@ export default function App() {
                 supportedChannelIds={supportedChannelIds}
                 onToggleSupport={handleToggleSupport}
                 onOpenFocusMode={handleOpenFocusMode}
+                navigationContext={navigationContext}
+                onClearNavigationContext={clearNavigationContext}
               />
             </React.Suspense>
           </SectorErrorBoundary>
@@ -403,7 +472,7 @@ export default function App() {
           </SectorErrorBoundary>
         )}
 
-        {currentTab === 'celebrityCovenant' && (
+        {(currentTab === 'celebrityCovenant' || currentTab === 'celebrity') && (
           <SectorErrorBoundary moduleName="SovereignCelebrityCovenant" fallbackTitleAr="تعثر مؤقت في ميثاق قطاع المتبني والكفيل">
             <React.Suspense fallback={<div className="flex h-[40vh] items-center justify-center text-slate-400 font-medium animate-pulse border border-slate-800/50 rounded-2xl bg-slate-900/20 mt-4">جاري تحميل ميثاق الكفيل والمتبني السيادي...</div>}>
               <SovereignCelebrityCovenant
@@ -432,7 +501,7 @@ export default function App() {
           </SectorErrorBoundary>
         )}
 
-        {currentTab === 'errors' && (
+        {currentTab === 'errors' && canAccessTab('errors', role) && (
           <SectorErrorBoundary moduleName="ErrorDictionaryExplorer" fallbackTitleAr="تعثر مؤقت في معجم الأخطاء">
             <React.Suspense fallback={<div className="flex h-[40vh] items-center justify-center text-slate-400 font-medium animate-pulse border border-slate-800/50 rounded-2xl bg-slate-900/20 mt-4">جاري التحميل...</div>}>
               <ErrorDictionaryExplorer lang={lang} onOpenAssistant={handleOpenErrorAssistant} />
@@ -466,7 +535,7 @@ export default function App() {
           </SectorErrorBoundary>
         )}
 
-        {currentTab === 'admin' && (
+        {currentTab === 'admin' && canAccessTab('admin', role) && (
           <SectorErrorBoundary moduleName="AdminPortalView" fallbackTitleAr="تعثر مؤقت في غرفة العمليات والتحكم">
             <React.Suspense fallback={<div className="flex h-[40vh] items-center justify-center text-slate-400 font-medium animate-pulse border border-slate-800/50 rounded-2xl bg-slate-900/20 mt-4">جاري التحميل...</div>}>
               <AdminPortalView
@@ -480,9 +549,12 @@ export default function App() {
                 setAuditLogs={setAuditLogs}
                 publishers={publishers}
                 setPublishers={setPublishers}
+                setRaedaArchive={setRaedaArchive}
                 lang={lang}
                 isReadingMode={isReadingMode}
                 onToggleReadingMode={setIsReadingMode}
+                navigationContext={navigationContext}
+                onClearNavigationContext={clearNavigationContext}
               />
             </React.Suspense>
           </SectorErrorBoundary>
@@ -490,7 +562,7 @@ export default function App() {
       </main>
 
       {/* Platform Footer */}
-      <Footer lang={lang} onNavigate={handleTabChange} />
+      <Footer lang={lang} role={role} onNavigate={handleTabChange} />
 
       {/* Drawers & Modals */}
       <AIAssistantDrawer
@@ -548,6 +620,7 @@ export default function App() {
         setLang={handleSelectSettingsLanguage}
         role={role}
         setRole={setRole}
+        currentTab={currentTab}
         onNavigateTab={handleTabChange}
         onOpenPwaModal={handleOpenPwaModal}
         isPwaInstalled={isAppStandalone}
@@ -558,6 +631,7 @@ export default function App() {
         currentTab={currentTab}
         setCurrentTab={handleTabChange}
         lang={lang}
+        role={role}
       />
       </div>
     </LanguageProvider>

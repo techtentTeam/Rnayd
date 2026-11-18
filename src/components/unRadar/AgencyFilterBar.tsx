@@ -3,6 +3,7 @@ import { Building2, CheckCircle2 } from 'lucide-react';
 
 import { UNAgencyCode } from '../../types';
 import { UN_AGENCY_PROFILES } from '../../services/unCrisisIntelligenceService';
+import { HelpTooltip } from '../common/HelpTooltip';
 
 interface AgencyFilterBarProps {
   isAr: boolean;
@@ -36,15 +37,18 @@ export const AgencyFilterBar: React.FC<AgencyFilterBarProps> = React.memo(({
           <span>{isAr ? 'مصادر موثقة 100%' : '100% Verified Origins'}</span>
         </span>
       </div>
-      {selectedAgency !== 'ALL' && (
-        <button
-          id="un-radar-clear-agency-filter-btn"
-          onClick={() => onSelectAgency('ALL')}
-          className="text-[10px] text-amber-400 hover:text-amber-300 underline font-medium"
-        >
-          {isAr ? 'إلغاء تصفية الهيئة' : 'Clear agency filter'}
-        </button>
-      )}
+      <div className="flex items-center gap-2 shrink-0">
+        {selectedAgency !== 'ALL' && (
+          <button
+            id="un-radar-clear-agency-filter-btn"
+            onClick={() => onSelectAgency('ALL')}
+            className="text-[10px] text-amber-400 hover:text-amber-300 underline font-medium"
+          >
+            {isAr ? 'إلغاء تصفية الهيئة' : 'Clear agency filter'}
+          </button>
+        )}
+        <HelpTooltip id="cqm-un-radar-agencies-btn" helpKey="unRadarAgencies" accent="emerald" />
+      </div>
     </div>
     <div className="flex flex-wrap gap-1.5">
       <button

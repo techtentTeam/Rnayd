@@ -167,4 +167,42 @@ describe('HelpTooltip dynamic i18n integration', () => {
       unmount();
     }
   });
+
+  it('resolves all UN Intelligence Brief Modal CQM keys and updates dynamically on language change', () => {
+    const unRadarKeys = [
+      'unRadarHeader',
+      'unRadarSearch',
+      'unRadarAgencies',
+      'unRadarClusters',
+      'unRadarCountry',
+      'unRadarAlertsList',
+      'unRadarAlertCard',
+      'unRadarEmpty',
+    ] as const;
+
+    for (const key of unRadarKeys) {
+      const { rerender, unmount } = render(
+        <LanguageProvider lang="ar">
+          <HelpTooltip id={`cqm-un-test-${key}`} helpKey={key} />
+        </LanguageProvider>
+      );
+
+      fireEvent.click(document.getElementById(`cqm-un-test-${key}`) as HTMLButtonElement);
+      let dialog = screen.getByRole('dialog');
+      expect(dialog.getAttribute('dir')).toBe('rtl');
+      expect(dialog.textContent).toContain(translations.ar.cqmPurposeLabel);
+      expect(dialog.textContent?.length).toBeGreaterThan(25);
+
+      rerender(
+        <LanguageProvider lang="fr">
+          <HelpTooltip id={`cqm-un-test-${key}`} helpKey={key} />
+        </LanguageProvider>
+      );
+
+      dialog = screen.getByRole('dialog');
+      expect(dialog.getAttribute('dir')).toBe('ltr');
+      expect(dialog.textContent).toContain(translations.fr.cqmPurposeLabel);
+      unmount();
+    }
+  });
 });

@@ -1,26 +1,83 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import {
   getInitialSupporterProfile,
   SupporterProfileData,
 } from '../components/SupporterPortal/supporterMockData';
 import { AccountTabType } from '../types';
 import { eventBus } from '../services/eventBus';
+import {
+  mergeSupporterProfileOnDisk,
+  normalizeChannelIdList,
+  readGhostModeStorage,
+  readSupporterProfileFromDisk,
+  writeGhostModeStorage,
+} from '../lib/supporterStorageSync';
+
+const SUPPORTER_LOGGED_IN_KEY = 'noor_supporter_logged_in';
+const SUPPORTER_ACCOUNT_TAB_KEY = 'noor_supporter_account_tab';
+const VALID_ACCOUNT_TABS: readonly AccountTabType[] = [
+  'overview',
+  'explore',
+  'media',
+  'guidance',
+  'timeline',
+  'impact',
+  'certificates',
+  'vault',
+];
 
 export interface UseSupporterProfileStateParams {
   isAr: boolean;
 }
 
 export function useSupporterProfileState({ isAr }: UseSupporterProfileStateParams) {
-  // Supporter Account / Auth State
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const [accountTab, setAccountTab] = useState<AccountTabType>('overview');
+  // Supporter Account / Auth State (persisted per session across tab switches)
+  const [isLoggedIn, setIsLoggedIn] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    try {
+      return window.sessionStorage.getItem(SUPPORTER_LOGGED_IN_KEY) === 'true';
+    } catch (err) {
+      console.error('Error reading supporter auth session:', err);
+      return false;
+    }
+  });
+
+  const [accountTab, setAccountTab] = useState<AccountTabType>(() => {
+    if (typeof window === 'undefined') return 'overview';
+    try {
+      const saved = window.sessionStorage.getItem(SUPPORTER_ACCOUNT_TAB_KEY) as AccountTabType | null;
+      return saved && VALID_ACCOUNT_TABS.includes(saved) ? saved : 'overview';
+    } catch (err) {
+      console.error('Error reading supporter tab session:', err);
+      return 'overview';
+    }
+  });
+
   const [isConceptGuideOpen, setIsConceptGuideOpen] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      window.sessionStorage.setItem(SUPPORTER_LOGGED_IN_KEY, String(isLoggedIn));
+    } catch (err) {
+      console.error('Error persisting supporter auth session:', err);
+    }
+  }, [isLoggedIn]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      window.sessionStorage.setItem(SUPPORTER_ACCOUNT_TAB_KEY, accountTab);
+    } catch (err) {
+      console.error('Error persisting supporter tab session:', err);
+    }
+  }, [accountTab]);
 
   // Listen for custom tab changes from contextual mobile navigation bar (Protocol 43 & Anti-Echo Guard)
   useEffect(() => {
     const handleTabChange = (e: Event) => {
       const customEvent = e as CustomEvent<AccountTabType>;
-      if (customEvent.detail) {
+      if (customEvent.detail && VALID_ACCOUNT_TABS.includes(customEvent.detail)) {
         setAccountTab((prev) => (prev === customEvent.detail ? prev : customEvent.detail));
       }
     };
@@ -46,99 +103,112 @@ export function useSupporterProfileState({ isAr }: UseSupporterProfileStateParam
     };
   }, [accountTab]);
 
-  // Safe Hydration for Next.js SSR
-  const [isGhostMode, setIsGhostMode] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
-    try {
-      return localStorage.getItem('noor_supporter_ghost_mode') === 'true';
-    } catch (err) {
-      console.error('Error in Noor Al-Amani Module:', err);
-      return false;
-    }
-  });
+  // Safe Hydration for Ghost Mode SSOT
+  const [isGhostMode, setIsGhostMode] = useState<boolean>(() => readGhostModeStorage());
 
   // Supporter Personal Profile State
   const [supporterProfile, setSupporterProfile] = useState<SupporterProfileData>(() => {
     let initial = getInitialSupporterProfile(isAr);
-    if (typeof window !== 'undefined') {
+    const parsed = readSupporterProfileFromDisk();
+    if (Object.keys(parsed).length > 0) {
+      initial = { ...initial, ...parsed };
+    }
+    return {
+      ...initial,
+      sponsoredPublisherIds: normalizeChannelIdList(initial.sponsoredPublisherIds),
+    };
+  });
+
+  // Merge custom fields safely without clobbering external profile attributes
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const timer = setTimeout(() => {
       try {
-        const saved = localStorage.getItem('noor_supporter_profile');
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          initial = { ...initial, ...parsed };
+        const currentDisk = readSupporterProfileFromDisk();
+        const isIdentical =
+          currentDisk.name === supporterProfile.name &&
+          currentDisk.titleRole === supporterProfile.titleRole &&
+          currentDisk.avatar === supporterProfile.avatar &&
+          JSON.stringify(currentDisk.sponsoredPublisherIds || []) ===
+            JSON.stringify(supporterProfile.sponsoredPublisherIds || []);
+
+        if (!isIdentical) {
+          mergeSupporterProfileOnDisk(
+            {
+              name: supporterProfile.name,
+              titleRole: supporterProfile.titleRole,
+              avatar: supporterProfile.avatar,
+              sponsoredPublisherIds: supporterProfile.sponsoredPublisherIds,
+            },
+            { silent: true }
+          );
         }
       } catch (err) {
         console.error('Error in Noor Al-Amani Module:', err);
       }
-    }
-    // Normalize IDs from pub-1 to pub-001 format
-    const normalized = (initial.sponsoredPublisherIds || []).map((id) =>
-      id.replace(/^pub-(\d)$/, 'pub-00$1')
-    );
-    return { ...initial, sponsoredPublisherIds: Array.from(new Set(normalized)) };
-  });
-
-  // Debounced profile persistence for custom fields, without triggering echo loops
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const timer = setTimeout(() => {
-        try {
-          const savedRaw = localStorage.getItem('noor_supporter_profile');
-          const currentDisk = savedRaw ? JSON.parse(savedRaw) : {};
-          // Only write if name, avatar, or role fields actually differ
-          const isIdentical =
-            currentDisk.name === supporterProfile.name &&
-            currentDisk.titleRole === supporterProfile.titleRole &&
-            currentDisk.avatar === supporterProfile.avatar &&
-            JSON.stringify(currentDisk.sponsoredPublisherIds || []) ===
-              JSON.stringify(supporterProfile.sponsoredPublisherIds || []);
-
-          if (!isIdentical) {
-            localStorage.setItem('noor_supporter_profile', JSON.stringify(supporterProfile));
-          }
-        } catch (err) {
-          console.error('Error in Noor Al-Amani Module:', err);
-        }
-      }, 350);
-      return () => clearTimeout(timer);
-    }
+    }, 350);
+    return () => clearTimeout(timer);
   }, [supporterProfile]);
 
-  // Synchronize with external changes to supported channels
+  // Cross-sector synchronization for channels, profile updates, cache reset & ghost mode
   useEffect(() => {
-    const unsub = eventBus.subscribe('SUPPORTED_CHANNELS_UPDATED', (event: any) => {
+    const unsubChannels = eventBus.subscribe('SUPPORTED_CHANNELS_UPDATED', (event: any) => {
       const channelIds = event.payload?.channelIds;
       if (Array.isArray(channelIds)) {
+        const normalized = normalizeChannelIdList(channelIds);
         setSupporterProfile((prev) => {
           if (
-            prev.sponsoredPublisherIds.length === channelIds.length &&
-            prev.sponsoredPublisherIds.every((id, idx) => id === channelIds[idx])
+            prev.sponsoredPublisherIds.length === normalized.length &&
+            prev.sponsoredPublisherIds.every((id, idx) => id === normalized[idx])
           ) {
             return prev;
           }
-          return { ...prev, sponsoredPublisherIds: channelIds };
+          return { ...prev, sponsoredPublisherIds: normalized };
         });
       }
     });
-    return () => unsub();
+
+    const unsubProfile = eventBus.subscribe('SUPPORTER_PROFILE_UPDATED', (event: any) => {
+      const updated = event.payload?.profile;
+      if (updated && typeof updated === 'object') {
+        setSupporterProfile((prev) => ({
+          ...prev,
+          ...updated,
+          sponsoredPublisherIds:
+            updated.sponsoredPublisherIds !== undefined
+              ? normalizeChannelIdList(updated.sponsoredPublisherIds)
+              : prev.sponsoredPublisherIds,
+        }));
+      }
+    });
+
+    const unsubCacheCleared = eventBus.subscribe('SUPPORTER_CACHE_CLEARED', () => {
+      setSupporterProfile((prev) => ({ ...prev, sponsoredPublisherIds: [] }));
+    });
+
+    const unsubGhost = eventBus.subscribe('GHOST_MODE_UPDATED', (event: any) => {
+      if (typeof event.payload?.isGhostMode === 'boolean') {
+        setIsGhostMode(event.payload.isGhostMode);
+      }
+    });
+
+    return () => {
+      unsubChannels();
+      unsubProfile();
+      unsubCacheCleared();
+      unsubGhost();
+    };
   }, []);
 
   // Handle Ghost Mode Toggle
   const handleToggleGhostMode = useCallback(() => {
     setIsGhostMode((prev) => {
       const nextVal = !prev;
-      if (typeof window !== 'undefined') {
-        try {
-          localStorage.setItem('noor_supporter_ghost_mode', String(nextVal));
-        } catch (e) {
-          console.error('Error in Noor Al-Amani Module:', e);
-        }
-      }
+      writeGhostModeStorage(nextVal);
       return nextVal;
     });
   }, []);
 
-  // Toggle Login state
   const handleToggleLogin = useCallback(() => {
     setIsLoggedIn((prev) => !prev);
   }, []);

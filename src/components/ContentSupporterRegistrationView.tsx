@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'motion/react';
 
 import { Language } from '../types';
 import { HelpTooltip } from './common/HelpTooltip';
+import { mergeSupporterProfileOnDisk } from '../lib/supporterStorageSync';
 
 interface ContentSupporterRegistrationViewProps {
   lang: Language;
@@ -26,35 +27,28 @@ export const ContentSupporterRegistrationView: React.FC<ContentSupporterRegistra
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    try {
-      localStorage.setItem('noor_supporter_profile', JSON.stringify({
-        name: formData.name || (isLoginMode ? 'داعم إنساني' : 'داعم إنساني جديد'),
-        email: formData.email,
-        covenantAccepted: true,
-        role: 'CONTENT_SUPPORTER',
-        timestamp: new Date().toISOString()
-      }));
-    } catch (err) {
-      console.error("Error saving supporter profile:", err);
-    }
+    mergeSupporterProfileOnDisk({
+      name: formData.name || (isLoginMode ? (isAr ? 'داعم إنساني' : 'Humanitarian Supporter') : (isAr ? 'داعم إنساني جديد' : 'New Humanitarian Supporter')),
+      email: formData.email,
+      isGuest: false,
+      covenantAccepted: true,
+      role: 'CONTENT_SUPPORTER',
+      timestamp: new Date().toISOString(),
+    });
     setTimeout(() => {
       onRegisterSuccess();
     }, 600);
   };
 
   const handleGuestContinue = () => {
-    try {
-      localStorage.setItem('noor_supporter_profile', JSON.stringify({
-        name: isAr ? 'داعم زائر فوري' : 'Guest Supporter',
-        email: 'guest@noor-alamani.org',
-        isGuest: true,
-        covenantAccepted: true,
-        role: 'CONTENT_SUPPORTER',
-        timestamp: new Date().toISOString()
-      }));
-    } catch (err) {
-      console.error("Error saving guest supporter profile:", err);
-    }
+    mergeSupporterProfileOnDisk({
+      name: isAr ? 'داعم زائر فوري' : 'Guest Supporter',
+      email: 'guest@noor-alamani.org',
+      isGuest: true,
+      covenantAccepted: true,
+      role: 'CONTENT_SUPPORTER',
+      timestamp: new Date().toISOString(),
+    });
     onRegisterSuccess();
   };
 

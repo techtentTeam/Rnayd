@@ -8,7 +8,7 @@ import { UnifiedPublisherCard } from './UnifiedPublisherCard';
 import { CognitiveHelpButton } from './common/CognitiveHelpButton';
 
 interface DalalSectorViewProps {
-  setCurrentTab?: (tab: string) => void;
+  setCurrentTab?: (tab: string, context?: Record<string, unknown>) => void;
   channels: DalalTransitionChannel[];
   lang: Language;
   onOpenPublisherLink?: (publisher: Publisher) => void;
@@ -34,9 +34,9 @@ export const DalalSectorView: React.FC<DalalSectorViewProps> = ({ channels, lang
   const handleSupportClick = useCallback((channel: DalalTransitionChannel) => {
     // Wrap channel into a standard Publisher representation for OutboundNoticeModal
     const pub: Publisher = {
-      id: channel.id,
+      id: channel.publisherId || channel.id,
       name: channel.publisherName,
-      platform: 'YouTube' as any,
+      platform: (channel.platform || 'YouTube') as any,
       externalUrl: channel.externalUrl,
       category: channel.category as any,
       subscribersCount: String(channel.growthTargetVisits),
@@ -167,7 +167,14 @@ export const DalalSectorView: React.FC<DalalSectorViewProps> = ({ channels, lang
               onViewInCore={() => {
                 if (setCurrentTab) {
                   sectorInterconnector.navigateCrossSector(
-                    { sourceSector: 'dalal', targetTab: 'core', contextData: { focusPublisher: channel.publisherName } },
+                    {
+                      sourceSector: 'dalal',
+                      targetTab: 'core',
+                      contextData: {
+                        targetPublisherId: channel.publisherId || channel.id,
+                        focusPublisher: channel.publisherName,
+                      },
+                    },
                     setCurrentTab
                   );
                 }

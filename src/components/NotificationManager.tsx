@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { PlusSquare, Share, Smartphone, X } from 'lucide-react';
 import { Language } from '../types';
 import { getNotificationCenterLabels } from '../lib/notificationRoleUtils';
@@ -22,7 +22,7 @@ export const NotificationManager: React.FC<NotificationManagerProps> = React.mem
   notificationError,
   onDismissError,
 }) => {
-  const labels = getNotificationCenterLabels(lang);
+  const labels = useMemo(() => getNotificationCenterLabels(lang), [lang]);
   const [isIOS, setIsIOS] = useState(false);
   const [isStandalone, setIsStandalone] = useState(false);
   const [showIosGuide, setShowIosGuide] = useState(false);

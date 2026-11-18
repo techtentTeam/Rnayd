@@ -24,6 +24,8 @@ interface CorePlatformViewProps {
   onOpenFocusMode?: (customPublishers?: Publisher[]) => void;
   supportedChannelIds?: string[];
   onToggleSupport?: (id: string) => void;
+  navigationContext?: Record<string, unknown> | null;
+  onClearNavigationContext?: () => void;
 }
 
 export const CorePlatformView: React.FC<CorePlatformViewProps> = React.memo(({
@@ -35,6 +37,8 @@ export const CorePlatformView: React.FC<CorePlatformViewProps> = React.memo(({
   onOpenFocusMode,
   supportedChannelIds: externalSupportedChannelIds,
   onToggleSupport,
+  navigationContext,
+  onClearNavigationContext,
 }) => {
   const {
     searchQuery, setSearchQuery,
@@ -69,6 +73,8 @@ export const CorePlatformView: React.FC<CorePlatformViewProps> = React.memo(({
     setPublishers,
     weights,
     onRecordAction,
+    navigationContext,
+    onClearNavigationContext,
   });
 
   const activeAlerts = useMemo(() => {
@@ -89,7 +95,7 @@ export const CorePlatformView: React.FC<CorePlatformViewProps> = React.memo(({
   }, [selectedCountry]);
 
   const activeSupportedIds = useMemo(() => {
-    if (Array.isArray(externalSupportedChannelIds) && externalSupportedChannelIds.length > 0) {
+    if (Array.isArray(externalSupportedChannelIds)) {
       return externalSupportedChannelIds;
     }
     try {

@@ -14,6 +14,8 @@ interface UseCorePlatformLogicProps {
   setPublishers: React.Dispatch<React.SetStateAction<Publisher[]>>;
   weights: FairEngineWeights;
   onRecordAction: (action: SupporterAction) => void;
+  navigationContext?: Record<string, unknown> | null;
+  onClearNavigationContext?: () => void;
 }
 
 /**
@@ -29,6 +31,8 @@ export function useCorePlatformLogic({
   setPublishers,
   weights,
   onRecordAction,
+  navigationContext,
+  onClearNavigationContext,
 }: UseCorePlatformLogicProps) {
   // 1. Filter selection & cascading controls
   const filterState = useCoreFilterState(publishers);
@@ -51,6 +55,8 @@ export function useCorePlatformLogic({
       selectedCountry: filterState.selectedCountry,
       setSelectedCountry: filterState.setSelectedCountry,
     },
+    navigationContext,
+    onClearNavigationContext,
   });
 
   // 3. Fair Engine & Urgent Crisis Scoring

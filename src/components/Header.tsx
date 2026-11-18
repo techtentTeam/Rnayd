@@ -12,7 +12,7 @@ import { getNotificationCenterLabels } from '../lib/notificationRoleUtils';
 
 interface HeaderProps {
   currentTab: string;
-  setCurrentTab: (tab: string) => void;
+  setCurrentTab: (tab: string, context?: Record<string, unknown>) => void;
   lang: Language;
   setLang: (lang: Language) => void;
   role: UserRole;
@@ -44,7 +44,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
   const isAr = lang === 'ar';
   const labels = useMemo(() => getNotificationCenterLabels(lang), [lang]);
 
-  const { isOnline, handleLanguageSelect } = useHeaderDropdown();
+  const { isOnline, handleLanguageSelect, dispatchHeaderNavigation } = useHeaderDropdown();
   const notificationsHook = useNotifications(role, currentTab);
 
   const notificationState = useMemo<NotificationBellStateProps>(
@@ -86,9 +86,16 @@ export const Header: React.FC<HeaderProps> = React.memo(({
     ]
   );
 
+  const handleHeaderNavigate = useCallback(
+    (tab: string, context?: Record<string, unknown>) => {
+      dispatchHeaderNavigation(tab, role, setCurrentTab, context);
+    },
+    [dispatchHeaderNavigation, role, setCurrentTab]
+  );
+
   const handleNavigateHome = useCallback(() => {
-    setCurrentTab('home');
-  }, [setCurrentTab]);
+    handleHeaderNavigate('home');
+  }, [handleHeaderNavigate]);
 
   const onSelectLanguage = useCallback(
     (selectedLang: Language) => {
@@ -116,7 +123,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
                 lang={lang}
                 onSelectLanguage={onSelectLanguage}
                 role={role}
-                onNavigateTab={setCurrentTab}
+                onNavigateTab={handleHeaderNavigate}
                 onOpenSettings={onOpenSettings}
                 onOpenAiAssistant={onOpenAiAssistant}
                 onOpenFocusMode={onOpenFocusMode}
@@ -145,7 +152,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
               lang={lang}
               onSelectLanguage={onSelectLanguage}
               role={role}
-              onNavigateTab={setCurrentTab}
+              onNavigateTab={handleHeaderNavigate}
               onOpenSettings={onOpenSettings}
               onOpenAiAssistant={onOpenAiAssistant}
               onOpenFocusMode={onOpenFocusMode}
@@ -158,7 +165,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
       {/* 2️⃣ TIER 2: DESKTOP/HORIZONTAL NAVIGATION PILL BAR */}
       <PrimaryNavTabsBar
         currentTab={currentTab}
-        setCurrentTab={setCurrentTab}
+        setCurrentTab={handleHeaderNavigate}
         lang={lang}
         role={role}
         supportedChannelsCount={supportedChannelsCount}

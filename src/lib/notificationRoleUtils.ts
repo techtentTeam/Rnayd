@@ -1,5 +1,6 @@
 import { Language, SovereignNotification, UserRole } from '../types';
 import { isRTL } from './i18n/translator';
+import { canAccessTab } from './roleGuard';
 
 const MAX_STORED_NOTIFICATIONS = 50;
 const NOTIFICATION_TTL_MS = 14 * 24 * 60 * 60 * 1000;
@@ -12,6 +13,7 @@ export interface RoleHeaderMeta {
 
 export type ScopedNotification = SovereignNotification & {
   recipientId?: string;
+  actionContext?: Record<string, unknown>;
 };
 
 export type NotificationFilterMode = 'ALL' | 'UNREAD' | 'PUBLIC' | 'SCOPED';
@@ -205,6 +207,31 @@ export function notificationOwnedByRole(
     return target === 'PUBLISHER';
   }
   return target === 'SUPPORTER' || !target;
+}
+
+/**
+ * Role guard for notification actionTab CTA rendering & dispatch (Protocol 18 / Artery 4).
+ */
+export function canNavigateNotificationAction(
+  notification: ScopedNotification,
+  role: UserRole = 'SUPPORTER'
+): boolean {
+  if (!notification.actionTab) return false;
+  return canAccessTab(notification.actionTab, role);
+}
+
+/**
+ * Builds unified navigationContext payload for Header -> AppState cross-sector transitions.
+ */
+export function buildNotificationNavigationContext(
+  notification: ScopedNotification
+): Record<string, unknown> | undefined {
+  if (!notification.actionTab) return undefined;
+  return {
+    source: 'notification',
+    notificationId: notification.id,
+    ...(notification.actionContext || {}),
+  };
 }
 
 const ROLE_HEADER_META: Record<UserRole, RoleHeaderMeta> = {

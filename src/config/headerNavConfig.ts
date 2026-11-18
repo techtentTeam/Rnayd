@@ -54,6 +54,18 @@ export interface NavTabConfig {
   requiredRoles?: UserRole[];
 }
 
+export interface SecondarySectorMeta {
+  tab: string;
+  labelKey: keyof TranslationSchema;
+  labelAr: string;
+  labelEn: string;
+  parentTab: 'home' | 'core';
+  parentLabelAr: string;
+  parentLabelEn: string;
+  icon: React.ComponentType<{ className?: string }>;
+  color: 'emerald' | 'blue' | 'amber' | 'purple' | 'cyan' | 'rose';
+}
+
 export const COLOR_THEMES = {
   emerald: { bg: 'bg-emerald-500/20', text: 'text-emerald-300', border: 'border-emerald-500/50 ring-1 ring-emerald-400/40', shadow: 'shadow-[0_0_12px_rgba(16,185,129,0.25)]', iconColor: 'text-emerald-400' },
   blue: { bg: 'bg-gradient-to-r from-blue-500/25 via-indigo-500/20 to-cyan-500/15', text: 'text-blue-300', border: 'border-blue-500/50 ring-1 ring-blue-400/40', shadow: 'shadow-[0_0_12px_rgba(59,130,246,0.25)]', iconColor: 'text-blue-400' },
@@ -63,10 +75,68 @@ export const COLOR_THEMES = {
   rose: { bg: 'bg-rose-500/20', text: 'text-rose-300', border: 'border-rose-500/40', shadow: 'shadow-sm', iconColor: 'text-rose-400' },
 };
 
+export const SECONDARY_SECTOR_META: Readonly<Record<string, SecondarySectorMeta>> = {
+  jasmine: {
+    tab: 'jasmine',
+    labelKey: 'jasmineSector',
+    labelAr: 'قطاع الياسمين',
+    labelEn: 'Jasmine Sector',
+    parentTab: 'home',
+    parentLabelAr: 'الرئيسية',
+    parentLabelEn: 'Home',
+    icon: Sparkles,
+    color: 'amber',
+  },
+  dalal: {
+    tab: 'dalal',
+    labelKey: 'dalalSector',
+    labelAr: 'قطاع دلال',
+    labelEn: 'Dalal Sector',
+    parentTab: 'core',
+    parentLabelAr: 'المنصة الأساسية',
+    parentLabelEn: 'Core Platform',
+    icon: BookOpen,
+    color: 'emerald',
+  },
+  raeda: {
+    tab: 'raeda',
+    labelKey: 'raedaSector',
+    labelAr: 'قطاع رائدة',
+    labelEn: 'Raeda Sector',
+    parentTab: 'core',
+    parentLabelAr: 'المنصة الأساسية',
+    parentLabelEn: 'Core Platform',
+    icon: Award,
+    color: 'purple',
+  },
+  impact: {
+    tab: 'impact',
+    labelKey: 'analyticsSystem',
+    labelAr: 'الأثر الهجين',
+    labelEn: 'Hybrid Impact',
+    parentTab: 'home',
+    parentLabelAr: 'الرئيسية',
+    parentLabelEn: 'Home',
+    icon: Radio,
+    color: 'emerald',
+  },
+  analytics: {
+    tab: 'analytics',
+    labelKey: 'analyticsSystem',
+    labelAr: 'مؤشرات الأثر والعدالة',
+    labelEn: 'Impact Analytics',
+    parentTab: 'home',
+    parentLabelAr: 'الرئيسية',
+    parentLabelEn: 'Home',
+    icon: BarChart3,
+    color: 'cyan',
+  },
+};
+
 export const PRIMARY_NAV_TABS: NavTabConfig[] = [
   { id: 'header-nav-home', tab: 'home', labelKey: 'navHome', labelAr: 'الرئيسية', labelEn: 'Home', icon: Home, color: 'emerald' },
   { id: 'header-nav-core-sector', tab: 'core', labelKey: 'navCore', badgeKey: 'navDirectoryBadge', labelAr: 'المنصة الأساسية', labelEn: 'Core Platform', badgeAr: 'شريان الدليل', badgeEn: 'Directory', icon: Radio, color: 'emerald', hasPulse: true },
-  { id: 'header-nav-supporter-sector', tab: 'supporter', matchTabs: ['supporter', 'celebrityCovenant'], labelKey: 'navSponsorship', badgeKey: 'navSponsorshipBadge', labelAr: 'قطاع المتبني والكفيل', labelEn: 'Sponsorship Sector', badgeAr: 'شريان الكفالة', badgeEn: 'Sponsorship', icon: ShieldCheck, color: 'blue' },
+  { id: 'header-nav-supporter-sector', tab: 'supporter', matchTabs: ['supporter', 'celebrityCovenant', 'celebrity'], labelKey: 'navSponsorship', badgeKey: 'navSponsorshipBadge', labelAr: 'قطاع المتبني والكفيل', labelEn: 'Sponsorship Sector', badgeAr: 'شريان الكفالة', badgeEn: 'Sponsorship', icon: ShieldCheck, color: 'blue' },
   { id: 'header-nav-content-supporter-sector', tab: 'contentSupporter', matchTabs: ['contentSupporter', 'contentSupporterRegister'], labelKey: 'navSupporter', badgeKey: 'navSupporterBadge', labelAr: 'بوابة الداعم الإنساني', labelEn: 'Supporter Portal', badgeAr: 'شريان الإسناد', badgeEn: 'Cockpit', icon: Award, color: 'amber', hasCounter: true },
   { id: 'header-nav-publisher-sector', tab: 'publisher', labelKey: 'navPublisher', labelAr: 'بوابة الناشر وصناع المحتوى', labelEn: 'Publisher & Creators Portal', icon: FileText, color: 'purple' },
   { id: 'header-nav-errors-sector', tab: 'errors', labelKey: 'navErrors', labelAr: 'قاموس الأخطاء السيادي', labelEn: 'SSOT Error Dictionary', icon: BookOpen, color: 'amber', requiredRoles: ['ADMIN', 'AUDITOR'] },

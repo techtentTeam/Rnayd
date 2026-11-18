@@ -44,6 +44,7 @@ export const JasmineMediaCard: React.FC<JasmineMediaCardProps> = React.memo(({
   platformName,
   creatorName,
   fallbackUrl,
+  isGhostMode = false,
 }) => {
   const isAr = lang === 'ar';
   const t = translations[lang] || translations.ar;
@@ -96,6 +97,12 @@ export const JasmineMediaCard: React.FC<JasmineMediaCardProps> = React.memo(({
             <ShieldCheck className="w-3 h-3 text-emerald-400 shrink-0" />
             <span>{isAr ? 'موثق' : 'Verified'}</span>
           </span>
+
+          {(isGhostMode || effectiveTitleRole.includes('وضع الشبح') || effectiveTitleRole.includes('Ghost Mode')) && (
+            <span className="inline-flex items-center gap-1 text-[9px] font-bold text-slate-300 bg-slate-800/80 border border-slate-700 px-1.5 py-0.5 rounded-full">
+              <span>{isAr ? 'شبح محمي' : 'Ghost'}</span>
+            </span>
+          )}
 
           <div className="flex items-center gap-1 shrink-0">
             <span className="inline-flex items-center gap-1 text-[10px] font-extrabold text-amber-300 bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 rounded-full shadow-xs">

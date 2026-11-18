@@ -52,7 +52,16 @@ export const RescuedLivelihoodsSection: React.FC<RescuedLivelihoodsSectionProps>
 
       {/* Accordion Interactive Header */}
       <div
+        role="button"
+        tabIndex={0}
+        aria-expanded={isOpen}
         onClick={toggleAccordion}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            toggleAccordion();
+          }
+        }}
         className="p-5 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 cursor-pointer hover:bg-slate-850/60 transition group select-none min-h-[64px] w-full relative z-10"
       >
         <div className="flex items-center gap-3.5">

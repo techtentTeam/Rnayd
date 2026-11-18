@@ -214,6 +214,8 @@
 | `CMD-2026-1117-HEADER-NOTIF-P12-L99-206` | 2026-11-17 | التطهير الجنائي لقطاع الهيدر ومركز التنبيهات المخصص وفق بروتوكول 12 وقانون 99: توحيد مثيل `useNotifications` في `Header.tsx`، تفكيك `NotificationBell` إلى واجهة غبية (`NotificationPopoverList`)، سد ثغرات `AUDITOR` و`CONTENT_SUPPORTER` و`CELEBRITY`/`SPONSOR` و`REPORT_SUBMITTED`، وحذف الكود الميت `SovereignRoleSelector` ومزامنة `AI_COPILOT_SSOT`. | **معتمد ومطابق 100%** 🟢 |
 | `CMD-2026-1117-HEADER-BELL-SESSION-ISOLATION-207` | 2026-11-17 | المرحلة الأولى داخل الهيدر: العزل السياقي والشخصي (`recipientId`) وفصل وضع الزائر وملكية المسح (`AUDITOR`/`ADMIN`) والفرز الحتمي والفلترة الرباعية. | **معتمد ومطابق 100%** 🟢 |
 | `CMD-2026-1117-CROSS-SECTOR-NOTIF-INTERCONNECT-208` | 2026-11-17 | المرحلة الثانية العابرة للقطاعات: تفعيل مخزن `/api/notifications` والتطهير الفعلي بالمكنسة في `server.ts`، وربط `useAppState` و`useAdminOperations` و`useSupporterActions` و`App.tsx` وتوحيد `AppSettingsModal` و`firebase-messaging-sw.js`. | **معتمد ومطابق 100%** 🟢 |
+| `CMD-2026-1118-ROLE-FUNCTION-SEPARATION-P2-210` | 2026-11-18 | المرحلة الثانية (فصل الأدوار والوظائف أ + ب): تطبيق `roleGuard` على الواجهات والملاحة وقمرة الإعدادات وبتر `isDevInstant`، وتفكيك مسارات الخادم بـ `HMAC-SHA256` (`SOV-HMAC-v1`) وحفظ الأوزان والطابور والبلاغات بالقرص وإزالة تجاوز `x-internal-sweeper` ومزامنة `apiAdapter`. | **معتمد ومطابق 100%** 🟢 |
+| `CMD-2026-1118-HEADER-NOTIF-CONTEXT-ARTERY-211` | 2026-11-18 | ربط شريان سياق الإشعارات (`actionContext`) وتمرير `navigationContext` عبر `Header` و`HeaderControlsToolbar` و`NotificationBell` و`NotificationPopoverList` مع تفعيل حارس `canNavigateNotificationAction` المرتبط بـ `roleGuard.ts` داخل نطاق الهيدر المعتمد. | **معتمد ومطابق 100%** 🟢 |
 
 ---
 **ختم الاعتماد السيادي:**

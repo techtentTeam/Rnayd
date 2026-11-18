@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef, useEffect } from 'react';
 import {
   Publisher,
   FairEngineWeights,
@@ -6,6 +6,7 @@ import {
   ReportItem,
   AuditLog,
   AuditActionCategory,
+  RaedaSuccessArchive,
   RubricScores,
   VerificationTier,
 } from '../types';
@@ -18,6 +19,32 @@ import { sectorInterconnector } from '../services/sectorInterconnector';
 import { eventBus } from '../services/eventBus';
 import { governanceAuthService } from '../services/governanceAuthService';
 
+export type AdminSubTab =
+  | 'WEIGHTS'
+  | 'AUDIT'
+  | 'ENCRYPTION'
+  | 'VERIFICATION'
+  | 'REPORTS'
+  | 'SWEEPER'
+  | 'ERRORS'
+  | 'FUTURE_EXTENSIONS'
+  | 'TAXONOMY'
+  | 'HUMANITARIAN_TAXONOMY';
+
+const VALID_ADMIN_SUBTABS: readonly AdminSubTab[] = [
+  'WEIGHTS',
+  'AUDIT',
+  'ENCRYPTION',
+  'VERIFICATION',
+  'REPORTS',
+  'SWEEPER',
+  'ERRORS',
+  'FUTURE_EXTENSIONS',
+  'TAXONOMY',
+  'HUMANITARIAN_TAXONOMY',
+];
+const ADMIN_SUBTAB_STORAGE_KEY = 'noor_admin_active_subtab';
+
 interface UseAdminOperationsProps {
   weights: FairEngineWeights;
   setWeights: React.Dispatch<React.SetStateAction<FairEngineWeights>>;
@@ -29,6 +56,9 @@ interface UseAdminOperationsProps {
   setAuditLogs: React.Dispatch<React.SetStateAction<AuditLog[]>>;
   publishers: Publisher[];
   setPublishers: React.Dispatch<React.SetStateAction<Publisher[]>>;
+  setRaedaArchive?: React.Dispatch<React.SetStateAction<RaedaSuccessArchive[]>>;
+  navigationContext?: Record<string, unknown> | null;
+  onClearNavigationContext?: () => void;
 }
 
 export function useAdminOperations({
@@ -42,12 +72,19 @@ export function useAdminOperations({
   setAuditLogs,
   publishers,
   setPublishers,
+  setRaedaArchive,
+  navigationContext,
+  onClearNavigationContext,
 }: UseAdminOperationsProps) {
-  // Login State
+  // Login State (Requires both UI state flag AND verified governance session token)
   const [isLoggedIn, setIsLoggedIn] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
     try {
-      return localStorage.getItem('noor_admin_logged_in') === 'true';
+      return (
+        localStorage.getItem('noor_admin_logged_in') === 'true' &&
+        governanceAuthService.isAuthorizedSession('ADMIN') &&
+        Boolean(governanceAuthService.getAuthToken('ADMIN'))
+      );
     } catch (err) {
       console.error("Error in Noor Al-Amani Module:", err);
       return false;
@@ -55,22 +92,43 @@ export function useAdminOperations({
   });
 
   const [adminEmail, setAdminEmail] = useState('admin@nooralamani.gov');
-  const [adminPasscode, setAdminPasscode] = useState('••••••••••••');
+  const [adminPasscode, setAdminPasscode] = useState('');
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [isAuthenticating, setIsAuthenticating] = useState(false);
   const [isEncryptionActive, setIsEncryptionActive] = useState<boolean>(true);
+  const weightSyncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Sub-tabs
-  const [activeSubTab, setActiveSubTab] = useState<
-    | 'WEIGHTS'
-    | 'AUDIT'
-    | 'ENCRYPTION'
-    | 'VERIFICATION'
-    | 'REPORTS'
-    | 'SWEEPER'
-    | 'ERRORS'
-    | 'FUTURE_EXTENSIONS'
-    | 'TAXONOMY'
-    | 'HUMANITARIAN_TAXONOMY'
-  >('WEIGHTS');
+  // Sub-tabs with session persistence and arterial context consumption
+  const [activeSubTab, setActiveSubTab] = useState<AdminSubTab>(() => {
+    if (typeof window === 'undefined') return 'WEIGHTS';
+    try {
+      const saved = window.sessionStorage.getItem(ADMIN_SUBTAB_STORAGE_KEY) as AdminSubTab | null;
+      return saved && VALID_ADMIN_SUBTABS.includes(saved) ? saved : 'WEIGHTS';
+    } catch {
+      return 'WEIGHTS';
+    }
+  });
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      window.sessionStorage.setItem(ADMIN_SUBTAB_STORAGE_KEY, activeSubTab);
+    } catch {
+      // Restricted session storage
+    }
+  }, [activeSubTab]);
+
+  useEffect(() => {
+    if (!navigationContext) return;
+    const requestedTab = navigationContext.targetAdminTab;
+    if (
+      typeof requestedTab === 'string' &&
+      VALID_ADMIN_SUBTABS.includes(requestedTab as AdminSubTab)
+    ) {
+      setActiveSubTab(requestedTab as AdminSubTab);
+    }
+    onClearNavigationContext?.();
+  }, [navigationContext, onClearNavigationContext]);
 
   // Audit filters
   const [auditSearchQuery, setAuditSearchQuery] = useState('');
@@ -129,45 +187,47 @@ export function useAdminOperations({
     return 'PROCEDURAL';
   }, []);
 
-  // ARCHITECTURAL SECURITY NOTE [NA-PROTOCOL-18-EXEC-007]:
-  // Client-side authentication status via localStorage is a front-end preview state.
-  // Production auth gatekeeper must be enforced via Next.js Middleware and Secure HTTP-Only Cookies.
-  const handleAdminLogin = useCallback((e: React.FormEvent) => {
+  const handleAdminLogin = useCallback(async (e: React.FormEvent) => {
     e.preventDefault();
-    const isDevInstant = adminPasscode === '••••••••••••';
-    if (!isDevInstant && !governanceAuthService.verifyGovernancePin('ADMIN', adminPasscode)) {
-      return;
-    }
-    governanceAuthService.recordGovernanceSession('ADMIN');
-    setIsLoggedIn(true);
+    setAuthError(null);
+    setIsAuthenticating(true);
     try {
-      localStorage.setItem('noor_admin_logged_in', 'true');
-    } catch (err) {
-      console.error("Error in Noor Al-Amani Module:", err);
-    }
+      const authRes = await governanceAuthService.authenticateGovernanceSession('ADMIN', adminPasscode);
+      if (!authRes.success) {
+        setAuthError(authRes.error || 'تعذر التحقق من رمز الحماية السيادي.');
+        return;
+      }
 
-    const log: AuditLog = {
-      id: `aud-${Date.now()}`,
-      timestamp: new Date().toISOString(),
-      actor: 'مدير النظام (System Admin)',
-      role: 'ADMIN',
-      action: 'تسجيل دخول إلى غرفة عمليات التحكم في النظام والإشراف عليه',
-      details: isDevInstant
-        ? 'تم الدخول المباشر إلى غرفة العمليات (نمط التطوير المباشر Dev Mode Bypass active).'
-        : 'تم الدخول إلى غرفة العمليات بعد التحقق من رمز الحوكمة السيادي.',
-      category: 'SECURITY',
-    };
-    setAuditLogs((prev) => [log, ...prev]);
-    try {
-      apiAdapter.syncAuditLog(log);
-    } catch (err) {
-      console.error("Error in Noor Al-Amani Module:", err);
+      setIsLoggedIn(true);
+      setAdminPasscode('');
+      try {
+        localStorage.setItem('noor_admin_logged_in', 'true');
+      } catch (err) {
+        console.error("Error in Noor Al-Amani Module:", err);
+      }
+
+      const log: AuditLog = {
+        id: `aud-${Date.now()}`,
+        timestamp: new Date().toISOString(),
+        actor: `مدير النظام (${adminEmail || 'System Admin'})`,
+        role: 'ADMIN',
+        action: 'تسجيل دخول موثق إلى غرفة عمليات التحكم في النظام',
+        details: 'تم الدخول إلى غرفة العمليات بعد التحقق من رمز الحوكمة السيادي وإصدار جلسة موقعة من الخادم.',
+        category: 'SECURITY',
+      };
+      setAuditLogs((prev) => [log, ...prev]);
+      apiAdapter.syncAuditLog(log).catch((err) => {
+        console.error("Error in Noor Al-Amani Module:", err);
+      });
+    } finally {
+      setIsAuthenticating(false);
     }
-  }, [adminPasscode, setAuditLogs]);
+  }, [adminEmail, adminPasscode, setAuditLogs]);
 
   const handleAdminLogout = useCallback(() => {
     governanceAuthService.clearGovernanceSession();
     setIsLoggedIn(false);
+    setAuthError(null);
     try {
       localStorage.setItem('noor_admin_logged_in', 'false');
     } catch (err) {
@@ -212,6 +272,8 @@ export function useAdminOperations({
         if (archiveResult.report.migratedCount > 0) {
           archiveMigratedCount = archiveResult.report.migratedCount;
           localStorage.setItem('noor_raeda_archive', JSON.stringify(archiveResult.newArchive));
+          setRaedaArchive?.(archiveResult.newArchive);
+          eventBus.publish('RAEDA_ARCHIVE_UPDATED', { archive: archiveResult.newArchive });
           activePublishersList = archiveResult.updatedPublishers;
         }
       } catch (archiveErr) {
@@ -237,7 +299,7 @@ export function useAdminOperations({
     } finally {
       setSweeperRunning(false);
     }
-  }, [publishers, setAuditLogs, setPublishers]);
+  }, [publishers, setAuditLogs, setPublishers, setRaedaArchive]);
 
   // Reactivate Publisher
   const handleReactivatePublisher = useCallback((publisherId: string) => {
@@ -270,8 +332,9 @@ export function useAdminOperations({
     setAuditLogs((prev) => [log, ...prev]);
   }, [publishers, setAuditLogs, setPublishers]);
 
-  // Weight Sliders
+  // Weight Sliders (Debounced sync to server FairEngine Governance authority)
   const handleWeightChange = useCallback((key: keyof FairEngineWeights, value: number) => {
+    const previousWeights = { ...weights };
     const nextWeights = { ...weights, [key]: value };
     setWeights(nextWeights);
     sectorInterconnector.notifyFairWeightsCalibrated(nextWeights);
@@ -288,14 +351,21 @@ export function useAdminOperations({
       targetType: 'FAIR_ENGINE',
     };
     setAuditLogs((prev) => [log, ...prev]);
-    try {
-      apiAdapter.syncAuditLog(log);
-    } catch (err) {
-      console.error("Error in Noor Al-Amani Module:", err);
+
+    if (weightSyncTimerRef.current) {
+      clearTimeout(weightSyncTimerRef.current);
     }
+    weightSyncTimerRef.current = setTimeout(() => {
+      void apiAdapter.updateFairEngineWeights(
+        nextWeights,
+        previousWeights,
+        `تعديل وزن ${key} إلى ${value} من غرفة العمليات`
+      );
+    }, 450);
   }, [weights, setAuditLogs, setWeights]);
 
   const handleResetWeights = useCallback(() => {
+    const previousWeights = { ...weights };
     setWeights(defaultFairEngineWeights);
     sectorInterconnector.notifyFairWeightsCalibrated(defaultFairEngineWeights);
     const log: AuditLog = {
@@ -310,12 +380,12 @@ export function useAdminOperations({
       targetType: 'FAIR_ENGINE',
     };
     setAuditLogs((prev) => [log, ...prev]);
-    try {
-      apiAdapter.syncAuditLog(log);
-    } catch (err) {
-      console.error("Error in Noor Al-Amani Module:", err);
-    }
-  }, [setAuditLogs, setWeights]);
+    void apiAdapter.updateFairEngineWeights(
+      defaultFairEngineWeights,
+      previousWeights,
+      'استعادة الأوزان القياسية لمحرك العدالة من غرفة العمليات'
+    );
+  }, [weights, setAuditLogs, setWeights]);
 
   // Verification Queue Decision Handlers
   const handleApproveVerification = useCallback(
@@ -532,6 +602,7 @@ export function useAdminOperations({
     };
     setAuditLogs((prev) => [log, ...prev]);
     eventBus.publish('REPORT_RESOLVED', { reportId });
+    void apiAdapter.resolveReport(reportId);
   }, [setReports, setAuditLogs]);
 
   return {
@@ -540,6 +611,8 @@ export function useAdminOperations({
     setAdminEmail,
     adminPasscode,
     setAdminPasscode,
+    authError,
+    isAuthenticating,
     isEncryptionActive,
     activeSubTab,
     setActiveSubTab,

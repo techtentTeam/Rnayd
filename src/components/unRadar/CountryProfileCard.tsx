@@ -2,6 +2,7 @@ import React from 'react';
 import { AlertTriangle, ExternalLink } from 'lucide-react';
 
 import { UNCountryEmergencyProfile } from '../../types';
+import { HelpTooltip } from '../common/HelpTooltip';
 
 interface CountryProfileCardProps {
   isAr: boolean;
@@ -50,6 +51,7 @@ export const CountryProfileCard: React.FC<CountryProfileCardProps> = React.memo(
               : `Emergency Index: ${profile.unEmergencyScore}%`}
           </span>
         </div>
+        <HelpTooltip id="cqm-un-radar-country-btn" helpKey="unRadarCountry" accent="emerald" />
       </div>
     </div>
 

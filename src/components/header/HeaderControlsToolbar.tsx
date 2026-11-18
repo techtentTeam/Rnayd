@@ -14,7 +14,7 @@ export interface HeaderControlsToolbarProps {
   lang: Language;
   onSelectLanguage: (lang: Language) => void;
   role?: UserRole;
-  onNavigateTab?: (tab: string) => void;
+  onNavigateTab?: (tab: string, context?: Record<string, unknown>) => void;
   onOpenSettings: () => void;
   onOpenAiAssistant?: () => void;
   onOpenFocusMode?: () => void;

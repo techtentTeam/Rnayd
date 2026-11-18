@@ -131,20 +131,32 @@ export const SupporterPortalView: React.FC<SupporterPortalViewProps> = React.mem
     onAddReport,
   });
 
-  // Consume Arterial Cross-Sector Context (Protocol 18 & Protocol 43)
+  // Consume Arterial Cross-Sector Context cleanly without losing target before auth
   React.useEffect(() => {
-    if (navigationContext) {
-      if (navigationContext.targetSubTab && typeof navigationContext.targetSubTab === 'string') {
-        setAccountTab(navigationContext.targetSubTab as any);
-      }
-      if (navigationContext.targetChannelId && typeof navigationContext.targetChannelId === 'string') {
-        setGuidanceTargetChannelId(navigationContext.targetChannelId);
-      }
-      if (onClearNavigationContext) {
-        onClearNavigationContext();
-      }
+    if (!navigationContext) return;
+    if (navigationContext.fromCovenant === true && !isLoggedIn) {
+      setSponsorMode();
+      return;
     }
-  }, [navigationContext, setAccountTab, setGuidanceTargetChannelId, onClearNavigationContext]);
+    if (!isLoggedIn) return;
+
+    if (navigationContext.targetSubTab && typeof navigationContext.targetSubTab === 'string') {
+      setAccountTab(navigationContext.targetSubTab as any);
+    }
+    if (navigationContext.targetChannelId && typeof navigationContext.targetChannelId === 'string') {
+      setGuidanceTargetChannelId(navigationContext.targetChannelId);
+    }
+    if (onClearNavigationContext) {
+      onClearNavigationContext();
+    }
+  }, [
+    navigationContext,
+    isLoggedIn,
+    setSponsorMode,
+    setAccountTab,
+    setGuidanceTargetChannelId,
+    onClearNavigationContext,
+  ]);
 
   // Protocol 16 / Protocol 88: Memoized performance hygiene & SSOT calculations
   const totalEngagementHours = useMemo(() => {

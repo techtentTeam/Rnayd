@@ -5,10 +5,15 @@ import {
   COLOR_THEMES,
   PRIMARY_NAV_TABS,
 } from '../../config/headerNavConfig';
+import {
+  getVisiblePrimaryNavTabs,
+  isPrimaryNavTabActive,
+  resolveSecondarySectorContext,
+} from '../../lib/headerNavigationUtils';
 
 export interface PrimaryNavTabsBarProps {
   currentTab: string;
-  setCurrentTab: (tab: string) => void;
+  setCurrentTab: (tab: string, context?: Record<string, unknown>) => void;
   lang: Language;
   role?: UserRole;
   supportedChannelsCount?: number;
@@ -18,7 +23,8 @@ export interface PrimaryNavTabsBarProps {
  * Sovereign Primary Navigation Tabs Bar (Tier 2 Pill Bar)
  * [CMD-2026-0927-HEADER-DECOMPOSITION-138]
  * [CMD-2026-0930-NAV-ROLE-FILTER-162]
- * Single Responsibility: Renders horizontal cross-sector navigation tabs.
+ * [CMD-2026-1118-HEADER-ARTERIAL-NAV-212]
+ * Single Responsibility: Renders horizontal cross-sector navigation tabs + active sub-sector context.
  * Dumb UI: Purely props-driven with zero side effects.
  */
 export const PrimaryNavTabsBar: React.FC<PrimaryNavTabsBarProps> = React.memo(({
@@ -31,12 +37,18 @@ export const PrimaryNavTabsBar: React.FC<PrimaryNavTabsBarProps> = React.memo(({
   const t = translations[lang];
   const isAr = lang === 'ar';
 
-  const visibleTabs = React.useMemo(() => {
-    return PRIMARY_NAV_TABS.filter((item) => {
-      if (!item.requiredRoles || item.requiredRoles.length === 0) return true;
-      return item.requiredRoles.includes(role);
-    });
-  }, [role]);
+  const visibleTabs = React.useMemo(
+    () => getVisiblePrimaryNavTabs(PRIMARY_NAV_TABS, role),
+    [role]
+  );
+
+  const secondarySector = React.useMemo(
+    () => resolveSecondarySectorContext(currentTab, role),
+    [currentTab, role]
+  );
+
+  const SecondaryIcon = secondarySector?.icon;
+  const secondaryTheme = secondarySector ? COLOR_THEMES[secondarySector.color] : null;
 
   return (
     <div className="bg-slate-900/90 border-b border-slate-800/80 px-2 sm:px-4 py-1.5 w-full max-w-full">
@@ -44,7 +56,7 @@ export const PrimaryNavTabsBar: React.FC<PrimaryNavTabsBarProps> = React.memo(({
         <nav className="flex items-center gap-1.5 text-xs font-medium shrink-0" role="tablist">
           {visibleTabs.map((item) => {
             const NavIcon = item.icon;
-            const isActive = item.matchTabs ? item.matchTabs.includes(currentTab) : currentTab === item.tab;
+            const isActive = isPrimaryNavTabActive(item, currentTab);
             const theme = COLOR_THEMES[item.color];
 
             return (
@@ -54,6 +66,7 @@ export const PrimaryNavTabsBar: React.FC<PrimaryNavTabsBarProps> = React.memo(({
                 type="button"
                 role="tab"
                 aria-selected={isActive}
+                aria-current={isActive ? 'page' : undefined}
                 onClick={() => setCurrentTab(item.tab)}
                 className={`group relative flex items-center gap-2 px-3 sm:px-3.5 py-1.5 rounded-xl transition-all duration-200 whitespace-nowrap cursor-pointer select-none ${
                   isActive
@@ -91,6 +104,28 @@ export const PrimaryNavTabsBar: React.FC<PrimaryNavTabsBarProps> = React.memo(({
             );
           })}
         </nav>
+
+        {secondarySector && SecondaryIcon && secondaryTheme && (
+          <div
+            aria-current="page"
+            className={`hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-xl border text-[11px] font-bold whitespace-nowrap shrink-0 ${secondaryTheme.bg} ${secondaryTheme.text} ${secondaryTheme.border}`}
+          >
+            <SecondaryIcon className={`w-3.5 h-3.5 shrink-0 ${secondaryTheme.iconColor}`} />
+            <span>
+              {t[secondarySector.labelKey] ||
+                (isAr ? secondarySector.labelAr : secondarySector.labelEn)}
+            </span>
+            <span className="text-slate-600">|</span>
+            <button
+              type="button"
+              onClick={() => setCurrentTab(secondarySector.parentTab)}
+              className="text-[10px] font-semibold text-slate-300 hover:text-white transition-colors cursor-pointer"
+              title={isAr ? `العودة إلى ${secondarySector.parentLabelAr}` : `Back to ${secondarySector.parentLabelEn}`}
+            >
+              {isAr ? secondarySector.parentLabelAr : secondarySector.parentLabelEn}
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -1,11 +1,12 @@
 import React, { memo, useCallback, useMemo, useState } from 'react';
-import { ArrowLeft, ArrowRight, Award, BookOpen, CheckCircle2, ChevronDown, Compass, ExternalLink, Feather, Lock, ShieldCheck, Sparkles, Users } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, ChevronDown, Compass, Feather, Lock, ShieldCheck, Sparkles } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Language, RescuedStory } from '../types';
 import { isRTL, translations } from '../lib/i18n';
 import { sanitizeAndVerifyOutboundUrl } from '../lib/outboundSecurity';
 import { RescuedLivelihoodsSection } from './RescuedLivelihoodsSection';
 import { HomeFeaturedBlogCards } from './home/HomeFeaturedBlogCards';
+import { buildHomeSectorCards, buildHomeStatCards } from './home/homeCardsConfig';
 import { CognitiveHelpButton } from './common/CognitiveHelpButton';
 
 interface HomeScreenViewProps {
@@ -18,6 +19,7 @@ interface HomeScreenViewProps {
   stories?: RescuedStory[];
   isLoading?: boolean;
   onOpenBlogModal?: (sectionId?: string) => void;
+  onOpenStoryUrl?: (url: string) => void;
 }
 
 export const HomeScreenViewComponent: React.FC<HomeScreenViewProps> = ({
@@ -30,6 +32,7 @@ export const HomeScreenViewComponent: React.FC<HomeScreenViewProps> = ({
   stories = [],
   isLoading = false,
   onOpenBlogModal,
+  onOpenStoryUrl,
 }) => {
   const t = translations[lang];
   const isAr = lang === 'ar';
@@ -57,26 +60,31 @@ export const HomeScreenViewComponent: React.FC<HomeScreenViewProps> = ({
     onOpenBlogModal?.('sec-title');
   }, [onOpenBlogModal]);
 
-  const handleNavigateJasmine = useCallback(() => {
-    onNavigateTab('jasmine');
-  }, [onNavigateTab]);
-
-  const handleNavigateDalal = useCallback(() => {
-    onNavigateTab('dalal');
-  }, [onNavigateTab]);
-
-  const handleNavigateRaeda = useCallback(() => {
-    onNavigateTab('raeda');
-  }, [onNavigateTab]);
-
   const handleOpenStoryUrl = useCallback((url: string) => {
+    if (onOpenStoryUrl) {
+      onOpenStoryUrl(url);
+      return;
+    }
     const validation = sanitizeAndVerifyOutboundUrl(url);
     if (validation.isValid && validation.safeUrl) {
       window.open(validation.safeUrl, '_blank', 'noopener,noreferrer');
     } else {
       console.warn('[SECURITY] Blocked unverified or invalid story URL:', url);
     }
-  }, []);
+  }, [onOpenStoryUrl]);
+
+  const statCards = useMemo(
+    () =>
+      buildHomeStatCards(t, isAr, {
+        totalPublishersCount,
+        totalVisitsCount,
+        dalalCount,
+        raedaCount,
+      }),
+    [t, isAr, totalPublishersCount, totalVisitsCount, dalalCount, raedaCount]
+  );
+
+  const sectorCards = useMemo(() => buildHomeSectorCards(t, isAr), [t, isAr]);
 
   if (isLoading) {
     return (
@@ -162,8 +170,6 @@ export const HomeScreenViewComponent: React.FC<HomeScreenViewProps> = ({
         </div>
       </motion.section>
 
-
-
       {/* Platform Impact Stats */}
       <motion.section
         initial={{ opacity: 0, y: 16 }}
@@ -171,85 +177,28 @@ export const HomeScreenViewComponent: React.FC<HomeScreenViewProps> = ({
         transition={{ duration: 0.45, delay: 0.15, ease: [0.16, 1, 0.3, 1] }}
         className="grid grid-cols-2 md:grid-cols-4 gap-4"
       >
-        <div className="relative bg-slate-900 border border-slate-800 hover:border-emerald-500/30 rounded-2xl p-5 text-center space-y-1 transition-all duration-300 hover:-translate-y-0.5 shadow-md">
-          <div className={`absolute top-2.5 ${rtl ? 'left-2.5' : 'right-2.5'}`}>
-            <CognitiveHelpButton
-              id="cqm-home-stat-channels-btn"
-              accent="emerald"
-              isRtl={rtl}
-              title={t.cqmHomeStatChannelsTitle}
-              purpose={t.cqmHomeStatChannelsPurpose}
-              controls={t.cqmHomeStatChannelsControls}
-              instructions={t.cqmHomeStatChannelsInstructions}
-              labels={cqmLabels}
-            />
+        {statCards.map(({ key, cqmId, accent, borderClass, iconClass, Icon, value, label, title, purpose, controls, instructions }) => (
+          <div
+            key={key}
+            className={`relative bg-slate-900 border border-slate-800 ${borderClass} rounded-2xl p-5 text-center space-y-1 transition-all duration-300 hover:-translate-y-0.5 shadow-md`}
+          >
+            <div className={`absolute top-2.5 ${rtl ? 'left-2.5' : 'right-2.5'}`}>
+              <CognitiveHelpButton
+                id={cqmId}
+                accent={accent}
+                isRtl={rtl}
+                title={title}
+                purpose={purpose}
+                controls={controls}
+                instructions={instructions}
+                labels={cqmLabels}
+              />
+            </div>
+            <Icon className={`w-6 h-6 ${iconClass} mx-auto mb-2`} />
+            <div className="text-2xl md:text-3xl font-extrabold text-white">{value}</div>
+            <div className="text-xs text-slate-400 font-medium">{label}</div>
           </div>
-          <Users className="w-6 h-6 text-emerald-400 mx-auto mb-2" />
-          <div className="text-2xl md:text-3xl font-extrabold text-white">{totalPublishersCount}</div>
-          <div className="text-xs text-slate-400 font-medium">
-            {isAr ? 'قنوات إنسانية معتمدة' : 'Verified Channels'}
-          </div>
-        </div>
-
-        <div className="relative bg-slate-900 border border-slate-800 hover:border-teal-500/30 rounded-2xl p-5 text-center space-y-1 transition-all duration-300 hover:-translate-y-0.5 shadow-md">
-          <div className={`absolute top-2.5 ${rtl ? 'left-2.5' : 'right-2.5'}`}>
-            <CognitiveHelpButton
-              id="cqm-home-stat-visits-btn"
-              accent="teal"
-              isRtl={rtl}
-              title={t.cqmHomeStatVisitsTitle}
-              purpose={t.cqmHomeStatVisitsPurpose}
-              controls={t.cqmHomeStatVisitsControls}
-              instructions={t.cqmHomeStatVisitsInstructions}
-              labels={cqmLabels}
-            />
-          </div>
-          <ExternalLink className="w-6 h-6 text-teal-400 mx-auto mb-2" />
-          <div className="text-2xl md:text-3xl font-extrabold text-white">{totalVisitsCount.toLocaleString()}</div>
-          <div className="text-xs text-slate-400 font-medium">
-            {isAr ? 'توجيه خارجي مباشر' : 'Outbound Redirections'}
-          </div>
-        </div>
-
-        <div className="relative bg-slate-900 border border-slate-800 hover:border-amber-500/30 rounded-2xl p-5 text-center space-y-1 transition-all duration-300 hover:-translate-y-0.5 shadow-md">
-          <div className={`absolute top-2.5 ${rtl ? 'left-2.5' : 'right-2.5'}`}>
-            <CognitiveHelpButton
-              id="cqm-home-stat-dalal-btn"
-              accent="amber"
-              isRtl={rtl}
-              title={t.cqmHomeStatDalalTitle}
-              purpose={t.cqmHomeStatDalalPurpose}
-              controls={t.cqmHomeStatDalalControls}
-              instructions={t.cqmHomeStatDalalInstructions}
-              labels={cqmLabels}
-            />
-          </div>
-          <BookOpen className="w-6 h-6 text-amber-400 mx-auto mb-2" />
-          <div className="text-2xl md:text-3xl font-extrabold text-white">{dalalCount}</div>
-          <div className="text-xs text-slate-400 font-medium">
-            {isAr ? 'قنوات مرحلة التمكين (دلال)' : 'Dalal Transition Stage'}
-          </div>
-        </div>
-
-        <div className="relative bg-slate-900 border border-slate-800 hover:border-indigo-500/30 rounded-2xl p-5 text-center space-y-1 transition-all duration-300 hover:-translate-y-0.5 shadow-md">
-          <div className={`absolute top-2.5 ${rtl ? 'left-2.5' : 'right-2.5'}`}>
-            <CognitiveHelpButton
-              id="cqm-home-stat-raeda-btn"
-              accent="indigo"
-              isRtl={rtl}
-              title={t.cqmHomeStatRaedaTitle}
-              purpose={t.cqmHomeStatRaedaPurpose}
-              controls={t.cqmHomeStatRaedaControls}
-              instructions={t.cqmHomeStatRaedaInstructions}
-              labels={cqmLabels}
-            />
-          </div>
-          <Award className="w-6 h-6 text-indigo-400 mx-auto mb-2" />
-          <div className="text-2xl md:text-3xl font-extrabold text-white">{raedaCount}</div>
-          <div className="text-xs text-slate-400 font-medium">
-            {isAr ? 'قصص تخرج مكتفية (رائدة)' : 'Raeda Success Archive'}
-          </div>
-        </div>
+        ))}
       </motion.section>
 
       {/* Primary Platform Sectors Quick Access */}
@@ -282,110 +231,51 @@ export const HomeScreenViewComponent: React.FC<HomeScreenViewProps> = ({
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
-          {/* Jasmine Sector */}
-          <div
-            onClick={handleNavigateJasmine}
-            className="relative bg-slate-900 border border-slate-800 hover:border-amber-500/50 rounded-2xl p-6 space-y-4 cursor-pointer transition-all duration-300 hover:-translate-y-1 group shadow-lg"
-          >
-            <div className={`absolute top-4 ${rtl ? 'left-4' : 'right-4'} z-10`}>
-              <CognitiveHelpButton
-                id="cqm-home-jasmine-btn"
-                accent="amber"
-                isRtl={rtl}
-                title={t.cqmHomeJasmineTitle}
-                purpose={t.cqmHomeJasminePurpose}
-                controls={t.cqmHomeJasmineControls}
-                instructions={t.cqmHomeJasmineInstructions}
-                labels={cqmLabels}
-              />
-            </div>
-            <div className="w-12 h-12 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 group-hover:scale-110 transition duration-300">
-              <Sparkles className="w-6 h-6" />
-            </div>
-            <div>
-              <h3 className="text-base font-bold text-white group-hover:text-amber-300 transition flex items-center justify-between">
-                <span>{t.jasmineSector}</span>
-                <ArrowIcon className="w-4 h-4 text-amber-400 opacity-0 group-hover:opacity-100 transition duration-300" />
-              </h3>
-              <p className="text-xs text-slate-400 mt-2 leading-relaxed">
-                {t.jasmineDesc}
-              </p>
-            </div>
-            <div className="pt-2 flex items-center gap-2 text-[11px] text-amber-400 font-medium">
-              <CheckCircle2 className="w-3.5 h-3.5" />
-              <span>{isAr ? 'رابط مرجعي موحد بدون إعلانات' : 'Unified Reference Bio Link'}</span>
-            </div>
-          </div>
-
-          {/* Dalal Sector */}
-          <div
-            onClick={handleNavigateDalal}
-            className="relative bg-slate-900 border border-slate-800 hover:border-teal-500/50 rounded-2xl p-6 space-y-4 cursor-pointer transition-all duration-300 hover:-translate-y-1 group shadow-lg"
-          >
-            <div className={`absolute top-4 ${rtl ? 'left-4' : 'right-4'} z-10`}>
-              <CognitiveHelpButton
-                id="cqm-home-dalal-btn"
-                accent="teal"
-                isRtl={rtl}
-                title={t.cqmHomeDalalTitle}
-                purpose={t.cqmHomeDalalPurpose}
-                controls={t.cqmHomeDalalControls}
-                instructions={t.cqmHomeDalalInstructions}
-                labels={cqmLabels}
-              />
-            </div>
-            <div className="w-12 h-12 rounded-xl bg-teal-500/10 border border-teal-500/20 flex items-center justify-center text-teal-400 group-hover:scale-110 transition duration-300">
-              <BookOpen className="w-6 h-6" />
-            </div>
-            <div>
-              <h3 className="text-base font-bold text-white group-hover:text-teal-300 transition flex items-center justify-between">
-                <span>{t.dalalSector}</span>
-                <ArrowIcon className="w-4 h-4 text-teal-400 opacity-0 group-hover:opacity-100 transition duration-300" />
-              </h3>
-              <p className="text-xs text-slate-400 mt-2 leading-relaxed">
-                {t.dalalDesc}
-              </p>
-            </div>
-            <div className="pt-2 flex items-center gap-2 text-[11px] text-teal-400 font-medium">
-              <CheckCircle2 className="w-3.5 h-3.5" />
-              <span>{isAr ? 'مرحلة الانتقال والتمكين الذاتي' : 'Growth & Self-Sustainability'}</span>
-            </div>
-          </div>
-
-          {/* Raeda Sector */}
-          <div
-            onClick={handleNavigateRaeda}
-            className="relative bg-slate-900 border border-slate-800 hover:border-indigo-500/50 rounded-2xl p-6 space-y-4 cursor-pointer transition-all duration-300 hover:-translate-y-1 group shadow-lg"
-          >
-            <div className={`absolute top-4 ${rtl ? 'left-4' : 'right-4'} z-10`}>
-              <CognitiveHelpButton
-                id="cqm-home-raeda-btn"
-                accent="indigo"
-                isRtl={rtl}
-                title={t.cqmHomeRaedaTitle}
-                purpose={t.cqmHomeRaedaPurpose}
-                controls={t.cqmHomeRaedaControls}
-                instructions={t.cqmHomeRaedaInstructions}
-                labels={cqmLabels}
-              />
-            </div>
-            <div className="w-12 h-12 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400 group-hover:scale-110 transition duration-300">
-              <Award className="w-6 h-6" />
-            </div>
-            <div>
-              <h3 className="text-base font-bold text-white group-hover:text-indigo-300 transition flex items-center justify-between">
-                <span>{t.raedaSector}</span>
-                <ArrowIcon className="w-4 h-4 text-indigo-400 opacity-0 group-hover:opacity-100 transition duration-300" />
-              </h3>
-              <p className="text-xs text-slate-400 mt-2 leading-relaxed">
-                {t.raedaDesc}
-              </p>
-            </div>
-            <div className="pt-2 flex items-center gap-2 text-[11px] text-indigo-400 font-medium">
-              <CheckCircle2 className="w-3.5 h-3.5" />
-              <span>{isAr ? 'تأثيث أرشيف النجاح وإفساح الطابور' : 'Success Stories & Space Creation'}</span>
-            </div>
-          </div>
+          {sectorCards.map((card) => {
+            const SectorIcon = card.Icon;
+            return (
+              <div
+                key={card.tab}
+                role="button"
+                tabIndex={0}
+                onClick={() => onNavigateTab(card.tab)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onNavigateTab(card.tab);
+                  }
+                }}
+                className={`relative bg-slate-900 border border-slate-800 ${card.borderClass} rounded-2xl p-6 space-y-4 cursor-pointer transition-all duration-300 hover:-translate-y-1 group shadow-lg`}
+              >
+                <div className={`absolute top-4 ${rtl ? 'left-4' : 'right-4'} z-10`}>
+                  <CognitiveHelpButton
+                    id={card.cqmId}
+                    accent={card.accent}
+                    isRtl={rtl}
+                    title={card.cqmTitle}
+                    purpose={card.cqmPurpose}
+                    controls={card.cqmControls}
+                    instructions={card.cqmInstructions}
+                    labels={cqmLabels}
+                  />
+                </div>
+                <div className={`w-12 h-12 rounded-xl border flex items-center justify-center group-hover:scale-110 transition duration-300 ${card.iconBoxClass}`}>
+                  <SectorIcon className="w-6 h-6" />
+                </div>
+                <div>
+                  <h3 className={`text-base font-bold text-white transition flex items-center justify-between ${card.titleHoverClass}`}>
+                    <span>{card.title}</span>
+                    <ArrowIcon className={`w-4 h-4 ${card.accentTextClass} opacity-0 group-hover:opacity-100 transition duration-300`} />
+                  </h3>
+                  <p className="text-xs text-slate-400 mt-2 leading-relaxed">{card.desc}</p>
+                </div>
+                <div className={`pt-2 flex items-center gap-2 text-[11px] font-medium ${card.accentTextClass}`}>
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  <span>{card.badge}</span>
+                </div>
+              </div>
+            );
+          })}
         </div>
       </motion.section>
 
@@ -496,5 +386,3 @@ export const HomeScreenViewComponent: React.FC<HomeScreenViewProps> = ({
 };
 
 export const HomeScreenView = memo(HomeScreenViewComponent);
-
-

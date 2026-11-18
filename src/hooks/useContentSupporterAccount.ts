@@ -3,6 +3,11 @@ import { Publisher } from '../types';
 import { eventBus } from '../services/eventBus';
 import { isDalalCandidate, isRaedaSuccess } from '../lib/monetizationEngine';
 import { matchesUnifiedPublisherSearch } from '../lib/publisherSearchUtils';
+import {
+  normalizeChannelId,
+  readSupporterProfileFromDisk,
+  syncSupportedChannelsStorage,
+} from '../lib/supporterStorageSync';
 
 export type SupporterFilterTab = 'ALL' | 'ACTIVE' | 'FROZEN' | 'DALAL' | 'RAEDA';
 
@@ -32,9 +37,9 @@ export function useContentSupporterAccount({
     return publishers.length > 0 ? [publishers[0].id] : [];
   });
 
-  // Keep in sync with external prop if provided
+  // Keep in sync with external prop (including deliberate empty array [])
   const activeSupportedIds = React.useMemo(() => {
-    if (Array.isArray(supportedChannelIds) && supportedChannelIds.length > 0) {
+    if (Array.isArray(supportedChannelIds)) {
       return supportedChannelIds;
     }
     return internalSupportedIds;
@@ -51,26 +56,39 @@ export function useContentSupporterAccount({
     }
   });
 
-  // 3. Supporter Account Profile
-  const [supporterProfile] = React.useState<{
+  // 3. Supporter Account Profile (SSOT Live-Synced)
+  const [supporterProfile, setSupporterProfile] = React.useState<{
     id?: string;
     name?: string;
     role?: string;
     joinedAt?: string;
     isGuest?: boolean;
   }>(() => {
-    try {
-      const saved = localStorage.getItem('noor_supporter_profile');
-      if (saved) return JSON.parse(saved);
-    } catch (e) {
-      console.error('Error reading supporter profile:', e);
-    }
+    const parsed = readSupporterProfileFromDisk();
+    if (Object.keys(parsed).length > 0) return parsed as any;
     return {
       id: 'sup-guest',
       name: isAr ? 'داعم إنساني' : 'Humanitarian Supporter',
       isGuest: true,
     };
   });
+
+  React.useEffect(() => {
+    const unsubProfile = eventBus.subscribe('SUPPORTER_PROFILE_UPDATED', (event: any) => {
+      if (event.payload?.profile) {
+        setSupporterProfile((prev) => ({ ...prev, ...event.payload.profile }));
+      }
+    });
+    const unsubCleared = eventBus.subscribe('SUPPORTER_CACHE_CLEARED', () => {
+      setInternalSupportedIds([]);
+      setFrozenChannelIds([]);
+      setSupporterProfile((prev) => ({ ...prev }));
+    });
+    return () => {
+      unsubProfile();
+      unsubCleared();
+    };
+  }, []);
 
   // 4. User Feedback Notification Alert
   const [feedbackToast, setFeedbackToast] = React.useState<string | null>(null);
@@ -154,19 +172,15 @@ export function useContentSupporterAccount({
   }, [isAr]);
 
   const handleRemoveChannel = React.useCallback((channelId: string, channelName: string) => {
+    const normalizedTarget = normalizeChannelId(channelId);
     if (onToggleSupport) {
       onToggleSupport(channelId);
     } else {
-      setInternalSupportedIds((prev) => {
-        const next = prev.filter((id) => id !== channelId);
-        try {
-          localStorage.setItem('noor_supported_channels', JSON.stringify(next));
-        } catch (e) {
-          console.error('Error removing channel:', e);
-        }
-        eventBus.publish('SUPPORTED_CHANNELS_UPDATED', { channelIds: next });
-        return next;
-      });
+      const next = syncSupportedChannelsStorage(
+        internalSupportedIds.filter((id) => normalizeChannelId(id) !== normalizedTarget)
+      );
+      setInternalSupportedIds(next);
+      eventBus.publish('SUPPORTED_CHANNELS_UPDATED', { channelIds: next });
     }
 
     // Also remove from frozen if it was there

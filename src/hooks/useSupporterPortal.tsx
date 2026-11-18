@@ -14,6 +14,7 @@ import { INITIAL_GUIDANCE_NOTES, OneWayGuidanceNote } from '../services/jasmineS
 import { eventBus } from '../services/eventBus';
 import { sectorInterconnector } from '../services/sectorInterconnector';
 import { getPlatformIcon } from '../lib/platformIcons';
+import { normalizeChannelId, syncSupportedChannelsStorage } from '../lib/supporterStorageSync';
 
 export interface UseSupporterPortalParams {
   supporterActions: SupporterAction[];
@@ -106,21 +107,23 @@ export function useSupporterPortal({
 
   // 7. Sponsorship Toggle Handler
   const handleToggleSponsorship = useCallback(async (publisherId: string) => {
-    const targetPub = publishers.find((p) => p.id === publisherId);
-    let isNowAdopted = false;
+    const normalizedId = normalizeChannelId(publisherId);
+    const targetPub = publishers.find(
+      (p) => p.id === publisherId || normalizeChannelId(p.id) === normalizedId
+    );
+    const exists = supporterProfile.sponsoredPublisherIds.some(
+      (id) => id === publisherId || normalizeChannelId(id) === normalizedId
+    );
+    const isNowAdopted = !exists;
+    const nextIds = exists
+      ? supporterProfile.sponsoredPublisherIds.filter(
+          (id) => id !== publisherId && normalizeChannelId(id) !== normalizedId
+        )
+      : Array.from(new Set([...supporterProfile.sponsoredPublisherIds, normalizedId]));
 
-    setSupporterProfile((prev) => {
-      const exists = prev.sponsoredPublisherIds.includes(publisherId);
-      isNowAdopted = !exists;
-      const nextIds = exists
-        ? prev.sponsoredPublisherIds.filter((id) => id !== publisherId)
-        : Array.from(new Set([...prev.sponsoredPublisherIds, publisherId]));
-
-      const updated = { ...prev, sponsoredPublisherIds: nextIds };
-      // Protocol 18 & SSOT: Delegate persistent storage exclusively to central state manager
-      eventBus.publish('SUPPORTED_CHANNELS_UPDATED', { channelIds: nextIds });
-      return updated;
-    });
+    setSupporterProfile((prev) => ({ ...prev, sponsoredPublisherIds: nextIds }));
+    const synced = syncSupportedChannelsStorage(nextIds);
+    eventBus.publish('SUPPORTED_CHANNELS_UPDATED', { channelIds: synced });
 
     if (targetPub && isNowAdopted) {
       const sealHash = `NA-SPONSOR-2026-${publisherId.toUpperCase().slice(0, 6)}`;
@@ -135,7 +138,7 @@ export function useSupporterPortal({
         });
       }, 20);
     }
-  }, [publishers, isAr, setSupporterProfile, setVaultNoticeModal]);
+  }, [publishers, supporterProfile.sponsoredPublisherIds, isAr, setSupporterProfile, setVaultNoticeModal]);
 
   // 8. Outbound Visit Confirmation Handler with 5-Second Cooldown Shield (Law 99)
   const handleConfirmOutbound = useCallback(() => {

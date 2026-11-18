@@ -28,7 +28,15 @@ import { sectorInterconnector } from '../services/sectorInterconnector';
 import { eventBus } from '../services/eventBus';
 import { cronSterilizationService } from '../services/cronSterilizationService';
 import { runArchiveSyncJob } from '../services/archiveSyncService';
+import { governanceAuthService } from '../services/governanceAuthService';
 import { parseBlogRouteFromSearch, sanitizeBlogSection } from '../lib/blogAddressUtils';
+import { canAccessTab, enforceTabRole, isValidUserRole } from '../lib/roleGuard';
+import {
+  normalizeChannelId,
+  readGhostModeStorage,
+  syncSupportedChannelsStorage,
+  writeGhostModeStorage,
+} from '../lib/supporterStorageSync';
 
 /**
  * Sovereign Valid Tabs Whitelist - Anti-Route Spoofing Shield
@@ -75,10 +83,10 @@ export function useAppState() {
   });
 
   // 2. User Role
-  const [role, setRole] = useState<UserRole>(() => {
+  const [role, setRoleState] = useState<UserRole>(() => {
     try {
       const saved = localStorage.getItem('noor_role');
-      return (saved as UserRole) || 'SUPPORTER';
+      return isValidUserRole(saved) ? saved : 'SUPPORTER';
     } catch (error) {
       console.error("Error in Noor Al-Amani Module:", error);
       return 'SUPPORTER';
@@ -96,23 +104,24 @@ export function useAppState() {
   });
 
   // 4. Ghost Mode
-  const [isGhostMode, setIsGhostMode] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem('noor_supporter_ghost_mode') === 'true';
-    } catch (error) {
-      console.error("Error in Noor Al-Amani Module:", error);
-      return false;
-    }
-  });
+  const [isGhostMode, setIsGhostModeState] = useState<boolean>(() => readGhostModeStorage());
 
-  // 5. Navigation Tab & Ephemeral Context (Arterial Sync & Address Spoofing Shield)
+  const updateGhostMode = useCallback((nextValue: boolean | ((prev: boolean) => boolean)) => {
+    setIsGhostModeState((prev) => {
+      const resolved = typeof nextValue === 'function' ? nextValue(prev) : Boolean(nextValue);
+      writeGhostModeStorage(resolved);
+      return resolved;
+    });
+  }, []);
+
+  // 5. Navigation Tab & Ephemeral Context (Arterial Sync & Address Spoofing Shield + Role Guard)
   const [currentTab, setCurrentTab] = useState<string>(() => {
     if (typeof window !== 'undefined') {
       try {
         const urlParams = new URLSearchParams(window.location.search);
         const urlTab = urlParams.get('tab');
         if (urlTab && urlTab.trim()) {
-          return sanitizeTab(urlTab.trim());
+          return enforceTabRole(urlTab.trim(), role, VALID_SOVEREIGN_TABS);
         }
       } catch {
         // Fallback to local storage
@@ -120,7 +129,7 @@ export function useAppState() {
     }
     try {
       const stored = localStorage.getItem('noor_current_tab');
-      return sanitizeTab(stored);
+      return enforceTabRole(stored, role, VALID_SOVEREIGN_TABS);
     } catch (error) {
       console.error("Error in Noor Al-Amani Module:", error);
       return 'home';
@@ -134,10 +143,12 @@ export function useAppState() {
   }, []);
 
   const handleTabChange = useCallback((tab: string, context?: Record<string, unknown>) => {
-    const safeTab = sanitizeTab(tab);
+    const safeTab = enforceTabRole(tab, role, VALID_SOVEREIGN_TABS);
     setCurrentTab(safeTab);
-    if (context) {
+    if (context && safeTab === sanitizeTab(tab)) {
       setNavigationContext(context);
+    } else {
+      setNavigationContext(null);
     }
     try {
       localStorage.setItem('noor_current_tab', safeTab);
@@ -151,9 +162,46 @@ export function useAppState() {
     } catch (err) {
       console.error("Error in Noor Al-Amani Module:", err);
     }
+  }, [role]);
+
+  const setRole = useCallback((nextRole: UserRole) => {
+    if (!isValidUserRole(nextRole)) return;
+    setRoleState((prevRole) => {
+      if (prevRole !== nextRole) {
+        governanceAuthService.clearGovernanceSession();
+        if (nextRole !== 'ADMIN') {
+          try {
+            localStorage.removeItem('noor_admin_logged_in');
+          } catch (err) {
+            console.error("Error clearing admin login flag:", err);
+          }
+        }
+      }
+      return nextRole;
+    });
   }, []);
 
-  // Popstate Listener: Seamless Browser Back/Forward Navigation without State Loss & Anti-Spoofing
+  // Continuous Role-Tab Enforcement Guard (Redirects immediately when role loses access to currentTab)
+  useEffect(() => {
+    if (!canAccessTab(currentTab, role)) {
+      setCurrentTab('home');
+      setNavigationContext(null);
+      try {
+        localStorage.setItem('noor_current_tab', 'home');
+        if (typeof window !== 'undefined') {
+          const url = new URL(window.location.href);
+          if (url.searchParams.get('tab') !== 'home') {
+            url.searchParams.set('tab', 'home');
+            window.history.replaceState({ tab: 'home' }, '', url.toString());
+          }
+        }
+      } catch (err) {
+        console.error("Error redirecting unauthorized tab:", err);
+      }
+    }
+  }, [role, currentTab]);
+
+  // Popstate Listener: Seamless Browser Back/Forward Navigation without State Loss & Role Guard
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const handlePopState = (event: PopStateEvent) => {
@@ -161,9 +209,14 @@ export function useAppState() {
         const stateTab = event.state?.tab;
         const urlTab = new URLSearchParams(window.location.search).get('tab');
         const candidateTab = stateTab || urlTab || 'home';
-        const targetTab = sanitizeTab(candidateTab);
+        const targetTab = enforceTabRole(candidateTab, role, VALID_SOVEREIGN_TABS);
         setCurrentTab(targetTab);
         localStorage.setItem('noor_current_tab', targetTab);
+        if (targetTab !== sanitizeTab(candidateTab)) {
+          const url = new URL(window.location.href);
+          url.searchParams.set('tab', targetTab);
+          window.history.replaceState({ tab: targetTab }, '', url.toString());
+        }
       } catch (err) {
         console.error("Error in popstate handler:", err);
       }
@@ -172,7 +225,7 @@ export function useAppState() {
     return () => {
       window.removeEventListener('popstate', handlePopState);
     };
-  }, []);
+  }, [role]);
 
   // 6. Publishers & Collections
   const [publishers, setPublishers] = useState<Publisher[]>(() => {
@@ -185,7 +238,27 @@ export function useAppState() {
     }
   });
 
-  const [celebrities, setCelebrities] = useState<JasmineCelebrity[]>(initialJasmineCelebrities);
+  const [celebrities, setCelebrities] = useState<JasmineCelebrity[]>(() => {
+    try {
+      const saved = localStorage.getItem('noor_jasmine_celebrities');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch (error) {
+      console.error("Error reading jasmine celebrities:", error);
+    }
+    return initialJasmineCelebrities;
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('noor_jasmine_celebrities', JSON.stringify(celebrities));
+    } catch (error) {
+      console.error("Error saving jasmine celebrities:", error);
+    }
+  }, [celebrities]);
+
   const [dalalChannels] = useState<DalalTransitionChannel[]>(initialDalalChannels);
   const [raedaArchive, setRaedaArchive] = useState<RaedaSuccessArchive[]>(() => {
     try {
@@ -337,12 +410,8 @@ export function useAppState() {
         localStorage.setItem('noor_supporter_actions', JSON.stringify(supporterActions));
         localStorage.setItem('noor_fair_weights', JSON.stringify(fairEngineWeights));
 
-        // Unified SSOT Sync for Supported & Sponsored Channels
-        localStorage.setItem('noor_supported_channels', JSON.stringify(supportedChannelIds));
-        const profileRaw = localStorage.getItem('noor_supporter_profile');
-        const profile = profileRaw ? JSON.parse(profileRaw) : {};
-        profile.sponsoredPublisherIds = supportedChannelIds;
-        localStorage.setItem('noor_supporter_profile', JSON.stringify(profile));
+        // Unified SSOT Sync for Supported & Sponsored Channels (without clobbering profile fields)
+        syncSupportedChannelsStorage(supportedChannelIds);
       } catch (e) {
         console.error("Local sync prevented:", e);
       }
@@ -440,9 +509,9 @@ export function useAppState() {
     return () => unsub();
   }, [handleTabChange]);
 
-  // Cross-Sector Sync for Unified Supported Channels SSOT
+  // Cross-Sector Sync for Unified Supported Channels SSOT, Cache Reset, Ghost Mode & Raeda Archive
   useEffect(() => {
-    const unsub = eventBus.subscribe('SUPPORTED_CHANNELS_UPDATED', (event: any) => {
+    const unsubChannels = eventBus.subscribe('SUPPORTED_CHANNELS_UPDATED', (event: any) => {
       const channelIds = event.payload?.channelIds;
       if (Array.isArray(channelIds)) {
         setSupportedChannelIds((prev) => {
@@ -456,7 +525,26 @@ export function useAppState() {
         });
       }
     });
-    return () => unsub();
+    const unsubCacheCleared = eventBus.subscribe('SUPPORTER_CACHE_CLEARED', () => {
+      setSupportedChannelIds([]);
+      setSupporterActions([]);
+    });
+    const unsubGhost = eventBus.subscribe('GHOST_MODE_UPDATED', (event: any) => {
+      if (typeof event.payload?.isGhostMode === 'boolean') {
+        setIsGhostModeState(event.payload.isGhostMode);
+      }
+    });
+    const unsubRaeda = eventBus.subscribe('RAEDA_ARCHIVE_UPDATED', (event: any) => {
+      if (Array.isArray(event.payload?.archive)) {
+        setRaedaArchive(event.payload.archive);
+      }
+    });
+    return () => {
+      unsubChannels();
+      unsubCacheCleared();
+      unsubGhost();
+      unsubRaeda();
+    };
   }, []);
 
   // Register Cross-Sector Interconnection Listener & Cron Sterilization
@@ -495,8 +583,11 @@ export function useAppState() {
 
     apiAdapter.submitReport({
       publisherId: newReport.publisherId,
+      publisherName: newReport.publisherName,
+      reporterType: newReport.reporterType,
       reason: newReport.reason,
       details: newReport.evidenceDetails,
+      evidenceDetails: newReport.evidenceDetails,
     }).catch((err) => {
       console.error("Error in Noor Al-Amani Module:", err);
     });
@@ -533,27 +624,16 @@ export function useAppState() {
   }, [publishers, raedaArchive, setPublishers]);
 
   const handleToggleSupport = useCallback((publisherId: string) => {
-    const formattedId = publisherId.replace(/^pub-(\d)$/, 'pub-00$1');
-    setSupportedChannelIds((prev) => {
-      const isAlreadySupported = prev.includes(formattedId);
-      const next = isAlreadySupported
-        ? prev.filter((id) => id !== formattedId)
-        : [...prev, formattedId];
+    const formattedId = normalizeChannelId(publisherId);
+    const isAlreadySupported = supportedChannelIds.includes(formattedId);
+    const next = isAlreadySupported
+      ? supportedChannelIds.filter((id) => id !== formattedId)
+      : [...supportedChannelIds, formattedId];
 
-      try {
-        localStorage.setItem('noor_supported_channels', JSON.stringify(next));
-        const profileRaw = localStorage.getItem('noor_supporter_profile');
-        const profile = profileRaw ? JSON.parse(profileRaw) : {};
-        profile.sponsoredPublisherIds = next;
-        localStorage.setItem('noor_supporter_profile', JSON.stringify(profile));
-      } catch (e) {
-        console.error("Error syncing supported channels in useAppState:", e);
-      }
-
-      eventBus.publish('SUPPORTED_CHANNELS_UPDATED', { channelIds: next });
-      return next;
-    });
-  }, []);
+    setSupportedChannelIds(next);
+    syncSupportedChannelsStorage(next);
+    eventBus.publish('SUPPORTED_CHANNELS_UPDATED', { channelIds: next });
+  }, [supportedChannelIds]);
 
   const totalVisitsCount = useMemo(() => {
     return publishers.reduce((acc, curr) => acc + curr.totalVisitsFromPlatform, 0);
@@ -572,6 +652,7 @@ export function useAppState() {
     isReadingMode,
     setIsReadingMode,
     isGhostMode,
+    setIsGhostMode: updateGhostMode,
     currentTab,
     handleTabChange,
     navigationContext,

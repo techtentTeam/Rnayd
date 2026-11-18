@@ -8,7 +8,7 @@ import { UnifiedPublisherCard } from './UnifiedPublisherCard';
 import { CognitiveHelpButton } from './common/CognitiveHelpButton';
 
 interface RaedaSectorViewProps {
-  setCurrentTab?: (tab: string) => void;
+  setCurrentTab?: (tab: string, context?: Record<string, unknown>) => void;
   archiveList: RaedaSuccessArchive[];
   lang: Language;
   onOpenPublisherLink?: (publisher: Publisher) => void;
@@ -33,9 +33,9 @@ export const RaedaSectorView: React.FC<RaedaSectorViewProps> = ({ archiveList, l
 
   const handleVisitClick = useCallback((item: RaedaSuccessArchive) => {
     const pub: Publisher = {
-      id: item.id,
+      id: item.publisherId || item.id,
       name: item.publisherName,
-      platform: 'YouTube' as any,
+      platform: (item.platform || 'YouTube') as any,
       externalUrl: item.externalUrl,
       category: 'قصة نجاح وتمكين' as any,
       subscribersCount: String(item.totalOutboundVisitsAchieved),
@@ -136,7 +136,14 @@ export const RaedaSectorView: React.FC<RaedaSectorViewProps> = ({ archiveList, l
               onInspectCrossSector={() => {
                 if (setCurrentTab) {
                   sectorInterconnector.navigateCrossSector(
-                    { sourceSector: 'raeda', targetTab: 'core', contextData: { focusPublisher: item.publisherName } },
+                    {
+                      sourceSector: 'raeda',
+                      targetTab: 'core',
+                      contextData: {
+                        targetPublisherId: item.publisherId || item.id,
+                        focusPublisher: item.publisherName,
+                      },
+                    },
                     setCurrentTab
                   );
                 }

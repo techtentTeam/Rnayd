@@ -1,6 +1,7 @@
-import { AuditLog, VerificationQueueItem, FairEngineWeights, PlatformType } from '../types';
+import { AuditLog, VerificationQueueItem, FairEngineWeights, PlatformType, UserRole } from '../types';
 import { cronSterilizationService } from './cronSterilizationService';
 import { sanitizeAndVerifyOutboundUrl } from '../lib/outboundSecurity';
+import { governanceAuthService } from './governanceAuthService';
 
 /**
  * Noor Al-Amani Platform - Decoupled Service Adapter Gateway (Protocol 16 & 88)
@@ -25,9 +26,12 @@ export interface RecordVisitResponse {
 
 export interface SubmitReportPayload {
   publisherId: string;
+  publisherName?: string;
+  reporterType?: string;
   reporterName?: string;
   reason: string;
   details?: string;
+  evidenceDetails?: string;
 }
 
 export interface SubmitReportResponse {
@@ -106,17 +110,27 @@ function setStoredJson<T>(key: string, data: T): void {
   }
 }
 
-async function postJson<T>(url: string, body: unknown, fallback: T): Promise<T> {
+async function postJson<T>(
+  url: string,
+  body: unknown,
+  fallback: T,
+  extraHeaders?: Record<string, string>
+): Promise<T> {
   try {
     const res = await fetch(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...(extraHeaders || {}) },
       body: JSON.stringify(body),
     });
     return res.ok ? await res.json() : fallback;
   } catch {
     return fallback;
   }
+}
+
+function getGovernanceAuthHeader(): Record<string, string> {
+  const token = governanceAuthService.getAuthToken();
+  return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
 /**
@@ -297,11 +311,35 @@ export class SovereignServiceAdapter {
    * Submit Humanitarian Governance Report (Publisher/Auditor Sector)
    */
   public async submitReport(payload: SubmitReportPayload): Promise<SubmitReportResponse> {
+    const unifiedPayload = {
+      ...payload,
+      evidenceDetails: payload.evidenceDetails ?? payload.details ?? '',
+      details: payload.details ?? payload.evidenceDetails ?? '',
+    };
     return postJson<SubmitReportResponse>(
       '/api/reports/submit',
-      payload,
+      unifiedPayload,
       { success: true, reportId: `REP-FB-${Date.now()}` }
     );
+  }
+
+  /**
+   * Resolve Governance Report (Admin / Auditor Only)
+   */
+  public async resolveReport(reportId: string): Promise<{ success: boolean; error?: string }> {
+    try {
+      const res = await fetch(`/api/reports/${encodeURIComponent(reportId)}/resolve`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', ...getGovernanceAuthHeader() },
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        return { success: false, error: err.error || `HTTP_${res.status}` };
+      }
+      return { success: true };
+    } catch {
+      return { success: false, error: 'NETWORK_ERROR' };
+    }
   }
 
   /**
@@ -320,17 +358,20 @@ export class SovereignServiceAdapter {
    */
   public async syncAuditLog(log: AuditLog): Promise<{ success: boolean; logId: string }> {
     const existing = getStoredJson<AuditLog[]>(STORAGE_KEYS.AUDIT_LOGS, []);
-    // Rotate logs to prevent unbounded growth and QuotaExceededError (Keep top 500 clean entries)
     const rotated = [log, ...existing].slice(0, 500);
     setStoredJson(STORAGE_KEYS.AUDIT_LOGS, rotated);
-    postJson('/api/audit-log', log, null).catch((err) => {
-      console.error('Error in Noor Al-Amani Module: Audit Log Background Sync Failed', err);
-    });
+
+    const authHeaders = getGovernanceAuthHeader();
+    if (authHeaders.Authorization) {
+      postJson('/api/audit-log', log, null, authHeaders).catch((err) => {
+        console.error('Error in Noor Al-Amani Module: Audit Log Background Sync Failed', err);
+      });
+    }
     return { success: true, logId: log.id };
   }
 
   /**
-   * Fetch Sovereign Audit Logs from Ledger (Eliminating Ghost Endpoint /api/audit/logs)
+   * Fetch Sovereign Audit Logs from Ledger
    */
   public async fetchAuditLogs(limit?: number): Promise<{
     status: string;
@@ -339,7 +380,9 @@ export class SovereignServiceAdapter {
   }> {
     const localFallback = getStoredJson<AuditLog[]>(STORAGE_KEYS.AUDIT_LOGS, []);
     try {
-      const res = await fetch('/api/audit/logs');
+      const res = await fetch('/api/audit/logs', {
+        headers: getGovernanceAuthHeader(),
+      });
       if (res.ok) {
         const data = await res.json();
         const logs = Array.isArray(data.logs) ? (limit ? data.logs.slice(0, limit) : data.logs) : localFallback;
@@ -349,14 +392,14 @@ export class SovereignServiceAdapter {
           logs,
         };
       }
-      return { status: 'fallback', totalRecords: localFallback.length, logs: limit ? localFallback.slice(0, limit) : localFallback };
+      return { status: res.status === 401 || res.status === 403 ? 'unauthorized' : 'fallback', totalRecords: localFallback.length, logs: limit ? localFallback.slice(0, limit) : localFallback };
     } catch {
       return { status: 'offline', totalRecords: localFallback.length, logs: limit ? localFallback.slice(0, limit) : localFallback };
     }
   }
 
   /**
-   * Independently Verify Sovereign Cryptographic Audit Ledger (Eliminating Ghost Endpoint /api/audit/verify)
+   * Independently Verify Sovereign Cryptographic Audit Ledger
    */
   public async verifyAuditLedger(): Promise<{
     verified: boolean;
@@ -366,7 +409,9 @@ export class SovereignServiceAdapter {
     error?: string;
   }> {
     try {
-      const res = await fetch('/api/audit/verify');
+      const res = await fetch('/api/audit/verify', {
+        headers: getGovernanceAuthHeader(),
+      });
       if (res.ok) {
         return await res.json();
       }
@@ -387,7 +432,7 @@ export class SovereignServiceAdapter {
   }
 
   /**
-   * Fetch Current FairEngine Weights from Authority (Eliminating Ghost Endpoint /api/governance/fair-weights)
+   * Fetch Current FairEngine Weights from Authority
    */
   public async fetchFairEngineWeights(): Promise<{
     status: string;
@@ -396,7 +441,9 @@ export class SovereignServiceAdapter {
     timestamp?: string;
   }> {
     try {
-      const res = await fetch('/api/governance/fair-weights');
+      const res = await fetch('/api/governance/fair-weights', {
+        headers: getGovernanceAuthHeader(),
+      });
       if (res.ok) {
         return await res.json();
       }
@@ -409,38 +456,28 @@ export class SovereignServiceAdapter {
   /**
    * Sync Verification Queue State
    */
-  public async syncVerificationQueue(queue: VerificationQueueItem[]): Promise<{ success: boolean }> {
+  public async syncVerificationQueue(queue: VerificationQueueItem[]): Promise<{ success: boolean; error?: string }> {
     setStoredJson(STORAGE_KEYS.VERIFICATION_QUEUE, queue);
     try {
-      let authToken = '';
-      if (typeof sessionStorage !== 'undefined') {
-        try {
-          const raw = sessionStorage.getItem('noor_governance_session_token');
-          if (raw) {
-            const parsed = JSON.parse(raw);
-            if (parsed.token) {
-              authToken = parsed.token;
-            }
-          }
-        } catch {
-          // Token extraction fallback
-        }
-      }
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+        ...getGovernanceAuthHeader(),
+      };
 
-      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      if (authToken) {
-        headers['Authorization'] = `Bearer ${authToken}`;
-      }
-
-      await fetch('/api/verification/queue', {
+      const res = await fetch('/api/verification/queue', {
         method: 'PUT',
         headers,
         body: JSON.stringify(queue),
       });
+
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        return { success: false, error: errData.error || `HTTP_${res.status}` };
+      }
+      return { success: true };
     } catch {
-      // Resilient local caching ensures persistence
+      return { success: false, error: 'NETWORK_ERROR' };
     }
-    return { success: true };
   }
 
   /**
@@ -452,23 +489,10 @@ export class SovereignServiceAdapter {
     reason: string
   ): Promise<{ success: boolean; auditRecordId?: string; error?: string }> {
     try {
-      let authToken = '';
-      if (typeof sessionStorage !== 'undefined') {
-        try {
-          const raw = sessionStorage.getItem('noor_governance_session_token');
-          if (raw) {
-            const parsed = JSON.parse(raw);
-            if (parsed.token) authToken = parsed.token;
-          }
-        } catch {
-          // Token extraction fallback
-        }
-      }
-
-      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      if (authToken) {
-        headers['Authorization'] = `Bearer ${authToken}`;
-      }
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+        ...getGovernanceAuthHeader(),
+      };
 
       const res = await fetch('/api/governance/fair-weights', {
         method: 'PUT',
@@ -501,7 +525,6 @@ export class SovereignServiceAdapter {
     ssotReference: string;
     descriptionAr: string;
   }> {
-    // 1. Run local sterilization in the client castle
     const localReport = await cronSterilizationService.executeSterilizationCycle();
 
     const fallback = {
@@ -515,12 +538,16 @@ export class SovereignServiceAdapter {
     };
 
     try {
-      // 2. Transmit genuine sovereign command to Cloud Sweeper with authorized internal header
+      const token = governanceAuthService.getAuthToken('ADMIN');
+      if (!token) {
+        return fallback;
+      }
+
       const res = await fetch('/api/cron/sweeper', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'x-internal-sweeper': 'noor-castle-admin',
+          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({}),
       });
@@ -595,12 +622,28 @@ export class SovereignServiceAdapter {
     }
   }
 
+  private async resolveNotificationAuthHeader(role?: string, recipientId?: string): Promise<string | null> {
+    if (!role || role === 'ALL') {
+      return governanceAuthService.getAuthToken();
+    }
+    const typedRole = role as UserRole;
+    if (governanceAuthService.isProtectedRole(typedRole)) {
+      return governanceAuthService.getAuthToken(typedRole);
+    }
+    return governanceAuthService.ensureScopedSession(typedRole, recipientId);
+  }
+
   public async fetchNotifications(role?: string, recipientId?: string): Promise<{ success: boolean; notifications: unknown[] }> {
     try {
+      const token = await this.resolveNotificationAuthHeader(role, recipientId);
       const params = new URLSearchParams();
-      if (role) params.set('role', role);
-      if (recipientId) params.set('recipientId', recipientId);
-      const res = await fetch(`/api/notifications?${params.toString()}`);
+      if (token && role) params.set('role', role);
+      if (token && recipientId) params.set('recipientId', recipientId);
+      const headers: Record<string, string> = {};
+      if (token) headers.Authorization = `Bearer ${token}`;
+
+      const qs = params.toString();
+      const res = await fetch(qs ? `/api/notifications?${qs}` : '/api/notifications', { headers });
       if (res.ok) {
         const data = await res.json();
         return { success: true, notifications: Array.isArray(data.notifications) ? data.notifications : [] };
@@ -612,14 +655,25 @@ export class SovereignServiceAdapter {
   }
 
   public async pushNotification(notif: Record<string, unknown>): Promise<void> {
-    await postJson('/api/notifications', notif, null);
+    const targetRole = typeof notif.targetRole === 'string' ? notif.targetRole : undefined;
+    const recipientId = typeof notif.recipientId === 'string' ? notif.recipientId : undefined;
+    const token =
+      governanceAuthService.getAuthToken('ADMIN') ||
+      (await this.resolveNotificationAuthHeader(targetRole, recipientId));
+    if (!token) return;
+    await postJson('/api/notifications', notif, null, { Authorization: `Bearer ${token}` });
   }
 
   public async markNotificationsRead(payload: { id?: string; role?: string; recipientId?: string }): Promise<void> {
     try {
+      const token = await this.resolveNotificationAuthHeader(payload.role, payload.recipientId);
+      if (!token) return;
       await fetch('/api/notifications/read', {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
         body: JSON.stringify(payload),
       });
     } catch {
@@ -629,10 +683,15 @@ export class SovereignServiceAdapter {
 
   public async clearServerNotifications(role?: string, recipientId?: string): Promise<void> {
     try {
+      const token = await this.resolveNotificationAuthHeader(role, recipientId);
+      if (!token) return;
       const params = new URLSearchParams();
       if (role) params.set('role', role);
       if (recipientId) params.set('recipientId', recipientId);
-      await fetch(`/api/notifications?${params.toString()}`, { method: 'DELETE' });
+      await fetch(`/api/notifications?${params.toString()}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      });
     } catch {
       // Resilient offline fallback handled in local state
     }

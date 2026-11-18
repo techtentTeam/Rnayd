@@ -15,7 +15,13 @@ import {
   X,
 } from 'lucide-react';
 
+import { canAccessTab } from '../lib/roleGuard';
 import { Language, UserRole } from '../types';
+import {
+  clearSupporterCacheStorage,
+  readGhostModeStorage,
+  writeGhostModeStorage,
+} from '../lib/supporterStorageSync';
 
 /*
   =============================================================================
@@ -37,6 +43,7 @@ interface AppSettingsModalProps {
   setLang?: (lang: Language) => void;
   role: UserRole;
   setRole: (role: UserRole) => void;
+  currentTab?: string;
   onNavigateTab?: (tab: string) => void;
   onOpenPwaModal?: () => void;
   isPwaInstalled?: boolean;
@@ -53,6 +60,7 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = React.memo(({
   setLang,
   role,
   setRole,
+  currentTab,
   onNavigateTab,
   onOpenPwaModal,
   isPwaInstalled = false,
@@ -64,6 +72,16 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = React.memo(({
       setLang?.(e.target.value as Language);
     },
     [setLang]
+  );
+
+  const handleSelectSandboxRole = useCallback(
+    (nextRole: UserRole) => {
+      setRole(nextRole);
+      if (currentTab && !canAccessTab(currentTab, nextRole)) {
+        onNavigateTab?.('home');
+      }
+    },
+    [setRole, currentTab, onNavigateTab]
   );
 
   // Determine initial tab based on user's current role
@@ -98,13 +116,7 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = React.memo(({
     }
   });
 
-  const [silentGhostMode, setSilentGhostMode] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem('noor_ghost_mode') === 'true';
-    } catch {
-      return false;
-    }
-  });
+  const [silentGhostMode, setSilentGhostMode] = useState<boolean>(() => readGhostModeStorage());
 
   const handleToggleDataSaver = useCallback((val: boolean) => {
     setDataSaver(val);
@@ -126,22 +138,13 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = React.memo(({
 
   const handleToggleGhostMode = useCallback((val: boolean) => {
     setSilentGhostMode(val);
-    try {
-      localStorage.setItem('noor_ghost_mode', String(val));
-    } catch (e) {
-      console.error(e);
-    }
+    writeGhostModeStorage(val);
   }, []);
 
   const handleExecuteClearCache = useCallback(() => {
-    try {
-      localStorage.removeItem('noor_supported_channels');
-      localStorage.removeItem('noor_supporter_actions');
-      setConfirmClearCache(false);
-      setCachePurgedNotice(true);
-    } catch (e) {
-      console.error(e);
-    }
+    clearSupporterCacheStorage();
+    setConfirmClearCache(false);
+    setCachePurgedNotice(true);
   }, []);
 
   if (!isOpen) return null;
@@ -537,7 +540,7 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = React.memo(({
                     <button
                       key={item.r}
                       type="button"
-                      onClick={() => setRole(item.r as UserRole)}
+                      onClick={() => handleSelectSandboxRole(item.r as UserRole)}
                       className={`px-3 py-2 rounded-xl text-xs font-bold transition flex items-center justify-between border cursor-pointer ${
                         role === item.r
                           ? 'bg-purple-500/20 text-purple-300 border-purple-500/40 shadow-sm'

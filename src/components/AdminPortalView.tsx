@@ -6,6 +6,7 @@ import {
   VerificationQueueItem,
   ReportItem,
   AuditLog,
+  RaedaSuccessArchive,
   Language,
 } from '../types';
 import { translations } from '../lib/i18n';
@@ -35,9 +36,12 @@ interface AdminPortalViewProps {
   setAuditLogs: React.Dispatch<React.SetStateAction<AuditLog[]>>;
   publishers: Publisher[];
   setPublishers: React.Dispatch<React.SetStateAction<Publisher[]>>;
+  setRaedaArchive?: React.Dispatch<React.SetStateAction<RaedaSuccessArchive[]>>;
   lang: Language;
   isReadingMode?: boolean;
   onToggleReadingMode?: (active: boolean) => void;
+  navigationContext?: Record<string, unknown> | null;
+  onClearNavigationContext?: () => void;
 }
 
 export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
@@ -51,9 +55,12 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
   setAuditLogs,
   publishers,
   setPublishers,
+  setRaedaArchive,
   lang,
   isReadingMode = false,
   onToggleReadingMode,
+  navigationContext,
+  onClearNavigationContext,
 }) => {
   const t = translations[lang];
 
@@ -63,6 +70,8 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
     setAdminEmail,
     adminPasscode,
     setAdminPasscode,
+    authError,
+    isAuthenticating,
     activeSubTab,
     setActiveSubTab,
     isEncryptionActive,
@@ -99,6 +108,9 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
     setAuditLogs,
     publishers,
     setPublishers,
+    setRaedaArchive,
+    navigationContext,
+    onClearNavigationContext,
   });
 
   if (!isLoggedIn) {
@@ -109,6 +121,8 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
         adminPasscode={adminPasscode}
         setAdminPasscode={setAdminPasscode}
         onLogin={handleAdminLogin}
+        authError={authError}
+        isSubmitting={isAuthenticating}
       />
     );
   }

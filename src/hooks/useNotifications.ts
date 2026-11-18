@@ -193,7 +193,7 @@ export function useNotifications(activeRole: UserRole = 'SUPPORTER', currentTab?
   const toggleSound = useCallback(() => setIsSoundEnabled((prev) => !prev), []);
 
   const addNotification = useCallback(
-    (notif: Omit<SovereignNotification, 'id' | 'timestamp' | 'isRead'>) => {
+    (notif: Omit<ScopedNotification, 'id' | 'timestamp' | 'isRead'>) => {
       const nowMs = Date.now();
       const nowIso = new Date(nowMs).toISOString();
 
@@ -208,11 +208,11 @@ export function useNotifications(activeRole: UserRole = 'SUPPORTER', currentTab?
         );
         if (dupIdx !== -1) {
           const merged = prev.map((item, idx) =>
-            idx === dupIdx ? { ...item, body: notif.body, timestamp: nowIso } : item
+            idx === dupIdx ? { ...item, body: notif.body, timestamp: nowIso, actionContext: notif.actionContext ?? item.actionContext } : item
           );
           return sanitizeNotificationsList(merged, nowMs);
         }
-        const newMsg: SovereignNotification = {
+        const newMsg: ScopedNotification = {
           ...notif,
           id: `msg-${nowMs}-${Math.random().toString(36).slice(2, 7)}`,
           timestamp: nowIso,
@@ -270,6 +270,7 @@ export function useNotifications(activeRole: UserRole = 'SUPPORTER', currentTab?
         type: 'WARNING',
         targetRole: 'ADMIN',
         actionTab: 'admin',
+        actionContext: { targetAdminTab: 'REPORTS' },
         actionLabelAr: 'سجل الحوكمة',
         actionLabelEn: 'Audit Log',
       });
@@ -286,6 +287,7 @@ export function useNotifications(activeRole: UserRole = 'SUPPORTER', currentTab?
         type: 'INFO',
         targetRole: 'ADMIN',
         actionTab: 'admin',
+        actionContext: { targetAdminTab: 'VERIFICATION' },
         actionLabelAr: 'طابور التحقق',
         actionLabelEn: 'Verification Queue',
       });
@@ -320,7 +322,7 @@ export function useNotifications(activeRole: UserRole = 'SUPPORTER', currentTab?
       addNotification({
         title: 'إغلاق ومعالجة بلاغ حوكمي',
         body: `تم البت في البلاغ رقم (${d.reportId || 'N/A'}) وتحديث سجل النزاهة والحوكمة.`,
-        type: 'SUCCESS', targetRole: 'AUDITOR', actionTab: 'admin', actionLabelAr: 'سجل الحوكمة', actionLabelEn: 'Audit Log',
+        type: 'SUCCESS', targetRole: 'AUDITOR', actionTab: 'analytics', actionLabelAr: 'مؤشرات النزاهة', actionLabelEn: 'Integrity Analytics',
       });
     });
 

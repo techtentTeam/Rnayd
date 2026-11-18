@@ -250,7 +250,15 @@ export type HelpTooltipKey =
   | 'adminSweeper'
   | 'adminExtensions'
   | 'adminTaxCreator'
-  | 'adminTaxHumanitarian';
+  | 'adminTaxHumanitarian'
+  | 'unRadarHeader'
+  | 'unRadarSearch'
+  | 'unRadarAgencies'
+  | 'unRadarClusters'
+  | 'unRadarCountry'
+  | 'unRadarAlertsList'
+  | 'unRadarAlertCard'
+  | 'unRadarEmpty';
 
 export const HELP_TOOLTIP_KEY_MAP: Record<HelpTooltipKey, HelpTooltipSchemaKeys> = {
   geoFilter: {
@@ -762,6 +770,54 @@ export const HELP_TOOLTIP_KEY_MAP: Record<HelpTooltipKey, HelpTooltipSchemaKeys>
     purposeKey: 'cqmAdminTaxHumanitarianPurpose',
     controlsKey: 'cqmAdminTaxHumanitarianControls',
     instructionsKey: 'cqmAdminTaxHumanitarianInstructions',
+  },
+  unRadarHeader: {
+    titleKey: 'cqmUnRadarHeaderTitle',
+    purposeKey: 'cqmUnRadarHeaderPurpose',
+    controlsKey: 'cqmUnRadarHeaderControls',
+    instructionsKey: 'cqmUnRadarHeaderInstructions',
+  },
+  unRadarSearch: {
+    titleKey: 'cqmUnRadarSearchTitle',
+    purposeKey: 'cqmUnRadarSearchPurpose',
+    controlsKey: 'cqmUnRadarSearchControls',
+    instructionsKey: 'cqmUnRadarSearchInstructions',
+  },
+  unRadarAgencies: {
+    titleKey: 'cqmUnRadarAgenciesTitle',
+    purposeKey: 'cqmUnRadarAgenciesPurpose',
+    controlsKey: 'cqmUnRadarAgenciesControls',
+    instructionsKey: 'cqmUnRadarAgenciesInstructions',
+  },
+  unRadarClusters: {
+    titleKey: 'cqmUnRadarClustersTitle',
+    purposeKey: 'cqmUnRadarClustersPurpose',
+    controlsKey: 'cqmUnRadarClustersControls',
+    instructionsKey: 'cqmUnRadarClustersInstructions',
+  },
+  unRadarCountry: {
+    titleKey: 'cqmUnRadarCountryTitle',
+    purposeKey: 'cqmUnRadarCountryPurpose',
+    controlsKey: 'cqmUnRadarCountryControls',
+    instructionsKey: 'cqmUnRadarCountryInstructions',
+  },
+  unRadarAlertsList: {
+    titleKey: 'cqmUnRadarAlertsListTitle',
+    purposeKey: 'cqmUnRadarAlertsListPurpose',
+    controlsKey: 'cqmUnRadarAlertsListControls',
+    instructionsKey: 'cqmUnRadarAlertsListInstructions',
+  },
+  unRadarAlertCard: {
+    titleKey: 'cqmUnRadarAlertCardTitle',
+    purposeKey: 'cqmUnRadarAlertCardPurpose',
+    controlsKey: 'cqmUnRadarAlertCardControls',
+    instructionsKey: 'cqmUnRadarAlertCardInstructions',
+  },
+  unRadarEmpty: {
+    titleKey: 'cqmUnRadarEmptyTitle',
+    purposeKey: 'cqmUnRadarEmptyPurpose',
+    controlsKey: 'cqmUnRadarEmptyControls',
+    instructionsKey: 'cqmUnRadarEmptyInstructions',
   },
 };
 

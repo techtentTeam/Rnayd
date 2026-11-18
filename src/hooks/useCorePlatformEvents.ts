@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Publisher, SortByType } from '../types';
 import { VALID_SORT_TYPES } from '../lib/corePlatformFilters';
+import { normalizeChannelId } from '../lib/supporterStorageSync';
 import { eventBus } from '../services/eventBus';
 
 interface FilterControls {
@@ -22,12 +23,16 @@ interface UseCorePlatformEventsProps {
   publishers: Publisher[];
   setPublishers: React.Dispatch<React.SetStateAction<Publisher[]>>;
   filterControls: FilterControls;
+  navigationContext?: Record<string, unknown> | null;
+  onClearNavigationContext?: () => void;
 }
 
 export function useCorePlatformEvents({
   publishers,
   setPublishers,
   filterControls,
+  navigationContext,
+  onClearNavigationContext,
 }: UseCorePlatformEventsProps) {
   const [isUnBriefModalOpen, setIsUnBriefModalOpen] = useState<boolean>(false);
 
@@ -120,6 +125,50 @@ export function useCorePlatformEvents({
       unsubscribeVisited();
     };
   }, [setPublishers]);
+
+  // Post-mount arterial consumption of navigationContext (Dalal / Raeda / Header -> Core)
+  useEffect(() => {
+    if (!navigationContext) return;
+
+    const rawId =
+      typeof navigationContext.targetPublisherId === 'string'
+        ? navigationContext.targetPublisherId.trim()
+        : '';
+    const rawFocusName =
+      typeof navigationContext.focusPublisher === 'string'
+        ? navigationContext.focusPublisher.trim()
+        : '';
+
+    if (navigationContext.filter === 'near_monetization') {
+      setSortBy('NEAR_MONETIZATION');
+    }
+
+    if (navigationContext.openUnRadar === true) {
+      setIsUnBriefModalOpen(true);
+    }
+
+    if (rawId || rawFocusName) {
+      const normalizedId = rawId ? normalizeChannelId(rawId) : '';
+      const lowerName = rawFocusName.toLowerCase();
+
+      const matched =
+        (normalizedId
+          ? publishers.find((p) => p.id === rawId || normalizeChannelId(p.id) === normalizedId)
+          : undefined) ||
+        (lowerName
+          ? publishers.find((p) => p.name.trim().toLowerCase() === lowerName) ||
+            publishers.find((p) => p.name.toLowerCase().includes(lowerName))
+          : undefined);
+
+      if (matched) {
+        setFocusedPublisherId(matched.id);
+      } else if (rawFocusName) {
+        filterControls.setSearchQuery(rawFocusName);
+      }
+    }
+
+    onClearNavigationContext?.();
+  }, [navigationContext, publishers, filterControls, onClearNavigationContext]);
 
   // Automatic filter conflict resolution, smooth scroll, and timed dismissal of focus highlight
   useEffect(() => {
