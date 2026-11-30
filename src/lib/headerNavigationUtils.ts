@@ -1,10 +1,17 @@
+import React from 'react';
 import { UserRole } from '../types';
+import { TranslationSchema } from './i18n/types';
 import {
+  MOBILE_EXTRA_PORTAL_TABS,
   NavTabConfig,
+  PRIMARY_NAV_TABS,
+  RESTRICTED_ADMIN_SECTOR_TABS,
   SECONDARY_SECTOR_META,
   SecondarySectorMeta,
 } from '../config/headerNavConfig';
 import { canAccessTab } from './roleGuard';
+
+const HEADER_EXCLUDED_TABS: ReadonlySet<string> = new Set(['errors', 'admin']);
 
 /**
  * Sovereign Header Navigation & Arterial URL Hygiene Utilities
@@ -93,6 +100,7 @@ export function getVisiblePrimaryNavTabs(
   role: UserRole = 'SUPPORTER'
 ): NavTabConfig[] {
   return tabs.filter((item) => {
+    if (HEADER_EXCLUDED_TABS.has(item.tab)) return false;
     if (!canAccessTab(item.tab, role)) return false;
     if (!item.requiredRoles || item.requiredRoles.length === 0) return true;
     return item.requiredRoles.includes(role);
@@ -121,4 +129,149 @@ export function resolveSecondarySectorContext(
     return null;
   }
   return SECONDARY_SECTOR_META[currentTab] ?? null;
+}
+
+export interface PortalSheetItem {
+  tab: string;
+  labelKey?: keyof TranslationSchema;
+  labelAr: string;
+  labelEn: string;
+  icon: React.ComponentType<{ className?: string }>;
+  color: NavTabConfig['color'];
+}
+
+export const GENERAL_MOBILE_PRIMARY_TABS: readonly string[] = [
+  'home',
+  'core',
+  'jasmine',
+  'dalal',
+] as const;
+
+const MOBILE_SHEET_SECONDARY_ORDER: readonly string[] = [
+  'jasmine',
+  'dalal',
+  'raeda',
+  'analytics',
+] as const;
+
+/**
+ * Consolidates primary tabs, secondary sectors, and mobile-only sub-portals
+ * into a single role-filtered SSOT catalog for the mobile portals drawer.
+ */
+export function getVisiblePortalSheetItems(role: UserRole = 'SUPPORTER'): PortalSheetItem[] {
+  const visiblePrimary = getVisiblePrimaryNavTabs(PRIMARY_NAV_TABS, role);
+  const openPrimary = visiblePrimary.filter((item) => !item.requiredRoles || item.requiredRoles.length === 0);
+  const restrictedPrimary = RESTRICTED_ADMIN_SECTOR_TABS.filter((item) => {
+    if (!canAccessTab(item.tab, role)) return false;
+    return !item.requiredRoles || item.requiredRoles.length === 0 || item.requiredRoles.includes(role);
+  });
+
+  const secondaryItems = MOBILE_SHEET_SECONDARY_ORDER
+    .map((key) => SECONDARY_SECTOR_META[key])
+    .filter((meta): meta is SecondarySectorMeta => Boolean(meta) && canAccessTab(meta.tab, role));
+
+  const extraItems = MOBILE_EXTRA_PORTAL_TABS.filter((item) => canAccessTab(item.tab, role));
+
+  const merged: PortalSheetItem[] = [
+    ...openPrimary,
+    ...secondaryItems,
+    ...extraItems,
+    ...restrictedPrimary,
+  ];
+
+  const seenTabs = new Set<string>();
+  return merged.filter((item) => {
+    if (seenTabs.has(item.tab)) return false;
+    seenTabs.add(item.tab);
+    return true;
+  });
+}
+
+/**
+ * Pure active-state resolver for the GeneralMobileNav "More" button across all
+ * valid non-primary routes (including contentSupporter, celebrityCovenant, impact).
+ */
+export function isGeneralMobileMoreTabActive(
+  currentTab: string,
+  role: UserRole = 'SUPPORTER'
+): boolean {
+  if (!currentTab || GENERAL_MOBILE_PRIMARY_TABS.includes(currentTab)) {
+    return false;
+  }
+  return canAccessTab(currentTab, role);
+}
+
+/**
+ * Role-guarded bottom navigation dispatcher ensuring URL query hygiene matches Header navigation.
+ */
+export function dispatchBottomNavTabChange(
+  targetTab: string,
+  role: UserRole,
+  onNavigate: (tab: string, context?: Record<string, unknown>) => void,
+  context?: Record<string, unknown>
+): boolean {
+  if (!canAccessTab(targetTab, role)) {
+    return false;
+  }
+  onNavigate(targetTab, context);
+  syncBrowserUrlForHeaderNavigation(targetTab);
+  return true;
+}
+
+export type FooterSectorLinkItem = PortalSheetItem;
+
+const FOOTER_SECTOR_TAB_ORDER: readonly string[] = [
+  'core',
+  'jasmine',
+  'dalal',
+  'raeda',
+  'analytics',
+  'errors',
+  'admin',
+] as const;
+
+const FOOTER_LABEL_KEY_OVERRIDES: Readonly<Partial<Record<string, keyof TranslationSchema>>> = {
+  core: 'corePlatform',
+  admin: 'adminPortal',
+};
+
+/**
+ * Single Source of Truth resolver for Footer quick-link buttons derived from headerNavConfig
+ * and enforced by centralized roleGuard (CMD-2026-1121-FOOTER-SECTORS-CONSOLIDATION-216).
+ */
+export function getVisibleFooterSectorLinks(role: UserRole = 'SUPPORTER'): FooterSectorLinkItem[] {
+  const links: FooterSectorLinkItem[] = [];
+  for (const tabKey of FOOTER_SECTOR_TAB_ORDER) {
+    if (!canAccessTab(tabKey, role)) continue;
+    const secondaryMeta = SECONDARY_SECTOR_META[tabKey];
+    const primaryMeta = PRIMARY_NAV_TABS.find((item) => item.tab === tabKey);
+    const restrictedMeta = RESTRICTED_ADMIN_SECTOR_TABS.find((item) => item.tab === tabKey);
+    const source = secondaryMeta ?? primaryMeta ?? restrictedMeta;
+    if (!source) continue;
+    links.push({
+      tab: source.tab,
+      labelKey: FOOTER_LABEL_KEY_OVERRIDES[tabKey] ?? source.labelKey,
+      labelAr: source.labelAr,
+      labelEn: source.labelEn,
+      icon: source.icon,
+      color: source.color,
+    });
+  }
+  return links;
+}
+
+/**
+ * Arterial Footer navigation dispatcher: enforces role guard, strips foreign query params,
+ * and smoothly scrolls back to viewport top.
+ */
+export function dispatchFooterTabNavigation(
+  targetTab: string,
+  role: UserRole,
+  onNavigate: (tab: string, context?: Record<string, unknown>) => void
+): boolean {
+  const navigated = dispatchBottomNavTabChange(targetTab, role, onNavigate);
+  if (navigated && typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  return navigated;
 }

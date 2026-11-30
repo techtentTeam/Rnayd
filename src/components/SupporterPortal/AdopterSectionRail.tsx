@@ -120,7 +120,7 @@ export const AdopterSectionRail: React.FC<AdopterSectionRailProps> = React.memo(
     <nav
       id="adopter-section-rail-nav"
       aria-label={isAr ? 'شريط مسارح قطاع المتبني' : 'Adopter Stage Navigation Rail'}
-      className="w-full bg-slate-950/90 border border-slate-800/90 rounded-xl p-1 sm:p-1.5 shadow-lg backdrop-blur-sm flex items-center gap-1 sm:gap-1.5 overflow-x-auto scrollbar-none"
+      className="w-full bg-slate-900/90 border border-slate-800 rounded-xl p-1 sm:p-1.5 shadow-sm flex items-center gap-1 overflow-x-auto scrollbar-none"
     >
       {ADOPTER_STAGE_OPTIONS.map((stage) => {
         const isActive = activeStage === stage.id;
@@ -136,11 +136,12 @@ export const AdopterSectionRail: React.FC<AdopterSectionRailProps> = React.memo(
             key={stage.id}
             id={`adopter-stage-btn-${stage.id}`}
             type="button"
+            aria-current={isActive ? 'page' : undefined}
             onClick={() => onSelectStage(stage.id)}
-            className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold transition-all duration-150 whitespace-nowrap cursor-pointer shrink-0 min-h-[40px] select-none active:scale-95 ${
+            className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold transition-colors duration-150 whitespace-nowrap cursor-pointer shrink-0 min-h-[40px] select-none active:scale-95 ${
               isActive
-                ? `${stage.activeColorClass} border font-black shadow-sm`
-                : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/80 border border-transparent'
+                ? `${stage.activeColorClass} border font-extrabold`
+                : 'text-slate-300 hover:text-white hover:bg-slate-800/80 border border-transparent'
             }`}
             title={isAr ? stage.labelAr : stage.labelEn}
           >
@@ -148,13 +149,11 @@ export const AdopterSectionRail: React.FC<AdopterSectionRailProps> = React.memo(
             <span>{isAr ? stage.shortLabelAr : stage.shortLabelEn}</span>
             {badgeText && (
               <span
-                className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-full border ${
-                  isActive
-                    ? stage.badgeColorClass
-                    : 'bg-slate-900 text-slate-400 border-slate-800'
+                className={`text-[11px] font-mono tabular-nums font-bold ${
+                  isActive ? 'opacity-100' : 'text-slate-400'
                 }`}
               >
-                {badgeText}
+                ({badgeText})
               </span>
             )}
           </button>

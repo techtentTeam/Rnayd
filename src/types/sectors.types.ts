@@ -21,6 +21,9 @@ export interface JasmineCelebrity {
   date: string;
   isAnonymous?: boolean;
   aliasName?: string;
+  country?: string;
+  category?: string;
+  platform?: PlatformType;
 }
 
 export interface DalalTransitionChannel {
@@ -35,6 +38,7 @@ export interface DalalTransitionChannel {
   supportNeedsDescription: string;
   externalUrl: string;
   platform: PlatformType;
+  location?: string;
 }
 
 export interface RaedaSuccessArchive {
@@ -48,6 +52,7 @@ export interface RaedaSuccessArchive {
   sustainabilitySource: string;
   externalUrl: string;
   platform: PlatformType;
+  location?: string;
 }
 
 export type FieldProofType =
@@ -115,11 +120,57 @@ export interface AuditLog {
   details: string;
   category?: AuditActionCategory;
   targetId?: string;
-  targetType?: 'PUBLISHER' | 'VERIFICATION_QUEUE' | 'FAIR_ENGINE' | 'SECURITY' | 'SECTOR' | 'REPORT';
+  targetType?:
+    | 'PUBLISHER'
+    | 'VERIFICATION_QUEUE'
+    | 'FAIR_ENGINE'
+    | 'SECURITY'
+    | 'SECTOR'
+    | 'REPORT'
+    | 'CHANNEL_UPDATE_PROPOSAL';
   sequenceNumber?: number;
   previousHash?: string;
   recordHash?: string;
   serverTimestamp?: string;
+}
+
+export type SensitiveChannelField =
+  | 'name'
+  | 'platform'
+  | 'externalUrl'
+  | 'contactEmail'
+  | 'contactPhone'
+  | 'entityType'
+  | 'fieldProofType'
+  | 'evidenceLinks';
+
+export type SafeChannelField =
+  | 'description'
+  | 'location'
+  | 'countryName'
+  | 'continent'
+  | 'geopoliticalRegion'
+  | 'crisisNature'
+  | 'evidenceNotes'
+  | 'monetizationNeedsNote';
+
+export interface ChannelUpdateProposal {
+  id: string;
+  publisherId: string;
+  publisherName: string;
+  publisherPlatform: PlatformType;
+  entityType?: import('./taxonomy.types').PublisherEntityType;
+  changedFields: SensitiveChannelField[];
+  currentSnapshot: Partial<Pick<import('./publisher.types').Publisher, SensitiveChannelField>>;
+  proposedChanges: Partial<Pick<import('./publisher.types').Publisher, SensitiveChannelField>>;
+  justification: string;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED';
+  urlSecurityVerified: boolean;
+  submittedAt: string;
+  submittedBy: string;
+  reviewedAt?: string;
+  reviewedBy?: string;
+  reviewerNotes?: string;
 }
 
 // ---------------------------------------------------------------------------

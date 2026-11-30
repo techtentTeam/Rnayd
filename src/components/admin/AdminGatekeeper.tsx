@@ -1,27 +1,46 @@
-import React from 'react';
-import { Cpu, KeyRound, Lock, LogIn, ShieldAlert, UserCheck, Zap } from 'lucide-react';
+import React, { useState } from 'react';
+import { Cpu, Eye, EyeOff, KeyRound, Lock, LogIn, ShieldAlert, UserCheck, Zap } from 'lucide-react';
+import { Language } from '../../types';
+import { translations } from '../../lib/i18n';
 import { HelpTooltip } from '../common/HelpTooltip';
+import { AuthReturnHomeButton } from '../auth/AuthReturnHomeButton';
 
 
 interface AdminGatekeeperProps {
+  lang?: Language;
   adminEmail: string;
   setAdminEmail: (val: string) => void;
   adminPasscode: string;
   setAdminPasscode: (val: string) => void;
+  mfaStep?: 'PIN' | 'MFA';
+  mfaCode?: string;
+  setMfaCode?: (val: string) => void;
+  mfaDevPreview?: string | null;
+  onResetMfaStep?: () => void;
   onLogin: (e: React.FormEvent) => void;
+  onBackToHome?: () => void;
   authError?: string | null;
   isSubmitting?: boolean;
 }
 
 export const AdminGatekeeper: React.FC<AdminGatekeeperProps> = React.memo(({
+  lang = 'ar',
   adminEmail,
   setAdminEmail,
   adminPasscode,
   setAdminPasscode,
+  mfaStep = 'PIN',
+  mfaCode = '',
+  setMfaCode,
+  mfaDevPreview = null,
+  onResetMfaStep,
   onLogin,
+  onBackToHome,
   authError = null,
   isSubmitting = false,
 }) => {
+  const [showPasscode, setShowPasscode] = useState(false);
+  const t = translations[lang] || translations.ar;
   return (
     <div className="max-w-3xl mx-auto space-y-6 py-6 px-4">
       <div className="bg-slate-900 border border-rose-500/40 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6 relative overflow-hidden">
@@ -29,18 +48,18 @@ export const AdminGatekeeper: React.FC<AdminGatekeeperProps> = React.memo(({
         <div className="absolute top-0 right-0 w-80 h-80 bg-rose-500/10 rounded-full blur-3xl -z-0 pointer-events-none" />
         <div className="absolute bottom-0 left-0 w-80 h-80 bg-indigo-500/10 rounded-full blur-3xl -z-0 pointer-events-none" />
         <div className="absolute top-5 end-5 z-20">
-          <HelpTooltip id="cqm-admin-gatekeeper-btn" helpKey="adminGatekeeper" accent="amber" />
+          <HelpTooltip id="cqm-admin-gatekeeper-btn" helpKey="adminGatekeeper" lang={lang} accent="amber" />
         </div>
 
         {/* Header Badge & Title */}
         <div className="text-center space-y-3 relative z-10">
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-rose-500/10 text-rose-400 text-xs font-black border border-rose-500/30 shadow-inner">
             <ShieldAlert className="w-4 h-4 text-rose-400 animate-pulse" />
-            <span>قطاع المشرف - بوابة الوصول إلى غرفة العمليات (Gatekeeper Access)</span>
+            <span>{t.adminGateBadge}</span>
           </div>
 
           <h2 className="text-2xl sm:text-3xl font-black text-white tracking-wide">
-            شاشة تسجيل دخول مدير النظام
+            {t.adminGateTitle}
           </h2>
         </div>
 
@@ -48,46 +67,102 @@ export const AdminGatekeeper: React.FC<AdminGatekeeperProps> = React.memo(({
         <div className="bg-rose-950/40 border border-rose-500/40 rounded-2xl p-4 sm:p-5 text-xs space-y-2 relative z-10 shadow-lg">
           <div className="flex items-center gap-2 font-black text-rose-300 text-sm">
             <Zap className="w-4 h-4 text-rose-400" />
-            <span>بوابة التحقق السيادي لغرفة العمليات (Sovereign Gatekeeper):</span>
+            <span>{t.adminGateNoticeTitle}</span>
           </div>
           <p className="text-slate-200 leading-relaxed font-medium">
-            الدخول إلى غرفة عمليات الحوكمة مقيد حصراً بدور <strong>ADMIN</strong> ويتطلب التحقق الفعلي من رمز الحماية السيادي عبر الخادم المركزي وتوليد جلسة مشفرة وموقعة.
+            {t.adminGateNoticeDesc}
           </p>
         </div>
 
         {/* Login Form */}
         <form onSubmit={onLogin} className="space-y-4 relative z-10">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-slate-300 flex items-center gap-2">
-                <KeyRound className="w-3.5 h-3.5 text-rose-400" />
-                <span>معرّف حساب المشرف السيادي</span>
-              </label>
-              <input
-                type="email"
-                value={adminEmail}
-                onChange={(e) => setAdminEmail(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-rose-500 transition font-mono"
-                placeholder="admin@nooralamani.gov"
-                required
-              />
-            </div>
+          {mfaStep === 'PIN' ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-slate-300 flex items-center gap-2">
+                  <KeyRound className="w-3.5 h-3.5 text-rose-400" />
+                  <span>{t.adminGateEmailLabel}</span>
+                </label>
+                <input
+                  type="email"
+                  autoComplete="username"
+                  value={adminEmail}
+                  onChange={(e) => setAdminEmail(e.target.value)}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-rose-500 transition font-mono"
+                  placeholder="admin@nooralamani.gov"
+                  required
+                />
+              </div>
 
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-slate-300 flex items-center gap-2">
-                <Lock className="w-3.5 h-3.5 text-rose-400" />
-                <span>رمز حماية غرفة العمليات (PIN)</span>
-              </label>
-              <input
-                type="password"
-                value={adminPasscode}
-                onChange={(e) => setAdminPasscode(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-rose-500 transition font-mono"
-                placeholder="أدخل رمز الحوكمة السيادي..."
-                required
-              />
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-slate-300 flex items-center gap-2">
+                  <Lock className="w-3.5 h-3.5 text-rose-400" />
+                  <span>{t.adminGatePinLabel}</span>
+                </label>
+                <div className="relative">
+                  <input
+                    type={showPasscode ? 'text' : 'password'}
+                    autoComplete="current-password"
+                    value={adminPasscode}
+                    onChange={(e) => setAdminPasscode(e.target.value)}
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl ps-4 pe-11 py-2.5 text-sm text-white focus:outline-none focus:border-rose-500 transition font-mono"
+                    placeholder={t.adminGatePinPlaceholder}
+                    required
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPasscode((p) => !p)}
+                    aria-label={showPasscode ? t.csAuthHidePassword : t.csAuthShowPassword}
+                    className="absolute top-1/2 -translate-y-1/2 end-1 min-h-[40px] min-w-[40px] flex items-center justify-center text-slate-400 hover:text-rose-300 cursor-pointer"
+                  >
+                    {showPasscode ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
             </div>
-          </div>
+          ) : (
+            <div className="space-y-3 p-4 rounded-2xl bg-slate-950/90 border border-cyan-500/40">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-black text-cyan-300">
+                  {t.adminGateMfaStepBadge}
+                </span>
+                {onResetMfaStep && (
+                  <button
+                    type="button"
+                    onClick={onResetMfaStep}
+                    className="text-[11px] font-bold text-slate-400 hover:text-white underline cursor-pointer"
+                  >
+                    {t.adminGateChangePinBtn}
+                  </button>
+                )}
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-slate-300 flex items-center gap-2">
+                  <Lock className="w-3.5 h-3.5 text-cyan-400" />
+                  <span>{t.adminGateMfaCodeLabel}</span>
+                </label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={6}
+                  value={mfaCode}
+                  onChange={(e) => setMfaCode?.(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  className="w-full bg-slate-900 border border-cyan-500/50 rounded-xl px-4 py-2.5 text-base tracking-[0.35em] text-center text-white focus:outline-none focus:border-cyan-400 transition font-mono"
+                  placeholder="••••••"
+                  autoFocus
+                  required
+                />
+              </div>
+
+              {import.meta.env.DEV && mfaDevPreview && (
+                <div className="text-[11px] font-mono text-amber-300 bg-amber-950/40 border border-amber-500/30 rounded-lg px-3 py-2 flex items-center justify-between">
+                  <span>{t.adminGateDevOtpLabel}</span>
+                  <strong className="text-amber-200 tracking-widest">{mfaDevPreview}</strong>
+                </div>
+              )}
+            </div>
+          )}
 
           {authError && (
             <div
@@ -105,16 +180,26 @@ export const AdminGatekeeper: React.FC<AdminGatekeeperProps> = React.memo(({
           >
             <LogIn className="w-5 h-5 text-cyan-400" />
             <span className="text-yellow-400">
-              {isSubmitting ? 'جاري التحقق من الخادم...' : 'تحقق ودخول غرفة العمليات'}
+              {isSubmitting
+                ? t.adminGateSubmittingBtn
+                : mfaStep === 'MFA'
+                ? t.adminGateConfirmMfaBtn
+                : t.adminGateEnterBtn}
             </span>
           </button>
+
+          {onBackToHome && (
+            <div className="flex justify-center pt-1">
+              <AuthReturnHomeButton lang={lang} onBackToHome={onBackToHome} accent="rose" />
+            </div>
+          )}
         </form>
 
         {/* Future Readiness Section */}
         <div className="pt-5 border-t border-slate-800/80 space-y-3 relative z-10">
           <div className="flex items-center gap-2 text-xs font-black text-slate-300">
             <Cpu className="w-4 h-4 text-purple-400" />
-            <span>جاهز للمستقبل الداخلي (Internal Future Extensions Readiness):</span>
+            <span>{t.adminGateFutureTitle}</span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
@@ -122,14 +207,14 @@ export const AdminGatekeeper: React.FC<AdminGatekeeperProps> = React.memo(({
               <div className="flex items-center justify-between">
                 <span className="font-bold text-purple-300 flex items-center gap-1.5">
                   <UserCheck className="w-3.5 h-3.5 text-purple-400" />
-                  <span>شهادات المصادقة البيومترية</span>
+                  <span>{t.adminGateBioTitle}</span>
                 </span>
                 <span className="text-[10px] font-mono font-bold bg-purple-500/20 text-purple-300 px-2 py-0.5 rounded-full border border-purple-500/30">
-                  SLOT READY
+                  {t.adminGateSlotReadyBadge}
                 </span>
               </div>
               <p className="text-[11px] text-slate-400 leading-tight">
-                مقبض مدمج لمطابقة البصمة الحيوية وبصمة الوجه المعتمدة قانونياً لمديري النظام.
+                {t.adminGateBioDesc}
               </p>
             </div>
 
@@ -137,14 +222,14 @@ export const AdminGatekeeper: React.FC<AdminGatekeeperProps> = React.memo(({
               <div className="flex items-center justify-between">
                 <span className="font-bold text-indigo-300 flex items-center gap-1.5">
                   <KeyRound className="w-3.5 h-3.5 text-indigo-400" />
-                  <span>المفاتيح الخاصة بالنظام القانوني</span>
+                  <span>{t.adminGateLegalTitle}</span>
                 </span>
                 <span className="text-[10px] font-mono font-bold bg-indigo-500/20 text-indigo-300 px-2 py-0.5 rounded-full border border-indigo-500/30">
-                  SLOT READY
+                  {t.adminGateSlotReadyBadge}
                 </span>
               </div>
               <p className="text-[11px] text-slate-400 leading-tight">
-                حاوية مشفرة لمفاتيح التوقيع الرقمي القانوني ومزامنة القرارات المعتمدة.
+                {t.adminGateLegalDesc}
               </p>
             </div>
           </div>

@@ -53,6 +53,12 @@ export function getRateLimitConfig(configKey: string): RateLimitConfig {
         windowMs,
         categoryName: 'Governance Report Submissions',
       };
+    case 'authSensitive':
+      return {
+        maxRequests: Math.max(10, Math.floor(defaultMax / 4)),
+        windowMs,
+        categoryName: 'Authentication & Verification Endpoints',
+      };
     case 'generalApi':
     default:
       return {
@@ -63,10 +69,27 @@ export function getRateLimitConfig(configKey: string): RateLimitConfig {
   }
 }
 
+function extractTrustedClientIp(req: Request): string {
+  const trustProxy = process.env.TRUST_PROXY === 'true' || process.env.TRUST_PROXY === '1';
+  if (trustProxy) {
+    const xff = req.headers['x-forwarded-for'];
+    if (typeof xff === 'string' && xff.trim()) {
+      const parts = xff
+        .split(',')
+        .map((p) => p.trim())
+        .filter(Boolean);
+      if (parts.length > 0) {
+        return parts[parts.length - 1];
+      }
+    }
+  }
+  return req.ip || req.socket?.remoteAddress || 'anonymous-ip';
+}
+
 export function createRateLimiter(configKey: string) {
   return (req: Request, res: Response, next: NextFunction) => {
     const config = getRateLimitConfig(configKey);
-    const ip = req.headers['x-forwarded-for'] as string || req.ip || 'anonymous-ip';
+    const ip = extractTrustedClientIp(req);
     const clientKey = `${configKey}_${ip}`;
     const now = Date.now();
 

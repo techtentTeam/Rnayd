@@ -88,6 +88,8 @@ export interface Publisher {
   fieldProofType?: FieldProofType;
   evidenceNotes?: string;
   rubricScores?: RubricScores;
+  digitalHarmonyAccepted?: boolean;
+  harmonyAgreementSignedAt?: string;
 }
 
 /**

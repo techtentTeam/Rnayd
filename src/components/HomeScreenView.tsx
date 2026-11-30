@@ -11,7 +11,7 @@ import { CognitiveHelpButton } from './common/CognitiveHelpButton';
 
 interface HomeScreenViewProps {
   lang: Language;
-  onNavigateTab: (tab: string) => void;
+  onNavigateTab: (tab: string, context?: Record<string, unknown>) => void;
   totalPublishersCount: number;
   totalVisitsCount: number;
   dalalCount: number;
@@ -21,6 +21,8 @@ interface HomeScreenViewProps {
   onOpenBlogModal?: (sectionId?: string) => void;
   onOpenStoryUrl?: (url: string) => void;
 }
+
+const HOME_BLOGS_OPEN_KEY = 'noor_home_blogs_open';
 
 export const HomeScreenViewComponent: React.FC<HomeScreenViewProps> = ({
   lang,
@@ -38,7 +40,14 @@ export const HomeScreenViewComponent: React.FC<HomeScreenViewProps> = ({
   const isAr = lang === 'ar';
   const rtl = isRTL(lang);
   const ArrowIcon = rtl ? ArrowLeft : ArrowRight;
-  const [isBlogsOpen, setIsBlogsOpen] = useState(false);
+  const [isBlogsOpen, setIsBlogsOpen] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    try {
+      return window.sessionStorage.getItem(HOME_BLOGS_OPEN_KEY) === 'true';
+    } catch {
+      return false;
+    }
+  });
 
   const cqmLabels = useMemo(
     () => ({
@@ -52,7 +61,15 @@ export const HomeScreenViewComponent: React.FC<HomeScreenViewProps> = ({
   );
 
   const toggleBlogsAccordion = useCallback(() => {
-    setIsBlogsOpen((prev) => !prev);
+    setIsBlogsOpen((prev) => {
+      const next = !prev;
+      try {
+        window.sessionStorage.setItem(HOME_BLOGS_OPEN_KEY, String(next));
+      } catch {
+        // Ignore restricted session storage
+      }
+      return next;
+    });
   }, []);
 
   const handleOpenBlogModalClick = useCallback((e: React.MouseEvent) => {
@@ -112,13 +129,13 @@ export const HomeScreenViewComponent: React.FC<HomeScreenViewProps> = ({
   }
 
   return (
-    <div className="space-y-10 py-2">
+    <div className="space-y-4 sm:space-y-5 lg:space-y-6 py-0.5">
       {/* Hero Section */}
       <motion.section
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-        className="bg-gradient-to-b from-slate-900/95 via-slate-900/90 to-slate-950 border border-emerald-500/25 rounded-3xl p-6 md:p-12 shadow-2xl shadow-emerald-950/20 relative overflow-hidden group hover:border-emerald-500/40 transition-all duration-700"
+        className="bg-gradient-to-b from-slate-900/95 via-slate-900/90 to-slate-950 border border-emerald-500/25 rounded-2xl sm:rounded-3xl p-3.5 sm:p-5 lg:p-7 shadow-2xl shadow-emerald-950/20 relative overflow-hidden group hover:border-emerald-500/40 transition-all duration-700"
       >
         {/* Atmospheric Glow Accents */}
         <div className="absolute -top-32 -right-32 w-[28rem] h-[28rem] bg-emerald-500/15 rounded-full blur-[100px] pointer-events-none group-hover:bg-emerald-500/20 transition-all duration-1000"></div>
@@ -138,28 +155,28 @@ export const HomeScreenViewComponent: React.FC<HomeScreenViewProps> = ({
           />
         </div>
 
-        <div className="max-w-4xl mx-auto text-center space-y-6 relative z-10">
+        <div className="max-w-5xl mx-auto text-center space-y-3 sm:space-y-4 relative z-10">
           {/* Sovereign Glass Badge */}
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/30 text-xs font-bold shadow-sm backdrop-blur-md">
-            <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/30 text-[11px] sm:text-xs font-bold shadow-sm backdrop-blur-md">
+            <ShieldCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-400 shrink-0" />
             <span>{t.platformSubtitle}</span>
           </div>
 
           {/* Heading with Luminous Gradient */}
-          <h1 id="main-hero-title" className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-black tracking-tight leading-snug drop-shadow-sm flex items-center justify-center gap-3">
-            <Sparkles className="w-8 h-8 text-amber-400 shrink-0 animate-pulse" />
+          <h1 id="main-hero-title" className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-black tracking-tight leading-snug drop-shadow-sm flex items-center justify-center gap-2 sm:gap-3">
+            <Sparkles className="w-6 h-6 sm:w-7 sm:h-7 text-amber-400 shrink-0 animate-pulse" />
             <span className="bg-gradient-to-r from-white via-slate-100 to-emerald-200 bg-clip-text text-transparent whitespace-pre-line">
               {t.heroTitle}
             </span>
           </h1>
 
           {/* Core Human Statement in Frosted Glass Container */}
-          <p className="text-slate-200 text-sm md:text-base leading-relaxed max-w-3xl mx-auto font-medium bg-slate-950/60 backdrop-blur-md p-6 rounded-2xl border border-slate-800/80 shadow-inner whitespace-pre-line">
+          <p className="text-slate-200 text-xs sm:text-sm md:text-base leading-relaxed max-w-4xl mx-auto font-medium bg-slate-950/60 backdrop-blur-md p-3 sm:p-4 lg:p-5 rounded-xl sm:rounded-2xl border border-slate-800/80 shadow-inner whitespace-pre-line">
             {t.heroDescription}
           </p>
 
           {/* Non-Hosting Disclaimer */}
-          <div className="pt-2 flex items-center justify-center gap-2 text-xs text-slate-400 bg-slate-950/60 backdrop-blur-md py-2.5 px-5 rounded-xl max-w-xl mx-auto border border-slate-800/80">
+          <div className="flex items-center justify-center gap-2 text-[11px] sm:text-xs text-slate-400 bg-slate-950/60 backdrop-blur-md py-2 px-3.5 rounded-xl max-w-2xl mx-auto border border-slate-800/80">
             <Lock className="w-3.5 h-3.5 text-amber-400 shrink-0" />
             <span>
               {isAr
@@ -175,12 +192,12 @@ export const HomeScreenViewComponent: React.FC<HomeScreenViewProps> = ({
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.45, delay: 0.15, ease: [0.16, 1, 0.3, 1] }}
-        className="grid grid-cols-2 md:grid-cols-4 gap-4"
+        className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 lg:gap-4"
       >
         {statCards.map(({ key, cqmId, accent, borderClass, iconClass, Icon, value, label, title, purpose, controls, instructions }) => (
           <div
             key={key}
-            className={`relative bg-slate-900 border border-slate-800 ${borderClass} rounded-2xl p-5 text-center space-y-1 transition-all duration-300 hover:-translate-y-0.5 shadow-md`}
+            className={`relative bg-slate-900 border border-slate-800 ${borderClass} rounded-xl sm:rounded-2xl p-3 sm:p-4 text-center space-y-1 transition-all duration-300 hover:-translate-y-0.5 shadow-md`}
           >
             <div className={`absolute top-2.5 ${rtl ? 'left-2.5' : 'right-2.5'}`}>
               <CognitiveHelpButton
@@ -230,7 +247,7 @@ export const HomeScreenViewComponent: React.FC<HomeScreenViewProps> = ({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3.5 lg:gap-4">
           {sectorCards.map((card) => {
             const SectorIcon = card.Icon;
             return (
@@ -245,7 +262,7 @@ export const HomeScreenViewComponent: React.FC<HomeScreenViewProps> = ({
                     onNavigateTab(card.tab);
                   }
                 }}
-                className={`relative bg-slate-900 border border-slate-800 ${card.borderClass} rounded-2xl p-6 space-y-4 cursor-pointer transition-all duration-300 hover:-translate-y-1 group shadow-lg`}
+                className={`relative bg-slate-900 border border-slate-800 ${card.borderClass} rounded-xl sm:rounded-2xl p-3.5 sm:p-4 lg:p-5 space-y-2.5 sm:space-y-3 cursor-pointer transition-all duration-300 hover:-translate-y-1 group shadow-lg`}
               >
                 <div className={`absolute top-4 ${rtl ? 'left-4' : 'right-4'} z-10`}>
                   <CognitiveHelpButton
@@ -297,7 +314,7 @@ export const HomeScreenViewComponent: React.FC<HomeScreenViewProps> = ({
               toggleBlogsAccordion();
             }
           }}
-          className="p-5 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 cursor-pointer hover:bg-slate-800/30 transition select-none"
+          className="p-3.5 sm:p-4 lg:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 cursor-pointer hover:bg-slate-800/30 transition select-none"
         >
           <div className="space-y-1">
             <div className="flex items-center gap-2 flex-wrap">
@@ -363,7 +380,7 @@ export const HomeScreenViewComponent: React.FC<HomeScreenViewProps> = ({
               transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
               className="overflow-hidden border-t border-slate-800 bg-slate-950/30"
             >
-              <div className="p-5 sm:p-6 md:p-8">
+              <div className="p-3 sm:p-4 lg:p-5">
                 <HomeFeaturedBlogCards
                   lang={lang}
                   isAr={isAr}

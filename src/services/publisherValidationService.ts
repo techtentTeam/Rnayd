@@ -1,12 +1,12 @@
-import { Publisher } from '../types';
+import { Language, Publisher } from '../types';
 import {
   PublisherFormData,
   FormCleanData,
 } from './publisherEntityBuilder';
-import {
-  UNALLOWED_SHORTENERS,
-  PLATFORM_DOMAIN_MAP,
-} from './publisherUrlSecurity';
+import { sanitizeAndVerifyOutboundUrl } from './publisherUrlSecurity';
+import { getPublisherDictionary } from '../lib/i18n/publisher';
+import { getCanonicalChannelUrl } from '../lib/outboundSecurity';
+import { canonicalizeEmail, normalizePhoneDigits } from '../lib/identityNormalization';
 
 // Re-export modular URL security tools and entity builders for 100% backward compatibility
 export * from './publisherUrlSecurity';
@@ -32,6 +32,7 @@ export const INITIAL_PUBLISHER_FORM_DATA: PublisherFormData = {
   fieldProofType: 'GEO_VIDEO',
   evidenceLink: '',
   evidenceNotes: '',
+  digitalHarmonyAccepted: false,
 };
 
 export interface FormValidationResult {
@@ -53,8 +54,10 @@ export interface FormValidationResult {
 export function validatePublisherForm(
   formData: PublisherFormData,
   publishers: Publisher[],
-  isAr: boolean
+  isAr: boolean,
+  lang?: Language
 ): FormValidationResult {
+  const pDict = getPublisherDictionary(lang, isAr);
   const nameClean = formData.name.trim();
   const urlClean = formData.externalUrl.trim();
   const emailClean = formData.email.trim();
@@ -67,131 +70,93 @@ export function validatePublisherForm(
   if (!nameClean || !urlClean) {
     return {
       isValid: false,
-      error: isAr
-        ? 'يرجى استيفاء اسم القناة والرابط الإلكتروني بشكل صحيح'
-        : 'Please fill channel name and URL correctly',
+      error: pDict.valNameUrlRequired,
     };
   }
 
   if (!locationClean) {
     return {
       isValid: false,
-      error: isAr
-        ? 'يرجى إدخال التحديد الجغرافي للميدان (الموقع) لربطه بمنظومة التوثيق'
-        : 'Geographic location is required for field verification',
+      error: pDict.valLocationRequired,
     };
   }
 
   if (!emailClean && !phoneClean) {
     return {
       isValid: false,
-      error: isAr
-        ? 'إجباري: يرجى إدخال وسيلة تواصل معتمدة واحدة على الأقل (البريد الإلكتروني أو رقم الهاتف)'
-        : 'Required: At least one contact method (Email or Phone) is mandatory',
+      error: pDict.valContactRequired,
     };
   }
 
-  // 2. HTTPS Security Protocol Verification
-  if (!urlClean.toLowerCase().startsWith('https://')) {
+  // 2-4. Outbound URL Security Verification (HTTPS, anti-shortener, domain match, anti-homograph, anti-redirect)
+  const urlCheck = sanitizeAndVerifyOutboundUrl(urlClean, formData.platform);
+  if (!urlCheck.isValid || !urlCheck.safeUrl) {
+    const errorMsg =
+      urlCheck.violationType === 'INVALID_SCHEME'
+        ? pDict.valUrlHttps
+        : urlCheck.violationType === 'SHORTENER_BLOCKED'
+        ? pDict.valUrlShortener
+        : lang === 'ar' || (!lang && isAr)
+        ? urlCheck.errorAr || `${pDict.valUrlDomainFailed} (${formData.platform}).`
+        : `${pDict.valUrlDomainFailed} (${formData.platform}).`;
     return {
       isValid: false,
-      error: isAr
-        ? 'خطأ بروتوكول الأمان: يُشترط استخدام رابط مشفر وآمن يبدأ بـ HTTPS'
-        : 'Security protocol error: Must use secure HTTPS URL',
+      error: errorMsg,
     };
   }
+  const canonicalSafeUrl = urlCheck.safeUrl;
 
-  // 3. Deceptive / Shortened Link Protocol Check
-  const isShortened = UNALLOWED_SHORTENERS.some((s) => urlClean.toLowerCase().includes(s));
-  if (isShortened) {
-    return {
-      isValid: false,
-      error: isAr
-        ? 'خطأ في جودة الرابط: يُحظر استخدام روابط إعادة التوجيه المختصرة (مثل bit.ly)، يرجى إدخال رابط القناة المباشر'
-        : 'Direct channel URL required. Shortened/redirect URLs are prohibited.',
-    };
-  }
-
-  // 4. Platform-to-URL Address Alignment Verification
-  const targetPlatformDomains = PLATFORM_DOMAIN_MAP[formData.platform];
-  if (targetPlatformDomains) {
-    try {
-      const parsedUrl = new URL(urlClean);
-      const host = parsedUrl.hostname.toLowerCase();
-      const matchesPlatform = targetPlatformDomains.some(
-        (d) => host === d || host.endsWith('.' + d)
-      );
-      if (!matchesPlatform) {
-        return {
-          isValid: false,
-          error: isAr
-            ? `خطأ انتحال العناوين وتطابق النطاق: الرابط المُدخل لا ينتمي للنطاق الرسمي لمنصة (${formData.platform}). يرجى إدخال رابط معتمد وصحيح.`
-            : `Address mismatch error: The entered URL does not belong to the official domain of (${formData.platform}). Please enter a verified official address.`,
-        };
-      }
-    } catch {
-      return {
-        isValid: false,
-        error: isAr
-          ? 'خطأ في بنية العنوان: الرابط المُدخل غير صالح برمجياً'
-          : 'URL format error: The provided address is syntactically invalid',
-      };
-    }
-  }
-
-  // 5. Duplicate URL Check
+  // 5. Duplicate URL Check (canonicalized)
+  const incomingCanonicalUrl =
+    urlCheck.canonicalUrl || getCanonicalChannelUrl(canonicalSafeUrl, formData.platform);
   const existingUrlDuplicate = publishers.some(
-    (p) => p.externalUrl.toLowerCase() === urlClean.toLowerCase()
+    (p) => getCanonicalChannelUrl(p.externalUrl, p.platform) === incomingCanonicalUrl
   );
   if (existingUrlDuplicate) {
     return {
       isValid: false,
-      error: isAr
-        ? 'تنبيه الحوكمة: هذا الرابط مسجل مسبقاً في قاعدة بيانات القنوات الميدانية'
-        : 'Governance Alert: This channel URL is already registered in the database.',
+      error: pDict.valDuplicateUrl,
     };
   }
 
-  // 6. Anti-Farming Channel Quota Check (Max 3 channels per owner identity / email / phone)
+  // 6. Anti-Farming Channel Quota Check (Max 3 channels per owner identity / canonical email / phone)
   const ownerId = formData.ownerIdentityId?.trim();
+  const normEmail = canonicalizeEmail(emailClean);
+  const normPhone = normalizePhoneDigits(phoneClean);
   const publisherChannelsCount = publishers.filter(
     (p) =>
       (ownerId && p.ownerIdentityId === ownerId) ||
-      (emailClean && p.contactEmail?.toLowerCase() === emailClean.toLowerCase()) ||
-      (phoneClean && p.contactPhone === phoneClean)
+      (normEmail && canonicalizeEmail(p.contactEmail) === normEmail) ||
+      (normPhone && normalizePhoneDigits(p.contactPhone) === normPhone)
   ).length;
 
   if (publisherChannelsCount >= 3) {
     return {
       isValid: false,
-      error: isAr
-        ? 'تنبيه سقف القنوات: تم تجاوز الحد الأقصى المسموح به للقنوات لكل ناشر (3 قنوات كحد أقصى)'
-        : 'Channel Quota Limit: Maximum 3 registered channels allowed per publisher.',
+      error: pDict.valQuotaExceeded,
     };
   }
 
   // 7. Optional Field Evidence Link Validation (Protocol 12)
-  const evidenceLinkClean = formData.evidenceLink?.trim() || '';
-  if (evidenceLinkClean) {
-    if (!evidenceLinkClean.toLowerCase().startsWith('https://')) {
+  const rawEvidenceLink = formData.evidenceLink?.trim() || '';
+  let evidenceLinkClean = '';
+  if (rawEvidenceLink) {
+    const evCheck = sanitizeAndVerifyOutboundUrl(rawEvidenceLink);
+    if (!evCheck.isValid || !evCheck.safeUrl) {
       return {
         isValid: false,
-        error: isAr
-          ? 'خطأ في رابط الإثبات الميداني: يُشترط استخدام رابط آمن يبدأ بـ HTTPS'
-          : 'Evidence link must start with secure HTTPS',
+        error: lang === 'ar' || (!lang && isAr) ? evCheck.errorAr || pDict.valEvidenceHttps : pDict.valEvidenceHttps,
       };
     }
-    const isEvidenceShortened = UNALLOWED_SHORTENERS.some((s) =>
-      evidenceLinkClean.toLowerCase().includes(s)
-    );
-    if (isEvidenceShortened) {
-      return {
-        isValid: false,
-        error: isAr
-          ? 'خطأ في رابط الإثبات الميداني: يُحظر استخدام الروابط المختصرة في إثباتات الميدان'
-          : 'Shortened links are prohibited in field evidence',
-      };
-    }
+    evidenceLinkClean = evCheck.safeUrl;
+  }
+
+  // 8. Digital Harmony Agreement Signature Gate (Required before account activation)
+  if (formData.digitalHarmonyAccepted !== true) {
+    return {
+      isValid: false,
+      error: pDict.valHarmonyRequired,
+    };
   }
 
   return {
@@ -199,7 +164,7 @@ export function validatePublisherForm(
     error: null,
     cleanData: {
       name: nameClean,
-      url: urlClean,
+      url: canonicalSafeUrl,
       email: emailClean,
       phone: phoneClean,
       location: locationClean,
@@ -209,4 +174,82 @@ export function validatePublisherForm(
       evidenceNotes: formData.evidenceNotes?.trim() || undefined,
     },
   };
+}
+
+export function resolvePublisherLoginEmail(rawQuery: string): string {
+  const emailLower = rawQuery.trim().toLowerCase();
+  if (!emailLower || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailLower)) {
+    return '';
+  }
+  return emailLower;
+}
+
+export function mapPublisherAuthError(
+  errorCode: string | undefined,
+  mode: 'LOGIN' | 'REGISTER',
+  t: {
+    authErrAccountLocked: string;
+    authErrRateLimited: string;
+    csAuthErrInvalidCreds: string;
+    csAuthErrDuplicateEmail: string;
+    csAuthErrPassword: string;
+    csAuthErrServer: string;
+  }
+): string {
+  if (errorCode === 'ACCOUNT_LOCKED') return t.authErrAccountLocked;
+  if (errorCode === 'HTTP_429' || errorCode === 'Too Many Requests' || errorCode === 'RATE_LIMITED') {
+    return t.authErrRateLimited;
+  }
+  if (mode === 'LOGIN') {
+    return errorCode === 'INVALID_CREDENTIALS' ? t.csAuthErrInvalidCreds : t.csAuthErrServer;
+  }
+  if (errorCode === 'ACCOUNT_ALREADY_EXISTS') return t.csAuthErrDuplicateEmail;
+  if (
+    errorCode === 'WEAK_PASSWORD' ||
+    errorCode === 'COMMON_PASSWORD' ||
+    errorCode === 'PASSWORD_TOO_LONG'
+  ) {
+    return t.csAuthErrPassword;
+  }
+  return t.csAuthErrServer;
+}
+
+export function mapPublisherV1RegisterError(
+  errorCode: string | undefined,
+  rawError: string | undefined,
+  isAr: boolean,
+  fallbackServerError: string,
+  lang?: Language
+): string {
+  const pDict = getPublisherDictionary(lang, isAr);
+  if (errorCode === 'CHANNEL_QUOTA_EXCEEDED') {
+    return pDict.valV1QuotaReached;
+  }
+  if (errorCode === 'DUPLICATE_CHANNEL_URL') {
+    return pDict.valV1DuplicateUrl;
+  }
+  return rawError || fallbackServerError;
+}
+
+export function loadPublisherFormDraft(storageKey: string): PublisherFormData {
+  if (typeof window === 'undefined') return INITIAL_PUBLISHER_FORM_DATA;
+  try {
+    const raw = window.localStorage.getItem(storageKey);
+    if (!raw) return INITIAL_PUBLISHER_FORM_DATA;
+    const saved = JSON.parse(raw) as Partial<PublisherFormData>;
+    const { accountPassword: _omit, ...safeSaved } = saved;
+    return { ...INITIAL_PUBLISHER_FORM_DATA, ...safeSaved };
+  } catch {
+    return INITIAL_PUBLISHER_FORM_DATA;
+  }
+}
+
+export function savePublisherFormDraft(storageKey: string, data: PublisherFormData): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const { accountPassword: _omit, ...draftWithoutPwd } = data;
+    window.localStorage.setItem(storageKey, JSON.stringify(draftWithoutPwd));
+  } catch {
+    // Ignore restricted local storage
+  }
 }

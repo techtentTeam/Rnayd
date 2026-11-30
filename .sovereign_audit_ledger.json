@@ -1,0 +1,2941 @@
+[
+  {
+    "id": "audit-1-1795252995607",
+    "sequenceNumber": 1,
+    "serverTimestamp": "2026-11-21T09:23:15.607Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_SUBMITTED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795252995607-1mgq",
+      "changedFields": [
+        "name"
+      ],
+      "publisherVersion": 2
+    },
+    "previousHash": "8ef45e5e08d2fef1708effdb982872fd55e54dad6856c3af448c984b758f1880",
+    "recordHash": "68ed46334364e58bf94ac8a1dbd30aa0993d984b0532640a24a150b0131325b8"
+  },
+  {
+    "id": "audit-2-1795252995634",
+    "sequenceNumber": 2,
+    "serverTimestamp": "2026-11-21T09:23:15.633Z",
+    "actor": "ADMIN_MFA:admin-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_APPROVED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795252995607-1mgq",
+      "reviewerNotes": "معتمد بعد المراجعة الحوكمية",
+      "publisherVersion": 3
+    },
+    "previousHash": "68ed46334364e58bf94ac8a1dbd30aa0993d984b0532640a24a150b0131325b8",
+    "recordHash": "6e74e221e4e65fb8c594e4e1766809f7ba89e3d26c7a1a7d1e5f43915a99c7f2"
+  },
+  {
+    "id": "audit-3-1795253083938",
+    "sequenceNumber": 3,
+    "serverTimestamp": "2026-11-21T09:24:43.938Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_SUBMITTED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795253083938-txg2",
+      "changedFields": [
+        "name"
+      ],
+      "publisherVersion": 2
+    },
+    "previousHash": "6e74e221e4e65fb8c594e4e1766809f7ba89e3d26c7a1a7d1e5f43915a99c7f2",
+    "recordHash": "f0dba40ccd39224c032c52e6df543d392b6970bc5b7f170d61aab64d51362961"
+  },
+  {
+    "id": "audit-4-1795253083954",
+    "sequenceNumber": 4,
+    "serverTimestamp": "2026-11-21T09:24:43.954Z",
+    "actor": "ADMIN_MFA:admin-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_APPROVED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795253083938-txg2",
+      "reviewerNotes": "معتمد بعد المراجعة الحوكمية",
+      "publisherVersion": 3
+    },
+    "previousHash": "f0dba40ccd39224c032c52e6df543d392b6970bc5b7f170d61aab64d51362961",
+    "recordHash": "93891ae777d0bf58864b25263c03ed2b84ef5f5468f212834ac3f74921351e6d"
+  },
+  {
+    "id": "audit-5-1795253188113",
+    "sequenceNumber": 5,
+    "serverTimestamp": "2026-11-21T09:26:28.113Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_SUBMITTED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795253188113-o5ow",
+      "changedFields": [
+        "name"
+      ],
+      "publisherVersion": 2
+    },
+    "previousHash": "93891ae777d0bf58864b25263c03ed2b84ef5f5468f212834ac3f74921351e6d",
+    "recordHash": "cfdfa6b50a5c428f48a4fdd4bc3bb283a3a23aff0a62ff89c17f720b6aa5ed6c"
+  },
+  {
+    "id": "audit-6-1795253188132",
+    "sequenceNumber": 6,
+    "serverTimestamp": "2026-11-21T09:26:28.131Z",
+    "actor": "ADMIN_MFA:admin-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_APPROVED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795253188113-o5ow",
+      "reviewerNotes": "معتمد بعد المراجعة الحوكمية",
+      "publisherVersion": 3
+    },
+    "previousHash": "cfdfa6b50a5c428f48a4fdd4bc3bb283a3a23aff0a62ff89c17f720b6aa5ed6c",
+    "recordHash": "4d8baeca81991a4c7f09bf4fd1180a0bceca4d9def4e20ccb00e41678f835b5c"
+  },
+  {
+    "id": "audit-7-1795489124429",
+    "sequenceNumber": 7,
+    "serverTimestamp": "2026-11-24T02:58:44.429Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_SUBMITTED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795489124428-l1dc",
+      "changedFields": [
+        "name"
+      ],
+      "publisherVersion": 2
+    },
+    "previousHash": "4d8baeca81991a4c7f09bf4fd1180a0bceca4d9def4e20ccb00e41678f835b5c",
+    "recordHash": "30588e2db1b021d0826d3313ec268615b04119666be4eb9a1da1afc3b07ee2c4"
+  },
+  {
+    "id": "audit-8-1795489124445",
+    "sequenceNumber": 8,
+    "serverTimestamp": "2026-11-24T02:58:44.445Z",
+    "actor": "ADMIN_MFA:admin-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_APPROVED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795489124428-l1dc",
+      "reviewerNotes": "معتمد بعد المراجعة الحوكمية",
+      "publisherVersion": 3
+    },
+    "previousHash": "30588e2db1b021d0826d3313ec268615b04119666be4eb9a1da1afc3b07ee2c4",
+    "recordHash": "43c3df22de994b87734eeb6f7f8cd1d48006f8fb28832372b47dd41c4286480c"
+  },
+  {
+    "id": "audit-9-1795489161665",
+    "sequenceNumber": 9,
+    "serverTimestamp": "2026-11-24T02:59:21.665Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_SUBMITTED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795489161665-b8ty",
+      "changedFields": [
+        "name"
+      ],
+      "publisherVersion": 2
+    },
+    "previousHash": "43c3df22de994b87734eeb6f7f8cd1d48006f8fb28832372b47dd41c4286480c",
+    "recordHash": "4f21e9ba7bd144302895a58265d440956fc881332bef94ec0ab914c1a24c5e5e"
+  },
+  {
+    "id": "audit-10-1795489161700",
+    "sequenceNumber": 10,
+    "serverTimestamp": "2026-11-24T02:59:21.700Z",
+    "actor": "ADMIN_MFA:admin-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_APPROVED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795489161665-b8ty",
+      "reviewerNotes": "معتمد بعد المراجعة الحوكمية",
+      "publisherVersion": 3
+    },
+    "previousHash": "4f21e9ba7bd144302895a58265d440956fc881332bef94ec0ab914c1a24c5e5e",
+    "recordHash": "0ec505a61b19574ceb0fd9b7fdfe037afc7940c21955de3eb354832a0bf5fe1b"
+  },
+  {
+    "id": "audit-11-1795489479169",
+    "sequenceNumber": 11,
+    "serverTimestamp": "2026-11-24T03:04:39.169Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_SUBMITTED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795489479168-ydby",
+      "changedFields": [
+        "name"
+      ],
+      "publisherVersion": 2
+    },
+    "previousHash": "0ec505a61b19574ceb0fd9b7fdfe037afc7940c21955de3eb354832a0bf5fe1b",
+    "recordHash": "505e68248ed8942d968e5f8e986e1125e0a57be1269636e0db893809d0abfc84"
+  },
+  {
+    "id": "audit-12-1795489479190",
+    "sequenceNumber": 12,
+    "serverTimestamp": "2026-11-24T03:04:39.190Z",
+    "actor": "ADMIN_MFA:admin-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_APPROVED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795489479168-ydby",
+      "reviewerNotes": "معتمد بعد المراجعة الحوكمية",
+      "publisherVersion": 3
+    },
+    "previousHash": "505e68248ed8942d968e5f8e986e1125e0a57be1269636e0db893809d0abfc84",
+    "recordHash": "73db681f464ae7f4b573a2997c89a3bf3bb468507df3d304d407aca0be8bc0bb"
+  },
+  {
+    "id": "audit-13-1795489553284",
+    "sequenceNumber": 13,
+    "serverTimestamp": "2026-11-24T03:05:53.284Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_SUBMITTED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795489553284-i2nw",
+      "changedFields": [
+        "name"
+      ],
+      "publisherVersion": 2
+    },
+    "previousHash": "73db681f464ae7f4b573a2997c89a3bf3bb468507df3d304d407aca0be8bc0bb",
+    "recordHash": "ad9ecbac7b44e2dc1471ad60b750e223025bdde8a8642c311582fe91685f61bd"
+  },
+  {
+    "id": "audit-14-1795489553297",
+    "sequenceNumber": 14,
+    "serverTimestamp": "2026-11-24T03:05:53.297Z",
+    "actor": "ADMIN_MFA:admin-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_APPROVED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795489553284-i2nw",
+      "reviewerNotes": "معتمد بعد المراجعة الحوكمية",
+      "publisherVersion": 3
+    },
+    "previousHash": "ad9ecbac7b44e2dc1471ad60b750e223025bdde8a8642c311582fe91685f61bd",
+    "recordHash": "2ac3a3cdd3d0efb38330afa21dc1345470370ed85b7f2040d79644cb70db8f72"
+  },
+  {
+    "id": "audit-15-1795489876384",
+    "sequenceNumber": 15,
+    "serverTimestamp": "2026-11-24T03:11:16.384Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_SUBMITTED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795489876383-c45d",
+      "changedFields": [
+        "name"
+      ],
+      "publisherVersion": 2
+    },
+    "previousHash": "2ac3a3cdd3d0efb38330afa21dc1345470370ed85b7f2040d79644cb70db8f72",
+    "recordHash": "fa65ee30a3fec9aa2eb94c0918846425aca60c3a8e40d2623d31c2ee23d0a913"
+  },
+  {
+    "id": "audit-16-1795489876396",
+    "sequenceNumber": 16,
+    "serverTimestamp": "2026-11-24T03:11:16.396Z",
+    "actor": "ADMIN_MFA:admin-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_APPROVED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795489876383-c45d",
+      "reviewerNotes": "معتمد بعد المراجعة الحوكمية",
+      "publisherVersion": 3
+    },
+    "previousHash": "fa65ee30a3fec9aa2eb94c0918846425aca60c3a8e40d2623d31c2ee23d0a913",
+    "recordHash": "e2c01fa1685cf5a55318b52895e0f924410968af0b7f73da055249a688324061"
+  },
+  {
+    "id": "audit-17-1795490141800",
+    "sequenceNumber": 17,
+    "serverTimestamp": "2026-11-24T03:15:41.800Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_SUBMITTED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795490141800-4eqa",
+      "changedFields": [
+        "name"
+      ],
+      "publisherVersion": 2
+    },
+    "previousHash": "e2c01fa1685cf5a55318b52895e0f924410968af0b7f73da055249a688324061",
+    "recordHash": "9105977065f8bf9d026a353d9a53fc71687690de1039c2edad78833197e879d8"
+  },
+  {
+    "id": "audit-18-1795490141867",
+    "sequenceNumber": 18,
+    "serverTimestamp": "2026-11-24T03:15:41.867Z",
+    "actor": "ADMIN_MFA:admin-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_APPROVED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795490141800-4eqa",
+      "reviewerNotes": "معتمد بعد المراجعة الحوكمية",
+      "publisherVersion": 3
+    },
+    "previousHash": "9105977065f8bf9d026a353d9a53fc71687690de1039c2edad78833197e879d8",
+    "recordHash": "3cc252d807e71f7caf655fc693cc45d4f332250aa033385f3661ece376ba0b08"
+  },
+  {
+    "id": "audit-19-1795490494410",
+    "sequenceNumber": 19,
+    "serverTimestamp": "2026-11-24T03:21:34.410Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_SUBMITTED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795490494410-2dhj",
+      "changedFields": [
+        "name"
+      ],
+      "publisherVersion": 2
+    },
+    "previousHash": "3cc252d807e71f7caf655fc693cc45d4f332250aa033385f3661ece376ba0b08",
+    "recordHash": "fcd46b1e0cdfecf2d53d67fbe69773969e26a5e7a09b4fd0bcf7768d7552465f"
+  },
+  {
+    "id": "audit-20-1795490494467",
+    "sequenceNumber": 20,
+    "serverTimestamp": "2026-11-24T03:21:34.467Z",
+    "actor": "ADMIN_MFA:admin-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_APPROVED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795490494410-2dhj",
+      "reviewerNotes": "معتمد بعد المراجعة الحوكمية",
+      "publisherVersion": 3
+    },
+    "previousHash": "fcd46b1e0cdfecf2d53d67fbe69773969e26a5e7a09b4fd0bcf7768d7552465f",
+    "recordHash": "307ea3db1b77ffcc011efd932eac6b180f25530a4b7d27ece069e456b288e88a"
+  },
+  {
+    "id": "audit-21-1795490797498",
+    "sequenceNumber": 21,
+    "serverTimestamp": "2026-11-24T03:26:37.498Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_SUBMITTED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795490797497-rv1u",
+      "changedFields": [
+        "name"
+      ],
+      "publisherVersion": 2
+    },
+    "previousHash": "307ea3db1b77ffcc011efd932eac6b180f25530a4b7d27ece069e456b288e88a",
+    "recordHash": "83c6fce7cc5bd752400d8f3f5ab1293f7b28ead44f76c4f6484f58e853420d77"
+  },
+  {
+    "id": "audit-22-1795490797571",
+    "sequenceNumber": 22,
+    "serverTimestamp": "2026-11-24T03:26:37.571Z",
+    "actor": "ADMIN_MFA:admin-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_APPROVED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795490797497-rv1u",
+      "reviewerNotes": "معتمد بعد المراجعة الحوكمية",
+      "publisherVersion": 3
+    },
+    "previousHash": "83c6fce7cc5bd752400d8f3f5ab1293f7b28ead44f76c4f6484f58e853420d77",
+    "recordHash": "b2db9139a48c48b69371524404ac83f5e8a0c84b5cfb18d257f17c39cf12dd18"
+  },
+  {
+    "id": "audit-23-1795491121866",
+    "sequenceNumber": 23,
+    "serverTimestamp": "2026-11-24T03:32:01.866Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_SUBMITTED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795491121865-9cwc",
+      "changedFields": [
+        "name"
+      ],
+      "publisherVersion": 2
+    },
+    "previousHash": "b2db9139a48c48b69371524404ac83f5e8a0c84b5cfb18d257f17c39cf12dd18",
+    "recordHash": "2bd3e579c503f142cc513db5b374c1d401705868758714b671f38b9dbc7b3867"
+  },
+  {
+    "id": "audit-24-1795491121879",
+    "sequenceNumber": 24,
+    "serverTimestamp": "2026-11-24T03:32:01.879Z",
+    "actor": "ADMIN_MFA:admin-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_APPROVED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795491121865-9cwc",
+      "reviewerNotes": "معتمد بعد المراجعة الحوكمية",
+      "publisherVersion": 3
+    },
+    "previousHash": "2bd3e579c503f142cc513db5b374c1d401705868758714b671f38b9dbc7b3867",
+    "recordHash": "f35f0d42b6e586d8daa3facefecb48a52eccc346dc49896dd01b9c88de3be367"
+  },
+  {
+    "id": "audit-25-1795491360868",
+    "sequenceNumber": 25,
+    "serverTimestamp": "2026-11-24T03:36:00.868Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_SUBMITTED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795491360867-uk2e",
+      "changedFields": [
+        "name"
+      ],
+      "publisherVersion": 2
+    },
+    "previousHash": "f35f0d42b6e586d8daa3facefecb48a52eccc346dc49896dd01b9c88de3be367",
+    "recordHash": "b6fb8cd07a07f32e8f934044819b5742b19b279c30397302a4fd52886924a287"
+  },
+  {
+    "id": "audit-26-1795491360881",
+    "sequenceNumber": 26,
+    "serverTimestamp": "2026-11-24T03:36:00.881Z",
+    "actor": "ADMIN_MFA:admin-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_APPROVED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795491360867-uk2e",
+      "reviewerNotes": "معتمد بعد المراجعة الحوكمية",
+      "publisherVersion": 3
+    },
+    "previousHash": "b6fb8cd07a07f32e8f934044819b5742b19b279c30397302a4fd52886924a287",
+    "recordHash": "b3564a8dff4feef1170f0febf244ed10c9816ed2cd9889ec035d6e3e78395eb0"
+  },
+  {
+    "id": "audit-27-1795491798467",
+    "sequenceNumber": 27,
+    "serverTimestamp": "2026-11-24T03:43:18.466Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_SUBMITTED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795491798466-3zih",
+      "changedFields": [
+        "name"
+      ],
+      "publisherVersion": 2
+    },
+    "previousHash": "b3564a8dff4feef1170f0febf244ed10c9816ed2cd9889ec035d6e3e78395eb0",
+    "recordHash": "33a948468ee53f3834f807be9e8e0a78f5107e5f0fea424f433bdd723c73e77d"
+  },
+  {
+    "id": "audit-28-1795491798488",
+    "sequenceNumber": 28,
+    "serverTimestamp": "2026-11-24T03:43:18.487Z",
+    "actor": "ADMIN_MFA:admin-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_APPROVED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795491798466-3zih",
+      "reviewerNotes": "معتمد بعد المراجعة الحوكمية",
+      "publisherVersion": 3
+    },
+    "previousHash": "33a948468ee53f3834f807be9e8e0a78f5107e5f0fea424f433bdd723c73e77d",
+    "recordHash": "975f49f3c76ade63935ca2414c99f642adbc513e6450412354a144cfe7b849b5"
+  },
+  {
+    "id": "audit-29-1795491881891",
+    "sequenceNumber": 29,
+    "serverTimestamp": "2026-11-24T03:44:41.891Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_SUBMITTED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795491881891-m6mu",
+      "changedFields": [
+        "name"
+      ],
+      "publisherVersion": 2
+    },
+    "previousHash": "975f49f3c76ade63935ca2414c99f642adbc513e6450412354a144cfe7b849b5",
+    "recordHash": "8b2482e1c1f545234ca26d4253f3d111b3ba9dcdd831c47aff833aef92528c5b"
+  },
+  {
+    "id": "audit-30-1795491881907",
+    "sequenceNumber": 30,
+    "serverTimestamp": "2026-11-24T03:44:41.907Z",
+    "actor": "ADMIN_MFA:admin-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_APPROVED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795491881891-m6mu",
+      "reviewerNotes": "معتمد بعد المراجعة الحوكمية",
+      "publisherVersion": 3
+    },
+    "previousHash": "8b2482e1c1f545234ca26d4253f3d111b3ba9dcdd831c47aff833aef92528c5b",
+    "recordHash": "b855c3f93201e66e6a757436e6cc82ed4d7702b7f0c209227cfc7bc1473a5ebc"
+  },
+  {
+    "id": "audit-31-1795492343589",
+    "sequenceNumber": 31,
+    "serverTimestamp": "2026-11-24T03:52:23.589Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_SUBMITTED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795492343588-t7k7",
+      "changedFields": [
+        "name"
+      ],
+      "publisherVersion": 2
+    },
+    "previousHash": "b855c3f93201e66e6a757436e6cc82ed4d7702b7f0c209227cfc7bc1473a5ebc",
+    "recordHash": "ef12cc45c8a275338cc14201e215099f635f310c00c1af5f3d993022db28f900"
+  },
+  {
+    "id": "audit-32-1795492343603",
+    "sequenceNumber": 32,
+    "serverTimestamp": "2026-11-24T03:52:23.603Z",
+    "actor": "ADMIN_MFA:admin-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_APPROVED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795492343588-t7k7",
+      "reviewerNotes": "معتمد بعد المراجعة الحوكمية",
+      "publisherVersion": 3
+    },
+    "previousHash": "ef12cc45c8a275338cc14201e215099f635f310c00c1af5f3d993022db28f900",
+    "recordHash": "a39051217fec27ed3a88e425a32b6431d4d1be7e1c90d820e9a3b3f52144a728"
+  },
+  {
+    "id": "audit-33-1795492609905",
+    "sequenceNumber": 33,
+    "serverTimestamp": "2026-11-24T03:56:49.905Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_SUBMITTED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795492609905-f5t1",
+      "changedFields": [
+        "name"
+      ],
+      "publisherVersion": 2
+    },
+    "previousHash": "a39051217fec27ed3a88e425a32b6431d4d1be7e1c90d820e9a3b3f52144a728",
+    "recordHash": "e4df8487df9832313bcb41836f4ba52e8eb0955e20b98478796792af58ccdf20"
+  },
+  {
+    "id": "audit-34-1795492609963",
+    "sequenceNumber": 34,
+    "serverTimestamp": "2026-11-24T03:56:49.963Z",
+    "actor": "ADMIN_MFA:admin-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_APPROVED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795492609905-f5t1",
+      "reviewerNotes": "معتمد بعد المراجعة الحوكمية",
+      "publisherVersion": 3
+    },
+    "previousHash": "e4df8487df9832313bcb41836f4ba52e8eb0955e20b98478796792af58ccdf20",
+    "recordHash": "03b4462195cd6b5b2d3f6a737a5fc6f7545061b1225e837577d2b8c7ecdf3194"
+  },
+  {
+    "id": "audit-35-1795569092227",
+    "sequenceNumber": 35,
+    "serverTimestamp": "2026-11-25T01:11:32.227Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_SUBMITTED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795569092227-ev24",
+      "changedFields": [
+        "name"
+      ],
+      "publisherVersion": 2
+    },
+    "previousHash": "03b4462195cd6b5b2d3f6a737a5fc6f7545061b1225e837577d2b8c7ecdf3194",
+    "recordHash": "a34a33109330d8c22485e9ff4d66a3d49271f5b5675f20fe540366a51100180e"
+  },
+  {
+    "id": "audit-36-1795569092245",
+    "sequenceNumber": 36,
+    "serverTimestamp": "2026-11-25T01:11:32.245Z",
+    "actor": "ADMIN_MFA:admin-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_APPROVED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795569092227-ev24",
+      "reviewerNotes": "معتمد بعد المراجعة الحوكمية",
+      "publisherVersion": 3
+    },
+    "previousHash": "a34a33109330d8c22485e9ff4d66a3d49271f5b5675f20fe540366a51100180e",
+    "recordHash": "4fd434a4e651cc3b41bb4a0d4d0bd7dd846a1bcde12be12b5a87344791c458ec"
+  },
+  {
+    "id": "audit-37-1795569219499",
+    "sequenceNumber": 37,
+    "serverTimestamp": "2026-11-25T01:13:39.499Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_SUBMITTED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795569219499-g07z",
+      "changedFields": [
+        "name"
+      ],
+      "publisherVersion": 2
+    },
+    "previousHash": "4fd434a4e651cc3b41bb4a0d4d0bd7dd846a1bcde12be12b5a87344791c458ec",
+    "recordHash": "a9e9055efe49aec8f1f07c080b89f9aeba8e1bae5f9e686250d04cc22290db23"
+  },
+  {
+    "id": "audit-38-1795569219512",
+    "sequenceNumber": 38,
+    "serverTimestamp": "2026-11-25T01:13:39.512Z",
+    "actor": "ADMIN_MFA:admin-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_APPROVED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795569219499-g07z",
+      "reviewerNotes": "معتمد بعد المراجعة الحوكمية",
+      "publisherVersion": 3
+    },
+    "previousHash": "a9e9055efe49aec8f1f07c080b89f9aeba8e1bae5f9e686250d04cc22290db23",
+    "recordHash": "fbcf29b18c02fef17c68e2488f4a0d289a4313d4fd050539d04fbba8a48a04e3"
+  },
+  {
+    "id": "audit-39-1795571127277",
+    "sequenceNumber": 39,
+    "serverTimestamp": "2026-11-25T01:45:27.277Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_SUBMITTED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795571127276-2x0l",
+      "changedFields": [
+        "name"
+      ],
+      "publisherVersion": 2
+    },
+    "previousHash": "fbcf29b18c02fef17c68e2488f4a0d289a4313d4fd050539d04fbba8a48a04e3",
+    "recordHash": "9d56196bddc571a9074fc04ad6bb0f74efb0c65ca82de3f43c728f13e1e96fbc"
+  },
+  {
+    "id": "audit-40-1795571127293",
+    "sequenceNumber": 40,
+    "serverTimestamp": "2026-11-25T01:45:27.293Z",
+    "actor": "ADMIN_MFA:admin-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_APPROVED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795571127276-2x0l",
+      "reviewerNotes": "معتمد بعد المراجعة الحوكمية",
+      "publisherVersion": 3
+    },
+    "previousHash": "9d56196bddc571a9074fc04ad6bb0f74efb0c65ca82de3f43c728f13e1e96fbc",
+    "recordHash": "93a4a18f2a7f4000fa5eaadf944c615b16201a672f7f951ce8dcbb5db57aa392"
+  },
+  {
+    "id": "audit-41-1795571183569",
+    "sequenceNumber": 41,
+    "serverTimestamp": "2026-11-25T01:46:23.569Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_SUBMITTED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795571183568-g33n",
+      "changedFields": [
+        "name"
+      ],
+      "publisherVersion": 2
+    },
+    "previousHash": "93a4a18f2a7f4000fa5eaadf944c615b16201a672f7f951ce8dcbb5db57aa392",
+    "recordHash": "f857daae40230aae0e3d7dd1afd0726e92661f826354d309d3ae4958f751f320"
+  },
+  {
+    "id": "audit-42-1795571183635",
+    "sequenceNumber": 42,
+    "serverTimestamp": "2026-11-25T01:46:23.635Z",
+    "actor": "ADMIN_MFA:admin-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_APPROVED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795571183568-g33n",
+      "reviewerNotes": "معتمد بعد المراجعة الحوكمية",
+      "publisherVersion": 3
+    },
+    "previousHash": "f857daae40230aae0e3d7dd1afd0726e92661f826354d309d3ae4958f751f320",
+    "recordHash": "ddf2b85ac56322d0c18adf69beac22db7616b9d81f496da3ce454ddde222c80b"
+  },
+  {
+    "id": "audit-43-1795571273044",
+    "sequenceNumber": 43,
+    "serverTimestamp": "2026-11-25T01:47:53.044Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_SUBMITTED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795571273044-ciql",
+      "changedFields": [
+        "name"
+      ],
+      "publisherVersion": 2
+    },
+    "previousHash": "ddf2b85ac56322d0c18adf69beac22db7616b9d81f496da3ce454ddde222c80b",
+    "recordHash": "e99d4e1f884c3249477acf9b15a2294a2b281cbe304701dcd181f86b5a676efe"
+  },
+  {
+    "id": "audit-44-1795571273058",
+    "sequenceNumber": 44,
+    "serverTimestamp": "2026-11-25T01:47:53.058Z",
+    "actor": "ADMIN_MFA:admin-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_APPROVED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795571273044-ciql",
+      "reviewerNotes": "معتمد بعد المراجعة الحوكمية",
+      "publisherVersion": 3
+    },
+    "previousHash": "e99d4e1f884c3249477acf9b15a2294a2b281cbe304701dcd181f86b5a676efe",
+    "recordHash": "96a8da8940de6ad4ccf5f446a117bb2dc7d3f4be4f5528c74a308ffc3dc1443e"
+  },
+  {
+    "id": "audit-45-1795573354154",
+    "sequenceNumber": 45,
+    "serverTimestamp": "2026-11-25T02:22:34.154Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_SUBMITTED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795573354153-c3qu",
+      "changedFields": [
+        "name"
+      ],
+      "publisherVersion": 2
+    },
+    "previousHash": "96a8da8940de6ad4ccf5f446a117bb2dc7d3f4be4f5528c74a308ffc3dc1443e",
+    "recordHash": "f834d778eb1ba3fd2a2f643b3f8bccb45b4536630977a0c4090782af82e95e1d"
+  },
+  {
+    "id": "audit-46-1795573354236",
+    "sequenceNumber": 46,
+    "serverTimestamp": "2026-11-25T02:22:34.235Z",
+    "actor": "ADMIN_MFA:admin-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_APPROVED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795573354153-c3qu",
+      "reviewerNotes": "معتمد بعد المراجعة الحوكمية",
+      "publisherVersion": 3
+    },
+    "previousHash": "f834d778eb1ba3fd2a2f643b3f8bccb45b4536630977a0c4090782af82e95e1d",
+    "recordHash": "4dd822df6c475f5488795899a727f4118e0e1e9f5f965af25a02fbe426d7aa52"
+  },
+  {
+    "id": "audit-47-1795573439069",
+    "sequenceNumber": 47,
+    "serverTimestamp": "2026-11-25T02:23:59.069Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_SUBMITTED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795573439068-f08h",
+      "changedFields": [
+        "name"
+      ],
+      "publisherVersion": 2
+    },
+    "previousHash": "4dd822df6c475f5488795899a727f4118e0e1e9f5f965af25a02fbe426d7aa52",
+    "recordHash": "219dffccc13e1423a0dc00bd978b2ab592971f3c7e7acd2b838b7934a4f22c36"
+  },
+  {
+    "id": "audit-48-1795573439133",
+    "sequenceNumber": 48,
+    "serverTimestamp": "2026-11-25T02:23:59.133Z",
+    "actor": "ADMIN_MFA:admin-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_APPROVED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795573439068-f08h",
+      "reviewerNotes": "معتمد بعد المراجعة الحوكمية",
+      "publisherVersion": 3
+    },
+    "previousHash": "219dffccc13e1423a0dc00bd978b2ab592971f3c7e7acd2b838b7934a4f22c36",
+    "recordHash": "bdc518a3ed11ab2d0c22a232292d8e23683f864ca1d75ade4ed92ff2d69b6497"
+  },
+  {
+    "id": "audit-49-1795573642230",
+    "sequenceNumber": 49,
+    "serverTimestamp": "2026-11-25T02:27:22.230Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_SUBMITTED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795573642230-4ejb",
+      "changedFields": [
+        "name"
+      ],
+      "publisherVersion": 2
+    },
+    "previousHash": "bdc518a3ed11ab2d0c22a232292d8e23683f864ca1d75ade4ed92ff2d69b6497",
+    "recordHash": "552b16a48950d4f3a1931f5d1ebc1d56b6841c32310d118a6814ae82b72dee31"
+  },
+  {
+    "id": "audit-50-1795573642249",
+    "sequenceNumber": 50,
+    "serverTimestamp": "2026-11-25T02:27:22.248Z",
+    "actor": "ADMIN_MFA:admin-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_APPROVED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795573642230-4ejb",
+      "reviewerNotes": "معتمد بعد المراجعة الحوكمية",
+      "publisherVersion": 3
+    },
+    "previousHash": "552b16a48950d4f3a1931f5d1ebc1d56b6841c32310d118a6814ae82b72dee31",
+    "recordHash": "2c95d91ba8087e81624dfc9f356265ea88636e7b41e8e6c4ca40ee9f83132927"
+  },
+  {
+    "id": "audit-51-1795573749855",
+    "sequenceNumber": 51,
+    "serverTimestamp": "2026-11-25T02:29:09.855Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_SUBMITTED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795573749855-lere",
+      "changedFields": [
+        "name"
+      ],
+      "publisherVersion": 2
+    },
+    "previousHash": "2c95d91ba8087e81624dfc9f356265ea88636e7b41e8e6c4ca40ee9f83132927",
+    "recordHash": "3165be60f1358ac06d4e9748e8bce1afd70b278c0b69d297f0f4d646896e5e18"
+  },
+  {
+    "id": "audit-52-1795573749870",
+    "sequenceNumber": 52,
+    "serverTimestamp": "2026-11-25T02:29:09.870Z",
+    "actor": "ADMIN_MFA:admin-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_APPROVED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795573749855-lere",
+      "reviewerNotes": "معتمد بعد المراجعة الحوكمية",
+      "publisherVersion": 3
+    },
+    "previousHash": "3165be60f1358ac06d4e9748e8bce1afd70b278c0b69d297f0f4d646896e5e18",
+    "recordHash": "c78e212a198b06d1d8ff098f3a0f2b21999dd2df97c488507c2e0c9c56e54ada"
+  },
+  {
+    "id": "audit-53-1795657970449",
+    "sequenceNumber": 53,
+    "serverTimestamp": "2026-11-26T01:52:50.449Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_SUBMITTED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795657970448-38wh",
+      "changedFields": [
+        "name"
+      ],
+      "publisherVersion": 2
+    },
+    "previousHash": "c78e212a198b06d1d8ff098f3a0f2b21999dd2df97c488507c2e0c9c56e54ada",
+    "recordHash": "78251485fed33972b8ca4031f4a13faf6895190ad1776ef143e4c084e51d041f"
+  },
+  {
+    "id": "audit-54-1795657970463",
+    "sequenceNumber": 54,
+    "serverTimestamp": "2026-11-26T01:52:50.463Z",
+    "actor": "ADMIN_MFA:admin-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_APPROVED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795657970448-38wh",
+      "reviewerNotes": "معتمد بعد المراجعة الحوكمية",
+      "publisherVersion": 3
+    },
+    "previousHash": "78251485fed33972b8ca4031f4a13faf6895190ad1776ef143e4c084e51d041f",
+    "recordHash": "ae52543c3d98298c27a0f1611bfd961d4885b900b3078fb2d8e6f193a90105d3"
+  },
+  {
+    "id": "audit-55-1795658025541",
+    "sequenceNumber": 55,
+    "serverTimestamp": "2026-11-26T01:53:45.541Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_SUBMITTED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795658025541-e9g9",
+      "changedFields": [
+        "name"
+      ],
+      "publisherVersion": 2
+    },
+    "previousHash": "ae52543c3d98298c27a0f1611bfd961d4885b900b3078fb2d8e6f193a90105d3",
+    "recordHash": "297829e9ff8a4e0914b4facf5cf056a83e75776d5426d577f5a8a5db8d1ea77d"
+  },
+  {
+    "id": "audit-56-1795658025553",
+    "sequenceNumber": 56,
+    "serverTimestamp": "2026-11-26T01:53:45.553Z",
+    "actor": "ADMIN_MFA:admin-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_APPROVED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795658025541-e9g9",
+      "reviewerNotes": "معتمد بعد المراجعة الحوكمية",
+      "publisherVersion": 3
+    },
+    "previousHash": "297829e9ff8a4e0914b4facf5cf056a83e75776d5426d577f5a8a5db8d1ea77d",
+    "recordHash": "f01fb8fc459d77e2d1d6d10bbed15dd781a466a426a0abce7efd78d8a8a10ce4"
+  },
+  {
+    "id": "audit-57-1795658079706",
+    "sequenceNumber": 57,
+    "serverTimestamp": "2026-11-26T01:54:39.706Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_SUBMITTED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795658079706-5242",
+      "changedFields": [
+        "name"
+      ],
+      "publisherVersion": 2
+    },
+    "previousHash": "f01fb8fc459d77e2d1d6d10bbed15dd781a466a426a0abce7efd78d8a8a10ce4",
+    "recordHash": "f91f74d1be869f6bb5b80475f54d48a48d8c4012618f62c5ed1520f0826e70ee"
+  },
+  {
+    "id": "audit-58-1795658079719",
+    "sequenceNumber": 58,
+    "serverTimestamp": "2026-11-26T01:54:39.719Z",
+    "actor": "ADMIN_MFA:admin-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_APPROVED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795658079706-5242",
+      "reviewerNotes": "معتمد بعد المراجعة الحوكمية",
+      "publisherVersion": 3
+    },
+    "previousHash": "f91f74d1be869f6bb5b80475f54d48a48d8c4012618f62c5ed1520f0826e70ee",
+    "recordHash": "dd915570496f45de4dfa7abb520d9d8768ee5471be679afa16e7ab44a3d53237"
+  },
+  {
+    "id": "audit-59-1795659303529",
+    "sequenceNumber": 59,
+    "serverTimestamp": "2026-11-26T02:15:03.529Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_SUBMITTED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795659303525-1ubk",
+      "changedFields": [
+        "name"
+      ],
+      "publisherVersion": 2
+    },
+    "previousHash": "dd915570496f45de4dfa7abb520d9d8768ee5471be679afa16e7ab44a3d53237",
+    "recordHash": "bf8df77d4ed09bca46f2cbf06947154558980ef9277d89013498ea219078635a"
+  },
+  {
+    "id": "audit-60-1795659303552",
+    "sequenceNumber": 60,
+    "serverTimestamp": "2026-11-26T02:15:03.552Z",
+    "actor": "ADMIN_MFA:admin-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_APPROVED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795659303525-1ubk",
+      "reviewerNotes": "معتمد بعد المراجعة الحوكمية",
+      "publisherVersion": 3
+    },
+    "previousHash": "bf8df77d4ed09bca46f2cbf06947154558980ef9277d89013498ea219078635a",
+    "recordHash": "3558c6b665e98ea6201b1cb82a50847903e1ec501d03d01665743dc8a5e3fcf9"
+  },
+  {
+    "id": "audit-61-1795659436550",
+    "sequenceNumber": 61,
+    "serverTimestamp": "2026-11-26T02:17:16.550Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_SUBMITTED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795659436549-h11g",
+      "changedFields": [
+        "name"
+      ],
+      "publisherVersion": 2
+    },
+    "previousHash": "3558c6b665e98ea6201b1cb82a50847903e1ec501d03d01665743dc8a5e3fcf9",
+    "recordHash": "cb71c8d85c827b2907af91742bd5b89533e168b2a8df16ef6005b960b29c3600"
+  },
+  {
+    "id": "audit-62-1795659436570",
+    "sequenceNumber": 62,
+    "serverTimestamp": "2026-11-26T02:17:16.570Z",
+    "actor": "ADMIN_MFA:admin-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_APPROVED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795659436549-h11g",
+      "reviewerNotes": "معتمد بعد المراجعة الحوكمية",
+      "publisherVersion": 3
+    },
+    "previousHash": "cb71c8d85c827b2907af91742bd5b89533e168b2a8df16ef6005b960b29c3600",
+    "recordHash": "21e7e1eaa9e3f318befb92298bd96667ca5ee7bc1660a6b43a9c623d50ca77ea"
+  },
+  {
+    "id": "audit-63-1795659596347",
+    "sequenceNumber": 63,
+    "serverTimestamp": "2026-11-26T02:19:56.347Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_SUBMITTED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795659596347-0qpw",
+      "changedFields": [
+        "name"
+      ],
+      "publisherVersion": 2
+    },
+    "previousHash": "21e7e1eaa9e3f318befb92298bd96667ca5ee7bc1660a6b43a9c623d50ca77ea",
+    "recordHash": "edbbcfe33b8378cc4ecd7f63730b65823b0eb4f2bb25227367104a0e5a883103"
+  },
+  {
+    "id": "audit-64-1795659596363",
+    "sequenceNumber": 64,
+    "serverTimestamp": "2026-11-26T02:19:56.363Z",
+    "actor": "ADMIN_MFA:admin-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_APPROVED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795659596347-0qpw",
+      "reviewerNotes": "معتمد بعد المراجعة الحوكمية",
+      "publisherVersion": 3
+    },
+    "previousHash": "edbbcfe33b8378cc4ecd7f63730b65823b0eb4f2bb25227367104a0e5a883103",
+    "recordHash": "cc1a289474b3aa44a4140d54f5c640c77162042c1ab62b2c81f1779f1648fb48"
+  },
+  {
+    "id": "audit-65-1795843056978",
+    "sequenceNumber": 65,
+    "serverTimestamp": "2026-11-28T05:17:36.977Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_SUBMITTED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795843056977-bzh8",
+      "changedFields": [
+        "name"
+      ],
+      "publisherVersion": 2
+    },
+    "previousHash": "cc1a289474b3aa44a4140d54f5c640c77162042c1ab62b2c81f1779f1648fb48",
+    "recordHash": "da3c27533ec3c26273130799fec8492574af6f831c95c9cdd90f94acbc94c5e1"
+  },
+  {
+    "id": "audit-66-1795843056997",
+    "sequenceNumber": 66,
+    "serverTimestamp": "2026-11-28T05:17:36.997Z",
+    "actor": "ADMIN_MFA:admin-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_APPROVED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795843056977-bzh8",
+      "reviewerNotes": "معتمد بعد المراجعة الحوكمية",
+      "publisherVersion": 3
+    },
+    "previousHash": "da3c27533ec3c26273130799fec8492574af6f831c95c9cdd90f94acbc94c5e1",
+    "recordHash": "d034a45bb39a020b5c3f591c2ac3fe86617e03988830cb43d4adfe210d5fb036"
+  },
+  {
+    "id": "audit-67-1795843200814",
+    "sequenceNumber": 67,
+    "serverTimestamp": "2026-11-28T05:20:00.814Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_SUBMITTED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795843200813-zmdo",
+      "changedFields": [
+        "name"
+      ],
+      "publisherVersion": 2
+    },
+    "previousHash": "d034a45bb39a020b5c3f591c2ac3fe86617e03988830cb43d4adfe210d5fb036",
+    "recordHash": "235a82c5923dcfd561dbe1a0e9d982dbcbe4d4aa56fc02f86bcc532a2bb18e7e"
+  },
+  {
+    "id": "audit-68-1795843200831",
+    "sequenceNumber": 68,
+    "serverTimestamp": "2026-11-28T05:20:00.831Z",
+    "actor": "ADMIN_MFA:admin-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_APPROVED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795843200813-zmdo",
+      "reviewerNotes": "معتمد بعد المراجعة الحوكمية",
+      "publisherVersion": 3
+    },
+    "previousHash": "235a82c5923dcfd561dbe1a0e9d982dbcbe4d4aa56fc02f86bcc532a2bb18e7e",
+    "recordHash": "cac9e006e2d2e81805c36b533490172226bcf817c0297d222c8a90a0624b8fd5"
+  },
+  {
+    "id": "audit-69-1795844072225",
+    "sequenceNumber": 69,
+    "serverTimestamp": "2026-11-28T05:34:32.225Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_SUBMITTED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795844072224-2823",
+      "changedFields": [
+        "name"
+      ],
+      "publisherVersion": 2
+    },
+    "previousHash": "cac9e006e2d2e81805c36b533490172226bcf817c0297d222c8a90a0624b8fd5",
+    "recordHash": "8e0117692e57b8245386527cee0ff2f1884080cd35c0e92df53d52d33fde9815"
+  },
+  {
+    "id": "audit-70-1795844072237",
+    "sequenceNumber": 70,
+    "serverTimestamp": "2026-11-28T05:34:32.237Z",
+    "actor": "ADMIN_MFA:admin-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_APPROVED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795844072224-2823",
+      "reviewerNotes": "معتمد بعد المراجعة الحوكمية",
+      "publisherVersion": 3
+    },
+    "previousHash": "8e0117692e57b8245386527cee0ff2f1884080cd35c0e92df53d52d33fde9815",
+    "recordHash": "18b07ee717602ac118acfbb62ead3f1989c18b8361fdcb6bb85ae46c5bd35f98"
+  },
+  {
+    "id": "audit-71-1795845254369",
+    "sequenceNumber": 71,
+    "serverTimestamp": "2026-11-28T05:54:14.369Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_SUBMITTED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795845254368-kmrn",
+      "changedFields": [
+        "externalUrl"
+      ],
+      "publisherVersion": 1
+    },
+    "previousHash": "18b07ee717602ac118acfbb62ead3f1989c18b8361fdcb6bb85ae46c5bd35f98",
+    "recordHash": "260d975decab104b9c2287f321da241ac75590914bd166639c3e7634a17209ff"
+  },
+  {
+    "id": "audit-72-1795845254432",
+    "sequenceNumber": 72,
+    "serverTimestamp": "2026-11-28T05:54:14.432Z",
+    "actor": "PUBLISHER:acct-pub-owner-1",
+    "action": "PUBLISHER_CHANNEL_REGISTERED",
+    "details": {
+      "publisherId": "pub-mwzzwaow-7zd9",
+      "platform": "Telegram",
+      "ownerIdentityId": "acct-pub-owner-1"
+    },
+    "previousHash": "260d975decab104b9c2287f321da241ac75590914bd166639c3e7634a17209ff",
+    "recordHash": "7ce4dc2917baea9490469243e9888570c19f09617d5f35f0c323d84cf3eec6ba"
+  },
+  {
+    "id": "audit-73-1795845254439",
+    "sequenceNumber": 73,
+    "serverTimestamp": "2026-11-28T05:54:14.438Z",
+    "actor": "PUBLISHER:acct-pub-owner-1",
+    "action": "PUBLISHER_CHANNEL_REGISTERED",
+    "details": {
+      "publisherId": "pub-mwzzwap1-pi3c",
+      "platform": "Telegram",
+      "ownerIdentityId": "acct-pub-owner-1"
+    },
+    "previousHash": "7ce4dc2917baea9490469243e9888570c19f09617d5f35f0c323d84cf3eec6ba",
+    "recordHash": "54e169afbf772c8e6775cf560634bbeec8c17ead17df9dc3b6bd8967223db9bc"
+  },
+  {
+    "id": "audit-74-1795845254444",
+    "sequenceNumber": 74,
+    "serverTimestamp": "2026-11-28T05:54:14.444Z",
+    "actor": "PUBLISHER:acct-pub-owner-1",
+    "action": "PUBLISHER_CHANNEL_REGISTERED",
+    "details": {
+      "publisherId": "pub-mwzzwap8-mr9m",
+      "platform": "Telegram",
+      "ownerIdentityId": "acct-pub-owner-1"
+    },
+    "previousHash": "54e169afbf772c8e6775cf560634bbeec8c17ead17df9dc3b6bd8967223db9bc",
+    "recordHash": "56fb7e6630d9f9ef5ad9a6f910bdc6ea230be93029c09619d877536e97aa1053"
+  },
+  {
+    "id": "audit-75-1795845254472",
+    "sequenceNumber": 75,
+    "serverTimestamp": "2026-11-28T05:54:14.472Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "CHANNEL_SAFE_FIELDS_UPDATED",
+    "details": {
+      "publisherId": "pub-fresh-09",
+      "changedFields": [],
+      "publisherVersion": 2
+    },
+    "previousHash": "56fb7e6630d9f9ef5ad9a6f910bdc6ea230be93029c09619d877536e97aa1053",
+    "recordHash": "791b56a7b1269c1688f495fb87c8f0b445dd4de16d5aa1243ffc8d32eb3c0b95"
+  },
+  {
+    "id": "audit-76-1795845254476",
+    "sequenceNumber": 76,
+    "serverTimestamp": "2026-11-28T05:54:14.476Z",
+    "actor": "PUBLISHER:acct-pub-owner-1",
+    "action": "CHANNEL_UPDATE_PROPOSAL_SUBMITTED",
+    "details": {
+      "publisherId": "pub-mwzzwaow-7zd9",
+      "proposalId": "cup-1795845254475-poyu",
+      "changedFields": [
+        "name"
+      ],
+      "publisherVersion": 1
+    },
+    "previousHash": "791b56a7b1269c1688f495fb87c8f0b445dd4de16d5aa1243ffc8d32eb3c0b95",
+    "recordHash": "aea952a37c86e68ebf3cbd11bb960483c9e5c3951c98f41eb9d876b152453afd"
+  },
+  {
+    "id": "audit-77-1795845254482",
+    "sequenceNumber": 77,
+    "serverTimestamp": "2026-11-28T05:54:14.482Z",
+    "actor": "PUBLISHER:acct-pub-owner-1",
+    "action": "CHANNEL_UPDATE_PROPOSAL_WITHDRAWN",
+    "details": {
+      "publisherId": "pub-mwzzwaow-7zd9",
+      "proposalId": "cup-1795845254475-poyu",
+      "publisherVersion": 1
+    },
+    "previousHash": "aea952a37c86e68ebf3cbd11bb960483c9e5c3951c98f41eb9d876b152453afd",
+    "recordHash": "4f33c2ad125c51e46c7fb42ef2d5f714064183e135210a453f91317b55d07b3c"
+  },
+  {
+    "id": "audit-78-1795845289542",
+    "sequenceNumber": 78,
+    "serverTimestamp": "2026-11-28T05:54:49.542Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_SUBMITTED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795845289542-htit",
+      "changedFields": [
+        "name"
+      ],
+      "publisherVersion": 2
+    },
+    "previousHash": "4f33c2ad125c51e46c7fb42ef2d5f714064183e135210a453f91317b55d07b3c",
+    "recordHash": "4615dcaa2bc9d217f5b9af6f7146d39e2c0c43fda44eaa88891513d5feb44879"
+  },
+  {
+    "id": "audit-79-1795845289574",
+    "sequenceNumber": 79,
+    "serverTimestamp": "2026-11-28T05:54:49.574Z",
+    "actor": "ADMIN_MFA:admin-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_APPROVED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795845289542-htit",
+      "reviewerNotes": "معتمد بعد المراجعة الحوكمية",
+      "publisherVersion": 3
+    },
+    "previousHash": "4615dcaa2bc9d217f5b9af6f7146d39e2c0c43fda44eaa88891513d5feb44879",
+    "recordHash": "724ff01e5deedb8d149e41ab640bc528c73cefc9e59fa98b6842a8a23615541b"
+  },
+  {
+    "id": "audit-80-1795845289608",
+    "sequenceNumber": 80,
+    "serverTimestamp": "2026-11-28T05:54:49.608Z",
+    "actor": "PUBLISHER:acct-pub-owner-1",
+    "action": "PUBLISHER_CHANNEL_REGISTERED",
+    "details": {
+      "publisherId": "pub-mwzzx1u0-5jrr",
+      "platform": "Telegram",
+      "ownerIdentityId": "acct-pub-owner-1"
+    },
+    "previousHash": "724ff01e5deedb8d149e41ab640bc528c73cefc9e59fa98b6842a8a23615541b",
+    "recordHash": "bac50bd62baa71976242734680c7360ae509d37d6bc481d78c3f9f5ccbbe8a1c"
+  },
+  {
+    "id": "audit-81-1795845289612",
+    "sequenceNumber": 81,
+    "serverTimestamp": "2026-11-28T05:54:49.612Z",
+    "actor": "PUBLISHER:acct-pub-owner-1",
+    "action": "PUBLISHER_CHANNEL_REGISTERED",
+    "details": {
+      "publisherId": "pub-mwzzx1u3-obio",
+      "platform": "Telegram",
+      "ownerIdentityId": "acct-pub-owner-1"
+    },
+    "previousHash": "bac50bd62baa71976242734680c7360ae509d37d6bc481d78c3f9f5ccbbe8a1c",
+    "recordHash": "7dc0569a65aaca980786727d59232617f04a1253e64289cf58f0153b0b09cb5a"
+  },
+  {
+    "id": "audit-82-1795845289616",
+    "sequenceNumber": 82,
+    "serverTimestamp": "2026-11-28T05:54:49.616Z",
+    "actor": "PUBLISHER:acct-pub-owner-1",
+    "action": "PUBLISHER_CHANNEL_REGISTERED",
+    "details": {
+      "publisherId": "pub-mwzzx1u7-7hym",
+      "platform": "Telegram",
+      "ownerIdentityId": "acct-pub-owner-1"
+    },
+    "previousHash": "7dc0569a65aaca980786727d59232617f04a1253e64289cf58f0153b0b09cb5a",
+    "recordHash": "3c2c4ea424eefebb1265146893f60154342fa929fd8c8cd534c79c634848b61c"
+  },
+  {
+    "id": "audit-83-1795845289641",
+    "sequenceNumber": 83,
+    "serverTimestamp": "2026-11-28T05:54:49.641Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "CHANNEL_SAFE_FIELDS_UPDATED",
+    "details": {
+      "publisherId": "pub-fresh-09",
+      "changedFields": [],
+      "publisherVersion": 2
+    },
+    "previousHash": "3c2c4ea424eefebb1265146893f60154342fa929fd8c8cd534c79c634848b61c",
+    "recordHash": "bd2d5f662877635d8c8d810b96656a4da7079819498100afeb60a8d1607655b4"
+  },
+  {
+    "id": "audit-84-1795845289644",
+    "sequenceNumber": 84,
+    "serverTimestamp": "2026-11-28T05:54:49.644Z",
+    "actor": "PUBLISHER:acct-pub-owner-1",
+    "action": "CHANNEL_UPDATE_PROPOSAL_SUBMITTED",
+    "details": {
+      "publisherId": "pub-mwzzx1u0-5jrr",
+      "proposalId": "cup-1795845289643-s4uf",
+      "changedFields": [
+        "name"
+      ],
+      "publisherVersion": 1
+    },
+    "previousHash": "bd2d5f662877635d8c8d810b96656a4da7079819498100afeb60a8d1607655b4",
+    "recordHash": "b44266c411313f4e02a70d8b1c18ea7ece3aa6409136e63ce2b67e4711267e18"
+  },
+  {
+    "id": "audit-85-1795845289648",
+    "sequenceNumber": 85,
+    "serverTimestamp": "2026-11-28T05:54:49.648Z",
+    "actor": "PUBLISHER:acct-pub-owner-1",
+    "action": "CHANNEL_UPDATE_PROPOSAL_WITHDRAWN",
+    "details": {
+      "publisherId": "pub-mwzzx1u0-5jrr",
+      "proposalId": "cup-1795845289643-s4uf",
+      "publisherVersion": 1
+    },
+    "previousHash": "b44266c411313f4e02a70d8b1c18ea7ece3aa6409136e63ce2b67e4711267e18",
+    "recordHash": "0b44478d9dbc2f0a09601f2654095b86898d128c8a8c24e7c36931f632dcb417"
+  },
+  {
+    "id": "audit-86-1795845780215",
+    "sequenceNumber": 86,
+    "serverTimestamp": "2026-11-28T06:03:00.215Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_SUBMITTED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795845780215-xphk",
+      "changedFields": [
+        "name"
+      ],
+      "publisherVersion": 2
+    },
+    "previousHash": "0b44478d9dbc2f0a09601f2654095b86898d128c8a8c24e7c36931f632dcb417",
+    "recordHash": "97b7591408127b4cad5b111922828c1fb456d5349d394d7100c16aa002f0a08b"
+  },
+  {
+    "id": "audit-87-1795845780235",
+    "sequenceNumber": 87,
+    "serverTimestamp": "2026-11-28T06:03:00.235Z",
+    "actor": "ADMIN_MFA:admin-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_APPROVED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795845780215-xphk",
+      "reviewerNotes": "معتمد بعد المراجعة الحوكمية",
+      "publisherVersion": 3
+    },
+    "previousHash": "97b7591408127b4cad5b111922828c1fb456d5349d394d7100c16aa002f0a08b",
+    "recordHash": "c03403c206c75733f4cc5ac04e16565908d1479078f6643a02ba1a5671f9beff"
+  },
+  {
+    "id": "audit-88-1795845780268",
+    "sequenceNumber": 88,
+    "serverTimestamp": "2026-11-28T06:03:00.268Z",
+    "actor": "PUBLISHER:acct-pub-owner-1",
+    "action": "PUBLISHER_CHANNEL_REGISTERED",
+    "details": {
+      "publisherId": "pub-mx007kfg-log6",
+      "platform": "Telegram",
+      "ownerIdentityId": "acct-pub-owner-1"
+    },
+    "previousHash": "c03403c206c75733f4cc5ac04e16565908d1479078f6643a02ba1a5671f9beff",
+    "recordHash": "378b086cbbbab66a225b1a597fa625b66f0479a982ea69f71f8d381a840eca78"
+  },
+  {
+    "id": "audit-89-1795845780272",
+    "sequenceNumber": 89,
+    "serverTimestamp": "2026-11-28T06:03:00.272Z",
+    "actor": "PUBLISHER:acct-pub-owner-1",
+    "action": "PUBLISHER_CHANNEL_REGISTERED",
+    "details": {
+      "publisherId": "pub-mx007kfj-zwli",
+      "platform": "Telegram",
+      "ownerIdentityId": "acct-pub-owner-1"
+    },
+    "previousHash": "378b086cbbbab66a225b1a597fa625b66f0479a982ea69f71f8d381a840eca78",
+    "recordHash": "c5c272bf5eaf30f851d143bb6927a74e5be9f93aab80282b71eea29922ef2415"
+  },
+  {
+    "id": "audit-90-1795845780275",
+    "sequenceNumber": 90,
+    "serverTimestamp": "2026-11-28T06:03:00.275Z",
+    "actor": "PUBLISHER:acct-pub-owner-1",
+    "action": "PUBLISHER_CHANNEL_REGISTERED",
+    "details": {
+      "publisherId": "pub-mx007kfn-27ub",
+      "platform": "Telegram",
+      "ownerIdentityId": "acct-pub-owner-1"
+    },
+    "previousHash": "c5c272bf5eaf30f851d143bb6927a74e5be9f93aab80282b71eea29922ef2415",
+    "recordHash": "279599cb5a1464b7796d19619b4d5280e2e7b51692f382ddf44e5bd1590c9da9"
+  },
+  {
+    "id": "audit-91-1795845780293",
+    "sequenceNumber": 91,
+    "serverTimestamp": "2026-11-28T06:03:00.293Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "CHANNEL_SAFE_FIELDS_UPDATED",
+    "details": {
+      "publisherId": "pub-fresh-09",
+      "changedFields": [],
+      "publisherVersion": 2
+    },
+    "previousHash": "279599cb5a1464b7796d19619b4d5280e2e7b51692f382ddf44e5bd1590c9da9",
+    "recordHash": "9aeae9a46750cf06b2d70a3b60b0ac920f958f3c50c8cbba0d6d1c6940b4509c"
+  },
+  {
+    "id": "audit-92-1795845780296",
+    "sequenceNumber": 92,
+    "serverTimestamp": "2026-11-28T06:03:00.296Z",
+    "actor": "PUBLISHER:acct-pub-owner-1",
+    "action": "CHANNEL_UPDATE_PROPOSAL_SUBMITTED",
+    "details": {
+      "publisherId": "pub-mx007kfg-log6",
+      "proposalId": "cup-1795845780296-nfdd",
+      "changedFields": [
+        "name"
+      ],
+      "publisherVersion": 1
+    },
+    "previousHash": "9aeae9a46750cf06b2d70a3b60b0ac920f958f3c50c8cbba0d6d1c6940b4509c",
+    "recordHash": "50efafbd66bf28923b69ebe653be96a76eb3145216f8c7be07795f003203f0e0"
+  },
+  {
+    "id": "audit-93-1795845780300",
+    "sequenceNumber": 93,
+    "serverTimestamp": "2026-11-28T06:03:00.300Z",
+    "actor": "PUBLISHER:acct-pub-owner-1",
+    "action": "CHANNEL_UPDATE_PROPOSAL_WITHDRAWN",
+    "details": {
+      "publisherId": "pub-mx007kfg-log6",
+      "proposalId": "cup-1795845780296-nfdd",
+      "publisherVersion": 1
+    },
+    "previousHash": "50efafbd66bf28923b69ebe653be96a76eb3145216f8c7be07795f003203f0e0",
+    "recordHash": "e5064462987bd0d03c8218a3c43e849c22860bba21eaa955b2431753f7d6d1db"
+  },
+  {
+    "id": "audit-94-1795845917135",
+    "sequenceNumber": 94,
+    "serverTimestamp": "2026-11-28T06:05:17.135Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_SUBMITTED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795845917134-c3yt",
+      "changedFields": [
+        "name"
+      ],
+      "publisherVersion": 2
+    },
+    "previousHash": "e5064462987bd0d03c8218a3c43e849c22860bba21eaa955b2431753f7d6d1db",
+    "recordHash": "ae0c012f9ab78fb962dcc252b45b1998bba9e4ea4de060dac2a326152ce0d4c6"
+  },
+  {
+    "id": "audit-95-1795845917230",
+    "sequenceNumber": 95,
+    "serverTimestamp": "2026-11-28T06:05:17.230Z",
+    "actor": "ADMIN_MFA:admin-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_APPROVED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795845917134-c3yt",
+      "reviewerNotes": "معتمد بعد المراجعة الحوكمية",
+      "publisherVersion": 3
+    },
+    "previousHash": "ae0c012f9ab78fb962dcc252b45b1998bba9e4ea4de060dac2a326152ce0d4c6",
+    "recordHash": "e9bbed870f23eddc59f32f5e8c78d91ffb7a2d1556f600913c1c73217c1a2d4c"
+  },
+  {
+    "id": "audit-96-1795845917330",
+    "sequenceNumber": 96,
+    "serverTimestamp": "2026-11-28T06:05:17.330Z",
+    "actor": "PUBLISHER:acct-pub-owner-1",
+    "action": "PUBLISHER_CHANNEL_REGISTERED",
+    "details": {
+      "publisherId": "pub-mx00ai6p-fm9u",
+      "platform": "Telegram",
+      "ownerIdentityId": "acct-pub-owner-1"
+    },
+    "previousHash": "e9bbed870f23eddc59f32f5e8c78d91ffb7a2d1556f600913c1c73217c1a2d4c",
+    "recordHash": "a51abf90a33fbddb99a34a43fac5376a9e24fccfb66e0837402bcc4ae2e36627"
+  },
+  {
+    "id": "audit-97-1795845917336",
+    "sequenceNumber": 97,
+    "serverTimestamp": "2026-11-28T06:05:17.335Z",
+    "actor": "PUBLISHER:acct-pub-owner-1",
+    "action": "PUBLISHER_CHANNEL_REGISTERED",
+    "details": {
+      "publisherId": "pub-mx00ai6v-ygzr",
+      "platform": "Telegram",
+      "ownerIdentityId": "acct-pub-owner-1"
+    },
+    "previousHash": "a51abf90a33fbddb99a34a43fac5376a9e24fccfb66e0837402bcc4ae2e36627",
+    "recordHash": "adfd89684ffe60282bd8f2c26e2ed19980f686bd6ec23e09b0ab0e2f4f67b188"
+  },
+  {
+    "id": "audit-98-1795845917401",
+    "sequenceNumber": 98,
+    "serverTimestamp": "2026-11-28T06:05:17.401Z",
+    "actor": "PUBLISHER:acct-pub-owner-1",
+    "action": "PUBLISHER_CHANNEL_REGISTERED",
+    "details": {
+      "publisherId": "pub-mx00ai8p-vqiy",
+      "platform": "Telegram",
+      "ownerIdentityId": "acct-pub-owner-1"
+    },
+    "previousHash": "adfd89684ffe60282bd8f2c26e2ed19980f686bd6ec23e09b0ab0e2f4f67b188",
+    "recordHash": "0ad466bd906c4e6494b54027272b820d863ea0093697730c68b819c56326fbd2"
+  },
+  {
+    "id": "audit-99-1795845917431",
+    "sequenceNumber": 99,
+    "serverTimestamp": "2026-11-28T06:05:17.431Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "CHANNEL_SAFE_FIELDS_UPDATED",
+    "details": {
+      "publisherId": "pub-fresh-09",
+      "changedFields": [],
+      "publisherVersion": 2
+    },
+    "previousHash": "0ad466bd906c4e6494b54027272b820d863ea0093697730c68b819c56326fbd2",
+    "recordHash": "b1bd4c07c971b592dad6abe0764da6214c9a0ce009bcccd01457096da80697d4"
+  },
+  {
+    "id": "audit-100-1795845917498",
+    "sequenceNumber": 100,
+    "serverTimestamp": "2026-11-28T06:05:17.498Z",
+    "actor": "PUBLISHER:acct-pub-owner-1",
+    "action": "CHANNEL_UPDATE_PROPOSAL_SUBMITTED",
+    "details": {
+      "publisherId": "pub-mx00ai6p-fm9u",
+      "proposalId": "cup-1795845917497-d3rs",
+      "changedFields": [
+        "name"
+      ],
+      "publisherVersion": 1
+    },
+    "previousHash": "b1bd4c07c971b592dad6abe0764da6214c9a0ce009bcccd01457096da80697d4",
+    "recordHash": "c8756aac224cada85af2ea24cc2b621a5433410474c09e8da56a084531e84515"
+  },
+  {
+    "id": "audit-101-1795845917505",
+    "sequenceNumber": 101,
+    "serverTimestamp": "2026-11-28T06:05:17.505Z",
+    "actor": "PUBLISHER:acct-pub-owner-1",
+    "action": "CHANNEL_UPDATE_PROPOSAL_WITHDRAWN",
+    "details": {
+      "publisherId": "pub-mx00ai6p-fm9u",
+      "proposalId": "cup-1795845917497-d3rs",
+      "publisherVersion": 1
+    },
+    "previousHash": "c8756aac224cada85af2ea24cc2b621a5433410474c09e8da56a084531e84515",
+    "recordHash": "d01ae7cf2229873a3a9fae74110adf0d5634c6b2508b3e181ddb90ceb0a2e938"
+  },
+  {
+    "id": "audit-102-1795846065527",
+    "sequenceNumber": 102,
+    "serverTimestamp": "2026-11-28T06:07:45.527Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_SUBMITTED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795846065527-p6rj",
+      "changedFields": [
+        "name"
+      ],
+      "publisherVersion": 2
+    },
+    "previousHash": "d01ae7cf2229873a3a9fae74110adf0d5634c6b2508b3e181ddb90ceb0a2e938",
+    "recordHash": "0a7a32db32ba5580eae17aa556dfd78cd29d62108b853cc5e1ee1715b48391de"
+  },
+  {
+    "id": "audit-103-1795846065553",
+    "sequenceNumber": 103,
+    "serverTimestamp": "2026-11-28T06:07:45.553Z",
+    "actor": "ADMIN_MFA:admin-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_APPROVED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795846065527-p6rj",
+      "reviewerNotes": "معتمد بعد المراجعة الحوكمية",
+      "publisherVersion": 3
+    },
+    "previousHash": "0a7a32db32ba5580eae17aa556dfd78cd29d62108b853cc5e1ee1715b48391de",
+    "recordHash": "583aeed07e214aa515d628137e109a6bd454280435d0837d10db29a6eace38dc"
+  },
+  {
+    "id": "audit-104-1795846065593",
+    "sequenceNumber": 104,
+    "serverTimestamp": "2026-11-28T06:07:45.593Z",
+    "actor": "PUBLISHER:acct-pub-owner-1",
+    "action": "PUBLISHER_CHANNEL_REGISTERED",
+    "details": {
+      "publisherId": "pub-mx00dol4-ntng",
+      "platform": "Telegram",
+      "ownerIdentityId": "acct-pub-owner-1"
+    },
+    "previousHash": "583aeed07e214aa515d628137e109a6bd454280435d0837d10db29a6eace38dc",
+    "recordHash": "b16c5383cb42f197b1a1e50886a6ab4d1be5cd13db3d649d040b74c27cef3066"
+  },
+  {
+    "id": "audit-105-1795846065597",
+    "sequenceNumber": 105,
+    "serverTimestamp": "2026-11-28T06:07:45.597Z",
+    "actor": "PUBLISHER:acct-pub-owner-1",
+    "action": "PUBLISHER_CHANNEL_REGISTERED",
+    "details": {
+      "publisherId": "pub-mx00dol8-exsb",
+      "platform": "Telegram",
+      "ownerIdentityId": "acct-pub-owner-1"
+    },
+    "previousHash": "b16c5383cb42f197b1a1e50886a6ab4d1be5cd13db3d649d040b74c27cef3066",
+    "recordHash": "4dbd3391fc7ad1c9a26be22e4ead411fcd0655ea189b1da0a00fa421546b4f8e"
+  },
+  {
+    "id": "audit-106-1795846065609",
+    "sequenceNumber": 106,
+    "serverTimestamp": "2026-11-28T06:07:45.609Z",
+    "actor": "PUBLISHER:acct-pub-owner-1",
+    "action": "PUBLISHER_CHANNEL_REGISTERED",
+    "details": {
+      "publisherId": "pub-mx00dolk-ndkw",
+      "platform": "Telegram",
+      "ownerIdentityId": "acct-pub-owner-1"
+    },
+    "previousHash": "4dbd3391fc7ad1c9a26be22e4ead411fcd0655ea189b1da0a00fa421546b4f8e",
+    "recordHash": "9a49c962781d7fd12fd3885fe8606095473a687603ee6237f479831cbe94c6a3"
+  },
+  {
+    "id": "audit-107-1795846065634",
+    "sequenceNumber": 107,
+    "serverTimestamp": "2026-11-28T06:07:45.634Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "CHANNEL_SAFE_FIELDS_UPDATED",
+    "details": {
+      "publisherId": "pub-fresh-09",
+      "changedFields": [],
+      "publisherVersion": 2
+    },
+    "previousHash": "9a49c962781d7fd12fd3885fe8606095473a687603ee6237f479831cbe94c6a3",
+    "recordHash": "81cc6489522df731678aa538e75ef963b2d154de3ea7b19e2e980bec55b8888d"
+  },
+  {
+    "id": "audit-108-1795846065638",
+    "sequenceNumber": 108,
+    "serverTimestamp": "2026-11-28T06:07:45.638Z",
+    "actor": "PUBLISHER:acct-pub-owner-1",
+    "action": "CHANNEL_UPDATE_PROPOSAL_SUBMITTED",
+    "details": {
+      "publisherId": "pub-mx00dol4-ntng",
+      "proposalId": "cup-1795846065638-pgpb",
+      "changedFields": [
+        "name"
+      ],
+      "publisherVersion": 1
+    },
+    "previousHash": "81cc6489522df731678aa538e75ef963b2d154de3ea7b19e2e980bec55b8888d",
+    "recordHash": "dbe35d9d858b5d4b122192e90d024b6119bb5237c966b80111b73212b2b09687"
+  },
+  {
+    "id": "audit-109-1795846065644",
+    "sequenceNumber": 109,
+    "serverTimestamp": "2026-11-28T06:07:45.644Z",
+    "actor": "PUBLISHER:acct-pub-owner-1",
+    "action": "CHANNEL_UPDATE_PROPOSAL_WITHDRAWN",
+    "details": {
+      "publisherId": "pub-mx00dol4-ntng",
+      "proposalId": "cup-1795846065638-pgpb",
+      "publisherVersion": 1
+    },
+    "previousHash": "dbe35d9d858b5d4b122192e90d024b6119bb5237c966b80111b73212b2b09687",
+    "recordHash": "2bbca94d77e5378d171b2b79557f8cdd24cfca1abf63a16e43225e0bae731840"
+  },
+  {
+    "id": "audit-110-1795846119036",
+    "sequenceNumber": 110,
+    "serverTimestamp": "2026-11-28T06:08:39.036Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_SUBMITTED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795846119036-lcdo",
+      "changedFields": [
+        "name"
+      ],
+      "publisherVersion": 2
+    },
+    "previousHash": "2bbca94d77e5378d171b2b79557f8cdd24cfca1abf63a16e43225e0bae731840",
+    "recordHash": "4708237f426023e1a07ad1df0ff705775f2abea7c687f51b59ae8beb59c18a88"
+  },
+  {
+    "id": "audit-111-1795846119106",
+    "sequenceNumber": 111,
+    "serverTimestamp": "2026-11-28T06:08:39.106Z",
+    "actor": "ADMIN_MFA:admin-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_APPROVED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1795846119036-lcdo",
+      "reviewerNotes": "معتمد بعد المراجعة الحوكمية",
+      "publisherVersion": 3
+    },
+    "previousHash": "4708237f426023e1a07ad1df0ff705775f2abea7c687f51b59ae8beb59c18a88",
+    "recordHash": "17fce161b664a440b855605ccb28037d5e2c90985b8b4736646eb1e61a39acd5"
+  },
+  {
+    "id": "audit-112-1795846119150",
+    "sequenceNumber": 112,
+    "serverTimestamp": "2026-11-28T06:08:39.150Z",
+    "actor": "PUBLISHER:acct-pub-owner-1",
+    "action": "PUBLISHER_CHANNEL_REGISTERED",
+    "details": {
+      "publisherId": "pub-mx00etwt-c4ef",
+      "platform": "Telegram",
+      "ownerIdentityId": "acct-pub-owner-1"
+    },
+    "previousHash": "17fce161b664a440b855605ccb28037d5e2c90985b8b4736646eb1e61a39acd5",
+    "recordHash": "74f6a61c23f37ef68eb831ad5cac31d86a564ac46c59ee86a5a34fc2645f067d"
+  },
+  {
+    "id": "audit-113-1795846119157",
+    "sequenceNumber": 113,
+    "serverTimestamp": "2026-11-28T06:08:39.157Z",
+    "actor": "PUBLISHER:acct-pub-owner-1",
+    "action": "PUBLISHER_CHANNEL_REGISTERED",
+    "details": {
+      "publisherId": "pub-mx00etx0-il11",
+      "platform": "Telegram",
+      "ownerIdentityId": "acct-pub-owner-1"
+    },
+    "previousHash": "74f6a61c23f37ef68eb831ad5cac31d86a564ac46c59ee86a5a34fc2645f067d",
+    "recordHash": "32e7f92f1c78568b3ecef720c8bd97cd99d9750a2cde55452dfd58b7fde3f305"
+  },
+  {
+    "id": "audit-114-1795846119162",
+    "sequenceNumber": 114,
+    "serverTimestamp": "2026-11-28T06:08:39.162Z",
+    "actor": "PUBLISHER:acct-pub-owner-1",
+    "action": "PUBLISHER_CHANNEL_REGISTERED",
+    "details": {
+      "publisherId": "pub-mx00etx6-a8na",
+      "platform": "Telegram",
+      "ownerIdentityId": "acct-pub-owner-1"
+    },
+    "previousHash": "32e7f92f1c78568b3ecef720c8bd97cd99d9750a2cde55452dfd58b7fde3f305",
+    "recordHash": "942f7fbc5c3791a31518e6406c5d913e6aee118dfa60429874b2886a5f8847be"
+  },
+  {
+    "id": "audit-115-1795846119214",
+    "sequenceNumber": 115,
+    "serverTimestamp": "2026-11-28T06:08:39.214Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "CHANNEL_SAFE_FIELDS_UPDATED",
+    "details": {
+      "publisherId": "pub-fresh-09",
+      "changedFields": [],
+      "publisherVersion": 2
+    },
+    "previousHash": "942f7fbc5c3791a31518e6406c5d913e6aee118dfa60429874b2886a5f8847be",
+    "recordHash": "6c70bbf3e6161799cd6f8ba5a5e1bb8a13935b1f758fc05123a90c3bc2fa8358"
+  },
+  {
+    "id": "audit-116-1795846119218",
+    "sequenceNumber": 116,
+    "serverTimestamp": "2026-11-28T06:08:39.218Z",
+    "actor": "PUBLISHER:acct-pub-owner-1",
+    "action": "CHANNEL_UPDATE_PROPOSAL_SUBMITTED",
+    "details": {
+      "publisherId": "pub-mx00etwt-c4ef",
+      "proposalId": "cup-1795846119218-rmz1",
+      "changedFields": [
+        "name"
+      ],
+      "publisherVersion": 1
+    },
+    "previousHash": "6c70bbf3e6161799cd6f8ba5a5e1bb8a13935b1f758fc05123a90c3bc2fa8358",
+    "recordHash": "102a4ac00893bde994778cbb7fdc19c72dff4922a3c0aa53a0980f5b0e5bf005"
+  },
+  {
+    "id": "audit-117-1795846119223",
+    "sequenceNumber": 117,
+    "serverTimestamp": "2026-11-28T06:08:39.223Z",
+    "actor": "PUBLISHER:acct-pub-owner-1",
+    "action": "CHANNEL_UPDATE_PROPOSAL_WITHDRAWN",
+    "details": {
+      "publisherId": "pub-mx00etwt-c4ef",
+      "proposalId": "cup-1795846119218-rmz1",
+      "publisherVersion": 1
+    },
+    "previousHash": "102a4ac00893bde994778cbb7fdc19c72dff4922a3c0aa53a0980f5b0e5bf005",
+    "recordHash": "042bbf56c94dd1c730779c0bda5c8dc3d75fa6d17dee1e3eb78c8dfc2049cfe2"
+  },
+  {
+    "id": "audit-118-1796007956307",
+    "sequenceNumber": 118,
+    "serverTimestamp": "2026-11-30T03:05:56.307Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_SUBMITTED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1796007956307-j6o6",
+      "changedFields": [
+        "name"
+      ],
+      "publisherVersion": 2
+    },
+    "previousHash": "042bbf56c94dd1c730779c0bda5c8dc3d75fa6d17dee1e3eb78c8dfc2049cfe2",
+    "recordHash": "a5fef7d57fb57bb24cd098047dec916ad0382e71017d3a0e28b511cc76194d19"
+  },
+  {
+    "id": "audit-119-1796007956323",
+    "sequenceNumber": 119,
+    "serverTimestamp": "2026-11-30T03:05:56.323Z",
+    "actor": "ADMIN_MFA:admin-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_APPROVED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1796007956307-j6o6",
+      "reviewerNotes": "معتمد بعد المراجعة الحوكمية",
+      "publisherVersion": 3
+    },
+    "previousHash": "a5fef7d57fb57bb24cd098047dec916ad0382e71017d3a0e28b511cc76194d19",
+    "recordHash": "e32169a80281113d4493c5f3dbf67f47deaa40be4412b335a59568e04bcf0fd4"
+  },
+  {
+    "id": "audit-120-1796007956358",
+    "sequenceNumber": 120,
+    "serverTimestamp": "2026-11-30T03:05:56.358Z",
+    "actor": "PUBLISHER:acct-pub-owner-1",
+    "action": "PUBLISHER_CHANNEL_REGISTERED",
+    "details": {
+      "publisherId": "pub-mx2orkat-g3n1",
+      "platform": "Telegram",
+      "ownerIdentityId": "acct-pub-owner-1"
+    },
+    "previousHash": "e32169a80281113d4493c5f3dbf67f47deaa40be4412b335a59568e04bcf0fd4",
+    "recordHash": "76a74bc97018fd5907db45c4282f476fb08e7e6c34c2b33d5afb6012b43e7cda"
+  },
+  {
+    "id": "audit-121-1796007956362",
+    "sequenceNumber": 121,
+    "serverTimestamp": "2026-11-30T03:05:56.362Z",
+    "actor": "PUBLISHER:acct-pub-owner-1",
+    "action": "PUBLISHER_CHANNEL_REGISTERED",
+    "details": {
+      "publisherId": "pub-mx2orkay-iuha",
+      "platform": "Telegram",
+      "ownerIdentityId": "acct-pub-owner-1"
+    },
+    "previousHash": "76a74bc97018fd5907db45c4282f476fb08e7e6c34c2b33d5afb6012b43e7cda",
+    "recordHash": "e92b0543a1026cde6dfee6a417006926c70db5b03e1f96808e8cbb7e9159b64a"
+  },
+  {
+    "id": "audit-122-1796007956366",
+    "sequenceNumber": 122,
+    "serverTimestamp": "2026-11-30T03:05:56.366Z",
+    "actor": "PUBLISHER:acct-pub-owner-1",
+    "action": "PUBLISHER_CHANNEL_REGISTERED",
+    "details": {
+      "publisherId": "pub-mx2orkb1-sj3k",
+      "platform": "Telegram",
+      "ownerIdentityId": "acct-pub-owner-1"
+    },
+    "previousHash": "e92b0543a1026cde6dfee6a417006926c70db5b03e1f96808e8cbb7e9159b64a",
+    "recordHash": "8f7b00d74bf454bad9bff3fb1651d995576f10956c259f1b959a5424479344c2"
+  },
+  {
+    "id": "audit-123-1796007956384",
+    "sequenceNumber": 123,
+    "serverTimestamp": "2026-11-30T03:05:56.384Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "CHANNEL_SAFE_FIELDS_UPDATED",
+    "details": {
+      "publisherId": "pub-fresh-09",
+      "changedFields": [],
+      "publisherVersion": 2
+    },
+    "previousHash": "8f7b00d74bf454bad9bff3fb1651d995576f10956c259f1b959a5424479344c2",
+    "recordHash": "5768c8785faed1d0d5eae64390724fd40523b5f9e4452c4cf01c0206b75a8e5c"
+  },
+  {
+    "id": "audit-124-1796007956387",
+    "sequenceNumber": 124,
+    "serverTimestamp": "2026-11-30T03:05:56.387Z",
+    "actor": "PUBLISHER:acct-pub-owner-1",
+    "action": "CHANNEL_UPDATE_PROPOSAL_SUBMITTED",
+    "details": {
+      "publisherId": "pub-mx2orkat-g3n1",
+      "proposalId": "cup-1796007956387-i9nm",
+      "changedFields": [
+        "name"
+      ],
+      "publisherVersion": 1
+    },
+    "previousHash": "5768c8785faed1d0d5eae64390724fd40523b5f9e4452c4cf01c0206b75a8e5c",
+    "recordHash": "3d208b6f42dcadc758448a697725fdb8d401bd00fa619dc9fa14e25ff450ba14"
+  },
+  {
+    "id": "audit-125-1796007956392",
+    "sequenceNumber": 125,
+    "serverTimestamp": "2026-11-30T03:05:56.392Z",
+    "actor": "PUBLISHER:acct-pub-owner-1",
+    "action": "CHANNEL_UPDATE_PROPOSAL_WITHDRAWN",
+    "details": {
+      "publisherId": "pub-mx2orkat-g3n1",
+      "proposalId": "cup-1796007956387-i9nm",
+      "publisherVersion": 1
+    },
+    "previousHash": "3d208b6f42dcadc758448a697725fdb8d401bd00fa619dc9fa14e25ff450ba14",
+    "recordHash": "d5779cdb01e764a084ff2844d387a0f6a2b4a9241ba0553aa29fcc39f06ae78d"
+  },
+  {
+    "id": "audit-126-1796008197290",
+    "sequenceNumber": 126,
+    "serverTimestamp": "2026-11-30T03:09:57.290Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_SUBMITTED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1796008197289-cjuj",
+      "changedFields": [
+        "name"
+      ],
+      "publisherVersion": 2
+    },
+    "previousHash": "d5779cdb01e764a084ff2844d387a0f6a2b4a9241ba0553aa29fcc39f06ae78d",
+    "recordHash": "aaa1b5e1f9a9b8af301678ee0331229f0d053f6d0277a23b4ad95f740b010087"
+  },
+  {
+    "id": "audit-127-1796008197356",
+    "sequenceNumber": 127,
+    "serverTimestamp": "2026-11-30T03:09:57.356Z",
+    "actor": "ADMIN_MFA:admin-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_APPROVED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1796008197289-cjuj",
+      "reviewerNotes": "معتمد بعد المراجعة الحوكمية",
+      "publisherVersion": 3
+    },
+    "previousHash": "aaa1b5e1f9a9b8af301678ee0331229f0d053f6d0277a23b4ad95f740b010087",
+    "recordHash": "ae3961a770124354fd1505f0edf3d62571902e11b0bc0653d38ef7bdea535408"
+  },
+  {
+    "id": "audit-128-1796008197394",
+    "sequenceNumber": 128,
+    "serverTimestamp": "2026-11-30T03:09:57.394Z",
+    "actor": "PUBLISHER:acct-pub-owner-1",
+    "action": "PUBLISHER_CHANNEL_REGISTERED",
+    "details": {
+      "publisherId": "pub-mx2owqa9-istb",
+      "platform": "Telegram",
+      "ownerIdentityId": "acct-pub-owner-1"
+    },
+    "previousHash": "ae3961a770124354fd1505f0edf3d62571902e11b0bc0653d38ef7bdea535408",
+    "recordHash": "682095a2e0476668325d8484ecf04a437b6537f29b0eaea8dba2b7ccb8fff131"
+  },
+  {
+    "id": "audit-129-1796008197397",
+    "sequenceNumber": 129,
+    "serverTimestamp": "2026-11-30T03:09:57.397Z",
+    "actor": "PUBLISHER:acct-pub-owner-1",
+    "action": "PUBLISHER_CHANNEL_REGISTERED",
+    "details": {
+      "publisherId": "pub-mx2owqad-lh5h",
+      "platform": "Telegram",
+      "ownerIdentityId": "acct-pub-owner-1"
+    },
+    "previousHash": "682095a2e0476668325d8484ecf04a437b6537f29b0eaea8dba2b7ccb8fff131",
+    "recordHash": "3fbe62bb2c1e0feba6f30b3b1b72c0e0ffd29efb76ba8e66e2de78c423babca9"
+  },
+  {
+    "id": "audit-130-1796008197402",
+    "sequenceNumber": 130,
+    "serverTimestamp": "2026-11-30T03:09:57.402Z",
+    "actor": "PUBLISHER:acct-pub-owner-1",
+    "action": "PUBLISHER_CHANNEL_REGISTERED",
+    "details": {
+      "publisherId": "pub-mx2owqai-deof",
+      "platform": "Telegram",
+      "ownerIdentityId": "acct-pub-owner-1"
+    },
+    "previousHash": "3fbe62bb2c1e0feba6f30b3b1b72c0e0ffd29efb76ba8e66e2de78c423babca9",
+    "recordHash": "f6cd00a626a2434fa53862c7e3918bafc1b9ce4b9a206213dd62dc99d9e1f217"
+  },
+  {
+    "id": "audit-131-1796008197423",
+    "sequenceNumber": 131,
+    "serverTimestamp": "2026-11-30T03:09:57.423Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "CHANNEL_SAFE_FIELDS_UPDATED",
+    "details": {
+      "publisherId": "pub-fresh-09",
+      "changedFields": [],
+      "publisherVersion": 2
+    },
+    "previousHash": "f6cd00a626a2434fa53862c7e3918bafc1b9ce4b9a206213dd62dc99d9e1f217",
+    "recordHash": "a922ee971ca4d18ccd6aa678f100e02cfec8daf77aae9383c1de5aaa3ec0d990"
+  },
+  {
+    "id": "audit-132-1796008197427",
+    "sequenceNumber": 132,
+    "serverTimestamp": "2026-11-30T03:09:57.427Z",
+    "actor": "PUBLISHER:acct-pub-owner-1",
+    "action": "CHANNEL_UPDATE_PROPOSAL_SUBMITTED",
+    "details": {
+      "publisherId": "pub-mx2owqa9-istb",
+      "proposalId": "cup-1796008197427-fs5o",
+      "changedFields": [
+        "name"
+      ],
+      "publisherVersion": 1
+    },
+    "previousHash": "a922ee971ca4d18ccd6aa678f100e02cfec8daf77aae9383c1de5aaa3ec0d990",
+    "recordHash": "5e288a29de47355c6bfeab5782de5eb4167e881d53c3afcb58a33eb31ffa4c25"
+  },
+  {
+    "id": "audit-133-1796008197454",
+    "sequenceNumber": 133,
+    "serverTimestamp": "2026-11-30T03:09:57.454Z",
+    "actor": "PUBLISHER:acct-pub-owner-1",
+    "action": "CHANNEL_UPDATE_PROPOSAL_WITHDRAWN",
+    "details": {
+      "publisherId": "pub-mx2owqa9-istb",
+      "proposalId": "cup-1796008197427-fs5o",
+      "publisherVersion": 1
+    },
+    "previousHash": "5e288a29de47355c6bfeab5782de5eb4167e881d53c3afcb58a33eb31ffa4c25",
+    "recordHash": "8e7f45c7630ce0b7e7e73b578e82f9f13954cd0b6a6d6cb447a89fd47c03e31d"
+  },
+  {
+    "id": "audit-134-1796008875516",
+    "sequenceNumber": 134,
+    "serverTimestamp": "2026-11-30T03:21:15.516Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_SUBMITTED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1796008875515-o0jh",
+      "changedFields": [
+        "name"
+      ],
+      "publisherVersion": 2
+    },
+    "previousHash": "8e7f45c7630ce0b7e7e73b578e82f9f13954cd0b6a6d6cb447a89fd47c03e31d",
+    "recordHash": "52fb4a86d084599581c21cb62a1bd9dea7a77cfaad7312bc31013feed041988b"
+  },
+  {
+    "id": "audit-135-1796008875578",
+    "sequenceNumber": 135,
+    "serverTimestamp": "2026-11-30T03:21:15.578Z",
+    "actor": "ADMIN_MFA:admin-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_APPROVED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1796008875515-o0jh",
+      "reviewerNotes": "معتمد بعد المراجعة الحوكمية",
+      "publisherVersion": 3
+    },
+    "previousHash": "52fb4a86d084599581c21cb62a1bd9dea7a77cfaad7312bc31013feed041988b",
+    "recordHash": "4fed8c176ae0f2f47cabf0b4d298b2fc5ca70e428d7e4b87cb2b9cbf3e8f2884"
+  },
+  {
+    "id": "audit-136-1796008875652",
+    "sequenceNumber": 136,
+    "serverTimestamp": "2026-11-30T03:21:15.652Z",
+    "actor": "PUBLISHER:acct-pub-owner-1",
+    "action": "PUBLISHER_CHANNEL_REGISTERED",
+    "details": {
+      "publisherId": "pub-mx2pb9mr-ox5n",
+      "platform": "Telegram",
+      "ownerIdentityId": "acct-pub-owner-1"
+    },
+    "previousHash": "4fed8c176ae0f2f47cabf0b4d298b2fc5ca70e428d7e4b87cb2b9cbf3e8f2884",
+    "recordHash": "a2729231fa068420fb19b9cc1290913f6d02066231109074ac4bd6b2a7024b2e"
+  },
+  {
+    "id": "audit-137-1796008875657",
+    "sequenceNumber": 137,
+    "serverTimestamp": "2026-11-30T03:21:15.657Z",
+    "actor": "PUBLISHER:acct-pub-owner-1",
+    "action": "PUBLISHER_CHANNEL_REGISTERED",
+    "details": {
+      "publisherId": "pub-mx2pb9mx-ykfl",
+      "platform": "Telegram",
+      "ownerIdentityId": "acct-pub-owner-1"
+    },
+    "previousHash": "a2729231fa068420fb19b9cc1290913f6d02066231109074ac4bd6b2a7024b2e",
+    "recordHash": "3abcbb8c2a742d00ab66c6e3dbdbfdbc1353b1776f721c20410bdd6ee2077330"
+  },
+  {
+    "id": "audit-138-1796008875663",
+    "sequenceNumber": 138,
+    "serverTimestamp": "2026-11-30T03:21:15.663Z",
+    "actor": "PUBLISHER:acct-pub-owner-1",
+    "action": "PUBLISHER_CHANNEL_REGISTERED",
+    "details": {
+      "publisherId": "pub-mx2pb9n3-guf2",
+      "platform": "Telegram",
+      "ownerIdentityId": "acct-pub-owner-1"
+    },
+    "previousHash": "3abcbb8c2a742d00ab66c6e3dbdbfdbc1353b1776f721c20410bdd6ee2077330",
+    "recordHash": "0d552d80afcdeb225ba79b740d363a420ea1b5b712377603245e9ebea83da2b1"
+  },
+  {
+    "id": "audit-139-1796008875690",
+    "sequenceNumber": 139,
+    "serverTimestamp": "2026-11-30T03:21:15.689Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "CHANNEL_SAFE_FIELDS_UPDATED",
+    "details": {
+      "publisherId": "pub-fresh-09",
+      "changedFields": [],
+      "publisherVersion": 2
+    },
+    "previousHash": "0d552d80afcdeb225ba79b740d363a420ea1b5b712377603245e9ebea83da2b1",
+    "recordHash": "40db52b68ddf05220d99b3a05044429bebb5c245de6bb22477a7cdb5f2130713"
+  },
+  {
+    "id": "audit-140-1796008875695",
+    "sequenceNumber": 140,
+    "serverTimestamp": "2026-11-30T03:21:15.695Z",
+    "actor": "PUBLISHER:acct-pub-owner-1",
+    "action": "CHANNEL_UPDATE_PROPOSAL_SUBMITTED",
+    "details": {
+      "publisherId": "pub-mx2pb9mr-ox5n",
+      "proposalId": "cup-1796008875694-1ktt",
+      "changedFields": [
+        "name"
+      ],
+      "publisherVersion": 1
+    },
+    "previousHash": "40db52b68ddf05220d99b3a05044429bebb5c245de6bb22477a7cdb5f2130713",
+    "recordHash": "ebe0d7564bfb1b7d0c38a57779c89b483c058a48aa7b40228044629ee0471479"
+  },
+  {
+    "id": "audit-141-1796008875700",
+    "sequenceNumber": 141,
+    "serverTimestamp": "2026-11-30T03:21:15.700Z",
+    "actor": "PUBLISHER:acct-pub-owner-1",
+    "action": "CHANNEL_UPDATE_PROPOSAL_WITHDRAWN",
+    "details": {
+      "publisherId": "pub-mx2pb9mr-ox5n",
+      "proposalId": "cup-1796008875694-1ktt",
+      "publisherVersion": 1
+    },
+    "previousHash": "ebe0d7564bfb1b7d0c38a57779c89b483c058a48aa7b40228044629ee0471479",
+    "recordHash": "abbcacfaf1cc09166e2e1e25385c95500ef57a02dc90420e7c61a15ff7f88976"
+  },
+  {
+    "id": "audit-142-1796009015154",
+    "sequenceNumber": 142,
+    "serverTimestamp": "2026-11-30T03:23:35.154Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_SUBMITTED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1796009015153-1zim",
+      "changedFields": [
+        "name"
+      ],
+      "publisherVersion": 2
+    },
+    "previousHash": "abbcacfaf1cc09166e2e1e25385c95500ef57a02dc90420e7c61a15ff7f88976",
+    "recordHash": "e420be5a8206b4e1b3ce73e09a8cb8013b71a7e61d254fd0ed7861dd1dc2d1cb"
+  },
+  {
+    "id": "audit-143-1796009015184",
+    "sequenceNumber": 143,
+    "serverTimestamp": "2026-11-30T03:23:35.184Z",
+    "actor": "ADMIN_MFA:admin-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_APPROVED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1796009015153-1zim",
+      "reviewerNotes": "معتمد بعد المراجعة الحوكمية",
+      "publisherVersion": 3
+    },
+    "previousHash": "e420be5a8206b4e1b3ce73e09a8cb8013b71a7e61d254fd0ed7861dd1dc2d1cb",
+    "recordHash": "9ce8bee2d7d596554efc4a2ca4ab613f6fb9d65eeb57700a9fa2d8bc7f49ba9a"
+  },
+  {
+    "id": "audit-144-1796009015275",
+    "sequenceNumber": 144,
+    "serverTimestamp": "2026-11-30T03:23:35.274Z",
+    "actor": "PUBLISHER:acct-pub-owner-1",
+    "action": "PUBLISHER_CHANNEL_REGISTERED",
+    "details": {
+      "publisherId": "pub-mx2pe9d6-zyqe",
+      "platform": "Telegram",
+      "ownerIdentityId": "acct-pub-owner-1"
+    },
+    "previousHash": "9ce8bee2d7d596554efc4a2ca4ab613f6fb9d65eeb57700a9fa2d8bc7f49ba9a",
+    "recordHash": "bc69d7949fd0a82a2c76cc34fceb192e7e63f2576937ee540bb3a53a27775d71"
+  },
+  {
+    "id": "audit-145-1796009015279",
+    "sequenceNumber": 145,
+    "serverTimestamp": "2026-11-30T03:23:35.279Z",
+    "actor": "PUBLISHER:acct-pub-owner-1",
+    "action": "PUBLISHER_CHANNEL_REGISTERED",
+    "details": {
+      "publisherId": "pub-mx2pe9db-i2ln",
+      "platform": "Telegram",
+      "ownerIdentityId": "acct-pub-owner-1"
+    },
+    "previousHash": "bc69d7949fd0a82a2c76cc34fceb192e7e63f2576937ee540bb3a53a27775d71",
+    "recordHash": "5c3a8f7e83bb6895e2a9f93a1c4f56ef91ffd338da731ea8b798daefff564aa4"
+  },
+  {
+    "id": "audit-146-1796009015284",
+    "sequenceNumber": 146,
+    "serverTimestamp": "2026-11-30T03:23:35.284Z",
+    "actor": "PUBLISHER:acct-pub-owner-1",
+    "action": "PUBLISHER_CHANNEL_REGISTERED",
+    "details": {
+      "publisherId": "pub-mx2pe9df-bz7q",
+      "platform": "Telegram",
+      "ownerIdentityId": "acct-pub-owner-1"
+    },
+    "previousHash": "5c3a8f7e83bb6895e2a9f93a1c4f56ef91ffd338da731ea8b798daefff564aa4",
+    "recordHash": "3dd714b9ebd48a8f013cc3f5ea4e2e2d06d3939f7e72e2bd9b89c189da25ac2b"
+  },
+  {
+    "id": "audit-147-1796009015349",
+    "sequenceNumber": 147,
+    "serverTimestamp": "2026-11-30T03:23:35.349Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "CHANNEL_SAFE_FIELDS_UPDATED",
+    "details": {
+      "publisherId": "pub-fresh-09",
+      "changedFields": [],
+      "publisherVersion": 2
+    },
+    "previousHash": "3dd714b9ebd48a8f013cc3f5ea4e2e2d06d3939f7e72e2bd9b89c189da25ac2b",
+    "recordHash": "1722398bccda9dd672b02b08757c646a04aca101b339f4d5214b121c5a801f72"
+  },
+  {
+    "id": "audit-148-1796009015354",
+    "sequenceNumber": 148,
+    "serverTimestamp": "2026-11-30T03:23:35.354Z",
+    "actor": "PUBLISHER:acct-pub-owner-1",
+    "action": "CHANNEL_UPDATE_PROPOSAL_SUBMITTED",
+    "details": {
+      "publisherId": "pub-mx2pe9d6-zyqe",
+      "proposalId": "cup-1796009015354-lh4u",
+      "changedFields": [
+        "name"
+      ],
+      "publisherVersion": 1
+    },
+    "previousHash": "1722398bccda9dd672b02b08757c646a04aca101b339f4d5214b121c5a801f72",
+    "recordHash": "bf63453ad250833ee63b751685b55f3b16d719aba0e87cc6f6f44560fabbb2ce"
+  },
+  {
+    "id": "audit-149-1796009015362",
+    "sequenceNumber": 149,
+    "serverTimestamp": "2026-11-30T03:23:35.362Z",
+    "actor": "PUBLISHER:acct-pub-owner-1",
+    "action": "CHANNEL_UPDATE_PROPOSAL_WITHDRAWN",
+    "details": {
+      "publisherId": "pub-mx2pe9d6-zyqe",
+      "proposalId": "cup-1796009015354-lh4u",
+      "publisherVersion": 1
+    },
+    "previousHash": "bf63453ad250833ee63b751685b55f3b16d719aba0e87cc6f6f44560fabbb2ce",
+    "recordHash": "5256670533ac28070c4c091d812157d2d89c31e3ca835f524d2ebee0d639e174"
+  },
+  {
+    "id": "audit-150-1796010454372",
+    "sequenceNumber": 150,
+    "serverTimestamp": "2026-11-30T03:47:34.372Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_SUBMITTED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1796010454371-5ql2",
+      "changedFields": [
+        "name"
+      ],
+      "publisherVersion": 2
+    },
+    "previousHash": "5256670533ac28070c4c091d812157d2d89c31e3ca835f524d2ebee0d639e174",
+    "recordHash": "d2a65443b79b91c7b34116d0edb5f78c7a8218787bbe11cf96de143fc1352835"
+  },
+  {
+    "id": "audit-151-1796010454455",
+    "sequenceNumber": 151,
+    "serverTimestamp": "2026-11-30T03:47:34.455Z",
+    "actor": "ADMIN_MFA:admin-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_APPROVED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1796010454371-5ql2",
+      "reviewerNotes": "معتمد بعد المراجعة الحوكمية",
+      "publisherVersion": 3
+    },
+    "previousHash": "d2a65443b79b91c7b34116d0edb5f78c7a8218787bbe11cf96de143fc1352835",
+    "recordHash": "6af74be293338a975ff748503422c794a9b317736cfd86446e92a31dc0864f2d"
+  },
+  {
+    "id": "audit-152-1796010454555",
+    "sequenceNumber": 152,
+    "serverTimestamp": "2026-11-30T03:47:34.555Z",
+    "actor": "PUBLISHER:acct-pub-owner-1",
+    "action": "PUBLISHER_CHANNEL_REGISTERED",
+    "details": {
+      "publisherId": "pub-mx2q93x7-eg23",
+      "platform": "Telegram",
+      "ownerIdentityId": "acct-pub-owner-1"
+    },
+    "previousHash": "6af74be293338a975ff748503422c794a9b317736cfd86446e92a31dc0864f2d",
+    "recordHash": "29adba53be92bdce23159ccaaf4f1f71df8057c10e58dad21ffd7360c2125aae"
+  },
+  {
+    "id": "audit-153-1796010454560",
+    "sequenceNumber": 153,
+    "serverTimestamp": "2026-11-30T03:47:34.560Z",
+    "actor": "PUBLISHER:acct-pub-owner-1",
+    "action": "PUBLISHER_CHANNEL_REGISTERED",
+    "details": {
+      "publisherId": "pub-mx2q93xc-ly09",
+      "platform": "Telegram",
+      "ownerIdentityId": "acct-pub-owner-1"
+    },
+    "previousHash": "29adba53be92bdce23159ccaaf4f1f71df8057c10e58dad21ffd7360c2125aae",
+    "recordHash": "4547321362f93b461452ba6a2a9a01bb384a6a396fb41d105a292c35cb484f2a"
+  },
+  {
+    "id": "audit-154-1796010454565",
+    "sequenceNumber": 154,
+    "serverTimestamp": "2026-11-30T03:47:34.565Z",
+    "actor": "PUBLISHER:acct-pub-owner-1",
+    "action": "PUBLISHER_CHANNEL_REGISTERED",
+    "details": {
+      "publisherId": "pub-mx2q93xh-24zk",
+      "platform": "Telegram",
+      "ownerIdentityId": "acct-pub-owner-1"
+    },
+    "previousHash": "4547321362f93b461452ba6a2a9a01bb384a6a396fb41d105a292c35cb484f2a",
+    "recordHash": "17f494129cd3cfe504ce3fedd412478d414b3c7deda360f60f6a8f34c4f87f5f"
+  },
+  {
+    "id": "audit-155-1796010454588",
+    "sequenceNumber": 155,
+    "serverTimestamp": "2026-11-30T03:47:34.588Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "CHANNEL_SAFE_FIELDS_UPDATED",
+    "details": {
+      "publisherId": "pub-fresh-09",
+      "changedFields": [],
+      "publisherVersion": 2
+    },
+    "previousHash": "17f494129cd3cfe504ce3fedd412478d414b3c7deda360f60f6a8f34c4f87f5f",
+    "recordHash": "d329558828d214f08ec5c305249b9aed00acfc05b8dc8d9a8cdf179b0de4ec7c"
+  },
+  {
+    "id": "audit-156-1796010454596",
+    "sequenceNumber": 156,
+    "serverTimestamp": "2026-11-30T03:47:34.596Z",
+    "actor": "PUBLISHER:acct-pub-owner-1",
+    "action": "CHANNEL_UPDATE_PROPOSAL_SUBMITTED",
+    "details": {
+      "publisherId": "pub-mx2q93x7-eg23",
+      "proposalId": "cup-1796010454595-w32z",
+      "changedFields": [
+        "name"
+      ],
+      "publisherVersion": 1
+    },
+    "previousHash": "d329558828d214f08ec5c305249b9aed00acfc05b8dc8d9a8cdf179b0de4ec7c",
+    "recordHash": "9d5fed12755a7745f3aecaf381efb5a39ea0376150d79bbb77d794db8afe88df"
+  },
+  {
+    "id": "audit-157-1796010454603",
+    "sequenceNumber": 157,
+    "serverTimestamp": "2026-11-30T03:47:34.603Z",
+    "actor": "PUBLISHER:acct-pub-owner-1",
+    "action": "CHANNEL_UPDATE_PROPOSAL_WITHDRAWN",
+    "details": {
+      "publisherId": "pub-mx2q93x7-eg23",
+      "proposalId": "cup-1796010454595-w32z",
+      "publisherVersion": 1
+    },
+    "previousHash": "9d5fed12755a7745f3aecaf381efb5a39ea0376150d79bbb77d794db8afe88df",
+    "recordHash": "d682e6f3587f23a0108febd39314380222a358dea445df97b9dfbce0a69d5c22"
+  },
+  {
+    "id": "audit-158-1796010454655",
+    "sequenceNumber": 158,
+    "serverTimestamp": "2026-11-30T03:47:34.655Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "PUBLISHER_CHANNEL_REGISTERED",
+    "details": {
+      "publisherId": "pub-mx2q93zz-1m57",
+      "platform": "YouTube",
+      "ownerIdentityId": "publisher-session"
+    },
+    "previousHash": "d682e6f3587f23a0108febd39314380222a358dea445df97b9dfbce0a69d5c22",
+    "recordHash": "563be7187b2928344495d21e587146bce3fa01b1fb756959c6f52a28d68577c3"
+  },
+  {
+    "id": "audit-159-1796010454675",
+    "sequenceNumber": 159,
+    "serverTimestamp": "2026-11-30T03:47:34.675Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "PUBLISHER_CHANNEL_REGISTERED",
+    "details": {
+      "publisherId": "pub-mx2q940i-6vpn",
+      "platform": "YouTube",
+      "ownerIdentityId": "publisher-session"
+    },
+    "previousHash": "563be7187b2928344495d21e587146bce3fa01b1fb756959c6f52a28d68577c3",
+    "recordHash": "4737928703152f0fa72b60ff3c8b3e4ad498774fb1b9e80b9fa358c7b622e2be"
+  },
+  {
+    "id": "audit-160-1796010454678",
+    "sequenceNumber": 160,
+    "serverTimestamp": "2026-11-30T03:47:34.678Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "PUBLISHER_CHANNEL_REGISTERED",
+    "details": {
+      "publisherId": "pub-mx2q940m-0sqo",
+      "platform": "YouTube",
+      "ownerIdentityId": "publisher-session"
+    },
+    "previousHash": "4737928703152f0fa72b60ff3c8b3e4ad498774fb1b9e80b9fa358c7b622e2be",
+    "recordHash": "0439f3bab3b2dfbd28751390215e704e24765ab1de3851948ba07da4fbd70f11"
+  },
+  {
+    "id": "audit-161-1796010541466",
+    "sequenceNumber": 161,
+    "serverTimestamp": "2026-11-30T03:49:01.466Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_SUBMITTED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1796010541466-v9h1",
+      "changedFields": [
+        "name"
+      ],
+      "publisherVersion": 2
+    },
+    "previousHash": "0439f3bab3b2dfbd28751390215e704e24765ab1de3851948ba07da4fbd70f11",
+    "recordHash": "07908390cb4404dc7069a6d5bd8d5111dfd80a45640d35931053fe567bfc76ac"
+  },
+  {
+    "id": "audit-162-1796010541488",
+    "sequenceNumber": 162,
+    "serverTimestamp": "2026-11-30T03:49:01.488Z",
+    "actor": "ADMIN_MFA:admin-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_APPROVED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1796010541466-v9h1",
+      "reviewerNotes": "معتمد بعد المراجعة الحوكمية",
+      "publisherVersion": 3
+    },
+    "previousHash": "07908390cb4404dc7069a6d5bd8d5111dfd80a45640d35931053fe567bfc76ac",
+    "recordHash": "431e9dcdb20ee6e5b8801427985d43c61f7a4043798b91ace60a26e3d803519d"
+  },
+  {
+    "id": "audit-163-1796010541583",
+    "sequenceNumber": 163,
+    "serverTimestamp": "2026-11-30T03:49:01.583Z",
+    "actor": "PUBLISHER:acct-pub-owner-1",
+    "action": "PUBLISHER_CHANNEL_REGISTERED",
+    "details": {
+      "publisherId": "pub-mx2qaz2n-p1ka",
+      "platform": "Telegram",
+      "ownerIdentityId": "acct-pub-owner-1"
+    },
+    "previousHash": "431e9dcdb20ee6e5b8801427985d43c61f7a4043798b91ace60a26e3d803519d",
+    "recordHash": "5dcd39fef09aaf0f96fa07804544235636bd2675d044de5fc5370f42b15a2bb2"
+  },
+  {
+    "id": "audit-164-1796010541589",
+    "sequenceNumber": 164,
+    "serverTimestamp": "2026-11-30T03:49:01.588Z",
+    "actor": "PUBLISHER:acct-pub-owner-1",
+    "action": "PUBLISHER_CHANNEL_REGISTERED",
+    "details": {
+      "publisherId": "pub-mx2qaz2s-exyq",
+      "platform": "Telegram",
+      "ownerIdentityId": "acct-pub-owner-1"
+    },
+    "previousHash": "5dcd39fef09aaf0f96fa07804544235636bd2675d044de5fc5370f42b15a2bb2",
+    "recordHash": "d36ec1c7a274b760f43d64c66d71bf7ed88470c74f418ba0e643108e8e21ac74"
+  },
+  {
+    "id": "audit-165-1796010541653",
+    "sequenceNumber": 165,
+    "serverTimestamp": "2026-11-30T03:49:01.652Z",
+    "actor": "PUBLISHER:acct-pub-owner-1",
+    "action": "PUBLISHER_CHANNEL_REGISTERED",
+    "details": {
+      "publisherId": "pub-mx2qaz4k-qg3i",
+      "platform": "Telegram",
+      "ownerIdentityId": "acct-pub-owner-1"
+    },
+    "previousHash": "d36ec1c7a274b760f43d64c66d71bf7ed88470c74f418ba0e643108e8e21ac74",
+    "recordHash": "77c17bb7e2326eaf29b50a7fd4d65abfae91ce927584cdf242f1975cc8a202f7"
+  },
+  {
+    "id": "audit-166-1796010541682",
+    "sequenceNumber": 166,
+    "serverTimestamp": "2026-11-30T03:49:01.682Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "CHANNEL_SAFE_FIELDS_UPDATED",
+    "details": {
+      "publisherId": "pub-fresh-09",
+      "changedFields": [],
+      "publisherVersion": 2
+    },
+    "previousHash": "77c17bb7e2326eaf29b50a7fd4d65abfae91ce927584cdf242f1975cc8a202f7",
+    "recordHash": "9c56c3bef11da137abb7f309349565083c7a7a915a646b92e79cacee7ec694e4"
+  },
+  {
+    "id": "audit-167-1796010541687",
+    "sequenceNumber": 167,
+    "serverTimestamp": "2026-11-30T03:49:01.686Z",
+    "actor": "PUBLISHER:acct-pub-owner-1",
+    "action": "CHANNEL_UPDATE_PROPOSAL_SUBMITTED",
+    "details": {
+      "publisherId": "pub-mx2qaz2n-p1ka",
+      "proposalId": "cup-1796010541686-zfq4",
+      "changedFields": [
+        "name"
+      ],
+      "publisherVersion": 1
+    },
+    "previousHash": "9c56c3bef11da137abb7f309349565083c7a7a915a646b92e79cacee7ec694e4",
+    "recordHash": "d7b650b5d6e64f6f1949b24f0678dd9ae8da7aa8122566dc22cc5ce17ed42fe1"
+  },
+  {
+    "id": "audit-168-1796010541693",
+    "sequenceNumber": 168,
+    "serverTimestamp": "2026-11-30T03:49:01.693Z",
+    "actor": "PUBLISHER:acct-pub-owner-1",
+    "action": "CHANNEL_UPDATE_PROPOSAL_WITHDRAWN",
+    "details": {
+      "publisherId": "pub-mx2qaz2n-p1ka",
+      "proposalId": "cup-1796010541686-zfq4",
+      "publisherVersion": 1
+    },
+    "previousHash": "d7b650b5d6e64f6f1949b24f0678dd9ae8da7aa8122566dc22cc5ce17ed42fe1",
+    "recordHash": "6620c95a0ecdb5b9e6d6901d78f9b83b6c91d67f6cc68e5efa80b41ffb8bb76c"
+  },
+  {
+    "id": "audit-169-1796010541702",
+    "sequenceNumber": 169,
+    "serverTimestamp": "2026-11-30T03:49:01.702Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "PUBLISHER_CHANNEL_REGISTERED",
+    "details": {
+      "publisherId": "pub-mx2qaz5y-ggs1",
+      "platform": "YouTube",
+      "ownerIdentityId": "publisher-session"
+    },
+    "previousHash": "6620c95a0ecdb5b9e6d6901d78f9b83b6c91d67f6cc68e5efa80b41ffb8bb76c",
+    "recordHash": "2496daef3dff64d2e9794204801a4dc9f15ae0b1cc65976f84634208b462024e"
+  },
+  {
+    "id": "audit-170-1796010541765",
+    "sequenceNumber": 170,
+    "serverTimestamp": "2026-11-30T03:49:01.765Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "PUBLISHER_CHANNEL_REGISTERED",
+    "details": {
+      "publisherId": "pub-mx2qaz7o-dts0",
+      "platform": "YouTube",
+      "ownerIdentityId": "publisher-session"
+    },
+    "previousHash": "2496daef3dff64d2e9794204801a4dc9f15ae0b1cc65976f84634208b462024e",
+    "recordHash": "8f02424794850d2781338aad173b847b235e293965b78bca04d231d9840881a6"
+  },
+  {
+    "id": "audit-171-1796010541770",
+    "sequenceNumber": 171,
+    "serverTimestamp": "2026-11-30T03:49:01.770Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "PUBLISHER_CHANNEL_REGISTERED",
+    "details": {
+      "publisherId": "pub-mx2qaz7t-vcnk",
+      "platform": "YouTube",
+      "ownerIdentityId": "publisher-session"
+    },
+    "previousHash": "8f02424794850d2781338aad173b847b235e293965b78bca04d231d9840881a6",
+    "recordHash": "1cbb27e108c13156d1798fa1b7c32ee79483158f9ed5fce576cdad5feb9c9617"
+  },
+  {
+    "id": "audit-172-1796010937299",
+    "sequenceNumber": 172,
+    "serverTimestamp": "2026-11-30T03:55:37.299Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_SUBMITTED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1796010937299-sf2h",
+      "changedFields": [
+        "name"
+      ],
+      "publisherVersion": 2
+    },
+    "previousHash": "1cbb27e108c13156d1798fa1b7c32ee79483158f9ed5fce576cdad5feb9c9617",
+    "recordHash": "c88c5b6efeedd9f093b2a9bb408f2458aad4ad2196df467240f1cdf9f26f015f"
+  },
+  {
+    "id": "audit-173-1796010937363",
+    "sequenceNumber": 173,
+    "serverTimestamp": "2026-11-30T03:55:37.363Z",
+    "actor": "ADMIN_MFA:admin-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_APPROVED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1796010937299-sf2h",
+      "reviewerNotes": "معتمد بعد المراجعة الحوكمية",
+      "publisherVersion": 3
+    },
+    "previousHash": "c88c5b6efeedd9f093b2a9bb408f2458aad4ad2196df467240f1cdf9f26f015f",
+    "recordHash": "3cb3ef3699a1f8f5de76ec653b475a4c4c7f5cff4971ee4f98a051298092b76d"
+  },
+  {
+    "id": "audit-174-1796010937460",
+    "sequenceNumber": 174,
+    "serverTimestamp": "2026-11-30T03:55:37.460Z",
+    "actor": "PUBLISHER:acct-pub-owner-1",
+    "action": "PUBLISHER_CHANNEL_REGISTERED",
+    "details": {
+      "publisherId": "pub-mx2qjgj8-0tyt",
+      "platform": "Telegram",
+      "ownerIdentityId": "acct-pub-owner-1"
+    },
+    "previousHash": "3cb3ef3699a1f8f5de76ec653b475a4c4c7f5cff4971ee4f98a051298092b76d",
+    "recordHash": "6b370515698c8a7c96d8ec88eaca7c5bd4cf1548f6eda50ee29b3b4c5b63ace1"
+  },
+  {
+    "id": "audit-175-1796010937464",
+    "sequenceNumber": 175,
+    "serverTimestamp": "2026-11-30T03:55:37.464Z",
+    "actor": "PUBLISHER:acct-pub-owner-1",
+    "action": "PUBLISHER_CHANNEL_REGISTERED",
+    "details": {
+      "publisherId": "pub-mx2qjgjc-kkpd",
+      "platform": "Telegram",
+      "ownerIdentityId": "acct-pub-owner-1"
+    },
+    "previousHash": "6b370515698c8a7c96d8ec88eaca7c5bd4cf1548f6eda50ee29b3b4c5b63ace1",
+    "recordHash": "4c5a36650021e937bfee3f40873716c34aee1c147bee8d381cee7144b2e7fcde"
+  },
+  {
+    "id": "audit-176-1796010937470",
+    "sequenceNumber": 176,
+    "serverTimestamp": "2026-11-30T03:55:37.470Z",
+    "actor": "PUBLISHER:acct-pub-owner-1",
+    "action": "PUBLISHER_CHANNEL_REGISTERED",
+    "details": {
+      "publisherId": "pub-mx2qjgji-gv2s",
+      "platform": "Telegram",
+      "ownerIdentityId": "acct-pub-owner-1"
+    },
+    "previousHash": "4c5a36650021e937bfee3f40873716c34aee1c147bee8d381cee7144b2e7fcde",
+    "recordHash": "4789adc03e9c4fdf8af41f2ba3b016f333eb87517ddcd9de8a936777479123b3"
+  },
+  {
+    "id": "audit-177-1796010937489",
+    "sequenceNumber": 177,
+    "serverTimestamp": "2026-11-30T03:55:37.489Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "CHANNEL_SAFE_FIELDS_UPDATED",
+    "details": {
+      "publisherId": "pub-fresh-09",
+      "changedFields": [],
+      "publisherVersion": 2
+    },
+    "previousHash": "4789adc03e9c4fdf8af41f2ba3b016f333eb87517ddcd9de8a936777479123b3",
+    "recordHash": "35f478eef2a8543c012183045bdd62de3b83637e2b7c39d676ce9f8365a91f03"
+  },
+  {
+    "id": "audit-178-1796010937493",
+    "sequenceNumber": 178,
+    "serverTimestamp": "2026-11-30T03:55:37.493Z",
+    "actor": "PUBLISHER:acct-pub-owner-1",
+    "action": "CHANNEL_UPDATE_PROPOSAL_SUBMITTED",
+    "details": {
+      "publisherId": "pub-mx2qjgj8-0tyt",
+      "proposalId": "cup-1796010937493-kl0b",
+      "changedFields": [
+        "name"
+      ],
+      "publisherVersion": 1
+    },
+    "previousHash": "35f478eef2a8543c012183045bdd62de3b83637e2b7c39d676ce9f8365a91f03",
+    "recordHash": "61cc8eb199677ac7bb3a9b1981bd68c9f6ba4091437709cc26706a9ce7abc79a"
+  },
+  {
+    "id": "audit-179-1796010937498",
+    "sequenceNumber": 179,
+    "serverTimestamp": "2026-11-30T03:55:37.498Z",
+    "actor": "PUBLISHER:acct-pub-owner-1",
+    "action": "CHANNEL_UPDATE_PROPOSAL_WITHDRAWN",
+    "details": {
+      "publisherId": "pub-mx2qjgj8-0tyt",
+      "proposalId": "cup-1796010937493-kl0b",
+      "publisherVersion": 1
+    },
+    "previousHash": "61cc8eb199677ac7bb3a9b1981bd68c9f6ba4091437709cc26706a9ce7abc79a",
+    "recordHash": "9e65866f08c4fdc2891f453403e5f02c3ffb6a6c3a150787b0b0dda35197e152"
+  },
+  {
+    "id": "audit-180-1796010937506",
+    "sequenceNumber": 180,
+    "serverTimestamp": "2026-11-30T03:55:37.506Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "PUBLISHER_CHANNEL_REGISTERED",
+    "details": {
+      "publisherId": "pub-mx2qjgki-xc0s",
+      "platform": "YouTube",
+      "ownerIdentityId": "publisher-session"
+    },
+    "previousHash": "9e65866f08c4fdc2891f453403e5f02c3ffb6a6c3a150787b0b0dda35197e152",
+    "recordHash": "419073875e7185d3453d8b178aa84d1a9a6c184241e55b8665dd1053bdabe91f"
+  },
+  {
+    "id": "audit-181-1796010937560",
+    "sequenceNumber": 181,
+    "serverTimestamp": "2026-11-30T03:55:37.559Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "PUBLISHER_CHANNEL_REGISTERED",
+    "details": {
+      "publisherId": "pub-mx2qjglz-3mu9",
+      "platform": "YouTube",
+      "ownerIdentityId": "publisher-session"
+    },
+    "previousHash": "419073875e7185d3453d8b178aa84d1a9a6c184241e55b8665dd1053bdabe91f",
+    "recordHash": "09d3a28a41e19dfae651bc8986af4ac701f52d639779d5f5daa5fcffc742a847"
+  },
+  {
+    "id": "audit-182-1796010937563",
+    "sequenceNumber": 182,
+    "serverTimestamp": "2026-11-30T03:55:37.563Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "PUBLISHER_CHANNEL_REGISTERED",
+    "details": {
+      "publisherId": "pub-mx2qjgm3-rxpr",
+      "platform": "YouTube",
+      "ownerIdentityId": "publisher-session"
+    },
+    "previousHash": "09d3a28a41e19dfae651bc8986af4ac701f52d639779d5f5daa5fcffc742a847",
+    "recordHash": "64d02d0a9bf2bca158076af6aee8011e2a2eedf569e189ad4d906f0b569d88a7"
+  },
+  {
+    "id": "audit-183-1796011764557",
+    "sequenceNumber": 183,
+    "serverTimestamp": "2026-11-30T04:09:24.557Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_SUBMITTED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1796011764556-ff5f",
+      "changedFields": [
+        "name"
+      ],
+      "publisherVersion": 2
+    },
+    "previousHash": "64d02d0a9bf2bca158076af6aee8011e2a2eedf569e189ad4d906f0b569d88a7",
+    "recordHash": "80f4b3922405f007d5c1f179114d2d5c90a1aba35f52b52cc01d0c890d0a3fb6"
+  },
+  {
+    "id": "audit-184-1796011764577",
+    "sequenceNumber": 184,
+    "serverTimestamp": "2026-11-30T04:09:24.577Z",
+    "actor": "ADMIN_MFA:admin-session",
+    "action": "CHANNEL_UPDATE_PROPOSAL_APPROVED",
+    "details": {
+      "publisherId": "pub-001",
+      "proposalId": "cup-1796011764556-ff5f",
+      "reviewerNotes": "معتمد بعد المراجعة الحوكمية",
+      "publisherVersion": 3
+    },
+    "previousHash": "80f4b3922405f007d5c1f179114d2d5c90a1aba35f52b52cc01d0c890d0a3fb6",
+    "recordHash": "67f7dd93aefd3ecb43a3bd5606572c9f8fec92c22227262b037b85de35ff3ffd"
+  },
+  {
+    "id": "audit-185-1796011764669",
+    "sequenceNumber": 185,
+    "serverTimestamp": "2026-11-30T04:09:24.668Z",
+    "actor": "PUBLISHER:acct-pub-owner-1",
+    "action": "PUBLISHER_CHANNEL_REGISTERED",
+    "details": {
+      "publisherId": "pub-mx2r16t8-8au1",
+      "platform": "Telegram",
+      "ownerIdentityId": "acct-pub-owner-1"
+    },
+    "previousHash": "67f7dd93aefd3ecb43a3bd5606572c9f8fec92c22227262b037b85de35ff3ffd",
+    "recordHash": "c3b53d9c9cfca89a8c1b9b3049404d5b1f4f3641c69d026daf0278e92eff40fa"
+  },
+  {
+    "id": "audit-186-1796011764675",
+    "sequenceNumber": 186,
+    "serverTimestamp": "2026-11-30T04:09:24.675Z",
+    "actor": "PUBLISHER:acct-pub-owner-1",
+    "action": "PUBLISHER_CHANNEL_REGISTERED",
+    "details": {
+      "publisherId": "pub-mx2r16te-ouz7",
+      "platform": "Telegram",
+      "ownerIdentityId": "acct-pub-owner-1"
+    },
+    "previousHash": "c3b53d9c9cfca89a8c1b9b3049404d5b1f4f3641c69d026daf0278e92eff40fa",
+    "recordHash": "3e552742cb79e9f39d4d9d11f043e0f789f4c1adfd1635c6140facb800921ac9"
+  },
+  {
+    "id": "audit-187-1796011764680",
+    "sequenceNumber": 187,
+    "serverTimestamp": "2026-11-30T04:09:24.680Z",
+    "actor": "PUBLISHER:acct-pub-owner-1",
+    "action": "PUBLISHER_CHANNEL_REGISTERED",
+    "details": {
+      "publisherId": "pub-mx2r16tk-d3i5",
+      "platform": "Telegram",
+      "ownerIdentityId": "acct-pub-owner-1"
+    },
+    "previousHash": "3e552742cb79e9f39d4d9d11f043e0f789f4c1adfd1635c6140facb800921ac9",
+    "recordHash": "32e7d3c37d85cc1069dabf4f61c6fe643041f83a55415e836d0b9863bc94755d"
+  },
+  {
+    "id": "audit-188-1796011764701",
+    "sequenceNumber": 188,
+    "serverTimestamp": "2026-11-30T04:09:24.701Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "CHANNEL_SAFE_FIELDS_UPDATED",
+    "details": {
+      "publisherId": "pub-fresh-09",
+      "changedFields": [],
+      "publisherVersion": 2
+    },
+    "previousHash": "32e7d3c37d85cc1069dabf4f61c6fe643041f83a55415e836d0b9863bc94755d",
+    "recordHash": "6e4a962f7f8bb333f0107ed2db216b56e040f5b8915b11d3b363f7ee0d660d5c"
+  },
+  {
+    "id": "audit-189-1796011764705",
+    "sequenceNumber": 189,
+    "serverTimestamp": "2026-11-30T04:09:24.705Z",
+    "actor": "PUBLISHER:acct-pub-owner-1",
+    "action": "CHANNEL_UPDATE_PROPOSAL_SUBMITTED",
+    "details": {
+      "publisherId": "pub-mx2r16t8-8au1",
+      "proposalId": "cup-1796011764705-gs18",
+      "changedFields": [
+        "name"
+      ],
+      "publisherVersion": 1
+    },
+    "previousHash": "6e4a962f7f8bb333f0107ed2db216b56e040f5b8915b11d3b363f7ee0d660d5c",
+    "recordHash": "67e6195454fe071b55229249dcbcc4d90cd9e71a6a685739c05a0532a855c721"
+  },
+  {
+    "id": "audit-190-1796011764754",
+    "sequenceNumber": 190,
+    "serverTimestamp": "2026-11-30T04:09:24.754Z",
+    "actor": "PUBLISHER:acct-pub-owner-1",
+    "action": "CHANNEL_UPDATE_PROPOSAL_WITHDRAWN",
+    "details": {
+      "publisherId": "pub-mx2r16t8-8au1",
+      "proposalId": "cup-1796011764705-gs18",
+      "publisherVersion": 1
+    },
+    "previousHash": "67e6195454fe071b55229249dcbcc4d90cd9e71a6a685739c05a0532a855c721",
+    "recordHash": "90eadefe581ed0fe23529936424836dc648a0ce00c135b08d7001015e02119d4"
+  },
+  {
+    "id": "audit-191-1796011764770",
+    "sequenceNumber": 191,
+    "serverTimestamp": "2026-11-30T04:09:24.769Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "PUBLISHER_CHANNEL_REGISTERED",
+    "details": {
+      "publisherId": "pub-mx2r16w1-np2u",
+      "platform": "YouTube",
+      "ownerIdentityId": "publisher-session"
+    },
+    "previousHash": "90eadefe581ed0fe23529936424836dc648a0ce00c135b08d7001015e02119d4",
+    "recordHash": "aeb85a72e85f9f6ee0b573319452480a109fea56030785519ce3238f313819b1"
+  },
+  {
+    "id": "audit-192-1796011764789",
+    "sequenceNumber": 192,
+    "serverTimestamp": "2026-11-30T04:09:24.789Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "PUBLISHER_CHANNEL_REGISTERED",
+    "details": {
+      "publisherId": "pub-mx2r16wl-g6xv",
+      "platform": "YouTube",
+      "ownerIdentityId": "publisher-session"
+    },
+    "previousHash": "aeb85a72e85f9f6ee0b573319452480a109fea56030785519ce3238f313819b1",
+    "recordHash": "d65f34d8704663ceb154f00a8a0a5bba7a385b14df4429bebe6d717106897e91"
+  },
+  {
+    "id": "audit-193-1796011764794",
+    "sequenceNumber": 193,
+    "serverTimestamp": "2026-11-30T04:09:24.794Z",
+    "actor": "PUBLISHER:publisher-session",
+    "action": "PUBLISHER_CHANNEL_REGISTERED",
+    "details": {
+      "publisherId": "pub-mx2r16wq-g0ty",
+      "platform": "YouTube",
+      "ownerIdentityId": "publisher-session"
+    },
+    "previousHash": "d65f34d8704663ceb154f00a8a0a5bba7a385b14df4429bebe6d717106897e91",
+    "recordHash": "40bb2fc1b1d72819ba7667cc5f50c4c1f8248f1494588f6ced5530c511a00514"
+  }
+]

@@ -95,14 +95,7 @@ export const CorePlatformView: React.FC<CorePlatformViewProps> = React.memo(({
   }, [selectedCountry]);
 
   const activeSupportedIds = useMemo(() => {
-    if (Array.isArray(externalSupportedChannelIds)) {
-      return externalSupportedChannelIds;
-    }
-    try {
-      return JSON.parse(localStorage.getItem('noor_supported_channels') || '[]');
-    } catch {
-      return [];
-    }
+    return Array.isArray(externalSupportedChannelIds) ? externalSupportedChannelIds : [];
   }, [externalSupportedChannelIds]);
 
   const isChannelSupported = useCallback((publisherId: string) => {
@@ -128,7 +121,7 @@ export const CorePlatformView: React.FC<CorePlatformViewProps> = React.memo(({
   }, [setIsUnBriefModalOpen]);
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-3 sm:space-y-4">
       {/* Global Geopolitical & Dual-Pillar Filter Bar */}
       <GlobalGeographicFilterBar
         lang={lang}
@@ -209,7 +202,7 @@ export const CorePlatformView: React.FC<CorePlatformViewProps> = React.memo(({
       />
 
       {/* Publishers Opportunities Marketplace Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-3 sm:gap-4">
         {processedPublishers.map((publisher, idx) => (
           <UnifiedPublisherCard
             key={publisher.id}

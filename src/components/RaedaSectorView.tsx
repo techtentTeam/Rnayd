@@ -6,19 +6,33 @@ import { translations, isRTL } from '../lib/i18n';
 import { OutboundNoticeModal } from './common/OutboundNoticeModal';
 import { UnifiedPublisherCard } from './UnifiedPublisherCard';
 import { CognitiveHelpButton } from './common/CognitiveHelpButton';
+import { normalizeChannelId } from '../lib/supporterStorageSync';
 
 interface RaedaSectorViewProps {
   setCurrentTab?: (tab: string, context?: Record<string, unknown>) => void;
   archiveList: RaedaSuccessArchive[];
   lang: Language;
   onOpenPublisherLink?: (publisher: Publisher) => void;
+  supportedChannelIds?: string[];
+  onToggleSupport?: (publisherId: string) => void;
 }
 
-export const RaedaSectorView: React.FC<RaedaSectorViewProps> = ({ archiveList, lang, setCurrentTab, onOpenPublisherLink }) => {
+export const RaedaSectorView: React.FC<RaedaSectorViewProps> = ({
+  archiveList,
+  lang,
+  setCurrentTab,
+  onOpenPublisherLink,
+  supportedChannelIds = [],
+  onToggleSupport,
+}) => {
   const t = translations[lang] || translations.ar;
   const isAr = lang === 'ar';
   const rtl = isRTL(lang);
   const [activeOutboundPublisher, setActiveOutboundPublisher] = useState<Publisher | null>(null);
+  const supportedSet = useMemo(
+    () => new Set(supportedChannelIds.map((id) => normalizeChannelId(id))),
+    [supportedChannelIds]
+  );
 
   const cqmLabels = useMemo(
     () => ({
@@ -35,12 +49,12 @@ export const RaedaSectorView: React.FC<RaedaSectorViewProps> = ({ archiveList, l
     const pub: Publisher = {
       id: item.publisherId || item.id,
       name: item.publisherName,
-      platform: (item.platform || 'YouTube') as any,
+      platform: item.platform || 'YouTube',
       externalUrl: item.externalUrl,
       category: 'قصة نجاح وتمكين' as any,
       subscribersCount: String(item.totalOutboundVisitsAchieved),
       avatar: item.avatar,
-      location: 'فلسطين',
+      location: item.location || 'فلسطين',
       description: item.successStorySummary,
       verificationLevel: 'PLATINUM',
       status: 'VERIFIED',
@@ -104,12 +118,12 @@ export const RaedaSectorView: React.FC<RaedaSectorViewProps> = ({ archiveList, l
           const pub: Publisher = {
             id: item.id,
             name: item.publisherName,
-            platform: 'YouTube' as any,
+            platform: item.platform || 'YouTube',
             externalUrl: item.externalUrl,
             category: 'قصة نجاح وتمكين' as any,
             subscribersCount: String(item.totalOutboundVisitsAchieved),
             avatar: item.avatar,
-            location: 'فلسطين',
+            location: item.location || 'فلسطين',
             description: item.successStorySummary,
             verificationLevel: 'PLATINUM',
             status: 'VERIFIED',
@@ -123,6 +137,8 @@ export const RaedaSectorView: React.FC<RaedaSectorViewProps> = ({ archiveList, l
             isGazaPilot: true,
           };
 
+          const canonicalId = normalizeChannelId(item.publisherId || item.id);
+
           return (
             <UnifiedPublisherCard
               key={item.id}
@@ -132,6 +148,8 @@ export const RaedaSectorView: React.FC<RaedaSectorViewProps> = ({ archiveList, l
               lang={lang}
               isAr={isAr}
               showCognitiveHelp
+              isSupported={supportedSet.has(canonicalId)}
+              onSupportChannel={onToggleSupport ? () => onToggleSupport(canonicalId) : undefined}
               onOpenPublisher={() => handleVisitClick(item)}
               onInspectCrossSector={() => {
                 if (setCurrentTab) {

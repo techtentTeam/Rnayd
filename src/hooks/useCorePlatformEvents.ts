@@ -195,16 +195,32 @@ export function useCorePlatformEvents({
       if (selectedCountry !== 'ALL' && targetPub.countryName && targetPub.countryName !== selectedCountry) setSelectedCountry('ALL');
     }
 
-    const scrollTimer = setTimeout(() => {
-      document.getElementById(`publisher-opportunity-card-${focusedPublisherId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }, 300);
+    let scrollTimer: ReturnType<typeof setTimeout> | null = null;
+    let attempts = 0;
+    const maxAttempts = 6;
+
+    const tryScrollToFocusedCard = () => {
+      const el = document.getElementById(`publisher-opportunity-card-${focusedPublisherId}`);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+      }
+      attempts += 1;
+      if (attempts < maxAttempts) {
+        scrollTimer = setTimeout(tryScrollToFocusedCard, 120);
+      }
+    };
+
+    scrollTimer = setTimeout(tryScrollToFocusedCard, 150);
 
     const clearTimer = setTimeout(() => {
       setFocusedPublisherId(null);
     }, 7000);
 
     return () => {
-      clearTimeout(scrollTimer);
+      if (scrollTimer) {
+        clearTimeout(scrollTimer);
+      }
       clearTimeout(clearTimer);
     };
   }, [focusedPublisherId, publishers, filterControls]);

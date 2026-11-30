@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { Award, ChevronLeft, ChevronRight, Clock, ExternalLink, Heart, LayoutGrid, ShieldAlert, ShieldCheck, Sparkles, Square, Truck, User, Users, X, Zap } from 'lucide-react';
+import { Award, Check, ChevronLeft, ChevronRight, Clock, ExternalLink, Heart, LayoutGrid, Plus, ShieldAlert, ShieldCheck, Sparkles, Square, Truck, User, Users, X, Zap } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Publisher,
@@ -15,6 +15,7 @@ import {
 import { FocusModeService } from '../services/focusModeService';
 import { useFocusSession } from '../hooks/useFocusSession';
 import { getPlatformIcon } from '../lib/platformIcons';
+import { normalizeChannelId } from '../lib/supporterStorageSync';
 
 
 interface FocusedModeViewProps {
@@ -25,6 +26,9 @@ interface FocusedModeViewProps {
   onClose: () => void;
   isFilteredSubset?: boolean;
   onResetToAll?: () => void;
+  supportedChannelIds?: string[];
+  onToggleSupport?: (publisherId: string) => void;
+  isContentSupporterOpened?: boolean;
 }
 
 export const FocusedModeView: React.FC<FocusedModeViewProps> = ({
@@ -34,10 +38,28 @@ export const FocusedModeView: React.FC<FocusedModeViewProps> = ({
   onClose,
   isFilteredSubset = false,
   onResetToAll,
+  supportedChannelIds = [],
+  onToggleSupport,
+  isContentSupporterOpened = false,
 }) => {
   const t = translations[lang];
   const rtl = isRTL(lang);
   const isAr = lang === 'ar';
+  const supportedSet = useMemo(
+    () => new Set(supportedChannelIds.map((id) => normalizeChannelId(id))),
+    [supportedChannelIds]
+  );
+
+  const handleToggleSupportChannel = useCallback(
+    (publisherId: string) => {
+      if (!onToggleSupport) return;
+      onToggleSupport(publisherId);
+      if (!isContentSupporterOpened) {
+        onClose();
+      }
+    },
+    [onToggleSupport, isContentSupporterOpened, onClose]
+  );
 
   // Load layout preferences via service
   const [prefs, setPrefs] = useState<FocusModePreferences>(() =>
@@ -453,14 +475,45 @@ export const FocusedModeView: React.FC<FocusedModeViewProps> = ({
                   </div>
                 </div>
 
-                {/* Action Support Button */}
-                <button
-                  onClick={() => setActiveOutboundPublisher(currentPublisher)}
-                  className="w-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white font-black text-base py-4 px-6 rounded-2xl transition shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-3 group/btn cursor-pointer"
-                >
-                  <span className="text-white">{t.supportDirectly}</span>
-                  <ExternalLink className="w-5 h-5 text-white transition-transform group-hover/btn:translate-x-1" />
-                </button>
+                {/* Action Support Buttons */}
+                <div className="flex flex-col sm:flex-row gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setActiveOutboundPublisher(currentPublisher)}
+                    className="flex-1 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white font-black text-base py-4 px-6 rounded-2xl transition shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-3 group/btn cursor-pointer"
+                  >
+                    <span className="text-white">{t.supportDirectly}</span>
+                    <ExternalLink className="w-5 h-5 text-white transition-transform group-hover/btn:translate-x-1" />
+                  </button>
+                  {onToggleSupport && (() => {
+                    const isSupported = supportedSet.has(normalizeChannelId(currentPublisher.id));
+                    return (
+                      <button
+                        type="button"
+                        onClick={() => handleToggleSupportChannel(currentPublisher.id)}
+                        aria-label={isSupported ? t.removeSupporterAccountTooltip : t.addSupporterAccountTooltip}
+                        title={isSupported ? t.removeSupporterAccountTooltip : t.addSupporterAccountTooltip}
+                        className={`sm:w-44 py-4 px-5 rounded-2xl border font-bold text-sm transition flex items-center justify-center gap-2 cursor-pointer shrink-0 ${
+                          isSupported
+                            ? 'bg-emerald-950/80 hover:bg-rose-950/80 hover:border-rose-500/50 hover:text-rose-300 text-emerald-300 border-emerald-500/60'
+                            : 'bg-slate-800 hover:bg-slate-700 text-emerald-400 border-emerald-500/30'
+                        }`}
+                      >
+                        {isSupported ? (
+                          <>
+                            <Check className="w-4 h-4 shrink-0 text-emerald-300" />
+                            <span>{isAr ? 'في حسابك' : 'In Account'}</span>
+                          </>
+                        ) : (
+                          <>
+                            <Plus className="w-4 h-4 shrink-0" />
+                            <span>{isAr ? 'دعم القناة' : 'Support'}</span>
+                          </>
+                        )}
+                      </button>
+                    );
+                  })()}
+                </div>
               </motion.div>
             </AnimatePresence>
 
@@ -534,13 +587,44 @@ export const FocusedModeView: React.FC<FocusedModeViewProps> = ({
                     </div>
                   </div>
 
-                  <button
-                    onClick={() => setActiveOutboundPublisher(publisher)}
-                    className="shrink-0 bg-emerald-500/10 hover:bg-emerald-500 text-emerald-400 hover:text-slate-950 border border-emerald-500/20 px-3 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <span>{t.openChannelLink}</span>
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </button>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setActiveOutboundPublisher(publisher)}
+                      className="shrink-0 bg-emerald-500/10 hover:bg-emerald-500 text-emerald-400 hover:text-slate-950 border border-emerald-500/20 px-3 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <span>{t.openChannelLink}</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </button>
+                    {onToggleSupport && (() => {
+                      const isSupported = supportedSet.has(normalizeChannelId(publisher.id));
+                      return (
+                        <button
+                          type="button"
+                          onClick={() => handleToggleSupportChannel(publisher.id)}
+                          aria-label={isSupported ? t.removeSupporterAccountTooltip : t.addSupporterAccountTooltip}
+                          title={isSupported ? t.removeSupporterAccountTooltip : t.addSupporterAccountTooltip}
+                          className={`shrink-0 px-3 py-2 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 cursor-pointer ${
+                            isSupported
+                              ? 'bg-emerald-950/80 hover:bg-rose-950/80 hover:border-rose-500/50 hover:text-rose-300 text-emerald-300 border-emerald-500/60'
+                              : 'bg-slate-800 hover:bg-slate-700 text-emerald-400 border-emerald-500/30'
+                          }`}
+                        >
+                          {isSupported ? (
+                            <>
+                              <Check className="w-3.5 h-3.5 shrink-0 text-emerald-300" />
+                              <span>{isAr ? 'في حسابك' : 'In Account'}</span>
+                            </>
+                          ) : (
+                            <>
+                              <Plus className="w-3.5 h-3.5 shrink-0" />
+                              <span>{isAr ? 'دعم القناة' : 'Support'}</span>
+                            </>
+                          )}
+                        </button>
+                      );
+                    })()}
+                  </div>
                 </motion.div>
               ))}
             </motion.div>

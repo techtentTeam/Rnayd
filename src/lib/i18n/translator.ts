@@ -1,4 +1,4 @@
-import { Language, CategoryType, LifecycleStage } from '../../types';
+import { Language, CategoryType, LifecycleStage, RescuedStory } from '../../types';
 import { rawTranslations } from './locales';
 import { TranslationSchema } from './types';
 
@@ -22,6 +22,41 @@ export const SUPPORTED_LANGUAGES: readonly Language[] = [
   'hi',
   'sw',
 ] as const;
+
+export interface LanguageOption {
+  code: Language;
+  shortCode: string;
+  nativeName: string;
+  fullLabel: string;
+}
+
+const LANGUAGE_META_MAP: Record<Language, { shortCode: string; nativeName: string }> = {
+  ar: { shortCode: 'AR', nativeName: 'العربية' },
+  en: { shortCode: 'EN', nativeName: 'English' },
+  fa: { shortCode: 'FA', nativeName: 'فارسی' },
+  ur: { shortCode: 'UR', nativeName: 'اردو' },
+  fr: { shortCode: 'FR', nativeName: 'Français' },
+  es: { shortCode: 'ES', nativeName: 'Español' },
+  de: { shortCode: 'DE', nativeName: 'Deutsch' },
+  tr: { shortCode: 'TR', nativeName: 'Türkçe' },
+  id: { shortCode: 'ID', nativeName: 'Bahasa Indonesia' },
+  ru: { shortCode: 'RU', nativeName: 'Русский' },
+  ja: { shortCode: 'JA', nativeName: '日本語' },
+  zh: { shortCode: 'ZH', nativeName: '中文' },
+  pt: { shortCode: 'PT', nativeName: 'Português' },
+  hi: { shortCode: 'HI', nativeName: 'हिन्दी' },
+  sw: { shortCode: 'SW', nativeName: 'Kiswahili' },
+};
+
+/**
+ * Single Source of Truth language selector options (preserves SUPPORTED_LANGUAGES order).
+ */
+export const LANGUAGE_OPTIONS: readonly LanguageOption[] = SUPPORTED_LANGUAGES.map((code) => ({
+  code,
+  shortCode: LANGUAGE_META_MAP[code].shortCode,
+  nativeName: LANGUAGE_META_MAP[code].nativeName,
+  fullLabel: `${LANGUAGE_META_MAP[code].nativeName} (${LANGUAGE_META_MAP[code].shortCode})`,
+}));
 
 /**
  * Sovereign Transparent Proxy for all 15 global locales (Protocol 18 & 55)
@@ -859,5 +894,46 @@ export function getHelpTooltipContent(
     instructions: String(dict[schemaKeys.instructionsKey] ?? ''),
     labels,
     isRtl: rtl,
+  };
+}
+
+export interface LocalizedRescuedStoryCopy {
+  publisherName: string;
+  location: string;
+  storyTitle: string;
+  storyContent: string;
+  impactMetric: string;
+}
+
+export function getLocalizedRescuedStory(
+  story: RescuedStory,
+  lang: Language
+): LocalizedRescuedStoryCopy {
+  const dict = getTranslationDictionary(lang);
+  if (story.id === 'story-001') {
+    return {
+      publisherName: dict.rescuedStory1PublisherName,
+      location: dict.rescuedStory1Location,
+      storyTitle: dict.rescuedStory1Title,
+      storyContent: dict.rescuedStory1Content,
+      impactMetric: dict.rescuedStory1ImpactMetric,
+    };
+  }
+  if (story.id === 'story-002') {
+    return {
+      publisherName: dict.rescuedStory2PublisherName,
+      location: dict.rescuedStory2Location,
+      storyTitle: dict.rescuedStory2Title,
+      storyContent: dict.rescuedStory2Content,
+      impactMetric: dict.rescuedStory2ImpactMetric,
+    };
+  }
+  const isAr = lang === 'ar';
+  return {
+    publisherName: isAr ? story.publisherName : (story.publisherNameEn || story.publisherName),
+    location: isAr ? story.location : (story.locationEn || story.location),
+    storyTitle: isAr ? story.storyTitle : (story.storyTitleEn || story.storyTitle),
+    storyContent: isAr ? story.storyContent : (story.storyContentEn || story.storyContent),
+    impactMetric: isAr ? story.impactMetric : (story.impactMetricEn || story.impactMetric),
   };
 }

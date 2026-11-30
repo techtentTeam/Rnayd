@@ -49,6 +49,7 @@ export const SovereignCelebrityCovenant: React.FC<SovereignCelebrityCovenantProp
       {/* 👑 Sovereign Crest & Separation Header */}
       <CovenantHeader
         isAr={isAr}
+        lang={lang}
         onBackToSupporterPortal={onBackToSupporterPortal}
         onBackToHome={onBackToHome}
       />

@@ -23,6 +23,14 @@ const sampleNotifications: SovereignNotification[] = [
     targetRole: 'SUPPORTER',
   },
   {
+    id: 'n-cs',
+    title: 'CS Channel Activity',
+    body: 'Content supporter channel notice',
+    timestamp: new Date().toISOString(),
+    isRead: false,
+    targetRole: 'CONTENT_SUPPORTER',
+  },
+  {
     id: 'n-pub',
     title: 'FairScore Update',
     body: 'Publisher score recalculated',
@@ -65,12 +73,19 @@ describe('notificationRoleUtils — Protocol 12 & Law 99 Role Matrix', () => {
     expect(getRoleHeaderInfo('AUDITOR').badgeEn).toBe('Integrity Auditor Portal');
   });
 
-  it('prevents privilege escalation for CONTENT_SUPPORTER into ADMIN queues (F-02)', () => {
+  it('strictly isolates CONTENT_SUPPORTER from SUPPORTER and ADMIN queues (F-02)', () => {
     const csVisible = sampleNotifications.filter((n) =>
       notificationMatchesRole(n, 'CONTENT_SUPPORTER')
     );
-    expect(csVisible.map((n) => n.id)).toEqual(['n-supp', 'n-all']);
+    expect(csVisible.map((n) => n.id)).toEqual(['n-cs', 'n-all']);
     expect(csVisible.some((n) => n.id === 'n-admin')).toBe(false);
+    expect(csVisible.some((n) => n.id === 'n-supp')).toBe(false);
+
+    const suppVisible = sampleNotifications.filter((n) =>
+      notificationMatchesRole(n, 'SUPPORTER')
+    );
+    expect(suppVisible.map((n) => n.id)).toEqual(['n-supp', 'n-all']);
+    expect(suppVisible.some((n) => n.id === 'n-cs')).toBe(false);
   });
 
   it('aligns CELEBRITY role with SPONSOR notifications for both display and clearing (F-03)', () => {
@@ -156,7 +171,7 @@ describe('notificationRoleUtils — Protocol 12 & Law 99 Role Matrix', () => {
     const userScopedNotices: ScopedNotification[] = [
       { ...sampleNotifications[0], id: 'n-user-a', recipientId: 'sup-user-a' },
       { ...sampleNotifications[0], id: 'n-user-b', recipientId: 'sup-user-b' },
-      sampleNotifications[4],
+      sampleNotifications[5],
     ];
 
     expect(

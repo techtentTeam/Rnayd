@@ -10,7 +10,9 @@ import {
   HelpTooltipKey,
   getHelpTooltipLabels,
   getHelpTooltipContent,
+  getLocalizedRescuedStory,
 } from '../i18n';
+import { initialRescuedStories } from '../../data/seed/rescuedStoriesData';
 import { Language, CategoryType, LifecycleStage } from '../../types';
 
 describe('i18n Sovereign Internationalization Suite', () => {
@@ -173,6 +175,63 @@ describe('i18n Sovereign Internationalization Suite', () => {
     it('should return raw stage string if stage is unmapped', () => {
       const unknownStage = 'ARCHIVED_STAGE' as LifecycleStage;
       expect(getLifecycleLabel(unknownStage, 'ar')).toBe('ARCHIVED_STAGE');
+    });
+  });
+
+  describe('Rescued Livelihoods 15-Locale Localization', () => {
+    it('should define all 17 rescued* keys with non-empty values across all 15 locales', () => {
+      const rescuedKeys = [
+        'rescuedSectionBadge',
+        'rescuedSectionTitle',
+        'rescuedExpandBtn',
+        'rescuedCollapseBtn',
+        'rescuedExpandTooltip',
+        'rescuedCollapseTooltip',
+        'rescuedVisitChannelTooltip',
+        'rescuedStory1PublisherName',
+        'rescuedStory1Location',
+        'rescuedStory1Title',
+        'rescuedStory1Content',
+        'rescuedStory1ImpactMetric',
+        'rescuedStory2PublisherName',
+        'rescuedStory2Location',
+        'rescuedStory2Title',
+        'rescuedStory2Content',
+        'rescuedStory2ImpactMetric',
+      ] as const;
+
+      SUPPORTED_LANGUAGES.forEach((lang) => {
+        const dict = rawTranslations[lang];
+        rescuedKeys.forEach((key) => {
+          expect(dict[key]).toBeTruthy();
+          expect(dict[key].trim().length).toBeGreaterThan(0);
+        });
+      });
+    });
+
+    it('should localize seeded story-001 and story-002 natively across all 15 locales and preserve fallback for custom stories', () => {
+      const [story1, story2] = initialRescuedStories;
+
+      SUPPORTED_LANGUAGES.forEach((lang) => {
+        const localized1 = getLocalizedRescuedStory(story1, lang);
+        const localized2 = getLocalizedRescuedStory(story2, lang);
+
+        expect(localized1.publisherName).toBe(rawTranslations[lang].rescuedStory1PublisherName);
+        expect(localized2.publisherName).toBe(rawTranslations[lang].rescuedStory2PublisherName);
+        if (lang !== 'ar' && lang !== 'en') {
+          expect(localized1.storyTitle).not.toBe(story1.storyTitle);
+          expect(localized1.storyTitle).not.toBe(story1.storyTitleEn);
+        }
+      });
+
+      const customStory = {
+        ...story1,
+        id: 'story-custom-999',
+        publisherName: 'ناشر ميداني مخصص',
+        publisherNameEn: 'Custom Field Creator',
+      };
+      expect(getLocalizedRescuedStory(customStory, 'ar').publisherName).toBe('ناشر ميداني مخصص');
+      expect(getLocalizedRescuedStory(customStory, 'fr').publisherName).toBe('Custom Field Creator');
     });
   });
 });

@@ -1,18 +1,20 @@
 import React, { useState, useEffect } from 'react';
-import { Compass, FileText, PlusCircle, ShieldCheck, TrendingUp } from 'lucide-react';
+import { Compass, Home, PlusCircle, Radio, ShieldCheck } from 'lucide-react';
 
 import { Language } from '../../types';
 
 export interface PublisherMobileNavProps {
   activeTab?: string;
   onSelectTab?: (tab: string) => void;
+  onNavigateTab?: (tab: string) => void;
   onOpenPortalsSheet: () => void;
   lang: Language;
 }
 
 export const PublisherMobileNav: React.FC<PublisherMobileNavProps> = React.memo(({
-  activeTab = 'channels',
+  activeTab = 'stages',
   onSelectTab,
+  onNavigateTab,
   onOpenPortalsSheet,
   lang,
 }) => {
@@ -23,11 +25,20 @@ export const PublisherMobileNav: React.FC<PublisherMobileNavProps> = React.memo(
     setCurrentActive(activeTab);
   }, [activeTab]);
 
-  const handleTabClick = (tabId: string, elementId?: string) => {
-    setCurrentActive(tabId);
-    onSelectTab?.(tabId);
+  const handleItemClick = (
+    itemId: string,
+    targetRoute?: string,
+    elementId?: string
+  ) => {
+    if (targetRoute) {
+      onNavigateTab?.(targetRoute);
+      return;
+    }
 
-    if (elementId) {
+    setCurrentActive(itemId);
+    onSelectTab?.(itemId);
+
+    if (elementId && typeof document !== 'undefined') {
       const el = document.getElementById(elementId);
       if (el) {
         el.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -37,11 +48,18 @@ export const PublisherMobileNav: React.FC<PublisherMobileNavProps> = React.memo(
 
   const navItems = [
     {
-      id: 'channels',
-      elementId: 'publisher-active-channels',
-      labelAr: 'القنوات',
-      labelEn: 'Channels',
-      icon: FileText,
+      id: 'home',
+      targetRoute: 'home',
+      labelAr: 'الرئيسية',
+      labelEn: 'Home',
+      icon: Home,
+    },
+    {
+      id: 'core',
+      targetRoute: 'core',
+      labelAr: 'الدليل',
+      labelEn: 'Directory',
+      icon: Radio,
     },
     {
       id: 'register',
@@ -49,13 +67,6 @@ export const PublisherMobileNav: React.FC<PublisherMobileNavProps> = React.memo(
       labelAr: 'تسجيل قناة',
       labelEn: 'Register',
       icon: PlusCircle,
-    },
-    {
-      id: 'growth',
-      elementId: 'publisher-growth-chart',
-      labelAr: 'مؤشرات النمو',
-      labelEn: 'Growth',
-      icon: TrendingUp,
     },
     {
       id: 'stages',
@@ -68,7 +79,7 @@ export const PublisherMobileNav: React.FC<PublisherMobileNavProps> = React.memo(
 
   return (
     <nav
-      aria-label={isAr ? 'شريط تنقل بوابة نداء متابع ودعم المحتوى' : 'Follower Call & Content Support Portal Navigation'}
+      aria-label={isAr ? 'شريط تنقل بوابة الناشر وصناع المحتوى' : 'Publisher & Creators Portal Navigation'}
       className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-slate-950/95 border-t border-purple-500/30 backdrop-blur-2xl px-1.5 py-1 pb-safe flex items-center justify-between shadow-2xl text-[10px] font-bold text-slate-400 select-none"
     >
       {navItems.map((item) => {
@@ -78,7 +89,8 @@ export const PublisherMobileNav: React.FC<PublisherMobileNavProps> = React.memo(
           <button
             key={item.id}
             type="button"
-            onClick={() => handleTabClick(item.id, item.elementId)}
+            aria-current={isActive ? 'page' : undefined}
+            onClick={() => handleItemClick(item.id, item.targetRoute, item.elementId)}
             className={`flex-1 flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-xl transition-all duration-200 min-h-[44px] min-w-[44px] touch-manipulation active:scale-95 ${
               isActive
                 ? 'text-purple-300 font-black bg-purple-500/10 border border-purple-500/30 shadow-sm'

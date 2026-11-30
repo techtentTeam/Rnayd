@@ -53,6 +53,30 @@ export function useCoreFilterState(publishers: Publisher[]) {
     return aiParam === null ? true : aiParam === '1' || aiParam === 'true';
   });
 
+  // Re-hydrate filter states on browser Back/Forward (popstate)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handlePopState = () => {
+      const params = getInitialUrlParams();
+      setSearchQuery(params.get('q') || '');
+      setSelectedEntityType((params.get('type') as PublisherEntityType) || 'ALL');
+      setSelectedVolunteerDomain((params.get('vdom') as VolunteerWorkDomain) || 'ALL');
+      setSelectedContentDomain((params.get('cdom') as IndividualContentDomain) || 'ALL');
+      setSelectedCategory((params.get('cat') as CategoryType) || 'ALL');
+      setSelectedPlatform((params.get('plat') as PlatformType) || 'ALL');
+      setSelectedContinent((params.get('cont') as ContinentCode) || 'ALL');
+      setSelectedGeopoliticalRegion((params.get('reg') as GeopoliticalRegionCode) || 'ALL');
+      setSelectedCountry(params.get('c') || 'ALL');
+      setSelectedCrisisNature((params.get('crisis') as CrisisNatureType) || 'ALL');
+      const aiParam = params.get('ai');
+      setIsAiUnRankingEnabled(aiParam === null ? true : aiParam === '1' || aiParam === 'true');
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+    };
+  }, []);
+
   // URL Sync Effect (Article 3: Context Integrity & Protocol 88: Resource Protection)
   useEffect(() => {
     syncFiltersToUrl({

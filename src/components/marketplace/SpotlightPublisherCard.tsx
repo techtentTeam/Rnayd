@@ -2,10 +2,12 @@ import React, { useMemo } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
+  Check,
   CheckCircle2,
   ExternalLink,
   MapPin,
   Milestone,
+  Plus,
   ShieldCheck,
   Sparkles,
   TrendingUp,
@@ -39,6 +41,8 @@ export const SpotlightPublisherCard: React.FC<PublisherCardProps> = React.memo((
     onViewInCore,
     onViewPublisherInCore,
     onNavigateCore,
+    isSupported = false,
+    onSupportChannel,
   } = props;
 
   const publisher = (rawPublisher || pub) as Publisher | undefined;
@@ -65,6 +69,10 @@ export const SpotlightPublisherCard: React.FC<PublisherCardProps> = React.memo((
       onViewPublisherInCore(publisher.id);
     }
   }, [onViewInCore, onViewPublisherInCore, publisher.id]);
+
+  const handleSupport = React.useCallback(() => {
+    onSupportChannel?.(publisher.id);
+  }, [onSupportChannel, publisher.id]);
 
   const progress = calculateMonetizationProgress(publisher, 80);
   const lifecycleLabel = getLifecycleLabel(publisher.lifecycleStage, lang);
@@ -182,6 +190,31 @@ export const SpotlightPublisherCard: React.FC<PublisherCardProps> = React.memo((
             <span>{t.visitOfficialChannelBtn || (isAr ? 'انتقال للقناة الموثقة' : 'Visit Official Channel')}</span>
             <ExternalLink className="w-3.5 h-3.5" />
           </button>
+          {onSupportChannel && (
+            <button
+              type="button"
+              onClick={handleSupport}
+              aria-label={isSupported ? t.removeSupporterAccountTooltip : t.addSupporterAccountTooltip}
+              title={isSupported ? t.removeSupporterAccountTooltip : t.addSupporterAccountTooltip}
+              className={`min-h-[42px] px-3.5 flex items-center justify-center gap-1.5 text-xs font-bold py-2.5 rounded-xl border transition shadow-md cursor-pointer shrink-0 ${
+                isSupported
+                  ? 'bg-emerald-950/80 hover:bg-rose-950/80 hover:border-rose-500/50 hover:text-rose-300 text-emerald-300 border-emerald-500/60'
+                  : 'bg-slate-800 hover:bg-slate-700 text-emerald-400 border-emerald-500/30'
+              }`}
+            >
+              {isSupported ? (
+                <>
+                  <Check className="w-4 h-4 shrink-0 text-emerald-300" />
+                  <span>{isAr ? 'في حسابك' : 'In Account'}</span>
+                </>
+              ) : (
+                <>
+                  <Plus className="w-4 h-4 shrink-0" />
+                  <span>{isAr ? 'دعم القناة' : 'Support'}</span>
+                </>
+              )}
+            </button>
+          )}
         </div>
       </div>
 

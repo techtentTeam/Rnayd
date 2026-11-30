@@ -1,4 +1,4 @@
-import { PlatformType } from '../types';
+import { Language, PlatformType } from '../types';
 import {
   PLATFORM_PLACEHOLDERS,
   getPlatformPlaceholder,
@@ -9,6 +9,7 @@ import {
   OutboundVerificationResult,
   sanitizeAndVerifyOutboundUrl,
 } from '../lib/outboundSecurity';
+import { getPublisherDictionary } from '../lib/i18n/publisher';
 
 // Re-export SSOT for backward compatibility and Protocol 18/19 loose coupling
 export {
@@ -27,6 +28,7 @@ export type { OutboundVerificationResult };
  */
 export interface InlineUrlValidationResult {
   status: 'EMPTY' | 'INVALID_PROTOCOL' | 'SHORTENER_BLOCKED' | 'DOMAIN_MISMATCH' | 'VALID';
+  message?: string;
   messageAr?: string;
   messageEn?: string;
 }
@@ -34,52 +36,49 @@ export interface InlineUrlValidationResult {
 /**
  * Pure function for non-blocking instantaneous URL validation
  */
-export function validateUrlInline(url: string, platform: PlatformType): InlineUrlValidationResult {
+export function validateUrlInline(
+  url: string,
+  platform: PlatformType,
+  lang: Language = 'ar'
+): InlineUrlValidationResult {
   const trimmed = url.trim();
   if (!trimmed) return { status: 'EMPTY' };
 
-  if (!trimmed.toLowerCase().startsWith('https://')) {
-    return {
-      status: 'INVALID_PROTOCOL',
-      messageAr: 'يجب أن يبدأ الرابط بـ https:// المشفر والآمن',
-      messageEn: 'URL must start with secure https://',
-    };
-  }
+  const dict = getPublisherDictionary(lang);
+  const arDict = getPublisherDictionary('ar');
+  const enDict = getPublisherDictionary('en');
 
-  const isShortened = UNALLOWED_SHORTENERS.some((s) => trimmed.toLowerCase().includes(s));
-  if (isShortened) {
-    return {
-      status: 'SHORTENER_BLOCKED',
-      messageAr: 'الروابط المختصرة التمويهية محظورة لحماية الداعمين',
-      messageEn: 'Shortened redirect links are prohibited',
-    };
-  }
-
-  const targetDomains = PLATFORM_DOMAIN_MAP[platform];
-  if (targetDomains) {
-    try {
-      const parsed = new URL(trimmed);
-      const host = parsed.hostname.toLowerCase();
-      const matched = targetDomains.some((d) => host === d || host.endsWith('.' + d));
-      if (!matched) {
-        return {
-          status: 'DOMAIN_MISMATCH',
-          messageAr: `الرابط لا يطابق نطاق منصة (${platform}) الرسمي`,
-          messageEn: `URL does not match official domain of (${platform})`,
-        };
-      }
-    } catch {
+  const check = sanitizeAndVerifyOutboundUrl(trimmed, platform);
+  if (!check.isValid) {
+    if (check.violationType === 'INVALID_SCHEME') {
       return {
-        status: 'DOMAIN_MISMATCH',
-        messageAr: 'صيغة الرابط غير صالحة برمجياً',
-        messageEn: 'Invalid URL format',
+        status: 'INVALID_PROTOCOL',
+        message: dict.urlInvalidProtocolMsg,
+        messageAr: arDict.urlInvalidProtocolMsg,
+        messageEn: enDict.urlInvalidProtocolMsg,
       };
     }
+    if (check.violationType === 'SHORTENER_BLOCKED') {
+      return {
+        status: 'SHORTENER_BLOCKED',
+        message: dict.urlShortenerBlockedMsg,
+        messageAr: arDict.urlShortenerBlockedMsg,
+        messageEn: enDict.urlShortenerBlockedMsg,
+      };
+    }
+    const localizedMismatch = `${dict.urlDomainMismatchMsg} (${platform})`;
+    return {
+      status: 'DOMAIN_MISMATCH',
+      message: lang === 'ar' ? check.errorAr || localizedMismatch : localizedMismatch,
+      messageAr: check.errorAr || `${arDict.urlDomainMismatchMsg} (${platform})`,
+      messageEn: `${enDict.urlDomainMismatchMsg} (${platform})`,
+    };
   }
 
   return {
     status: 'VALID',
-    messageAr: 'رابط رسمي مشفر ومعتمد ومطابق للمنصة',
-    messageEn: 'Official verified secure domain',
+    message: dict.urlValidMsg,
+    messageAr: arDict.urlValidMsg,
+    messageEn: enDict.urlValidMsg,
   };
 }

@@ -122,7 +122,7 @@ export const SupporterExploreTab: React.FC<SupporterExploreTabProps> = React.mem
   }, [supporterProfile.sponsoredPublisherIds]);
 
   return (
-    <div className="space-y-4 sm:space-y-5" id="supporter-explore-tab-container">
+    <div className="space-y-3 sm:space-y-4" id="supporter-explore-tab-container">
       {/* 1. Dedicated Search & Multi-Axis Filtering Cockpit */}
       <SupporterExploreFilterPanel
         isAr={isAr}
@@ -154,8 +154,27 @@ export const SupporterExploreTab: React.FC<SupporterExploreTabProps> = React.mem
         onResetFilters={handleReset}
       />
 
-      {/* 2. Publisher Cards Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5 sm:gap-5 animate-fade-in transition-all duration-300">
+      {/* 2. Section Heading Strip */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 px-0.5 pt-0.5">
+        <div>
+          <h3 className="text-sm sm:text-base font-black text-white">
+            {isAr ? 'دليل القنوات الميدانية المتاحة للتبني' : 'Field Channels Directory for Adoption'}
+          </h3>
+          <p className="text-[11px] sm:text-xs text-slate-400">
+            {isAr
+              ? 'تصفح القنوات المصنفة وفق معيار العدالة وحدد خيارات الكفالة أو التوجيه المباشر.'
+              : 'Browse ranked field channels and select channels for sponsorship or outbound support.'}
+          </p>
+        </div>
+        <span className="text-xs font-bold text-slate-300 font-mono tabular-nums shrink-0">
+          {isAr
+            ? `${processedPublishers.length.toLocaleString()} قناة مطابقة`
+            : `${processedPublishers.length.toLocaleString()} matching channels`}
+        </span>
+      </div>
+
+      {/* 3. Publisher Cards Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-3 sm:gap-4 animate-fade-in transition-all duration-300">
         {processedPublishers.map((publisher) => {
           const isAdopted = sponsoredSet.has(publisher.id);
 

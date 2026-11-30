@@ -140,6 +140,44 @@ describe('Publisher Validation & Security Services Suite', () => {
       expect(res.isValid).toBe(false);
       expect(res.error).toContain('تم تجاوز الحد الأقصى');
     });
+
+    it('blocks account activation when Digital Harmony Agreement is unsigned', () => {
+      const unsignedForm: PublisherFormData = {
+        ...INITIAL_PUBLISHER_FORM_DATA,
+        name: 'قناة الشفافية',
+        externalUrl: 'https://t.me/transparency_ch',
+        location: 'فلسطين - غزة',
+        email: 'pub@transparency.org',
+        digitalHarmonyAccepted: false,
+      };
+
+      const resAr = validatePublisherForm(unsignedForm, [], true);
+      expect(resAr.isValid).toBe(false);
+      expect(resAr.error).toContain('ميثاق التناغم الرقمي');
+
+      const resEn = validatePublisherForm(unsignedForm, [], false);
+      expect(resEn.isValid).toBe(false);
+      expect(resEn.error).toContain('Digital Harmony Agreement');
+    });
+
+    it('approves registration and records digital signature metadata once signed', () => {
+      const signedForm: PublisherFormData = {
+        ...INITIAL_PUBLISHER_FORM_DATA,
+        name: 'قناة التناغم الميداني',
+        externalUrl: 'https://t.me/harmony_field',
+        location: 'فلسطين - غزة',
+        email: 'harmony@field.org',
+        digitalHarmonyAccepted: true,
+      };
+
+      const res = validatePublisherForm(signedForm, [], true);
+      expect(res.isValid).toBe(true);
+      expect(res.cleanData).toBeDefined();
+
+      const pub = buildRegisteredPublisher(signedForm, res.cleanData!, true, 'بانتظار التحقق');
+      expect(pub.digitalHarmonyAccepted).toBe(true);
+      expect(pub.harmonyAgreementSignedAt).toBeTruthy();
+    });
   });
 
   describe('SOVP-SEC-OUTBOUND-URL-INTEGRITY-002: Sovereign 6-Invariant Link Sanitizer', () => {
@@ -192,6 +230,171 @@ describe('Publisher Validation & Security Services Suite', () => {
       const res = sanitizeAndVerifyOutboundUrl('https://evil-site.com/@channel', 'YouTube');
       expect(res.isValid).toBe(false);
       expect(res.violationType).toBe('DOMAIN_MISMATCH');
+    });
+
+    it('rejects IDN punycode homograph domains and backslash smuggling', () => {
+      const punycodeRes = sanitizeAndVerifyOutboundUrl('https://xn--youtbe-9ya.com/@channel', 'YouTube');
+      expect(punycodeRes.isValid).toBe(false);
+      expect(punycodeRes.violationType).toBe('HOMOGRAPH_SUSPECTED');
+
+      const backslashRes = sanitizeAndVerifyOutboundUrl('https://youtube.com\\@evil.com', 'YouTube');
+      expect(backslashRes.isValid).toBe(false);
+      expect(backslashRes.violationType).toBe('MALFORMED');
+    });
+
+    it('allows validateUrlInline URLs whose query/path contain shortener substrings without matching host', () => {
+      const res = validateUrlInline('https://youtube.com/watch?v=test_tco_channel', 'YouTube');
+      expect(res.status).toBe('VALID');
+    });
+
+    it('blocks embedded credentials and non-standard ports in validatePublisherForm and strips tracking params', () => {
+      const baseForm = {
+        name: 'قناة التحقق الميداني',
+        location: 'غزة - الرمال',
+        description: 'تغطية إنسانية وميدانية موثقة لخدمة العائلات المتضررة في قطاع غزة.',
+        platform: 'YouTube' as const,
+        externalUrl: 'https://user:secret@youtube.com/@field_channel',
+        category: 'FIELD_REPORTING' as const,
+        phone: '',
+        email: 'field@example.org',
+        evidenceLink: '',
+        digitalHarmonyAccepted: true,
+      };
+      const credCheck = validatePublisherForm(baseForm, [], true);
+      expect(credCheck.isValid).toBe(false);
+
+      const portCheck = validatePublisherForm(
+        { ...baseForm, externalUrl: 'https://youtube.com:8443/@field_channel' },
+        [],
+        true
+      );
+      expect(portCheck.isValid).toBe(false);
+
+      const badEvidence = validatePublisherForm(
+        {
+          ...baseForm,
+          externalUrl: 'https://youtube.com/@field_channel?utm_source=fb&si=abc123',
+          evidenceLink: 'https://youtube.com:9000/proof',
+        },
+        [],
+        true
+      );
+      expect(badEvidence.isValid).toBe(false);
+
+      const cleanCheck = validatePublisherForm(
+        {
+          ...baseForm,
+          externalUrl: 'https://youtube.com/@field_channel?utm_source=fb&si=abc123',
+        },
+        [],
+        true
+      );
+      expect(cleanCheck.isValid).toBe(true);
+      expect(cleanCheck.cleanData?.url).toBe('https://youtube.com/@field_channel');
+    });
+
+    it('never fabricates placeholder contactPhone/contactEmail in buildRegisteredPublisher and builds V1 registration payload', async () => {
+      const { buildRegisteredPublisher, toRegisterPublisherV1Payload } = await import(
+        '../publisherEntityBuilder'
+      );
+      const form = {
+        name: 'مبادرة العون المستقل',
+        location: 'خانيونس - الجنوب',
+        description: 'توثيق ميداني إنساني مستقل لجهود الإغاثة في خانيونس.',
+        platform: 'YouTube' as const,
+        externalUrl: 'https://youtube.com/@khan_younis_aid',
+        category: 'HUMANITARIAN_AID' as const,
+        phone: '',
+        email: '',
+        digitalHarmonyAccepted: true,
+      };
+      const clean = {
+        name: form.name,
+        url: form.externalUrl,
+        email: '',
+        phone: '',
+        location: form.location,
+        description: form.description,
+      };
+      const pub = buildRegisteredPublisher(form, clean, true, 'قيد التحقق');
+      expect(pub.contactPhone).toBe('');
+      expect(pub.contactEmail).toBe('');
+
+      const v1Payload = toRegisterPublisherV1Payload(form, clean);
+      expect(v1Payload.externalUrl).toBe('https://youtube.com/@khan_younis_aid');
+      expect(v1Payload.contactEmail).toBeUndefined();
+      expect(v1Payload.contactPhone).toBeUndefined();
+      expect(v1Payload.digitalHarmonyAccepted).toBe(true);
+    });
+
+    it('rejects canonical URL variants (trailing slash, www, m., mixed case, ?si=) and alias/phone quota evasion', () => {
+      const existing = [
+        { id: 'p-1', platform: 'YouTube', externalUrl: 'https://youtube.com/@chan', contactEmail: 'user@gmail.com', contactPhone: '+970 599 111 222' },
+        { id: 'p-2', platform: 'Telegram', externalUrl: 'https://t.me/chan_two', contactEmail: 'u.ser+2@gmail.com', contactPhone: '00970599111222' },
+        { id: 'p-3', platform: 'X', externalUrl: 'https://x.com/chan_three', contactEmail: 'user@googlemail.com', contactPhone: '+٩٧٠٥٩٩١١١٢٢٢' },
+      ] as unknown as Publisher[];
+
+      const base = {
+        ...INITIAL_PUBLISHER_FORM_DATA,
+        name: 'قناة اختبار',
+        location: 'غزة',
+        description: 'وصف قناة ميدانية موثقة لاختبار منع التكرار وتجاوز السقف.',
+        platform: 'YouTube' as const,
+        digitalHarmonyAccepted: true,
+      };
+
+      for (const variant of [
+        'https://youtube.com/@chan/',
+        'https://www.youtube.com/@chan?si=abc',
+        'https://m.youtube.com/@chan',
+        'https://youtube.com/@Chan?feature=share',
+      ]) {
+        const res = validatePublisherForm({ ...base, externalUrl: variant, email: 'fresh@other.org' }, existing, true);
+        expect(res.isValid).toBe(false);
+        expect(res.error).toContain('مسجل مسبقاً');
+      }
+
+      const aliasQuota = validatePublisherForm(
+        { ...base, externalUrl: 'https://youtube.com/@brand_new', email: 'u.s.e.r+tag@gmail.com', phone: '' },
+        existing,
+        true
+      );
+      expect(aliasQuota.isValid).toBe(false);
+      expect(aliasQuota.error).toContain('تم تجاوز الحد الأقصى');
+
+      const phoneQuota = validatePublisherForm(
+        { ...base, externalUrl: 'https://youtube.com/@brand_new_2', email: 'other@clean.org', phone: '00970-599-111-222' },
+        existing,
+        true
+      );
+      expect(phoneQuota.isValid).toBe(false);
+      expect(phoneQuota.error).toContain('تم تجاوز الحد الأقصى');
+    });
+
+    it('blocks modern shorteners (rb.gy, lnkd.in, t.ly, ow.ly) and extended open-redirect query/path/hash patterns', () => {
+      for (const shortUrl of [
+        'https://rb.gy/phish1',
+        'https://lnkd.in/phish2',
+        'https://t.ly/phish3',
+        'https://ow.ly/phish4',
+      ]) {
+        const res = sanitizeAndVerifyOutboundUrl(shortUrl);
+        expect(res.isValid).toBe(false);
+        expect(res.violationType).toBe('SHORTENER_BLOCKED');
+      }
+
+      for (const redirUrl of [
+        'https://youtube.com/attribution_link?u=/watch?v=abc',
+        'https://youtube.com/@chan?redirect_uri=https://evil.com',
+        'https://t.me/channel?to=https://evil.com',
+        'https://facebook.com/share?q=https://evil.com',
+        'https://youtube.com/@chan#redirect=https://evil.com',
+      ]) {
+        const res = sanitizeAndVerifyOutboundUrl(redirUrl);
+        expect(res.isValid).toBe(false);
+        expect(res.violationType).toBe('OPEN_REDIRECT_SUSPECTED');
+      }
+      expect(sanitizeAndVerifyOutboundUrl('https://youtube.com/@chan?menu=1', 'YouTube').isValid).toBe(true);
     });
   });
 });

@@ -62,14 +62,14 @@ export const PwaInstallBanner: React.FC<PwaInstallBannerProps> = ({
   return (
     <div
       id="pwa-install-modal-backdrop"
-      className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 overflow-y-auto"
+      className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-1.5 sm:p-4 overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-labelledby="pwa-install-modal-title"
     >
       <div
         id="pwa-install-modal-container"
-        className="bg-gradient-to-b from-slate-900 via-slate-900/98 to-slate-950 border border-emerald-500/40 rounded-2xl sm:rounded-3xl max-w-lg w-full p-3.5 sm:p-5 space-y-3.5 shadow-[0_0_50px_rgba(16,185,129,0.15)] relative my-auto transition-all"
+        className="bg-gradient-to-b from-slate-900 via-slate-900/98 to-slate-950 border border-emerald-500/40 rounded-xl sm:rounded-3xl max-w-lg w-full p-3 sm:p-5 space-y-3 shadow-[0_0_50px_rgba(16,185,129,0.15)] relative my-auto max-h-[96dvh] overflow-y-auto pb-safe transition-all"
       >
         {/* Top Sovereign Accent Strip */}
         <div className="absolute top-0 right-0 left-0 h-[2.5px] rounded-t-3xl bg-gradient-to-r from-emerald-500 via-teal-400 to-sky-500" />

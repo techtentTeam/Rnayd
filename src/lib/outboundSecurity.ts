@@ -49,19 +49,104 @@ export const UNALLOWED_SHORTENERS: readonly string[] = [
   't.co',
   'goo.gl',
   'shorturl.at',
+  'rb.gy',
+  'lnkd.in',
+  't.ly',
+  'ow.ly',
+  'rebrand.ly',
+  'tiny.cc',
+  'v.gd',
+  'short.io',
+  'bit.do',
+  's.id',
+  'bl.ink',
+  'clk.sh',
 ];
 
 export const OPEN_REDIRECT_PATTERNS: readonly string[] = [
   '/redirect',
   '/linkfilter',
   '/out',
+  '/away',
+  '/exit',
+  '/attribution_link',
   'l.php',
+  'away.php',
+  'go.php',
   'url=',
   'u=',
   'link=',
   'destination=',
   'target=',
+  'redirect_uri=',
+  'redirect_url=',
+  'return_to=',
+  'goto=',
 ];
+
+const OPEN_REDIRECT_SEGMENTS = new Set([
+  'redirect',
+  'linkfilter',
+  'out',
+  'away',
+  'exit',
+  'attribution_link',
+  'l.php',
+  'away.php',
+  'go.php',
+]);
+
+const STRICT_REDIRECT_PARAM_KEYS = new Set([
+  'url',
+  'link',
+  'destination',
+  'dest',
+  'target',
+  'redirect',
+  'redirect_uri',
+  'redirect_url',
+  'return_to',
+  'goto',
+]);
+
+const URL_VALUED_REDIRECT_KEYS = new Set(['u', 'q', 'to', 'next', 'continue', 'return', 'r']);
+
+function safeDecodeParam(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
+function hasOpenRedirectPattern(parsed: URL): boolean {
+  const pathSegments = parsed.pathname.toLowerCase().split('/').filter(Boolean);
+  if (pathSegments.some((seg) => OPEN_REDIRECT_SEGMENTS.has(seg))) {
+    return true;
+  }
+
+  for (const [rawKey, rawVal] of parsed.searchParams.entries()) {
+    const key = rawKey.trim().toLowerCase();
+    if (STRICT_REDIRECT_PARAM_KEYS.has(key)) {
+      return true;
+    }
+    if (URL_VALUED_REDIRECT_KEYS.has(key)) {
+      const val = safeDecodeParam(rawVal).trim().toLowerCase();
+      if (/^(?:https?:\/\/|\/\/|(?:javascript|data):)/i.test(val) || /https?(?::\/\/|%3a%2f%2f)/i.test(val)) {
+        return true;
+      }
+    }
+  }
+
+  if (parsed.hash) {
+    const hashDecoded = safeDecodeParam(parsed.hash).toLowerCase();
+    if (/(?:^|[#&?])(?:url|u|q|to|redirect|redirect_uri|redirect_url|next|target|destination)=|https?:\/\//i.test(hashDecoded)) {
+      return true;
+    }
+  }
+
+  return false;
+}
 
 export const TRACKING_PARAMS: readonly string[] = [
   'utm_source',
@@ -89,7 +174,8 @@ export interface OutboundVerificationResult {
     | 'NON_STANDARD_PORT'
     | 'DOMAIN_MISMATCH'
     | 'SHORTENER_BLOCKED'
-    | 'OPEN_REDIRECT_SUSPECTED';
+    | 'OPEN_REDIRECT_SUSPECTED'
+    | 'HOMOGRAPH_SUSPECTED';
   errorAr?: string;
 }
 
@@ -99,7 +185,7 @@ export interface OutboundVerificationResult {
  * 1. Scheme Strict Enforcement: HTTPS only (no http, javascript, data)
  * 2. Credentials Purge: Disallow username/password in URL
  * 3. Port Enforcement: Standard 443 only (no internal ports like 8080)
- * 4. Domain & Platform Alignment: Official domain match and anti-shortener
+ * 4. Domain & Platform Alignment: Official domain match, anti-shortener & anti-homograph
  * 5. Open Redirect Pattern Shield: Disallow redirect paths (/redirect, l.php)
  * 6. Tracking Parameter Sanitization: Strip utm_*, fbclid, gclid, ref_src, si
  */
@@ -110,6 +196,14 @@ export function sanitizeAndVerifyOutboundUrl(
   const trimmed = (rawUrl || '').trim();
   if (!trimmed) {
     return { isValid: false, violationType: 'EMPTY', errorAr: 'الرابط فارغ.' };
+  }
+
+  if (/[\s\\]/.test(trimmed)) {
+    return {
+      isValid: false,
+      violationType: 'MALFORMED',
+      errorAr: 'يحتوي الرابط على محارف أو مسافات غير صالحة برمجياً.',
+    };
   }
 
   let parsed: URL;
@@ -146,8 +240,16 @@ export function sanitizeAndVerifyOutboundUrl(
     };
   }
 
-  // 4. Domain & Platform Alignment
+  // 4. Domain, Anti-Homograph & Platform Alignment
   const host = parsed.hostname.toLowerCase();
+  if (host.split('.').some((label) => label.startsWith('xn--'))) {
+    return {
+      isValid: false,
+      violationType: 'HOMOGRAPH_SUSPECTED',
+      errorAr: 'تم رفض الرابط لاشتباه انتحال نطاق دولي مموّه (IDN Homograph).',
+    };
+  }
+
   const isShortened = UNALLOWED_SHORTENERS.some((s) => host === s || host.endsWith('.' + s));
   if (isShortened) {
     return {
@@ -172,9 +274,7 @@ export function sanitizeAndVerifyOutboundUrl(
   }
 
   // 5. Open Redirect Pattern Detection
-  const pathAndQuery = `${parsed.pathname}${parsed.search}`.toLowerCase();
-  const hasOpenRedirect = OPEN_REDIRECT_PATTERNS.some((pattern) => pathAndQuery.includes(pattern));
-  if (hasOpenRedirect) {
+  if (hasOpenRedirectPattern(parsed)) {
     return {
       isValid: false,
       violationType: 'OPEN_REDIRECT_SUSPECTED',
@@ -187,7 +287,7 @@ export function sanitizeAndVerifyOutboundUrl(
     parsed.searchParams.delete(param);
   });
 
-  const canonicalUrl = `${parsed.origin}${parsed.pathname.replace(/\/+$/, '')}`;
+  const canonicalUrl = buildCanonicalChannelUrl(parsed);
   const safeUrl = parsed.toString();
 
   return {
@@ -196,4 +296,53 @@ export function sanitizeAndVerifyOutboundUrl(
     canonicalUrl,
     platform: expectedPlatform,
   };
+}
+
+export function normalizeCanonicalChannelHost(hostname: string): string {
+  let host = (hostname || '').trim().toLowerCase();
+  host = host.replace(/^(?:www|m|mobile)\./, '');
+  if (host === 'twitter.com') return 'x.com';
+  if (host === 'telegram.me') return 't.me';
+  if (host === 'fb.com') return 'facebook.com';
+  return host;
+}
+
+export function buildCanonicalChannelUrl(parsed: URL): string {
+  const normHost = normalizeCanonicalChannelHost(parsed.hostname);
+  const collapsedPath = parsed.pathname.replace(/\/{2,}/g, '/').replace(/\/+$/, '');
+  const isWatchPath = collapsedPath.toLowerCase() === '/watch';
+  const preserveCase = normHost === 'youtu.be' || isWatchPath;
+  const finalPath = preserveCase ? collapsedPath : collapsedPath.toLowerCase();
+
+  if (isWatchPath) {
+    const videoId = parsed.searchParams.get('v')?.trim();
+    if (videoId) {
+      return `https://${normHost}/watch?v=${videoId}`;
+    }
+  }
+
+  return `https://${normHost}${finalPath}`;
+}
+
+export function getCanonicalChannelUrl(rawUrl: string, expectedPlatform?: PlatformType): string {
+  const trimmed = (rawUrl || '').trim();
+  if (!trimmed) return '';
+
+  const verified = sanitizeAndVerifyOutboundUrl(trimmed, expectedPlatform);
+  if (verified.isValid && verified.canonicalUrl) {
+    return verified.canonicalUrl;
+  }
+
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      const host = normalizeCanonicalChannelHost(parsed.hostname);
+      const path = parsed.pathname.replace(/\/{2,}/g, '/').replace(/\/+$/, '').toLowerCase();
+      return `${parsed.protocol}//${host}${path}`;
+    }
+  } catch {
+    // Fallback below for malformed strings
+  }
+
+  return trimmed.replace(/\/+$/, '').toLowerCase();
 }

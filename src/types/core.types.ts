@@ -12,7 +12,7 @@ export interface SovereignNotification {
   isRead: boolean;
   type?: 'INFO' | 'SUCCESS' | 'WARNING' | 'SYSTEM';
   linkUrl?: string;
-  targetRole?: 'ALL' | 'SUPPORTER' | 'PUBLISHER' | 'SPONSOR' | 'SYSTEM' | 'ADMIN' | 'AUDITOR';
+  targetRole?: 'ALL' | 'SUPPORTER' | 'CONTENT_SUPPORTER' | 'PUBLISHER' | 'SPONSOR' | 'SYSTEM' | 'ADMIN' | 'AUDITOR';
   recipientId?: string;
   actionTab?: string;
   actionLabelAr?: string;

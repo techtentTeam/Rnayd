@@ -76,7 +76,7 @@ export const PublisherOpportunityCard: React.FC<PublisherOpportunityCardProps> =
           : isCollective
           ? 'border-amber-500/40 hover:border-amber-400/70 shadow-[0_0_20px_rgba(245,158,11,0.08)]'
           : 'border-slate-800 hover:border-slate-700 shadow-lg'
-      } rounded-2xl p-4 sm:p-5 flex flex-col justify-between space-y-4 hover:shadow-2xl transition duration-300 group relative overflow-hidden`}
+      } rounded-xl sm:rounded-2xl p-3 sm:p-3.5 flex flex-col justify-between space-y-2.5 hover:shadow-2xl transition duration-300 group relative overflow-hidden`}
     >
       {/* Top Accent Line */}
       <div
@@ -93,7 +93,7 @@ export const PublisherOpportunityCard: React.FC<PublisherOpportunityCardProps> =
         }`}
       />
 
-      <div className="flex-1 flex flex-col space-y-3">
+      <div className="flex-1 flex flex-col space-y-2">
         {/* Focused Artery Indicator Banner */}
         {isFocused && (
           <div className="flex items-center justify-between bg-emerald-950/90 border border-emerald-500/60 text-emerald-200 text-xs px-3 py-1.5 rounded-xl font-bold animate-pulse">

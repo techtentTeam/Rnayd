@@ -1,18 +1,22 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { Award, BarChart3, BookOpen, Bot, Compass, Crown, FileText, Home, LogIn, Radio, ShieldAlert, ShieldCheck, Sparkles } from 'lucide-react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { Compass } from 'lucide-react';
 
 import { Language, UserRole } from '../../types';
 import { translations } from '../../lib/i18n';
 import { canAccessTab } from '../../lib/roleGuard';
+import { COLOR_THEMES } from '../../config/headerNavConfig';
+import {
+  dispatchBottomNavTabChange,
+  getVisiblePortalSheetItems,
+} from '../../lib/headerNavigationUtils';
 import { SupporterMobileNav } from './SupporterMobileNav';
 import { PublisherMobileNav } from './PublisherMobileNav';
-import { JasmineMobileNav } from './JasmineMobileNav';
-import { AdminMobileNav } from './AdminMobileNav';
+import { AdminMobileNav, AdminMobileSubTab } from './AdminMobileNav';
 import { GeneralMobileNav } from './GeneralMobileNav';
 
 export interface ContextualMobileNavProps {
   currentTab: string;
-  setCurrentTab: (tab: string) => void;
+  setCurrentTab: (tab: string, context?: Record<string, unknown>) => void;
   lang: Language;
   role?: UserRole;
 }
@@ -26,10 +30,12 @@ export const ContextualMobileNav: React.FC<ContextualMobileNavProps> = React.mem
   const t = translations[lang];
   const isAr = lang === 'ar';
   const canViewAdmin = canAccessTab('admin', role);
-  const canViewErrors = canAccessTab('errors', role);
 
   const [isPortalsSheetOpen, setIsPortalsSheetOpen] = useState(false);
   const [supporterActiveTab, setSupporterActiveTab] = useState('overview');
+  const [adminActiveSubTab, setAdminActiveSubTab] = useState<AdminMobileSubTab>('WEIGHTS');
+
+  const portalSheetItems = useMemo(() => getVisiblePortalSheetItems(role), [role]);
 
   // Sync with Supporter Portal active tab via event bus (Protocol 43 & Anti-Echo Guard)
   useEffect(() => {
@@ -55,14 +61,32 @@ export const ContextualMobileNav: React.FC<ContextualMobileNavProps> = React.mem
     window.dispatchEvent(new CustomEvent('noor_supporter_tab_change', { detail: tab }));
   }, []);
 
+  const handleBottomNavigate = useCallback(
+    (tab: string, context?: Record<string, unknown>) => {
+      dispatchBottomNavTabChange(tab, role, setCurrentTab, context);
+    },
+    [role, setCurrentTab]
+  );
+
+  const handleSelectAdminSubTab = useCallback(
+    (subTab: AdminMobileSubTab) => {
+      setAdminActiveSubTab(subTab);
+      handleBottomNavigate('admin', { targetAdminTab: subTab });
+    },
+    [handleBottomNavigate]
+  );
+
   const handleOpenPortalsSheet = useCallback(() => {
     setIsPortalsSheetOpen(true);
   }, []);
 
-  const handleNavigatePortal = useCallback((tab: string) => {
-    setCurrentTab(tab);
-    setIsPortalsSheetOpen(false);
-  }, [setCurrentTab]);
+  const handleNavigatePortal = useCallback(
+    (tab: string) => {
+      handleBottomNavigate(tab);
+      setIsPortalsSheetOpen(false);
+    },
+    [handleBottomNavigate]
+  );
 
   return (
     <>
@@ -82,13 +106,7 @@ export const ContextualMobileNav: React.FC<ContextualMobileNavProps> = React.mem
 
       {currentTab === 'publisher' && (
         <PublisherMobileNav
-          onOpenPortalsSheet={handleOpenPortalsSheet}
-          lang={lang}
-        />
-      )}
-
-      {currentTab === 'jasmine' && (
-        <JasmineMobileNav
+          onNavigateTab={handleBottomNavigate}
           onOpenPortalsSheet={handleOpenPortalsSheet}
           lang={lang}
         />
@@ -96,15 +114,17 @@ export const ContextualMobileNav: React.FC<ContextualMobileNavProps> = React.mem
 
       {currentTab === 'admin' && canViewAdmin && (
         <AdminMobileNav
+          activeSubTab={adminActiveSubTab}
+          onSelectSubTab={handleSelectAdminSubTab}
           onOpenPortalsSheet={handleOpenPortalsSheet}
           lang={lang}
         />
       )}
 
-      {!['supporter', 'publisher', 'jasmine'].includes(currentTab) && !(currentTab === 'admin' && canViewAdmin) && (
+      {!['supporter', 'publisher'].includes(currentTab) && !(currentTab === 'admin' && canViewAdmin) && (
         <GeneralMobileNav
           currentTab={currentTab}
-          setCurrentTab={setCurrentTab}
+          setCurrentTab={handleBottomNavigate}
           onOpenPortalsSheet={handleOpenPortalsSheet}
           lang={lang}
           role={role}
@@ -113,7 +133,7 @@ export const ContextualMobileNav: React.FC<ContextualMobileNavProps> = React.mem
 
       {/* 
         =======================================================================
-        📂 SECTORS & PORTALS OFF-CANVAS SHEET (القائمة المنزلقة للقطاعات والبوابات)
+        📂 SECTORS & PORTALS OFF-CANVAS SHEET (القائمة المنزلقة الموحدة للقطاعات والبوابات)
         =======================================================================
       */}
       {isPortalsSheetOpen && (
@@ -135,6 +155,7 @@ export const ContextualMobileNav: React.FC<ContextualMobileNavProps> = React.mem
               <button
                 type="button"
                 onClick={() => setIsPortalsSheetOpen(false)}
+                aria-label={isAr ? 'إغلاق القائمة' : 'Close menu'}
                 className="text-slate-400 hover:text-white p-2 min-h-[44px] min-w-[44px] flex items-center justify-center font-bold text-lg cursor-pointer touch-manipulation active:scale-95"
               >
                 ✕
@@ -142,178 +163,31 @@ export const ContextualMobileNav: React.FC<ContextualMobileNavProps> = React.mem
             </div>
 
             <div className="grid grid-cols-2 gap-2.5 text-xs font-semibold">
-              <button
-                type="button"
-                onClick={() => handleNavigatePortal('home')}
-                className={`p-3.5 rounded-xl border text-right flex items-center gap-2.5 transition min-h-[44px] touch-manipulation active:scale-95 ${
-                  currentTab === 'home'
-                    ? 'bg-emerald-500/20 border-emerald-500 text-emerald-200 font-bold'
-                    : 'bg-slate-950 border-slate-800 text-slate-300'
-                }`}
-              >
-                <Home className="w-4 h-4 text-emerald-400 shrink-0" />
-                <span>{isAr ? 'الرئيسية' : 'Home'}</span>
-              </button>
+              {portalSheetItems.map((item) => {
+                const ItemIcon = item.icon;
+                const theme = COLOR_THEMES[item.color];
+                const isActive = currentTab === item.tab;
+                const label =
+                  (item.labelKey && t[item.labelKey]) ||
+                  (isAr ? item.labelAr : item.labelEn);
 
-              <button
-                type="button"
-                onClick={() => handleNavigatePortal('core')}
-                className={`p-3.5 rounded-xl border text-right flex items-center gap-2.5 transition min-h-[44px] touch-manipulation active:scale-95 ${
-                  currentTab === 'core'
-                    ? 'bg-emerald-500/20 border-emerald-500 text-emerald-200 font-bold'
-                    : 'bg-slate-950 border-slate-800 text-slate-300'
-                }`}
-              >
-                <Radio className="w-4 h-4 text-emerald-400 shrink-0" />
-                <span>{isAr ? 'المنصة' : 'Core Platform'}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleNavigatePortal('jasmine')}
-                className={`p-3.5 rounded-xl border text-right flex items-center gap-2.5 transition min-h-[44px] touch-manipulation active:scale-95 ${
-                  currentTab === 'jasmine'
-                    ? 'bg-amber-500/20 border-amber-500 text-amber-200 font-bold'
-                    : 'bg-slate-950 border-slate-800 text-slate-300'
-                }`}
-              >
-                <Sparkles className="w-4 h-4 text-amber-400 shrink-0" />
-                <span>{isAr ? 'قطاع الياسمين' : 'Jasmine Sector'}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleNavigatePortal('dalal')}
-                className={`p-3.5 rounded-xl border text-right flex items-center gap-2.5 transition min-h-[44px] touch-manipulation active:scale-95 ${
-                  currentTab === 'dalal'
-                    ? 'bg-teal-500/20 border-teal-500 text-teal-200 font-bold'
-                    : 'bg-slate-950 border-slate-800 text-slate-300'
-                }`}
-              >
-                <BookOpen className="w-4 h-4 text-teal-400 shrink-0" />
-                <span>{isAr ? 'قطاع دلال' : 'Dalal Sector'}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleNavigatePortal('raeda')}
-                className={`p-3.5 rounded-xl border text-right flex items-center gap-2.5 transition min-h-[44px] touch-manipulation active:scale-95 ${
-                  currentTab === 'raeda'
-                    ? 'bg-indigo-500/20 border-indigo-500 text-indigo-200 font-bold'
-                    : 'bg-slate-950 border-slate-800 text-slate-300'
-                }`}
-              >
-                <Award className="w-4 h-4 text-indigo-400 shrink-0" />
-                <span>{t.raedaSector}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleNavigatePortal('contentSupporter')}
-                className={`p-3.5 rounded-xl border text-right flex items-center gap-2.5 transition min-h-[44px] touch-manipulation active:scale-95 ${
-                  currentTab === 'contentSupporter'
-                    ? 'bg-emerald-500/20 border-emerald-500 text-emerald-200 font-bold'
-                    : 'bg-slate-950 border-slate-800 text-slate-300'
-                }`}
-              >
-                <Award className="w-4 h-4 text-emerald-400 shrink-0" />
-                <span>{isAr ? 'بوابة الداعم الإنساني' : 'Supporter Portal'}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleNavigatePortal('contentSupporterRegister')}
-                className={`p-3.5 rounded-xl border text-right flex items-center gap-2.5 transition min-h-[44px] touch-manipulation active:scale-95 ${
-                  currentTab === 'contentSupporterRegister'
-                    ? 'bg-amber-500/20 border-amber-500 text-amber-200 font-bold'
-                    : 'bg-slate-950 border-slate-800 text-amber-300/90'
-                }`}
-              >
-                <LogIn className="w-4 h-4 text-amber-400 shrink-0" />
-                <span>{isAr ? 'دخول / فتح حساب داعم' : 'Supporter Login / Register'}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleNavigatePortal('publisher')}
-                className={`p-3.5 rounded-xl border text-right flex items-center gap-2.5 transition min-h-[44px] touch-manipulation active:scale-95 ${
-                  currentTab === 'publisher'
-                    ? 'bg-purple-500/20 border-purple-500 text-purple-200 font-bold'
-                    : 'bg-slate-950 border-slate-800 text-slate-300'
-                }`}
-              >
-                <FileText className="w-4 h-4 text-purple-400 shrink-0" />
-                <span>{isAr ? 'بوابة الناشر وصناع المحتوى' : 'Publisher & Creators Portal'}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleNavigatePortal('supporter')}
-                className={`p-3.5 rounded-xl border text-right flex items-center gap-2.5 transition min-h-[44px] touch-manipulation active:scale-95 ${
-                  currentTab === 'supporter'
-                    ? 'bg-blue-500/20 border-blue-500 text-blue-200 font-bold'
-                    : 'bg-slate-950 border-slate-800 text-slate-300'
-                }`}
-              >
-                <ShieldCheck className="w-4 h-4 text-blue-400 shrink-0" />
-                <span>{isAr ? 'قطاع المتبني والكفيل' : 'Adoption & Sponsorship Sector'}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleNavigatePortal('celebrityCovenant')}
-                className={`p-3.5 rounded-xl border text-right flex items-center gap-2.5 transition min-h-[44px] touch-manipulation active:scale-95 ${
-                  currentTab === 'celebrityCovenant'
-                    ? 'bg-amber-500/20 border-amber-500 text-amber-200 font-bold'
-                    : 'bg-slate-950 border-slate-800 text-slate-300'
-                }`}
-              >
-                <Crown className="w-4 h-4 text-amber-400 shrink-0" />
-                <span>{isAr ? 'ميثاق الكفيل والمتبني' : 'Sovereign Covenant'}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleNavigatePortal('analytics')}
-                className={`p-3.5 rounded-xl border text-right flex items-center gap-2.5 transition min-h-[44px] touch-manipulation active:scale-95 ${
-                  currentTab === 'analytics'
-                    ? 'bg-cyan-500/20 border-cyan-500 text-cyan-200 font-bold'
-                    : 'bg-slate-950 border-slate-800 text-slate-300'
-                }`}
-              >
-                <BarChart3 className="w-4 h-4 text-cyan-400 shrink-0" />
-                <span>{t.analyticsSystem}</span>
-              </button>
-
-              {canViewAdmin && (
-                <button
-                  type="button"
-                  onClick={() => handleNavigatePortal('admin')}
-                  className={`p-3.5 rounded-xl border text-right flex items-center gap-2.5 transition min-h-[44px] touch-manipulation active:scale-95 ${
-                    currentTab === 'admin'
-                      ? 'bg-rose-500/20 border-rose-500 text-rose-200 font-bold'
-                      : 'bg-slate-950 border-slate-800 text-slate-300'
-                  }`}
-                >
-                  <ShieldAlert className="w-4 h-4 text-rose-400 shrink-0" />
-                  <span>{isAr ? 'لوحة الإدارة والحوكمة' : 'Admin & Governance'}</span>
-                </button>
-              )}
-
-              {canViewErrors && (
-                <button
-                  type="button"
-                  onClick={() => handleNavigatePortal('errors')}
-                  className={`p-3.5 rounded-xl border text-right flex items-center gap-2.5 transition min-h-[44px] touch-manipulation active:scale-95 ${
-                    currentTab === 'errors'
-                      ? 'bg-amber-500/20 border-amber-500 text-amber-200 font-bold'
-                      : 'bg-slate-950 border-slate-800 text-slate-300'
-                  }`}
-                >
-                  <Bot className="w-4 h-4 text-amber-400 shrink-0" />
-                  <span>{isAr ? 'قاموس الأخطاء' : 'Error Dictionary'}</span>
-                </button>
-              )}
+                return (
+                  <button
+                    key={item.tab}
+                    type="button"
+                    aria-current={isActive ? 'page' : undefined}
+                    onClick={() => handleNavigatePortal(item.tab)}
+                    className={`p-3.5 rounded-xl border text-right flex items-center gap-2.5 transition min-h-[44px] touch-manipulation active:scale-95 ${
+                      isActive
+                        ? `${theme.bg} ${theme.text} ${theme.border} font-bold`
+                        : 'bg-slate-950 border-slate-800 text-slate-300 hover:border-slate-700'
+                    }`}
+                  >
+                    <ItemIcon className={`w-4 h-4 shrink-0 ${theme.iconColor}`} />
+                    <span className="truncate">{label}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
         </div>

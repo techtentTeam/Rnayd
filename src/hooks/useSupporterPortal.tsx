@@ -51,6 +51,10 @@ export function useSupporterPortal({
     handleToggleGhostMode,
     supporterProfile,
     setSupporterProfile,
+    mediaFieldErrors,
+    mediaFormError,
+    clearMediaValidationErrors,
+    saveSupporterMediaProfile,
   } = useSupporterProfileState({ isAr });
 
   // 2. Guidance & Jasmine Sector State
@@ -216,6 +220,7 @@ export function useSupporterPortal({
     isAr, isLoggedIn, handleToggleLogin, setSponsorMode, setSupporterMode,
     accountTab, setAccountTab, isConceptGuideOpen, setIsConceptGuideOpen,
     isGhostMode, handleToggleGhostMode, supporterProfile, setSupporterProfile,
+    mediaFieldErrors, mediaFormError, clearMediaValidationErrors, saveSupporterMediaProfile,
     guidanceTargetChannelId, setGuidanceTargetChannelId,
     isJasmineWizardOpen, setIsJasmineWizardOpen, isJasmineGuidanceOpen, setIsJasmineGuidanceOpen,
     jasmineGuidanceNotes, setJasmineGuidanceNotes,

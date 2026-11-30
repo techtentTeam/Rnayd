@@ -51,8 +51,8 @@ export const PrimaryNavTabsBar: React.FC<PrimaryNavTabsBarProps> = React.memo(({
   const secondaryTheme = secondarySector ? COLOR_THEMES[secondarySector.color] : null;
 
   return (
-    <div className="bg-slate-900/90 border-b border-slate-800/80 px-2 sm:px-4 py-1.5 w-full max-w-full">
-      <div className="max-w-7xl mx-auto flex items-center justify-between gap-2 overflow-x-auto scrollbar-none py-0.5 w-full">
+    <div className="hidden md:block bg-slate-900/90 border-b border-slate-800/80 px-2 sm:px-3 lg:px-4 px-safe-edge py-1 w-full max-w-full">
+      <div className="max-w-[1680px] mx-auto flex items-center justify-between gap-2 overflow-x-auto scrollbar-none py-0.5 w-full">
         <nav className="flex items-center gap-1.5 text-xs font-medium shrink-0" role="tablist">
           {visibleTabs.map((item) => {
             const NavIcon = item.icon;
@@ -108,7 +108,7 @@ export const PrimaryNavTabsBar: React.FC<PrimaryNavTabsBarProps> = React.memo(({
         {secondarySector && SecondaryIcon && secondaryTheme && (
           <div
             aria-current="page"
-            className={`hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-xl border text-[11px] font-bold whitespace-nowrap shrink-0 ${secondaryTheme.bg} ${secondaryTheme.text} ${secondaryTheme.border}`}
+            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-xl border text-[11px] font-bold whitespace-nowrap shrink-0 ${secondaryTheme.bg} ${secondaryTheme.text} ${secondaryTheme.border}`}
           >
             <SecondaryIcon className={`w-3.5 h-3.5 shrink-0 ${secondaryTheme.iconColor}`} />
             <span>

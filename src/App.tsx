@@ -29,6 +29,7 @@ import { usePwaInstall } from './hooks/usePwaInstall';
 import { sanitizeAndVerifyOutboundUrl } from './lib/outboundSecurity';
 import { sanitizeBlogSection } from './lib/blogAddressUtils';
 import { canAccessTab } from './lib/roleGuard';
+import { dispatchFooterTabNavigation } from './lib/headerNavigationUtils';
 import { mergeSupporterProfileOnDisk } from './lib/supporterStorageSync';
 import { type CelebrityCovenantData } from './hooks/useCelebrityCovenant';
 import { apiAdapter } from './services/apiAdapter';
@@ -72,7 +73,9 @@ export default function App() {
     supporterActions,
     fairEngineWeights,
     setFairEngineWeights,
+    isContentSupporterOpened,
     supportedChannelIds,
+    addSupportedChannel,
     handleToggleSupport,
     isSettingsOpen,
     setIsSettingsOpen,
@@ -333,10 +336,35 @@ export default function App() {
     handleTabChange('home');
   }, [handleTabChange]);
 
-  const handleContentSupporterSuccess = React.useCallback(() => {
-    setRole('CONTENT_SUPPORTER');
-    handleTabChange('contentSupporter');
-  }, [setRole, handleTabChange]);
+  const handleFooterNavigate = React.useCallback(
+    (tab: string) => {
+      dispatchFooterTabNavigation(tab, role, handleTabChange);
+    },
+    [role, handleTabChange]
+  );
+
+  const handleNavigateToCore = React.useCallback(() => {
+    handleTabChange('core');
+  }, [handleTabChange]);
+
+  const handleContentSupporterSuccess = React.useCallback(
+    (pendingPublisherId?: string) => {
+      if (pendingPublisherId) {
+        addSupportedChannel(pendingPublisherId);
+      }
+      setRole('CONTENT_SUPPORTER');
+      handleTabChange('contentSupporter');
+    },
+    [addSupportedChannel, setRole, handleTabChange]
+  );
+
+  const handleContentSupporterLogout = React.useCallback(() => {
+    if (role === 'CONTENT_SUPPORTER') {
+      setRole('SUPPORTER');
+    }
+    setIsGhostMode(false);
+    handleTabChange('contentSupporterRegister');
+  }, [role, setRole, setIsGhostMode, handleTabChange]);
 
   const handleOpenErrorAssistant = React.useCallback((code?: string) => {
     if (code) {
@@ -359,7 +387,7 @@ export default function App() {
 
   return (
     <LanguageProvider lang={lang}>
-      <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-emerald-500/30 selection:text-emerald-200">
+      <div className="min-h-[100dvh] w-full bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-emerald-500/30 selection:text-emerald-200 overflow-x-clip">
       {/* Platform Header */}
       <Header
         currentTab={currentTab}
@@ -368,13 +396,14 @@ export default function App() {
         setLang={setLang}
         role={role}
         onOpenSettings={handleOpenSettings}
+        isSettingsOpen={isSettingsOpen}
         onOpenAiAssistant={handleOpenAiAssistant}
         onOpenFocusMode={handleOpenFocusMode}
-        supportedChannelsCount={supportedChannelIds.length}
+        supportedChannelsCount={isContentSupporterOpened ? supportedChannelIds.length : 0}
       />
 
-      {/* Main App Content Viewport */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-1 sm:px-4 py-2 md:py-8 pb-28 md:pb-8">
+      {/* Main App Content Viewport (Zero-Wasted-Pixel Edge-to-Edge) */}
+      <main className="flex-1 w-full max-w-[1680px] mx-auto px-1.5 sm:px-3 lg:px-4 px-safe-edge py-1.5 sm:py-2.5 lg:py-3 pb-20 md:pb-4">
         {currentTab === 'home' && (
           <SectorErrorBoundary moduleName="HomeScreenView" fallbackTitleAr="تعثر مؤقت في عرض الشاشة الرئيسية">
             <React.Suspense fallback={<div className="flex h-[40vh] items-center justify-center text-slate-400 font-medium animate-pulse border border-slate-800/50 rounded-2xl bg-slate-900/20 mt-4">جاري تحميل مكونات القطاع السيادي...</div>}>
@@ -401,7 +430,7 @@ export default function App() {
                 weights={fairEngineWeights}
                 lang={lang}
                 onRecordAction={handleRecordAction}
-                supportedChannelIds={supportedChannelIds}
+                supportedChannelIds={isContentSupporterOpened ? supportedChannelIds : []}
                 onToggleSupport={handleToggleSupport}
                 onOpenFocusMode={handleOpenFocusMode}
                 navigationContext={navigationContext}
@@ -416,7 +445,6 @@ export default function App() {
             <React.Suspense fallback={<div className="flex h-[40vh] items-center justify-center text-slate-400 font-medium animate-pulse border border-slate-800/50 rounded-2xl bg-slate-900/20 mt-4">جاري تحميل مكونات القطاع السيادي...</div>}>
               <JasmineSectorView
                 celebrities={celebrities}
-                setCelebrities={setCelebrities}
                 lang={lang}
                 isGhostMode={isGhostMode}
                 onNavigateToSupporterPortal={handleNavigateToSupporter}
@@ -428,7 +456,14 @@ export default function App() {
         {currentTab === 'dalal' && (
           <SectorErrorBoundary moduleName="DalalSectorView" fallbackTitleAr="تعثر مؤقت في قطاع دلال">
             <React.Suspense fallback={<div className="flex h-[40vh] items-center justify-center text-slate-400 font-medium animate-pulse border border-slate-800/50 rounded-2xl bg-slate-900/20 mt-4">جاري التحميل...</div>}>
-              <DalalSectorView channels={dalalChannels} lang={lang} setCurrentTab={handleTabChange} onOpenPublisherLink={handleOpenPublisherLink} />
+              <DalalSectorView
+                channels={dalalChannels}
+                lang={lang}
+                setCurrentTab={handleTabChange}
+                onOpenPublisherLink={handleOpenPublisherLink}
+                supportedChannelIds={isContentSupporterOpened ? supportedChannelIds : []}
+                onToggleSupport={handleToggleSupport}
+              />
             </React.Suspense>
           </SectorErrorBoundary>
         )}
@@ -436,7 +471,14 @@ export default function App() {
         {currentTab === 'raeda' && (
           <SectorErrorBoundary moduleName="RaedaSectorView" fallbackTitleAr="تعثر مؤقت في قطاع رائدة">
             <React.Suspense fallback={<div className="flex h-[40vh] items-center justify-center text-slate-400 font-medium animate-pulse border border-slate-800/50 rounded-2xl bg-slate-900/20 mt-4">جاري التحميل...</div>}>
-              <RaedaSectorView archiveList={raedaArchive} lang={lang} setCurrentTab={handleTabChange} onOpenPublisherLink={handleOpenPublisherLink} />
+              <RaedaSectorView
+                archiveList={raedaArchive}
+                lang={lang}
+                setCurrentTab={handleTabChange}
+                onOpenPublisherLink={handleOpenPublisherLink}
+                supportedChannelIds={isContentSupporterOpened ? supportedChannelIds : []}
+                onToggleSupport={handleToggleSupport}
+              />
             </React.Suspense>
           </SectorErrorBoundary>
         )}
@@ -448,7 +490,11 @@ export default function App() {
                 publishers={publishers}
                 setPublishers={setPublishers}
                 setVerificationQueue={setVerificationQueue}
+                setAuditLogs={setAuditLogs}
                 lang={lang}
+                navigationContext={navigationContext}
+                onClearNavigationContext={clearNavigationContext}
+                onBackToHome={handleNavigateToHome}
               />
             </React.Suspense>
           </SectorErrorBoundary>
@@ -467,6 +513,7 @@ export default function App() {
                 onAddReport={handleAddReport}
                 navigationContext={navigationContext}
                 onClearNavigationContext={clearNavigationContext}
+                onBackToHome={handleNavigateToHome}
               />
             </React.Suspense>
           </SectorErrorBoundary>
@@ -488,7 +535,15 @@ export default function App() {
         {currentTab === 'impact' && (
           <SectorErrorBoundary moduleName="HybridImpactView" fallbackTitleAr="تعثر مؤقت في شاشة الأثر">
             <React.Suspense fallback={<div className="flex h-[40vh] items-center justify-center text-slate-400 font-medium animate-pulse border border-slate-800/50 rounded-2xl bg-slate-900/20 mt-4">جاري التحميل...</div>}>
-              <HybridImpactView publishers={publishers} supporterActions={supporterActions} lang={lang} setCurrentTab={handleTabChange} />
+              <HybridImpactView
+                publishers={publishers}
+                supporterActions={supporterActions}
+                lang={lang}
+                setCurrentTab={handleTabChange}
+                onOpenPublisherLink={handleOpenPublisherLink}
+                supportedChannelIds={isContentSupporterOpened ? supportedChannelIds : []}
+                onToggleSupport={handleToggleSupport}
+              />
             </React.Suspense>
           </SectorErrorBoundary>
         )}
@@ -514,7 +569,12 @@ export default function App() {
             <React.Suspense fallback={<div className="flex h-[40vh] items-center justify-center text-slate-400 font-medium animate-pulse border border-slate-800/50 rounded-2xl bg-slate-900/20 mt-4">جاري التحميل...</div>}>
               <ContentSupporterRegistrationView
                 lang={lang}
+                publishers={publishers}
+                navigationContext={navigationContext}
+                onClearNavigationContext={clearNavigationContext}
                 onRegisterSuccess={handleContentSupporterSuccess}
+                onBrowseCore={handleNavigateToCore}
+                onBackToHome={handleNavigateToHome}
               />
             </React.Suspense>
           </SectorErrorBoundary>
@@ -526,10 +586,15 @@ export default function App() {
               <ContentSupporterPortalView
                 lang={lang}
                 publishers={publishers}
-                supportedChannelIds={supportedChannelIds}
+                supportedChannelIds={isContentSupporterOpened ? supportedChannelIds : []}
                 onToggleSupport={handleToggleSupport}
                 onOpenPublisherLink={handleOpenPublisherLink}
                 supporterActions={supporterActions}
+                navigationContext={navigationContext}
+                onClearNavigationContext={clearNavigationContext}
+                onAuthSuccess={handleContentSupporterSuccess}
+                onAfterLogout={handleContentSupporterLogout}
+                onBackToHome={handleNavigateToHome}
               />
             </React.Suspense>
           </SectorErrorBoundary>
@@ -555,6 +620,7 @@ export default function App() {
                 onToggleReadingMode={setIsReadingMode}
                 navigationContext={navigationContext}
                 onClearNavigationContext={clearNavigationContext}
+                onBackToHome={handleNavigateToHome}
               />
             </React.Suspense>
           </SectorErrorBoundary>
@@ -562,7 +628,7 @@ export default function App() {
       </main>
 
       {/* Platform Footer */}
-      <Footer lang={lang} role={role} onNavigate={handleTabChange} />
+      <Footer currentTab={currentTab} lang={lang} role={role} onNavigate={handleFooterNavigate} />
 
       {/* Drawers & Modals */}
       <AIAssistantDrawer
@@ -598,6 +664,9 @@ export default function App() {
           onRecordAction={handleRecordAction}
           isFilteredSubset={Boolean(focusModePublishers)}
           onResetToAll={handleResetFocusMode}
+          supportedChannelIds={isContentSupporterOpened ? supportedChannelIds : []}
+          onToggleSupport={handleToggleSupport}
+          isContentSupporterOpened={isContentSupporterOpened}
           onClose={handleCloseFocusMode}
         />
       )}
@@ -624,6 +693,8 @@ export default function App() {
         onNavigateTab={handleTabChange}
         onOpenPwaModal={handleOpenPwaModal}
         isPwaInstalled={isAppStandalone}
+        publishers={publishers}
+        fairEngineWeights={fairEngineWeights}
       />
 
       {/* Contextual Mobile Bottom Navigation Bar [NA-SOVEREIGN-ORDER-057] */}

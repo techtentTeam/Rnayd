@@ -1,18 +1,23 @@
 import React from 'react';
 import { Crown, ArrowRight, ArrowLeft, ShieldCheck, Award } from 'lucide-react';
+import { Language } from '../../types';
 import { HelpTooltip } from '../common/HelpTooltip';
+import { AuthReturnHomeButton } from '../auth/AuthReturnHomeButton';
 
 interface CovenantHeaderProps {
   isAr: boolean;
+  lang?: Language;
   onBackToSupporterPortal?: () => void;
   onBackToHome?: () => void;
 }
 
 export const CovenantHeader: React.FC<CovenantHeaderProps> = ({
   isAr,
+  lang,
   onBackToSupporterPortal,
   onBackToHome,
 }) => {
+  const effectiveLang: Language = lang || (isAr ? 'ar' : 'en');
   return (
     <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-950 via-slate-900 to-blue-950 border-2 border-blue-500/40 p-5 sm:p-7 shadow-2xl shadow-blue-950/50">
       <div className="absolute top-0 right-0 w-80 h-80 bg-blue-500/10 rounded-full blur-3xl pointer-events-none" />
@@ -49,17 +54,8 @@ export const CovenantHeader: React.FC<CovenantHeaderProps> = ({
               <span>{isAr ? 'العودة لقطاع الكفيل' : 'Back to Sector'}</span>
             </button>
           )}
-          {onBackToHome && (
-            <button
-              type="button"
-              onClick={onBackToHome}
-              className="px-3.5 py-2.5 rounded-xl bg-blue-950/60 hover:bg-blue-900/60 text-blue-300 border border-blue-500/40 text-xs font-bold transition flex items-center justify-center cursor-pointer active:scale-95"
-              title={isAr ? 'الرئيسية' : 'Home'}
-            >
-              <span>{isAr ? 'الرئيسية' : 'Home'}</span>
-            </button>
-          )}
-          <HelpTooltip id="cqm-covenant-header-btn" helpKey="covenantHeader" accent="indigo" />
+          <AuthReturnHomeButton lang={effectiveLang} onBackToHome={onBackToHome} accent="blue" />
+          <HelpTooltip id="cqm-covenant-header-btn" helpKey="covenantHeader" lang={effectiveLang} accent="indigo" />
         </div>
       </div>
 

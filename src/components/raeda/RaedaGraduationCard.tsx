@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Award, CheckCircle2, ExternalLink } from 'lucide-react';
+import { Award, Check, CheckCircle2, ExternalLink, Plus } from 'lucide-react';
 import { PublisherCardProps } from '../../types';
 import { TrustBadge } from '../TrustBadge';
 import { translations, isRTL } from '../../lib/i18n';
@@ -18,7 +18,9 @@ export const RaedaGraduationCard: React.FC<PublisherCardProps> = React.memo(({
   lang = 'ar',
   isAr = true,
   showCognitiveHelp = false,
+  isSupported = false,
   onOpenPublisher,
+  onSupportChannel,
   onInspectCrossSector,
 }) => {
   const t = translations[lang] || translations.ar;
@@ -56,6 +58,12 @@ export const RaedaGraduationCard: React.FC<PublisherCardProps> = React.memo(({
       onInspectCrossSector(item.publisherName);
     }
   }, [onInspectCrossSector, item.publisherName]);
+
+  const handleSupport = React.useCallback(() => {
+    if (onSupportChannel && currentPub?.id) {
+      onSupportChannel(currentPub.id);
+    }
+  }, [onSupportChannel, currentPub?.id]);
 
   return (
     <div
@@ -135,6 +143,31 @@ export const RaedaGraduationCard: React.FC<PublisherCardProps> = React.memo(({
           <span>{isAr ? 'زيارة القناة المكتفية' : 'Visit Graduated Channel'}</span>
           <ExternalLink className="w-3.5 h-3.5" />
         </button>
+        {onSupportChannel && currentPub?.id && (
+          <button
+            type="button"
+            onClick={handleSupport}
+            aria-label={isSupported ? t.removeSupporterAccountTooltip : t.addSupporterAccountTooltip}
+            title={isSupported ? t.removeSupporterAccountTooltip : t.addSupporterAccountTooltip}
+            className={`min-h-[44px] px-3 flex items-center justify-center gap-1.5 text-xs font-bold py-2.5 rounded-xl border transition shadow-md cursor-pointer shrink-0 ${
+              isSupported
+                ? 'bg-emerald-950/80 hover:bg-rose-950/80 hover:border-rose-500/50 hover:text-rose-300 text-emerald-300 border-emerald-500/60'
+                : 'bg-slate-800 hover:bg-slate-700 text-emerald-400 border-emerald-500/30'
+            }`}
+          >
+            {isSupported ? (
+              <>
+                <Check className="w-4 h-4 shrink-0 text-emerald-300" />
+                <span>{isAr ? 'في حسابك' : 'In Account'}</span>
+              </>
+            ) : (
+              <>
+                <Plus className="w-4 h-4 shrink-0" />
+                <span>{isAr ? 'دعم القناة' : 'Support'}</span>
+              </>
+            )}
+          </button>
+        )}
         {onInspectCrossSector && (
           <button
             type="button"

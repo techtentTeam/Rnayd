@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { ExternalLink, MapPin, Sparkles, TrendingUp } from 'lucide-react';
+import { Check, ExternalLink, MapPin, Plus, Sparkles, TrendingUp } from 'lucide-react';
 import { Publisher, PublisherCardProps } from '../../types';
 import { calculateMonetizationProgress } from '../../lib/monetizationEngine';
 import { usePublisherCardAutoTranslation } from '../../hooks/usePublisherCardAutoTranslation';
@@ -23,6 +23,8 @@ export const CompactNearMonetizationCard: React.FC<PublisherCardProps> = React.m
     onOpenPublisherLink,
     onViewInCore,
     onViewPublisherInCore,
+    isSupported = false,
+    onSupportChannel,
     showCognitiveHelp = false,
   } = props;
 
@@ -61,6 +63,10 @@ export const CompactNearMonetizationCard: React.FC<PublisherCardProps> = React.m
       onViewPublisherInCore(publisher.id);
     }
   }, [onViewInCore, onViewPublisherInCore, publisher.id]);
+
+  const handleSupport = React.useCallback(() => {
+    onSupportChannel?.(publisher.id);
+  }, [onSupportChannel, publisher.id]);
 
   const progress = calculateMonetizationProgress(publisher, 80);
   const cardTexts = usePublisherCardAutoTranslation(publisher, lang);
@@ -150,6 +156,31 @@ export const CompactNearMonetizationCard: React.FC<PublisherCardProps> = React.m
           <span className="truncate">{isAr ? 'ساهم باللمسة الأخيرة' : 'Final Boost'}</span>
           <ExternalLink className="w-4 h-4 text-slate-950 shrink-0" />
         </button>
+        {onSupportChannel && (
+          <button
+            type="button"
+            onClick={handleSupport}
+            aria-label={isSupported ? t.removeSupporterAccountTooltip : t.addSupporterAccountTooltip}
+            title={isSupported ? t.removeSupporterAccountTooltip : t.addSupporterAccountTooltip}
+            className={`min-h-[42px] px-3 flex items-center justify-center gap-1.5 text-xs font-bold py-2.5 rounded-xl border transition shadow-md cursor-pointer shrink-0 ${
+              isSupported
+                ? 'bg-emerald-950/80 hover:bg-rose-950/80 hover:border-rose-500/50 hover:text-rose-300 text-emerald-300 border-emerald-500/60'
+                : 'bg-slate-800 hover:bg-slate-700 text-emerald-400 border-emerald-500/30'
+            }`}
+          >
+            {isSupported ? (
+              <>
+                <Check className="w-4 h-4 shrink-0 text-emerald-300" />
+                <span>{isAr ? 'في حسابك' : 'In Account'}</span>
+              </>
+            ) : (
+              <>
+                <Plus className="w-4 h-4 shrink-0" />
+                <span>{isAr ? 'دعم القناة' : 'Support'}</span>
+              </>
+            )}
+          </button>
+        )}
       </div>
     </div>
   );

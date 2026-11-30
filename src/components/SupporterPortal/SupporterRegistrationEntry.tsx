@@ -1,5 +1,7 @@
 import React from 'react';
 import { CheckCircle2, Crown, Lock, LogIn, User } from 'lucide-react';
+import { Language } from '../../types';
+import { isRTL, translations } from '../../lib/i18n';
 
 import { SupporterProfileData } from './supporterMockData';
 import { useSupporterRegistration } from '../../hooks/useSupporterRegistration';
@@ -7,6 +9,9 @@ import { SupporterActiveCockpit } from './auth/SupporterActiveCockpit';
 import { SupporterLoginForm } from './auth/SupporterLoginForm';
 import { SupporterRegisterForm } from './auth/SupporterRegisterForm';
 import { HelpTooltip } from '../common/HelpTooltip';
+import { EmailVerificationGate } from '../auth/EmailVerificationGate';
+import { ForgotPasswordPanel } from '../auth/ForgotPasswordPanel';
+import { AuthReturnHomeButton } from '../auth/AuthReturnHomeButton';
 
 /*
   =============================================================================
@@ -21,22 +26,26 @@ import { HelpTooltip } from '../common/HelpTooltip';
 
 interface SupporterRegistrationEntryProps {
   isAr: boolean;
+  lang?: Language;
   isLoggedIn: boolean;
   supporterProfile: SupporterProfileData;
   onLoginSuccess: () => void;
   onLogout: () => void;
   onUpdateProfile?: (updated: Partial<SupporterProfileData>) => void;
   onOpenConceptGuide?: () => void;
+  onBackToHome?: () => void;
 }
 
 export const SupporterRegistrationEntry: React.FC<SupporterRegistrationEntryProps> = ({
   isAr,
+  lang,
   isLoggedIn,
   supporterProfile,
   onLoginSuccess,
   onLogout,
   onUpdateProfile,
   onOpenConceptGuide,
+  onBackToHome,
 }) => {
   const {
     authMode,
@@ -47,18 +56,25 @@ export const SupporterRegistrationEntry: React.FC<SupporterRegistrationEntryProp
     setLoginEmail,
     loginCode,
     setLoginCode,
+    showPassword,
+    toggleShowPassword,
     saveDraftStatus,
     validationError,
     isSubmitting,
     handleSaveDraftLater,
     handleRegisterSubmit,
     handleLoginSubmit,
+    emailAuth,
+    effectiveLang,
   } = useSupporterRegistration({
     isAr,
+    lang,
     supporterProfile,
     onLoginSuccess,
     onUpdateProfile,
   });
+  const t = translations[effectiveLang] || translations.en;
+  const rtl = isRTL(effectiveLang);
 
   // SCENARIO A: USER IS ALREADY AUTHENTICATED / LOGGED IN
   if (isLoggedIn) {
@@ -72,77 +88,135 @@ export const SupporterRegistrationEntry: React.FC<SupporterRegistrationEntryProp
     );
   }
 
+  if (emailAuth.pendingVerification) {
+    return (
+      <div className="max-w-lg mx-auto py-2">
+        <EmailVerificationGate
+          lang={effectiveLang}
+          pending={emailAuth.pendingVerification}
+          code={emailAuth.verificationCode}
+          onCodeChange={emailAuth.setVerificationCode}
+          error={emailAuth.verifyError}
+          successMsg={emailAuth.verifySuccess}
+          isVerifying={emailAuth.isVerifying}
+          isResending={emailAuth.isResending}
+          resendCooldown={emailAuth.resendCooldown}
+          accent="amber"
+          onSubmitVerify={emailAuth.submitVerificationCode}
+          onResend={emailAuth.handleResendVerification}
+          onBackToLogin={() => {
+            emailAuth.closeVerificationGate();
+            switchAuthMode('LOGIN');
+          }}
+          onBackToHome={onBackToHome}
+        />
+      </div>
+    );
+  }
+
+  if (emailAuth.forgotStep !== 'NONE') {
+    return (
+      <div className="max-w-lg mx-auto py-2">
+        <ForgotPasswordPanel
+          lang={effectiveLang}
+          step={emailAuth.forgotStep}
+          email={emailAuth.forgotEmail}
+          onEmailChange={emailAuth.setForgotEmail}
+          code={emailAuth.resetCode}
+          onCodeChange={emailAuth.setResetCode}
+          hasResetToken={Boolean(emailAuth.resetToken)}
+          newPassword={emailAuth.newPassword}
+          onNewPasswordChange={emailAuth.setNewPassword}
+          confirmPassword={emailAuth.confirmNewPassword}
+          onConfirmPasswordChange={emailAuth.setConfirmNewPassword}
+          showPassword={emailAuth.showNewPassword}
+          onToggleShowPassword={emailAuth.toggleShowNewPassword}
+          devPreview={emailAuth.resetDevPreview}
+          error={emailAuth.forgotError}
+          notice={emailAuth.forgotNotice}
+          isSubmitting={emailAuth.isForgotSubmitting}
+          accent="amber"
+          onSubmitRequest={emailAuth.submitForgotRequest}
+          onSubmitReset={emailAuth.submitResetPassword}
+          onBackToLogin={() => {
+            emailAuth.closeForgotPassword();
+            switchAuthMode('LOGIN');
+          }}
+          onBackToHome={onBackToHome}
+        />
+      </div>
+    );
+  }
+
   // SCENARIO B: UNAUTHENTICATED USER (STRICT AUTH GATEWAY)
   return (
     <div
-      className="bg-slate-900 border-2 border-amber-500/40 rounded-2xl md:rounded-3xl shadow-2xl overflow-hidden text-right transition-all"
-      dir={isAr ? 'rtl' : 'ltr'}
+      className="bg-slate-900 border border-amber-500/35 rounded-xl sm:rounded-2xl shadow-xl overflow-hidden text-start transition-all"
+      dir={rtl ? 'rtl' : 'ltr'}
     >
       {/* Top Banner Header */}
-      <div className="bg-gradient-to-r from-amber-950 via-slate-900 to-amber-950 p-5 md:p-6 border-b border-amber-500/30">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="flex items-center gap-3.5">
-            <div className="p-3 rounded-2xl bg-amber-500/20 border border-amber-500/40 text-amber-400 shrink-0">
-              <Crown className="w-7 h-7" />
+      <div className="bg-slate-950/70 p-4 sm:p-5 border-b border-slate-800">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
+          <div className="flex items-start sm:items-center gap-3 min-w-0">
+            <div className="p-2.5 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400 shrink-0">
+              <Crown className="w-6 h-6" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="text-lg md:text-xl font-black text-white">
-                  {isAr ? 'بوابة فتح ودخول حساب الداعم (كفيل)' : 'Supporter Account Gateway'}
-                </h3>
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                  {isAr ? 'حساب كفيل مقفل' : 'Private Sponsor Account'}
-                </span>
-              </div>
+            <div className="space-y-0.5 min-w-0">
+              <h2 className="text-base sm:text-lg lg:text-xl font-black text-white leading-snug">
+                {t.supGateTitle}
+              </h2>
+              <p className="text-xs text-slate-400 leading-relaxed">
+                {t.supGateSubtitle}
+              </p>
             </div>
           </div>
 
-          {/* Mode Switcher Tabs + CQM Help */}
-          <div className="flex items-center gap-2 self-start md:self-auto shrink-0">
-            <div className="flex items-center gap-1.5 p-1 bg-slate-950 rounded-xl border border-slate-800">
-            <button
-              type="button"
-              onClick={() => switchAuthMode('REGISTER')}
-              className={`px-3.5 py-2 rounded-lg text-xs font-black transition cursor-pointer min-h-[38px] flex items-center gap-1.5 ${
-                authMode === 'REGISTER'
-                  ? 'bg-amber-500 text-slate-950 shadow-md'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              <User className="w-3.5 h-3.5" />
-              <span>{isAr ? 'فتح حساب داعم جديد' : 'Register New Account'}</span>
-            </button>
+          {/* Mode Switcher Segmented Control + CQM Help */}
+          <div className="flex items-center gap-2 self-stretch sm:self-start lg:self-auto shrink-0">
+            <div className="grid grid-cols-2 sm:flex items-center gap-1 p-1 bg-slate-950 rounded-xl border border-slate-800 flex-1 sm:flex-initial">
+              <button
+                type="button"
+                onClick={() => switchAuthMode('REGISTER')}
+                className={`px-3.5 py-2 rounded-lg text-xs font-bold transition cursor-pointer min-h-[40px] flex items-center justify-center gap-1.5 whitespace-nowrap ${
+                  authMode === 'REGISTER'
+                    ? 'bg-amber-500 text-slate-950 shadow-sm font-black'
+                    : 'text-slate-300 hover:text-white'
+                }`}
+              >
+                <User className="w-3.5 h-3.5 shrink-0" />
+                <span>{t.supGateRegisterTab}</span>
+              </button>
 
-            <button
-              type="button"
-              onClick={() => switchAuthMode('LOGIN')}
-              className={`px-3.5 py-2 rounded-lg text-xs font-black transition cursor-pointer min-h-[38px] flex items-center gap-1.5 ${
-                authMode === 'LOGIN'
-                  ? 'bg-amber-500 text-slate-950 shadow-md'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              <LogIn className="w-3.5 h-3.5" />
-              <span>{isAr ? 'تسجيل الدخول لحساب قائم' : 'Sign In Existing'}</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => switchAuthMode('LOGIN')}
+                className={`px-3.5 py-2 rounded-lg text-xs font-bold transition cursor-pointer min-h-[40px] flex items-center justify-center gap-1.5 whitespace-nowrap ${
+                  authMode === 'LOGIN'
+                    ? 'bg-amber-500 text-slate-950 shadow-sm font-black'
+                    : 'text-slate-300 hover:text-white'
+                }`}
+              >
+                <LogIn className="w-3.5 h-3.5 shrink-0" />
+                <span>{t.supGateLoginTab}</span>
+              </button>
             </div>
-            <HelpTooltip id="cqm-sup-entry-auth-btn" helpKey="supEntryAuth" accent="amber" />
+            <HelpTooltip id="cqm-sup-entry-auth-btn" helpKey="supEntryAuth" lang={effectiveLang} accent="amber" />
           </div>
         </div>
       </div>
 
       {/* Main Body */}
-      <div className="p-5 md:p-7 space-y-6">
+      <div className="p-4 sm:p-5 space-y-4">
         {/* Validation or Draft Status Messages */}
         {validationError && (
-          <div className="p-3.5 rounded-xl bg-rose-950/60 border border-rose-500/50 text-rose-200 text-xs font-bold flex items-center gap-2 animate-shake">
+          <div className="p-3 rounded-xl bg-rose-950/60 border border-rose-500/50 text-rose-200 text-xs font-bold flex items-center gap-2 animate-shake">
             <Lock className="w-4 h-4 text-rose-400 shrink-0" />
             <span>{validationError}</span>
           </div>
         )}
 
         {saveDraftStatus && (
-          <div className="p-3.5 rounded-xl bg-emerald-950/60 border border-emerald-500/50 text-emerald-200 text-xs font-bold flex items-center gap-2">
+          <div className="p-3 rounded-xl bg-emerald-950/60 border border-emerald-500/50 text-emerald-200 text-xs font-bold flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
             <span>{saveDraftStatus}</span>
           </div>
@@ -152,29 +226,39 @@ export const SupporterRegistrationEntry: React.FC<SupporterRegistrationEntryProp
         {authMode === 'REGISTER' ? (
           <SupporterRegisterForm
             isAr={isAr}
+            lang={effectiveLang}
             formData={formData}
+            showPassword={showPassword}
             isSubmitting={isSubmitting}
             onUpdateField={handleUpdateFormField}
+            onToggleShowPassword={toggleShowPassword}
             onSaveDraft={handleSaveDraftLater}
             onSubmit={handleRegisterSubmit}
           />
         ) : (
           <SupporterLoginForm
             isAr={isAr}
+            lang={effectiveLang}
             loginEmail={loginEmail}
             loginCode={loginCode}
+            showPassword={showPassword}
             isSubmitting={isSubmitting}
             onEmailChange={setLoginEmail}
             onCodeChange={setLoginCode}
+            onToggleShowPassword={toggleShowPassword}
+            onForgotPassword={() => emailAuth.openForgotPassword(loginEmail)}
             onSubmit={handleLoginSubmit}
           />
         )}
       </div>
 
-      {/* Sovereign Footer Note */}
-      <div className="p-3.5 bg-slate-950 border-t border-slate-800 text-[11px] text-slate-500 font-mono flex items-center justify-between">
-        <span>[معيار الحراسة المطلقة - NA-AUTH-GUARD-001]</span>
-        <span>{isAr ? 'منصة نور الأماني - قطاع الداعمين' : 'Noor Al-Amani Platform'}</span>
+      {/* Footer Note & Return Home */}
+      <div className="px-4 sm:px-5 py-2.5 bg-slate-950 border-t border-slate-800 text-[11px] text-slate-400 flex flex-wrap items-center justify-between gap-2">
+        <span>{t.supGateFooterGuard}</span>
+        <div className="flex items-center gap-3">
+          <AuthReturnHomeButton lang={effectiveLang} onBackToHome={onBackToHome} accent="amber" />
+          <span>{t.supGateFooterBrand}</span>
+        </div>
       </div>
     </div>
   );

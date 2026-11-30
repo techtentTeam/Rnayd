@@ -39,6 +39,7 @@ import type { JasmineOnboardingData } from './JasmineOnboardingWizard';
 import { JasmineOneWayGuidanceModal } from './JasmineOneWayGuidanceModal';
 import { OneWayGuidanceNote } from '../services/jasmineService';
 import { HelpTooltip } from './common/HelpTooltip';
+import { sanitizeAndVerifyOutboundUrl } from '../lib/outboundSecurity';
 
 const JasmineOnboardingWizard = React.lazy(() =>
   import('./JasmineOnboardingWizard').then((module) => ({
@@ -57,6 +58,7 @@ interface SupporterPortalViewProps {
   isLoading?: boolean;
   navigationContext?: Record<string, unknown> | null;
   onClearNavigationContext?: () => void;
+  onBackToHome?: () => void;
 }
 
 export const SupporterPortalView: React.FC<SupporterPortalViewProps> = React.memo(({
@@ -70,6 +72,7 @@ export const SupporterPortalView: React.FC<SupporterPortalViewProps> = React.mem
   isLoading = false,
   navigationContext,
   onClearNavigationContext,
+  onBackToHome,
 }) => {
   const t = translations[lang];
   const { recordActionWithCooldown } = useSupporterActions(onRecordAction);
@@ -88,6 +91,10 @@ export const SupporterPortalView: React.FC<SupporterPortalViewProps> = React.mem
     handleToggleGhostMode,
     supporterProfile,
     setSupporterProfile,
+    mediaFieldErrors,
+    mediaFormError,
+    clearMediaValidationErrors,
+    saveSupporterMediaProfile,
     guidanceTargetChannelId,
     setGuidanceTargetChannelId,
     isJasmineWizardOpen,
@@ -133,12 +140,7 @@ export const SupporterPortalView: React.FC<SupporterPortalViewProps> = React.mem
 
   // Consume Arterial Cross-Sector Context cleanly without losing target before auth
   React.useEffect(() => {
-    if (!navigationContext) return;
-    if (navigationContext.fromCovenant === true && !isLoggedIn) {
-      setSponsorMode();
-      return;
-    }
-    if (!isLoggedIn) return;
+    if (!navigationContext || !isLoggedIn) return;
 
     if (navigationContext.targetSubTab && typeof navigationContext.targetSubTab === 'string') {
       setAccountTab(navigationContext.targetSubTab as any);
@@ -152,7 +154,6 @@ export const SupporterPortalView: React.FC<SupporterPortalViewProps> = React.mem
   }, [
     navigationContext,
     isLoggedIn,
-    setSponsorMode,
     setAccountTab,
     setGuidanceTargetChannelId,
     onClearNavigationContext,
@@ -220,11 +221,23 @@ export const SupporterPortalView: React.FC<SupporterPortalViewProps> = React.mem
       if (pub) {
         setActiveOutboundPublisher(pub);
       } else {
-        const targetUrl = (action as any).publisherUrl || (action as any).referenceUrl || '#';
-        window.open(targetUrl, '_blank', 'noopener,noreferrer');
+        const rawTargetUrl = (action as { publisherUrl?: string; referenceUrl?: string }).publisherUrl
+          || (action as { publisherUrl?: string; referenceUrl?: string }).referenceUrl
+          || '';
+        const verification = sanitizeAndVerifyOutboundUrl(rawTargetUrl, action.platform);
+        if (verification.isValid && verification.safeUrl) {
+          window.open(verification.safeUrl, '_blank', 'noopener,noreferrer');
+        } else {
+          setVaultNoticeModal({
+            title: isAr ? 'تم حظر رابط غير موثق' : 'Unverified Outbound Link Blocked',
+            message: verification.errorAr || (isAr ? 'الرابط لا يطابق معايير الأمان السيادية.' : 'Link failed outbound security validation.'),
+            sealHash: 'OUTBOUND-GUARD',
+            type: 'archive',
+          });
+        }
       }
     },
-    [publishers, setActiveOutboundPublisher]
+    [publishers, setActiveOutboundPublisher, setVaultNoticeModal, isAr]
   );
 
   const handleCloseOutboundModal = useCallback(() => {
@@ -330,18 +343,20 @@ export const SupporterPortalView: React.FC<SupporterPortalViewProps> = React.mem
   if (!isLoggedIn) {
     return (
       <div
-        className="w-full max-w-5xl mx-auto px-3 sm:px-4 md:px-6 py-4 md:py-8 space-y-6 animate-fade-in text-right pb-safe pt-safe"
+        className="w-full max-w-6xl mx-auto px-0 sm:px-2 py-1 sm:py-2 space-y-4 animate-fade-in text-right pb-safe"
         dir={isAr ? 'rtl' : 'ltr'}
       >
         {/* DEDICATED AUTHENTICATION & REGISTRATION GATEWAY */}
         <SupporterRegistrationEntry
           isAr={isAr}
+          lang={lang}
           isLoggedIn={false}
           supporterProfile={supporterProfile}
           onLoginSuccess={setSponsorMode}
           onLogout={setSupporterMode}
           onUpdateProfile={handleUpdateProfile}
           onOpenConceptGuide={handleOpenConceptGuide}
+          onBackToHome={onBackToHome}
         />
 
         {/* Portal Entry Guide Modal - Single Source of Truth for Role Guidance */}
@@ -349,10 +364,7 @@ export const SupporterPortalView: React.FC<SupporterPortalViewProps> = React.mem
           isAr={isAr}
           isOpen={isConceptGuideOpen}
           onClose={handleCloseConceptGuide}
-          onSelectSponsorMode={() => {
-            setSponsorMode();
-            handleCloseConceptGuide();
-          }}
+          onSelectSponsorMode={handleCloseConceptGuide}
           onSelectSupporterMode={() => {
             setSupporterMode();
             handleCloseConceptGuide();
@@ -366,10 +378,10 @@ export const SupporterPortalView: React.FC<SupporterPortalViewProps> = React.mem
   return (
     <div
       id="supporter-portal-container"
-      className="w-full max-w-full mx-auto px-0 sm:px-3 md:px-6 py-1.5 md:py-6 space-y-3 md:space-y-8 animate-fade-in pb-safe pt-safe"
+      className="w-full max-w-full mx-auto px-0 py-0.5 space-y-3 sm:space-y-4 animate-fade-in pb-safe"
     >
-      {/* 1. SUPPORTER HEADER BAR WITH GHOST MODE TOGGLE */}
-      <div className="space-y-2 sm:space-y-3 md:space-y-3.5">
+      {/* 1. SUPPORTER HEADER BAR WITH GHOST MODE TOGGLE & NAVIGATION RAIL */}
+      <div className="space-y-2.5 sm:space-y-3">
         <SupporterHeader
           supporterProfile={supporterProfile}
           sponsoredPublishers={sponsoredPublishers}
@@ -430,14 +442,14 @@ export const SupporterPortalView: React.FC<SupporterPortalViewProps> = React.mem
             onShowNotice={setVaultNoticeModal}
           />
         ) : (
-          <div className="relative bg-slate-900 border border-amber-500/30 rounded-2xl p-6 text-center space-y-3">
+          <div className="relative bg-slate-900 border border-amber-500/30 rounded-xl sm:rounded-2xl p-4 sm:p-5 text-center space-y-2.5">
             <div className="absolute top-3 end-3">
               <HelpTooltip id="cqm-sup-locked-guidance-btn" helpKey="supLockedTab" lang={lang} accent="amber" />
             </div>
-            <h4 className="text-sm font-black text-amber-300">
+            <h3 className="text-sm sm:text-base font-black text-amber-300">
               {isAr ? 'قمرة التوجيه الإنساني أحادي الاتجاه متوقفة' : 'One-Way Guidance Cockpit Locked'}
-            </h4>
-            <p className="text-xs text-slate-300 max-w-lg mx-auto">
+            </h3>
+            <p className="text-xs text-slate-300 max-w-lg mx-auto leading-relaxed">
               {isAr
                 ? 'تتطلب كتابة وإرسال التوجيهات الإنسانية إلى القنوات وجود حساب كفيل نشط. يرجى استخدام بوابة فتح/دخول الحساب أعلاه للمتابعة.'
                 : 'Dispatching guidance notes requires an active supporter account. Please sign in or register above.'}
@@ -452,18 +464,22 @@ export const SupporterPortalView: React.FC<SupporterPortalViewProps> = React.mem
             isAr={isAr}
             supporterProfile={supporterProfile}
             setSupporterProfile={setSupporterProfile}
+            onSaveMediaProfile={saveSupporterMediaProfile}
+            fieldErrors={mediaFieldErrors}
+            formError={mediaFormError}
+            onClearErrors={clearMediaValidationErrors}
             onRecordAction={recordActionWithCooldown}
             setVaultNoticeModal={setVaultNoticeModal}
           />
         ) : (
-          <div className="relative bg-slate-900 border border-amber-500/30 rounded-2xl p-6 text-center space-y-3">
+          <div className="relative bg-slate-900 border border-amber-500/30 rounded-xl sm:rounded-2xl p-4 sm:p-5 text-center space-y-2.5">
             <div className="absolute top-3 end-3">
               <HelpTooltip id="cqm-sup-locked-media-btn" helpKey="supLockedTab" lang={lang} accent="amber" />
             </div>
-            <h4 className="text-sm font-black text-amber-300">
+            <h3 className="text-sm sm:text-base font-black text-amber-300">
               {isAr ? 'إدارة البيانات والمستندات الإنسانية مقفلة' : 'Humanitarian Media Management Locked'}
-            </h4>
-            <p className="text-xs text-slate-300 max-w-lg mx-auto">
+            </h3>
+            <p className="text-xs text-slate-300 max-w-lg mx-auto leading-relaxed">
               {isAr
                 ? 'إدارة بيانات الكفيل وتحديث السجل الإنساني تتطلب المصادقة أولاً. يرجى فتح أو تسجيل الدخول إلى حسابك من النشرة أعلاه.'
                 : 'Managing supporter profile data requires active authentication. Please sign in or register above.'}
@@ -486,12 +502,12 @@ export const SupporterPortalView: React.FC<SupporterPortalViewProps> = React.mem
 
       {/* TAB 5: SOVEREIGN VAULT & CERTIFICATES LAYER (Protocol 19 / Record 109 & Protocol 110) */}
       {accountTab === 'vault' && (
-        <div className="space-y-6" id="sovereign-vault-injection-container">
+        <div className="space-y-3.5 sm:space-y-4" id="sovereign-vault-injection-container">
           {isLoading ? (
-            <div className="w-full bg-slate-900/60 border border-slate-800 rounded-2xl md:rounded-3xl p-6 animate-pulse space-y-4">
-              <div className="h-10 bg-slate-800/80 rounded-xl w-1/3" />
-              <div className="h-32 bg-slate-800/50 rounded-2xl w-full" />
-              <div className="h-24 bg-slate-800/40 rounded-2xl w-full" />
+            <div className="w-full bg-slate-900/60 border border-slate-800 rounded-xl sm:rounded-2xl p-4 sm:p-5 animate-pulse space-y-3">
+              <div className="h-9 bg-slate-800/80 rounded-xl w-1/3" />
+              <div className="h-28 bg-slate-800/50 rounded-2xl w-full" />
+              <div className="h-20 bg-slate-800/40 rounded-2xl w-full" />
             </div>
           ) : (
             <SovereignVault
@@ -509,17 +525,17 @@ export const SupporterPortalView: React.FC<SupporterPortalViewProps> = React.mem
 
       {/* TAB 6: IMPACT & ADOPTION CALCULATOR STAGE */}
       {accountTab === 'calculator' && (
-        <div className="space-y-6 animate-fade-in" id="adopter-calculator-stage">
-          <div className="p-4 rounded-2xl bg-emerald-950/20 border border-emerald-500/30 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
-                <Sparkles className="w-5 h-5 text-emerald-400" />
+        <div className="space-y-3.5 sm:space-y-4 animate-fade-in" id="adopter-calculator-stage">
+          <div className="p-3.5 sm:p-4 rounded-xl sm:rounded-2xl bg-slate-900 border border-emerald-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-start sm:items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
+                <Sparkles className="w-4.5 h-4.5 text-emerald-400" />
               </div>
-              <div>
-                <h4 className="text-sm font-black text-white">
+              <div className="space-y-0.5">
+                <h3 className="text-sm sm:text-base font-black text-white">
                   {isAr ? 'حاسبة الأثر والتبني الميداني المباشر' : 'Direct Impact & Field Adoption Calculator'}
-                </h4>
-                <p className="text-xs text-slate-400">
+                </h3>
+                <p className="text-xs text-slate-400 leading-relaxed">
                   {isAr
                     ? 'احتساب مخرجات الدعم غير المالي، ساعات الإشهار، ونسب النمو الذاتي دون الحاجة للتمرير.'
                     : 'Calculate non-monetary impact metrics and growth autonomy instantly.'}
@@ -529,7 +545,7 @@ export const SupporterPortalView: React.FC<SupporterPortalViewProps> = React.mem
             <button
               type="button"
               onClick={handleSelectExploreTab}
-              className="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-bold text-xs transition cursor-pointer shrink-0 min-h-[44px] flex items-center gap-1.5"
+              className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition cursor-pointer shrink-0 min-h-[40px] flex items-center justify-center gap-1.5 whitespace-nowrap self-stretch sm:self-auto"
             >
               <span>{isAr ? 'دليل القنوات' : 'Explore Channels'}</span>
               <ArrowLeft className={`w-3.5 h-3.5 ${isAr ? '' : 'rotate-180'}`} />
@@ -550,17 +566,17 @@ export const SupporterPortalView: React.FC<SupporterPortalViewProps> = React.mem
 
       {/* TAB 7: INTEGRITY HEALTH RADAR STAGE */}
       {accountTab === 'radar' && (
-        <div className="space-y-6 animate-fade-in" id="adopter-radar-stage">
-          <div className="p-4 rounded-2xl bg-cyan-950/20 border border-cyan-500/30 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-400 shrink-0">
-                <ShieldCheck className="w-5 h-5 text-cyan-400" />
+        <div className="space-y-3.5 sm:space-y-4 animate-fade-in" id="adopter-radar-stage">
+          <div className="p-3.5 sm:p-4 rounded-xl sm:rounded-2xl bg-slate-900 border border-cyan-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-start sm:items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-400 shrink-0">
+                <ShieldCheck className="w-4.5 h-4.5 text-cyan-400" />
               </div>
-              <div>
-                <h4 className="text-sm font-black text-white">
+              <div className="space-y-0.5">
+                <h3 className="text-sm sm:text-base font-black text-white">
                   {isAr ? 'رادار النقاء وفحص القنوات المتبناة' : 'Integrity Health Radar & Channel Audit'}
-                </h4>
-                <p className="text-xs text-slate-400">
+                </h3>
+                <p className="text-xs text-slate-400 leading-relaxed">
                   {isAr
                     ? 'مراقبة فورية لنقاء الزيارات، شارات التوثيق الميداني، والتزام القنوات بمعايير الحياد.'
                     : 'Real-time monitoring of traffic purity, verification badges, and neutrality standards.'}
@@ -570,7 +586,7 @@ export const SupporterPortalView: React.FC<SupporterPortalViewProps> = React.mem
             <button
               type="button"
               onClick={handleSelectExploreTab}
-              className="px-3 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-slate-950 font-bold text-xs transition cursor-pointer shrink-0 min-h-[44px] flex items-center gap-1.5"
+              className="px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs transition cursor-pointer shrink-0 min-h-[40px] flex items-center justify-center gap-1.5 whitespace-nowrap self-stretch sm:self-auto"
             >
               <span>{isAr ? 'القنوات الميدانية' : 'Field Channels'}</span>
               <ArrowLeft className={`w-3.5 h-3.5 ${isAr ? '' : 'rotate-180'}`} />

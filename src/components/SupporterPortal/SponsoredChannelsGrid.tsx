@@ -29,35 +29,41 @@ export const SponsoredChannelsGrid: React.FC<SponsoredChannelsGridProps> = React
   }, []);
 
   return (
-    <div className="w-full bg-slate-900/90 border border-slate-800/80 rounded-2xl md:rounded-3xl overflow-hidden shadow-2xl transition-all duration-300">
+    <section className="w-full bg-slate-900/90 border border-slate-800/80 rounded-xl sm:rounded-2xl overflow-hidden shadow-xl transition-all duration-300">
       {/* Accordion Header */}
       <div
         onClick={toggleAccordion}
-        className="p-4 md:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 cursor-pointer hover:bg-slate-850/60 transition group select-none min-h-[52px] w-full"
+        className="p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 cursor-pointer hover:bg-slate-800/40 transition group select-none min-h-[52px] w-full"
       >
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0 shadow-inner group-hover:scale-105 transition">
+        <div className="flex items-start sm:items-center gap-3 min-w-0">
+          <div className="w-9 h-9 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0 group-hover:scale-105 transition">
             <Radio className="w-4 h-4 text-amber-400" />
           </div>
-          <div>
-            <h3 className="text-sm md:text-base font-black text-white flex items-center gap-2 flex-wrap">
+          <div className="min-w-0">
+            <h3 className="text-sm sm:text-base font-black text-white flex items-center gap-2 flex-wrap leading-tight">
               <span>
                 {isAr
-                  ? 'القنوات الميدانية المكفولة (قمرة المتابعة والرادار)'
+                  ? 'القنوات الميدانية المكفولة'
                   : 'Active Sponsored Channels'}
               </span>
-              <span className="text-xs bg-amber-500/20 text-amber-300 border border-amber-500/30 font-mono px-2 py-0.5 rounded-full font-bold">
-                {sponsoredPublishers.length}
+              <span className="text-xs font-mono tabular-nums text-amber-300 font-bold">
+                ({sponsoredPublishers.length})
               </span>
             </h3>
+            <p className="text-[11px] sm:text-xs text-slate-400 mt-0.5">
+              {isAr
+                ? 'قمرة المتابعة والرادار المباشر للقنوات المندرجة تحت كفالتك.'
+                : 'Direct radar and monitoring deck for your adopted field channels.'}
+            </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 self-end sm:self-auto" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center gap-2 self-end sm:self-center shrink-0" onClick={(e) => e.stopPropagation()}>
           <button
             type="button"
             onClick={toggleAccordion}
-            className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-950/80 border border-slate-800 text-amber-400 hover:border-amber-500/40 transition text-xs font-bold min-h-[40px] cursor-pointer touch-manipulation active:scale-95"
+            aria-expanded={isOpen}
+            className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-950/80 border border-slate-800 text-amber-400 hover:border-amber-500/40 transition text-xs font-bold min-h-[40px] whitespace-nowrap cursor-pointer touch-manipulation active:scale-95"
             title={isOpen ? (isAr ? 'طي القائمة' : 'Collapse') : (isAr ? 'عرض القنوات' : 'View Channels')}
           >
             <span>{isOpen ? (isAr ? 'طَي الكروت' : 'Collapse') : (isAr ? 'عرض الكروت' : 'View Channels')}</span>
@@ -69,7 +75,7 @@ export const SponsoredChannelsGrid: React.FC<SponsoredChannelsGridProps> = React
 
       {/* Accordion Content */}
       {isOpen && (
-        <div className="p-3 sm:p-4 md:p-5 animate-fade-in border-t border-slate-800/60 bg-slate-900/40">
+        <div className="p-3.5 sm:p-4 animate-fade-in border-t border-slate-800/60 bg-slate-900/40">
           {sponsoredPublishers.length === 0 ? (
             <AccordionEmptyState
               titleAr="لم تقم بتبني أي قناة ميدانية بعد"
@@ -85,7 +91,7 @@ export const SponsoredChannelsGrid: React.FC<SponsoredChannelsGridProps> = React
               lang={isAr ? 'ar' : 'en'}
             />
           ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-3.5">
               {sponsoredPublishers.map((pub) => (
                 <UnifiedPublisherCard
                   key={pub.id}
@@ -102,7 +108,7 @@ export const SponsoredChannelsGrid: React.FC<SponsoredChannelsGridProps> = React
           )}
         </div>
       )}
-    </div>
+    </section>
   );
 });
 

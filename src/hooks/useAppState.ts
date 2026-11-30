@@ -32,9 +32,13 @@ import { governanceAuthService } from '../services/governanceAuthService';
 import { parseBlogRouteFromSearch, sanitizeBlogSection } from '../lib/blogAddressUtils';
 import { canAccessTab, enforceTabRole, isValidUserRole } from '../lib/roleGuard';
 import {
+  isContentSupporterAccountOpened,
   normalizeChannelId,
+  readContentSupporterChannelsStorage,
+  readContentSupporterProfileFromDisk,
   readGhostModeStorage,
-  syncSupportedChannelsStorage,
+  readKnownContentSupporterAccount,
+  writeContentSupporterChannelsStorage,
   writeGhostModeStorage,
 } from '../lib/supporterStorageSync';
 
@@ -164,11 +168,18 @@ export function useAppState() {
     }
   }, [role]);
 
-  const setRole = useCallback((nextRole: UserRole) => {
+  const setRole = useCallback((nextRole: UserRole, options?: { fromSandbox?: boolean }) => {
     if (!isValidUserRole(nextRole)) return;
     setRoleState((prevRole) => {
       if (prevRole !== nextRole) {
-        governanceAuthService.clearGovernanceSession();
+        const originRole = governanceAuthService.getSandboxOriginRole();
+        if (options?.fromSandbox && originRole) {
+          if (nextRole !== originRole) {
+            governanceAuthService.clearGovernanceSession({ preserveSandboxOrigin: true });
+          }
+        } else {
+          governanceAuthService.clearGovernanceSession();
+        }
         if (nextRole !== 'ADMIN') {
           try {
             localStorage.removeItem('noor_admin_logged_in');
@@ -198,8 +209,14 @@ export function useAppState() {
       } catch (err) {
         console.error("Error redirecting unauthorized tab:", err);
       }
+    } else if (
+      currentTab !== 'contentSupporterRegister' &&
+      currentTab !== 'contentSupporter' &&
+      navigationContext?.fromCoreSupport === true
+    ) {
+      setNavigationContext(null);
     }
-  }, [role, currentTab]);
+  }, [role, currentTab, navigationContext]);
 
   // Popstate Listener: Seamless Browser Back/Forward Navigation without State Loss & Role Guard
   useEffect(() => {
@@ -211,6 +228,7 @@ export function useAppState() {
         const candidateTab = stateTab || urlTab || 'home';
         const targetTab = enforceTabRole(candidateTab, role, VALID_SOVEREIGN_TABS);
         setCurrentTab(targetTab);
+        setNavigationContext(null);
         localStorage.setItem('noor_current_tab', targetTab);
         if (targetTab !== sanitizeTab(candidateTab)) {
           const url = new URL(window.location.href);
@@ -335,37 +353,23 @@ export function useAppState() {
     }
   });
 
-  // 7.5 Unified Sovereign Sponsorship & Supported Channels SSOT (Connecting Core Platform with Supporter Portal)
+  // 7.5 Unified Sovereign Sponsorship & Supported Channels SSOT (Zero Guest Channel Leakage)
+  const [isContentSupporterOpened, setIsContentSupporterOpened] = useState<boolean>(() =>
+    isContentSupporterAccountOpened(readContentSupporterProfileFromDisk())
+  );
+
   const [supportedChannelIds, setSupportedChannelIds] = useState<string[]>(() => {
     try {
-      const supportedRaw = localStorage.getItem('noor_supported_channels');
-      const supportedList: string[] = supportedRaw ? JSON.parse(supportedRaw) : [];
-
-      const profileRaw = localStorage.getItem('noor_supporter_profile');
-      let profileList: string[] = [];
-      if (profileRaw) {
-        try {
-          const parsed = JSON.parse(profileRaw);
-          if (Array.isArray(parsed?.sponsoredPublisherIds)) {
-            profileList = parsed.sponsoredPublisherIds;
-          }
-        } catch (err) {
-          console.error("Error reading profile sponsoredPublisherIds:", err);
-        }
+      const profile = readContentSupporterProfileFromDisk();
+      if (!isContentSupporterAccountOpened(profile)) {
+        return [];
       }
-
-      const merged = Array.from(new Set([...supportedList, ...profileList]))
-        .map((id) => id.replace(/^pub-(\d)$/, 'pub-00$1'));
-
-      const hasSupportedKey = supportedRaw !== null;
-      const hasProfileKey = profileRaw !== null;
-      if (hasSupportedKey || hasProfileKey) {
-        return merged;
-      }
-      return ['pub-001', 'pub-002', 'pub-004'];
+      return readContentSupporterChannelsStorage(
+        typeof profile.id === 'string' ? profile.id : undefined
+      );
     } catch (error) {
       console.error("Error initializing supportedChannelIds in useAppState:", error);
-      return ['pub-001', 'pub-002', 'pub-004'];
+      return [];
     }
   });
 
@@ -410,14 +414,16 @@ export function useAppState() {
         localStorage.setItem('noor_supporter_actions', JSON.stringify(supporterActions));
         localStorage.setItem('noor_fair_weights', JSON.stringify(fairEngineWeights));
 
-        // Unified SSOT Sync for Supported & Sponsored Channels (without clobbering profile fields)
-        syncSupportedChannelsStorage(supportedChannelIds);
+        // Unified SSOT Sync for Supported Channels (scoped per Content Supporter subjectId)
+        if (isContentSupporterOpened) {
+          writeContentSupporterChannelsStorage(supportedChannelIds);
+        }
       } catch (e) {
         console.error("Local sync prevented:", e);
       }
     }, 300);
     return () => clearTimeout(syncTimeout);
-  }, [lang, role, currentTab, publishers, verificationQueue, reports, auditLogs, supporterActions, fairEngineWeights, supportedChannelIds]);
+  }, [lang, role, currentTab, publishers, verificationQueue, reports, auditLogs, supporterActions, fairEngineWeights, supportedChannelIds, isContentSupporterOpened]);
 
   // 1.1 Global HTML Document Direction & Locale Sync (Protocol 18: Pure Layout Synchronization)
   useEffect(() => {
@@ -506,11 +512,71 @@ export function useAppState() {
         handleTabChange(data.to, data.context);
       }
     });
-    return () => unsub();
+    const unsubOwnerDev = eventBus.subscribe<{
+      targetTab?: string;
+      targetRole?: UserRole;
+      context?: Record<string, unknown>;
+    }>('OWNER_DEV_NAVIGATE', (event) => {
+      const payload = event.payload;
+      if (!payload?.targetTab || !payload?.targetRole || !isValidUserRole(payload.targetRole)) {
+        return;
+      }
+      const nextRole = payload.targetRole;
+      const safeTab = enforceTabRole(payload.targetTab, nextRole, VALID_SOVEREIGN_TABS);
+
+      if (nextRole !== 'ADMIN') {
+        governanceAuthService.clearGovernanceSession();
+        try {
+          localStorage.removeItem('noor_admin_logged_in');
+        } catch (err) {
+          console.error('Error clearing admin login flag:', err);
+        }
+      }
+
+      setRoleState(nextRole);
+      setCurrentTab(safeTab);
+      setNavigationContext(
+        payload.context && safeTab === sanitizeTab(payload.targetTab) ? payload.context : null
+      );
+
+      try {
+        localStorage.setItem('noor_role', nextRole);
+        localStorage.setItem('noor_current_tab', safeTab);
+        if (typeof window !== 'undefined') {
+          const url = new URL(window.location.href);
+          if (url.searchParams.get('tab') !== safeTab) {
+            url.searchParams.set('tab', safeTab);
+            window.history.pushState({ tab: safeTab }, '', url.toString());
+          }
+          if (typeof window.scrollTo === 'function') {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }
+        }
+      } catch (err) {
+        console.error('Error in OWNER_DEV_NAVIGATE:', err);
+      }
+    });
+    return () => {
+      unsub();
+      unsubOwnerDev();
+    };
   }, [handleTabChange]);
 
-  // Cross-Sector Sync for Unified Supported Channels SSOT, Cache Reset, Ghost Mode & Raeda Archive
+  // Cross-Sector Sync for Unified Supported Channels SSOT, Account Gate, Cache Reset, Ghost Mode & Raeda Archive
   useEffect(() => {
+    const unsubProfile = eventBus.subscribe('SUPPORTER_PROFILE_UPDATED', () => {
+      const profile = readContentSupporterProfileFromDisk();
+      const opened = isContentSupporterAccountOpened(profile);
+      setIsContentSupporterOpened(opened);
+      if (!opened) {
+        setSupportedChannelIds([]);
+      } else {
+        const scoped = readContentSupporterChannelsStorage(
+          typeof profile.id === 'string' ? profile.id : undefined
+        );
+        setSupportedChannelIds((prev) => (prev.length > 0 ? prev : scoped));
+      }
+    });
     const unsubChannels = eventBus.subscribe('SUPPORTED_CHANNELS_UPDATED', (event: any) => {
       const channelIds = event.payload?.channelIds;
       if (Array.isArray(channelIds)) {
@@ -540,6 +606,7 @@ export function useAppState() {
       }
     });
     return () => {
+      unsubProfile();
       unsubChannels();
       unsubCacheCleared();
       unsubGhost();
@@ -623,17 +690,69 @@ export function useAppState() {
     return result.report;
   }, [publishers, raedaArchive, setPublishers]);
 
+  const addSupportedChannel = useCallback((publisherId: string) => {
+    const formattedId = normalizeChannelId(publisherId);
+    if (!formattedId) return;
+    setSupportedChannelIds((prev) => {
+      const next = prev.includes(formattedId) ? prev : [...prev, formattedId];
+      writeContentSupporterChannelsStorage(next);
+      eventBus.publish('SUPPORTED_CHANNELS_UPDATED', { channelIds: next });
+      return next;
+    });
+  }, []);
+
   const handleToggleSupport = useCallback((publisherId: string) => {
     const formattedId = normalizeChannelId(publisherId);
+    const hasOpenedAccount =
+      isContentSupporterOpened || isContentSupporterAccountOpened(readContentSupporterProfileFromDisk());
+
+    if (!hasOpenedAccount) {
+      const targetPub = publishers.find(
+        (p) => p.id === publisherId || normalizeChannelId(p.id) === formattedId
+      );
+      const targetDalal = !targetPub
+        ? dalalChannels.find(
+            (c) =>
+              c.id === publisherId ||
+              c.publisherId === publisherId ||
+              normalizeChannelId(c.publisherId || c.id) === formattedId
+          )
+        : undefined;
+      const targetRaeda = !targetPub && !targetDalal
+        ? raedaArchive.find(
+            (r) =>
+              r.id === publisherId ||
+              r.publisherId === publisherId ||
+              normalizeChannelId(r.publisherId || r.id) === formattedId
+          )
+        : undefined;
+      const resolvedId = normalizeChannelId(
+        targetPub?.id || targetDalal?.publisherId || targetRaeda?.publisherId || formattedId
+      );
+      const knownAccount = readKnownContentSupporterAccount();
+
+      handleTabChange('contentSupporterRegister', {
+        pendingSupportPublisherId: resolvedId,
+        pendingSupportPublisherName:
+          targetPub?.name || targetDalal?.publisherName || targetRaeda?.publisherName || '',
+        pendingSupportPlatform:
+          targetPub?.platform || targetDalal?.platform || targetRaeda?.platform || '',
+        fromCoreSupport: true,
+        authInitialMode: knownAccount ? 'LOGIN' : 'REGISTER',
+        knownEmail: knownAccount?.email || '',
+      });
+      return;
+    }
+
     const isAlreadySupported = supportedChannelIds.includes(formattedId);
     const next = isAlreadySupported
       ? supportedChannelIds.filter((id) => id !== formattedId)
       : [...supportedChannelIds, formattedId];
 
     setSupportedChannelIds(next);
-    syncSupportedChannelsStorage(next);
+    writeContentSupporterChannelsStorage(next);
     eventBus.publish('SUPPORTED_CHANNELS_UPDATED', { channelIds: next });
-  }, [supportedChannelIds]);
+  }, [handleTabChange, isContentSupporterOpened, publishers, dalalChannels, raedaArchive, supportedChannelIds]);
 
   const totalVisitsCount = useMemo(() => {
     return publishers.reduce((acc, curr) => acc + curr.totalVisitsFromPlatform, 0);
@@ -674,8 +793,10 @@ export function useAppState() {
     supporterActions,
     fairEngineWeights,
     setFairEngineWeights,
+    isContentSupporterOpened,
     supportedChannelIds,
     setSupportedChannelIds,
+    addSupportedChannel,
     handleToggleSupport,
     isSettingsOpen,
     setIsSettingsOpen,

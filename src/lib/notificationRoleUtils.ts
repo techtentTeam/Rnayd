@@ -1,6 +1,7 @@
 import { Language, SovereignNotification, UserRole } from '../types';
 import { isRTL } from './i18n/translator';
 import { canAccessTab } from './roleGuard';
+import { isContentSupporterAccountOpened, readContentSupporterProfileFromDisk } from './supporterStorageSync';
 
 const MAX_STORED_NOTIFICATIONS = 50;
 const NOTIFICATION_TTL_MS = 14 * 24 * 60 * 60 * 1000;
@@ -72,11 +73,25 @@ export interface NotificationCenterLabels {
 /**
  * Reads optional browser supporter profile metadata safely (Yellow Zone helper).
  */
-export function readBrowserSessionSnapshot(): SessionProfileSnapshot {
+export function readBrowserSessionSnapshot(role: UserRole = 'SUPPORTER'): SessionProfileSnapshot {
   if (typeof window === 'undefined' || !window.localStorage) {
     return {};
   }
   try {
+    if (role === 'CONTENT_SUPPORTER') {
+      const cs = readContentSupporterProfileFromDisk();
+      const opened = isContentSupporterAccountOpened(cs);
+      const accountId =
+        typeof cs.id === 'string' && cs.id.trim()
+          ? cs.id.trim()
+          : typeof cs.email === 'string' && cs.email.trim()
+          ? cs.email.trim()
+          : undefined;
+      return {
+        supporterId: opened ? accountId : undefined,
+        supporterIsGuest: !opened,
+      };
+    }
     const raw = window.localStorage.getItem('noor_supporter_profile');
     if (!raw) return {};
     const parsed = JSON.parse(raw) as {
@@ -108,6 +123,14 @@ export function resolveNotificationSessionContext(
   const isSupporterPortalTab =
     snapshot.currentTab === 'supporter' || snapshot.currentTab === 'contentSupporter';
 
+  if (role === 'CONTENT_SUPPORTER') {
+    return {
+      isGuestMode: !isRegisteredSupporter,
+      activeAccountId: isRegisteredSupporter ? snapshot.supporterId : undefined,
+      currentTab: snapshot.currentTab,
+    };
+  }
+
   if (role === 'SUPPORTER') {
     const isActiveSession =
       isRegisteredSupporter || Boolean(snapshot.hasSessionActivity) || isSupporterPortalTab;
@@ -124,10 +147,7 @@ export function resolveNotificationSessionContext(
 
   return {
     isGuestMode: false,
-    activeAccountId:
-      isRegisteredSupporter && role === 'CONTENT_SUPPORTER'
-        ? snapshot.supporterId
-        : `role:${role.toLowerCase()}`,
+    activeAccountId: `role:${role.toLowerCase()}`,
     currentTab: snapshot.currentTab,
   };
 }
@@ -173,7 +193,11 @@ export function notificationMatchesRole(
     return target === 'SPONSOR' || target === 'ALL';
   }
 
-  // SUPPORTER and CONTENT_SUPPORTER strictly scoped to supporter + general alerts
+  if (role === 'CONTENT_SUPPORTER') {
+    return target === 'CONTENT_SUPPORTER' || target === 'ALL' || !target;
+  }
+
+  // SUPPORTER strictly scoped to supporter + general alerts
   return target === 'SUPPORTER' || target === 'ALL' || !target;
 }
 
@@ -205,6 +229,9 @@ export function notificationOwnedByRole(
   }
   if (role === 'PUBLISHER') {
     return target === 'PUBLISHER';
+  }
+  if (role === 'CONTENT_SUPPORTER') {
+    return target === 'CONTENT_SUPPORTER' || !target;
   }
   return target === 'SUPPORTER' || !target;
 }

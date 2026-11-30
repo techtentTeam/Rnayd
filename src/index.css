@@ -13,6 +13,7 @@
     font-family: 'Cairo', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     width: 100%;
     min-height: 100vh;
+    min-height: 100dvh;
     overflow-x: hidden;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
@@ -21,20 +22,30 @@
   #root {
     width: 100%;
     min-height: 100vh;
+    min-height: 100dvh;
   }
 }
 
-/* Safe Area Inset Classes for Android & iOS PWAs */
+/* Safe Area Inset Classes for Android, iPhone Notch & iPadOS Standalone PWAs */
 .pb-safe {
-  padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px));
 }
 
 .pt-safe {
-  padding-top: calc(0.75rem + env(safe-area-inset-top, 0px));
+  padding-top: calc(0.5rem + env(safe-area-inset-top, 0px));
+}
+
+.pt-safe-edge {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.px-safe-edge {
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
 }
 
 .mb-safe {
-  margin-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+  margin-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
 }
 
 /* Eye-Care Reading Mode (وضع القراءة المريح للعين) */
@@ -64,6 +75,22 @@ html.reading-mode-active article,
 html.reading-mode-active .audit-log-container {
   line-height: 1.85 !important;
   letter-spacing: 0.015em;
+}
+
+/* Zero-Data & Field Battery Saver Mode (وضع توفير البيانات والبطارية الفعلي) */
+html.data-saver-active *,
+html.data-saver-active *::before,
+html.data-saver-active *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+html.data-saver-active .backdrop-blur-md,
+html.data-saver-active .backdrop-blur-xl {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
 /* Custom smooth scrollbar */
@@ -114,9 +141,9 @@ html.reading-mode-active .audit-log-container {
   margin-right: 0;
 }
 
-/* Modal Overlay & Mobile Viewport Responsiveness */
+/* Modal Overlay & Mobile/Tablet Viewport Responsiveness */
 .mobile-modal-viewport {
-  max-height: calc(100dvh - 2rem);
+  max-height: calc(100dvh - 1.5rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
   overflow-y: auto;
   overscroll-behavior-y: contain;
   scroll-behavior: smooth;
@@ -125,10 +152,10 @@ html.reading-mode-active .audit-log-container {
 
 @media (max-width: 640px) {
   .mobile-modal-viewport {
-    max-height: calc(100dvh - 0.5rem);
-    border-radius: 1rem;
-    padding-left: 0.5rem;
-    padding-right: 0.5rem;
+    max-height: calc(100dvh - 0.5rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    border-radius: 0.875rem;
+    padding-left: 0.375rem;
+    padding-right: 0.375rem;
   }
 }
 

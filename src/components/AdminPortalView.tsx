@@ -11,11 +11,13 @@ import {
 } from '../types';
 import { translations } from '../lib/i18n';
 import { useAdminOperations } from '../hooks/useAdminOperations';
+import { useChannelUpdateProposals } from '../hooks/useChannelUpdateProposals';
 import { AdminGatekeeper } from './admin/AdminGatekeeper';
 import { AdminHeaderControlRoom } from './admin/AdminHeaderControlRoom';
 import { FairEngineWeightsTab } from './admin/FairEngineWeightsTab';
 import { AuditLogsTab } from './admin/AuditLogsTab';
 import { VerificationQueueTab } from './admin/VerificationQueueTab';
+import { ChannelUpdateProposalsTab } from './admin/ChannelUpdateProposalsTab';
 import { ReportsTab } from './admin/ReportsTab';
 import { SystemSweeperTab } from './admin/SystemSweeperTab';
 import { FutureExtensionsTab } from './admin/FutureExtensionsTab';
@@ -42,6 +44,7 @@ interface AdminPortalViewProps {
   onToggleReadingMode?: (active: boolean) => void;
   navigationContext?: Record<string, unknown> | null;
   onClearNavigationContext?: () => void;
+  onBackToHome?: () => void;
 }
 
 export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
@@ -61,6 +64,7 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
   onToggleReadingMode,
   navigationContext,
   onClearNavigationContext,
+  onBackToHome,
 }) => {
   const t = translations[lang];
 
@@ -70,6 +74,11 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
     setAdminEmail,
     adminPasscode,
     setAdminPasscode,
+    mfaStep,
+    mfaCode,
+    setMfaCode,
+    mfaDevPreview,
+    resetMfaStep,
     authError,
     isAuthenticating,
     activeSubTab,
@@ -109,18 +118,42 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
     publishers,
     setPublishers,
     setRaedaArchive,
+    lang,
     navigationContext,
     onClearNavigationContext,
+  });
+
+  const {
+    filteredProposals,
+    filterStatus: proposalFilterStatus,
+    setFilterStatus: setProposalFilterStatus,
+    counts: proposalCounts,
+    pendingProposalsCount,
+    decisionError: proposalDecisionError,
+    clearDecisionError: clearProposalDecisionError,
+    approveProposal,
+    rejectProposal,
+  } = useChannelUpdateProposals({
+    publishers,
+    setPublishers,
+    setAuditLogs,
   });
 
   if (!isLoggedIn) {
     return (
       <AdminGatekeeper
+        lang={lang}
         adminEmail={adminEmail}
         setAdminEmail={setAdminEmail}
         adminPasscode={adminPasscode}
         setAdminPasscode={setAdminPasscode}
+        mfaStep={mfaStep}
+        mfaCode={mfaCode}
+        setMfaCode={setMfaCode}
+        mfaDevPreview={mfaDevPreview}
+        onResetMfaStep={resetMfaStep}
         onLogin={handleAdminLogin}
+        onBackToHome={onBackToHome}
         authError={authError}
         isSubmitting={isAuthenticating}
       />
@@ -132,6 +165,7 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
       <AdminHeaderControlRoom
         auditLogs={auditLogs}
         verificationQueue={verificationQueue}
+        pendingChannelProposalsCount={pendingProposalsCount}
         reports={reports}
         isEncryptionActive={isEncryptionActive}
         activeSubTab={activeSubTab}
@@ -223,6 +257,19 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
           onApproveVerification={handleApproveVerification}
           onRejectVerification={handleRejectVerification}
           onRequestInfoVerification={handleRequestInfoVerification}
+        />
+      )}
+
+      {activeSubTab === 'CHANNEL_UPDATES' && (
+        <ChannelUpdateProposalsTab
+          proposals={filteredProposals}
+          filterStatus={proposalFilterStatus}
+          counts={proposalCounts}
+          decisionError={proposalDecisionError}
+          onFilterChange={setProposalFilterStatus}
+          onApproveProposal={approveProposal}
+          onRejectProposal={rejectProposal}
+          onClearDecisionError={clearProposalDecisionError}
         />
       )}
 

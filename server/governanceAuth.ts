@@ -1,11 +1,31 @@
 import crypto from 'crypto';
+import fs from 'fs';
+import path from 'path';
 import type { Express, NextFunction, Request, Response } from 'express';
 import type { UserRole } from '../src/types';
+import {
+  createMfaChallengeForRole,
+  generateTotpToken,
+  resetMfaRoleLockoutsForTests,
+  verifyMfaFactorOnServer,
+  verifyTotpWindow,
+} from './mfaEngine.ts';
+import {
+  IdentityAuthEngine,
+  type IdentityAccountRecord,
+  type PortalAccountRole,
+} from './identityAuthEngine.ts';
+import type { CustomMailSender } from './mailerService.ts';
+import { createRateLimiter } from './rateLimiter.ts';
+
+export { generateTotpToken, verifyTotpWindow };
 
 export interface VerifiedTokenPayload {
   role: UserRole;
   sub: string;
   recipientId?: string;
+  mfaVerified?: boolean;
+  amr?: string[];
   iat: number;
   exp: number;
 }
@@ -28,8 +48,6 @@ const PRIVILEGED_ROLES: readonly UserRole[] = ['ADMIN', 'AUDITOR'];
 const TOKEN_PREFIX = 'SOV-HMAC-v1.';
 const GOVERNANCE_TTL_MS = 30 * 60 * 1000;
 const SCOPED_TTL_MS = 2 * 60 * 60 * 1000;
-
-// Ephemeral process secret if env secret is not supplied; never uses client-known PIN as signing key
 const RUNTIME_RANDOM_SECRET = crypto.randomBytes(32).toString('hex');
 
 function getSigningSecret(): string {
@@ -59,8 +77,12 @@ export function verifyGovernancePinOnServer(role: UserRole, pin: string): boolea
   const trimmed = (pin || '').trim();
   if (!trimmed) return false;
 
-  const expectedAdminPin = (process.env.GOVERNANCE_ADMIN_PIN || '2026').trim();
-  const expectedAuditorPin = (process.env.GOVERNANCE_AUDITOR_PIN || expectedAdminPin).trim();
+  const isTestRuntime = process.env.NODE_ENV === 'test' || process.env.VITEST === 'true';
+  const configuredAdminPin = (process.env.GOVERNANCE_ADMIN_PIN || '').trim();
+  const configuredAuditorPin = (process.env.GOVERNANCE_AUDITOR_PIN || '').trim();
+
+  const expectedAdminPin = configuredAdminPin || (isTestRuntime ? '2026' : '');
+  const expectedAuditorPin = configuredAuditorPin || expectedAdminPin;
   const expected = role === 'AUDITOR' ? expectedAuditorPin : expectedAdminPin;
   if (!expected) return false;
   return constantTimeEquals(trimmed, expected);
@@ -71,6 +93,8 @@ export function issueServerToken(options: {
   sub?: string;
   recipientId?: string;
   ttlMs?: number;
+  mfaVerified?: boolean;
+  amr?: string[];
 }): { token: string; expiresAt: number } {
   const now = Date.now();
   const ttl = options.ttlMs ?? (isPrivilegedRole(options.role) ? GOVERNANCE_TTL_MS : SCOPED_TTL_MS);
@@ -78,6 +102,8 @@ export function issueServerToken(options: {
     role: options.role,
     sub: options.sub || `${options.role.toLowerCase()}-session`,
     recipientId: options.recipientId,
+    mfaVerified: Boolean(options.mfaVerified),
+    amr: options.amr,
     iat: now,
     exp: now + ttl,
   };
@@ -133,9 +159,126 @@ export function isCronSecretValid(token: string | null): boolean {
   return constantTimeEquals(token, expectedCronSecret);
 }
 
+let activeIdentityEngine: IdentityAuthEngine | null = null;
+const DEFAULT_REVOKED_TOKENS_FILE = path.resolve(process.cwd(), '.sovereign_revoked_tokens.json');
+let activeRevokedTokensFilePath: string | null = DEFAULT_REVOKED_TOKENS_FILE;
+const revokedTokenHashes = new Map<string, number>();
+
+const MAX_GOVERNANCE_PIN_FAILURES = 5;
+const GOVERNANCE_PIN_LOCKOUT_MS = 15 * 60 * 1000;
+const rolePinFailures = new Map<UserRole, { count: number; lockedUntil: number }>();
+
+function checkGovernancePinLock(role: UserRole): number | null {
+  const entry = rolePinFailures.get(role);
+  if (!entry) return null;
+  const now = Date.now();
+  if (entry.lockedUntil > now) {
+    return Math.max(1, Math.ceil((entry.lockedUntil - now) / 1000));
+  }
+  if (entry.lockedUntil > 0 && entry.lockedUntil <= now) {
+    rolePinFailures.delete(role);
+  }
+  return null;
+}
+
+function recordGovernancePinFailure(role: UserRole): { locked: boolean; retryAfterSeconds?: number } {
+  const now = Date.now();
+  const prev = rolePinFailures.get(role);
+  const current = prev && prev.lockedUntil > 0 && prev.lockedUntil <= now ? 0 : prev?.count || 0;
+  const nextCount = current + 1;
+  if (nextCount >= MAX_GOVERNANCE_PIN_FAILURES) {
+    rolePinFailures.set(role, { count: nextCount, lockedUntil: now + GOVERNANCE_PIN_LOCKOUT_MS });
+    return { locked: true, retryAfterSeconds: Math.ceil(GOVERNANCE_PIN_LOCKOUT_MS / 1000) };
+  }
+  rolePinFailures.set(role, { count: nextCount, lockedUntil: 0 });
+  return { locked: false };
+}
+
+function clearGovernancePinFailures(role: UserRole): void {
+  rolePinFailures.delete(role);
+}
+
+function hashBearerToken(token: string): string {
+  return crypto.createHash('sha256').update(token).digest('hex');
+}
+
+function loadRevokedTokensFromDisk(filePath: string | null): void {
+  revokedTokenHashes.clear();
+  if (!filePath) return;
+  try {
+    if (!fs.existsSync(filePath)) return;
+    const raw = JSON.parse(fs.readFileSync(filePath, 'utf-8')) as Record<string, number>;
+    if (!raw || typeof raw !== 'object') return;
+    const now = Date.now();
+    for (const [tokenHash, expMs] of Object.entries(raw)) {
+      if (typeof expMs === 'number' && expMs > now) {
+        revokedTokenHashes.set(tokenHash, expMs);
+      }
+    }
+  } catch (err) {
+    console.warn('[GOVERNANCE AUTH] Failed loading revoked tokens file:', err);
+  }
+}
+
+function persistRevokedTokensToDisk(): void {
+  if (!activeRevokedTokensFilePath) return;
+  try {
+    const dir = path.dirname(activeRevokedTokensFilePath);
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+    const serialized: Record<string, number> = {};
+    for (const [tokenHash, expMs] of revokedTokenHashes.entries()) {
+      serialized[tokenHash] = expMs;
+    }
+    const tmp = `${activeRevokedTokensFilePath}.tmp-${process.pid}-${Date.now()}`;
+    fs.writeFileSync(tmp, JSON.stringify(serialized, null, 2), { encoding: 'utf-8', mode: 0o600 });
+    fs.renameSync(tmp, activeRevokedTokensFilePath);
+    try {
+      fs.chmodSync(activeRevokedTokensFilePath, 0o600);
+    } catch {
+      // Ignore on filesystems that do not support POSIX chmod
+    }
+  } catch (err) {
+    console.error('[GOVERNANCE AUTH] Persist revoked tokens failed:', err);
+  }
+}
+
+function purgeExpiredRevokedTokens(now: number = Date.now()): void {
+  let removed = false;
+  for (const [tokenHash, expMs] of revokedTokenHashes.entries()) {
+    if (now > expMs) {
+      revokedTokenHashes.delete(tokenHash);
+      removed = true;
+    }
+  }
+  if (removed) {
+    persistRevokedTokensToDisk();
+  }
+}
+
+export function revokeServerToken(token: string | null): boolean {
+  if (!token) return false;
+  purgeExpiredRevokedTokens();
+  const session = verifyServerToken(token);
+  if (!session) return false;
+  revokedTokenHashes.set(hashBearerToken(token), session.exp);
+  persistRevokedTokensToDisk();
+  return true;
+}
+
+export function isServerTokenRevoked(token: string | null): boolean {
+  if (!token) return false;
+  purgeExpiredRevokedTokens();
+  return revokedTokenHashes.has(hashBearerToken(token));
+}
+
+function setNoStoreHeaders(res: Response): void {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+  res.setHeader('Pragma', 'no-cache');
+}
+
 export function requireGovernanceRoles(
   allowedRoles: readonly UserRole[],
-  options: { allowCron?: boolean; ssotReference?: string } = {}
+  options: { allowCron?: boolean; requireMfa?: boolean; ssotReference?: string } = {}
 ) {
   return (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     const token = extractBearerToken(req);
@@ -145,6 +288,8 @@ export function requireGovernanceRoles(
       req.authSession = {
         role: 'ADMIN',
         sub: 'SYSTEM_CRON_SCHEDULER',
+        mfaVerified: true,
+        amr: ['cron_secret'],
         iat: Date.now(),
         exp: Date.now() + 60_000,
       };
@@ -160,6 +305,25 @@ export function requireGovernanceRoles(
       });
     }
 
+    if (isServerTokenRevoked(token)) {
+      return res.status(401).json({
+        error: 'SESSION_REVOKED',
+        message: 'Session has been logged out or revoked. Please sign in again.',
+        ssotReference: 'SOVP-SEC-AUTH-003',
+      });
+    }
+
+    if (
+      activeIdentityEngine &&
+      activeIdentityEngine.isTokenIssuedBeforePasswordReset(session.sub, session.role, session.iat)
+    ) {
+      return res.status(401).json({
+        error: 'SESSION_REVOKED_BY_PASSWORD_RESET',
+        message: 'Session invalidated after password reset. Please sign in again.',
+        ssotReference: 'SOVP-SEC-AUTH-002',
+      });
+    }
+
     if (!allowedRoles.includes(session.role)) {
       return res.status(403).json({
         error: 'ROLE_FORBIDDEN',
@@ -168,41 +332,403 @@ export function requireGovernanceRoles(
       });
     }
 
+    const enforceMfa = options.requireMfa ?? isPrivilegedRole(session.role);
+    if (enforceMfa && isPrivilegedRole(session.role) && session.mfaVerified !== true) {
+      return res.status(403).json({
+        error: 'MFA_REQUIRED',
+        message: `Role ${session.role} requires verified multi-factor authentication (MFA).`,
+        ssotReference: options.ssotReference || 'SOVP-SEC-MFA-001',
+      });
+    }
+
     req.authSession = session;
     return next();
   };
 }
 
-export function registerAuthRoutes(app: Express): void {
-  app.post('/api/governance/session', (req, res) => {
+function buildAuthenticatedResponse(record: IdentityAccountRecord, portalRole: PortalAccountRole) {
+  const issued = issueServerToken({
+    role: portalRole,
+    sub: record.id,
+    recipientId: record.id,
+    mfaVerified: false,
+    amr: ['password_scrypt', 'email_verified'],
+  });
+  return {
+    status: 'authenticated',
+    isNewAccount: false,
+    emailVerified: true,
+    profile: {
+      id: record.id,
+      name: record.name,
+      email: record.email,
+      titleRole: record.titleRole,
+      mainRegion: record.mainRegion,
+      role: portalRole,
+      isGuest: false,
+      covenantAccepted: record.covenantAccepted,
+      emailVerified: true,
+      metadata: record.metadata,
+    },
+    token: issued.token,
+    expiresAt: issued.expiresAt,
+    authoritySource: 'SOURCE_OF_TRUTH',
+  };
+}
+
+function getRequestOrigin(req: Request): string | undefined {
+  const origin = req.headers.origin;
+  if (typeof origin === 'string' && /^https?:\/\//i.test(origin)) return origin;
+  const host = req.headers['x-forwarded-host'] || req.headers.host;
+  if (typeof host === 'string' && host.trim()) {
+    const proto = req.headers['x-forwarded-proto'] === 'https' ? 'https' : 'http';
+    return `${proto}://${host.split(',')[0].trim()}`;
+  }
+  return undefined;
+}
+
+export function registerAuthRoutes(
+  app: Express,
+  options: {
+    csAccountsFilePath?: string;
+    identityAccountsFilePath?: string;
+    revokedTokensFilePath?: string;
+    customMailSender?: CustomMailSender;
+  } = {}
+): void {
+  const engine = new IdentityAuthEngine({
+    accountsFilePath: options.identityAccountsFilePath || options.csAccountsFilePath,
+    legacyCsAccountsFilePath: options.csAccountsFilePath,
+    customMailSender: options.customMailSender,
+  });
+  activeIdentityEngine = engine;
+  rolePinFailures.clear();
+  resetMfaRoleLockoutsForTests();
+
+  const customAccountFile = options.identityAccountsFilePath || options.csAccountsFilePath;
+  activeRevokedTokensFilePath =
+    options.revokedTokensFilePath ||
+    (customAccountFile
+      ? `${customAccountFile}.revoked.json`
+      : process.env.NODE_ENV === 'test' || process.env.VITEST === 'true'
+      ? null
+      : DEFAULT_REVOKED_TOKENS_FILE);
+  loadRevokedTokensFromDisk(activeRevokedTokensFilePath);
+
+  const authRateLimiter = createRateLimiter('authSensitive');
+
+  // Unified SSOT Registration (sends verification email before activation)
+  app.post('/api/auth/register', authRateLimiter, async (req, res) => {
+    setNoStoreHeaders(res);
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const result = await engine.register({
+      role: body.role,
+      name: body.name,
+      email: body.email,
+      password: body.password,
+      covenantAccepted: body.covenantAccepted,
+      titleRole: body.titleRole,
+      mainRegion: body.mainRegion,
+      metadata: body.metadata,
+      reqOrigin: getRequestOrigin(req),
+      lang: typeof body.lang === 'string' && body.lang.trim() ? body.lang.trim().slice(0, 12) : 'ar',
+    });
+    return res.status(result.status).json(result.body);
+  });
+
+  // Unified SSOT Login (requires verified email + scrypt password + lockout guard)
+  app.post('/api/auth/login', authRateLimiter, (req, res) => {
+    setNoStoreHeaders(res);
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const result = engine.login({
+      role: body.role,
+      email: body.email,
+      password: body.password,
+    });
+    if (!result.ok) {
+      return res.status(result.status).json(result.body);
+    }
+    return res.json(buildAuthenticatedResponse(result.record, result.portalRole));
+  });
+
+  // Unified SSOT Logout (server-side token revocation)
+  app.post('/api/auth/logout', authRateLimiter, (req, res) => {
+    setNoStoreHeaders(res);
+    const token = extractBearerToken(req);
+    const revoked = revokeServerToken(token);
+    return res.json({ status: 'LOGGED_OUT', revoked });
+  });
+
+  // Unified SSOT Email Verification (6-digit OTP OR SHA-256 link token)
+  app.post('/api/auth/verify-email', authRateLimiter, (req, res) => {
+    setNoStoreHeaders(res);
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const result = engine.verifyEmail({
+      role: body.role,
+      email: body.email,
+      token: body.token,
+      code: body.code,
+    });
+    if (!result.ok) {
+      return res.status(result.status).json(result.body);
+    }
+    return res.json(buildAuthenticatedResponse(result.record, result.portalRole));
+  });
+
+  // Unified SSOT Resend Verification Email (cooldown + anti-enumeration)
+  app.post('/api/auth/resend-verification', authRateLimiter, async (req, res) => {
+    setNoStoreHeaders(res);
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const result = await engine.resendVerification({
+      role: body.role,
+      email: body.email,
+      reqOrigin: getRequestOrigin(req),
+      lang: typeof body.lang === 'string' && body.lang.trim() ? body.lang.trim().slice(0, 12) : 'ar',
+    });
+    return res.status(result.status).json(result.body);
+  });
+
+  // Unified SSOT Forgot Password (OWASP anti-enumeration + 15m SHA-256 challenge)
+  app.post('/api/auth/forgot-password', authRateLimiter, async (req, res) => {
+    setNoStoreHeaders(res);
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const result = await engine.forgotPassword({
+      role: body.role,
+      email: body.email,
+      reqOrigin: getRequestOrigin(req),
+      lang: typeof body.lang === 'string' && body.lang.trim() ? body.lang.trim().slice(0, 12) : 'ar',
+    });
+    return res.status(result.status).json(result.body);
+  });
+
+  // Unified SSOT Reset Password (single-use token/OTP + session revocation)
+  app.post('/api/auth/reset-password', authRateLimiter, (req, res) => {
+    setNoStoreHeaders(res);
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const result = engine.resetPassword({
+      role: body.role,
+      email: body.email,
+      token: body.token,
+      code: body.code,
+      newPassword: body.newPassword,
+    });
+    return res.status(result.status).json(result.body);
+  });
+
+  // Backward-compatible Content Supporter alias wired directly to SSOT engine
+  app.post('/api/content-supporter/auth', authRateLimiter, async (req, res) => {
+    setNoStoreHeaders(res);
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const mode = body.mode === 'login' ? 'login' : body.mode === 'register' ? 'register' : null;
+    if (!mode) {
+      return res.status(400).json({ error: 'INVALID_AUTH_MODE', message: 'Mode must be register or login.' });
+    }
+    if (mode === 'register') {
+      const result = await engine.register({
+        role: 'CONTENT_SUPPORTER',
+        name: body.name,
+        email: body.email,
+        password: body.password,
+        covenantAccepted: body.covenantAccepted,
+        titleRole: body.titleRole,
+        mainRegion: body.mainRegion,
+        reqOrigin: getRequestOrigin(req),
+        lang: typeof body.lang === 'string' && body.lang.trim() ? body.lang.trim().slice(0, 12) : 'ar',
+      });
+      return res.status(result.status).json(result.body);
+    }
+    const result = engine.login({
+      role: 'CONTENT_SUPPORTER',
+      email: body.email,
+      password: body.password,
+    });
+    if (!result.ok) {
+      return res.status(result.status).json(result.body);
+    }
+    return res.json(buildAuthenticatedResponse(result.record, 'CONTENT_SUPPORTER'));
+  });
+
+  app.post('/api/governance/mfa/challenge', authRateLimiter, (req, res) => {
+    setNoStoreHeaders(res);
     const { role, pin, recipientId } = req.body || {};
+    if (!isValidRole(role) || !isPrivilegedRole(role)) {
+      return res.status(400).json({
+        error: 'INVALID_PRIVILEGED_ROLE',
+        message: 'MFA challenge is restricted to ADMIN and AUDITOR roles.',
+      });
+    }
+
+    const pinLockedSec = checkGovernancePinLock(role);
+    if (pinLockedSec !== null) {
+      return res.status(429).json({
+        error: 'GOVERNANCE_PIN_LOCKED',
+        retryAfterSeconds: pinLockedSec,
+        message: `Too many invalid governance PIN attempts. Retry in ${pinLockedSec}s.`,
+        ssotReference: 'SOVP-SEC-AUTH-001',
+      });
+    }
+
+    if (!verifyGovernancePinOnServer(role, typeof pin === 'string' ? pin : '')) {
+      const lockRes = recordGovernancePinFailure(role);
+      if (lockRes.locked) {
+        return res.status(429).json({
+          error: 'GOVERNANCE_PIN_LOCKED',
+          retryAfterSeconds: lockRes.retryAfterSeconds,
+          message: 'Too many invalid governance PIN attempts. Role temporarily locked.',
+          ssotReference: 'SOVP-SEC-AUTH-001',
+        });
+      }
+      return res.status(401).json({
+        error: 'INVALID_GOVERNANCE_PIN',
+        message: 'Governance PIN verification failed.',
+        ssotReference: 'SOVP-SEC-AUTH-001',
+      });
+    }
+    clearGovernancePinFailures(role);
+
+    const safeRecipientId =
+      typeof recipientId === 'string' && recipientId.trim() ? recipientId.trim().slice(0, 64) : undefined;
+    const challenge = createMfaChallengeForRole(role, safeRecipientId);
+    if (challenge.locked) {
+      return res.status(429).json({
+        error: 'MFA_LOCKED',
+        retryAfterSeconds: challenge.retryAfterSeconds,
+        message: `Too many failed MFA verifications. Retry in ${challenge.retryAfterSeconds}s.`,
+        ssotReference: 'SOVP-SEC-MFA-001',
+      });
+    }
+    const isTestRuntime = process.env.NODE_ENV === 'test' || process.env.VITEST === 'true';
+
+    return res.json({
+      status: 'MFA_REQUIRED',
+      mfaRequired: true,
+      role,
+      challengeId: challenge.challengeId,
+      expiresAt: challenge.expiresAt,
+      deliveryChannel: challenge.requiresExternalTotp ? 'TOTP_AUTHENTICATOR' : 'SOVEREIGN_AUTH_CHANNEL',
+      ...(isTestRuntime && !challenge.requiresExternalTotp ? { devOtpPreview: challenge.code } : {}),
+    });
+  });
+
+  app.post('/api/governance/session', authRateLimiter, (req, res) => {
+    setNoStoreHeaders(res);
+    const { role, pin, recipientId, challengeId, mfaCode } = req.body || {};
     if (!isValidRole(role)) {
       return res.status(400).json({ error: 'INVALID_ROLE', message: 'Valid user role is required.' });
     }
 
+    const safeRecipientId =
+      typeof recipientId === 'string' && recipientId.trim() ? recipientId.trim().slice(0, 64) : undefined;
+
     if (isPrivilegedRole(role)) {
+      const pinLockedSec = checkGovernancePinLock(role);
+      if (pinLockedSec !== null) {
+        return res.status(429).json({
+          error: 'GOVERNANCE_PIN_LOCKED',
+          retryAfterSeconds: pinLockedSec,
+          message: `Too many invalid governance PIN attempts. Retry in ${pinLockedSec}s.`,
+          ssotReference: 'SOVP-SEC-AUTH-001',
+        });
+      }
+
       if (!verifyGovernancePinOnServer(role, typeof pin === 'string' ? pin : '')) {
         console.warn(`[SECURITY ALERT] Failed governance PIN attempt for role=${role} from IP: ${req.ip || 'unknown'}`);
+        const lockRes = recordGovernancePinFailure(role);
+        if (lockRes.locked) {
+          return res.status(429).json({
+            error: 'GOVERNANCE_PIN_LOCKED',
+            retryAfterSeconds: lockRes.retryAfterSeconds,
+            message: 'Too many invalid governance PIN attempts. Role temporarily locked.',
+            ssotReference: 'SOVP-SEC-AUTH-001',
+          });
+        }
         return res.status(401).json({
           error: 'INVALID_GOVERNANCE_PIN',
           message: 'Governance PIN verification failed.',
           ssotReference: 'SOVP-SEC-AUTH-001',
         });
       }
+      clearGovernancePinFailures(role);
+
+      if (typeof mfaCode !== 'string' || !mfaCode.trim()) {
+        const challenge = createMfaChallengeForRole(role, safeRecipientId);
+        if (challenge.locked) {
+          return res.status(429).json({
+            error: 'MFA_LOCKED',
+            retryAfterSeconds: challenge.retryAfterSeconds,
+            message: `Too many failed MFA verifications. Retry in ${challenge.retryAfterSeconds}s.`,
+            ssotReference: 'SOVP-SEC-MFA-001',
+          });
+        }
+        const isTestRuntime = process.env.NODE_ENV === 'test' || process.env.VITEST === 'true';
+        return res.json({
+          status: 'MFA_REQUIRED',
+          mfaRequired: true,
+          role,
+          challengeId: challenge.challengeId,
+          expiresAt: challenge.expiresAt,
+          deliveryChannel: challenge.requiresExternalTotp ? 'TOTP_AUTHENTICATOR' : 'SOVEREIGN_AUTH_CHANNEL',
+          ...(isTestRuntime && !challenge.requiresExternalTotp ? { devOtpPreview: challenge.code } : {}),
+        });
+      }
+
+      const mfaCheck = verifyMfaFactorOnServer(role, {
+        challengeId: typeof challengeId === 'string' ? challengeId : undefined,
+        mfaCode,
+      });
+
+      if (!mfaCheck.ok) {
+        return res.status(mfaCheck.status).json({
+          error: mfaCheck.error,
+          message: mfaCheck.message,
+          ssotReference: 'SOVP-SEC-MFA-001',
+        });
+      }
+
+      const issued = issueServerToken({
+        role,
+        sub: safeRecipientId || `${role}_PORTAL`,
+        recipientId: safeRecipientId,
+        mfaVerified: true,
+        amr: ['pin', mfaCheck.method],
+      });
+
+      return res.json({
+        status: 'authenticated',
+        role,
+        recipientId: safeRecipientId,
+        mfaVerified: true,
+        amr: ['pin', mfaCheck.method],
+        token: issued.token,
+        expiresAt: issued.expiresAt,
+        authoritySource: 'SOURCE_OF_TRUTH',
+      });
     }
 
-    const safeRecipientId =
-      typeof recipientId === 'string' && recipientId.trim() ? recipientId.trim().slice(0, 64) : undefined;
+    const isProd = process.env.NODE_ENV === 'production';
+    const allowDevBypass = process.env.ALLOW_DEV_BYPASS === 'true';
+
+    if (isProd || !allowDevBypass) {
+      return res.status(401).json({
+        error: role === 'CONTENT_SUPPORTER' ? 'CONTENT_SUPPORTER_AUTH_REQUIRED' : 'PORTAL_AUTH_REQUIRED',
+        message: 'Portal sessions must authenticate via /api/auth/login or /api/auth/verify-email.',
+        ssotReference: 'SOVP-SEC-AUTH-001',
+      });
+    }
+
     const issued = issueServerToken({
       role,
       sub: safeRecipientId || `${role}_PORTAL`,
       recipientId: safeRecipientId,
+      mfaVerified: false,
+      amr: ['dev_sandbox'],
     });
 
     return res.json({
       status: 'authenticated',
       role,
       recipientId: safeRecipientId,
+      mfaVerified: false,
       token: issued.token,
       expiresAt: issued.expiresAt,
       authoritySource: 'SOURCE_OF_TRUTH',
@@ -210,14 +736,24 @@ export function registerAuthRoutes(app: Express): void {
   });
 
   app.get('/api/governance/session/verify', (req, res) => {
-    const session = verifyServerToken(extractBearerToken(req));
+    setNoStoreHeaders(res);
+    const token = extractBearerToken(req);
+    const session = verifyServerToken(token);
     if (!session) {
       return res.status(401).json({ authenticated: false, error: 'INVALID_OR_EXPIRED_SESSION' });
+    }
+    if (isServerTokenRevoked(token)) {
+      return res.status(401).json({ authenticated: false, error: 'SESSION_REVOKED' });
+    }
+    if (engine.isTokenIssuedBeforePasswordReset(session.sub, session.role, session.iat)) {
+      return res.status(401).json({ authenticated: false, error: 'SESSION_REVOKED_BY_PASSWORD_RESET' });
     }
     return res.json({
       authenticated: true,
       role: session.role,
       recipientId: session.recipientId,
+      mfaVerified: Boolean(session.mfaVerified),
+      amr: session.amr || [],
       expiresAt: session.exp,
     });
   });

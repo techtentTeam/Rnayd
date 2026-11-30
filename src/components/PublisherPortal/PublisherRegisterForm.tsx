@@ -1,16 +1,21 @@
 import React, { useMemo } from 'react';
-import { AlertCircle, CheckCircle2, Plus, Send, ShieldAlert, ShieldCheck, FileCheck, ExternalLink, FileText } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Plus, Send, ShieldAlert, ShieldCheck, FileCheck, ExternalLink } from 'lucide-react';
 
 import { Language, PublisherEntityType, FieldProofType } from '../../types';
 import { PublisherFormData } from '../../hooks/usePublisherPortalLogic';
+import { getPublisherDictionary } from '../../lib/i18n/publisher';
 import { PublisherEntityTypeSelector } from './PublisherEntityTypeSelector';
 import { PublisherGeoCrisisSection } from './PublisherGeoCrisisSection';
 import { PublisherTaxonomySection } from './PublisherTaxonomySection';
 import { PublisherPlatformUrlSection } from './PublisherPlatformUrlSection';
+import { DigitalHarmonyAgreement } from './DigitalHarmonyAgreement';
+import { PublisherCredentialsSection } from './PublisherCredentialsSection';
 import { HelpTooltip } from '../common/HelpTooltip';
+import { AuthReturnHomeButton } from '../auth/AuthReturnHomeButton';
 
 interface PublisherRegisterFormProps {
   isAr: boolean;
+  isNewAccount?: boolean;
   lang: Language;
   formData: PublisherFormData;
   submittedSuccess: boolean;
@@ -30,26 +35,30 @@ interface PublisherRegisterFormProps {
   submitApplication: string;
   onUpdateField: <K extends keyof PublisherFormData>(field: K, value: PublisherFormData[K]) => void;
   onClose: () => void;
+  onBackToHome?: () => void;
   onSubmit: (e: React.FormEvent) => void;
   existingChannelsCount?: number;
+  sessionContact?: { email?: string; phone?: string };
 }
 
-/**
- * PublisherRegisterForm
- * Sovereign UI Component - Clean Orchestrator for Channel & Initiative Registration
- * Decomposed in accordance with the Single Responsibility Principle and Zero-Wasted-Pixel Law.
- * Architectural Flow:
- * 1. Entity Type
- * 2. Channel Name
- * 3. Platform & Verified Link (Identity & Origin)
- * 4. Geographic Zone & Crisis Nature
- * 5. Live Card Preview (Real-time Directory Simulation)
- * 6. Taxonomy & Humanitarian Axes
- * 7. Contact Info & Description
- * 8. Verification Readiness Gauge
- */
+function getReadinessWidthClass(score: number): string {
+  if (score >= 100) return 'w-full';
+  if (score >= 85) return 'w-11/12';
+  if (score >= 80) return 'w-4/5';
+  if (score >= 75) return 'w-3/4';
+  if (score >= 60) return 'w-3/5';
+  if (score >= 50) return 'w-1/2';
+  if (score >= 40) return 'w-2/5';
+  if (score >= 30) return 'w-1/3';
+  if (score >= 20) return 'w-1/5';
+  if (score > 0) return 'w-1/6';
+  return 'w-0';
+}
+
+/** PublisherRegisterForm — Clean UI orchestrator for channel & initiative registration. */
 export const PublisherRegisterForm: React.FC<PublisherRegisterFormProps> = ({
   isAr,
+  isNewAccount = true,
   lang,
   formData,
   submittedSuccess,
@@ -67,13 +76,17 @@ export const PublisherRegisterForm: React.FC<PublisherRegisterFormProps> = ({
   submitApplication,
   onUpdateField,
   onClose,
+  onBackToHome,
   onSubmit,
   existingChannelsCount = 0,
+  sessionContact,
 }) => {
+  const pDict = getPublisherDictionary(lang, isAr);
   const entityType: PublisherEntityType = formData.entityType || 'INDIVIDUAL_CREATOR';
   const isQuotaReached = existingChannelsCount >= 3;
+  const lockedEmail = !isNewAccount && Boolean(sessionContact?.email?.trim());
+  const lockedPhone = !isNewAccount && Boolean(sessionContact?.phone?.trim());
 
-  // Real-time verification readiness gauge (0 to 100%)
   const verificationReadiness = useMemo(() => {
     let score = 0;
     if (formData.name?.trim().length >= 3) score += 20;
@@ -118,7 +131,7 @@ export const PublisherRegisterForm: React.FC<PublisherRegisterFormProps> = ({
             onClick={onClose}
             className="px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-xs text-slate-400 hover:text-white transition cursor-pointer"
           >
-            ✕ {isAr ? 'إغلاق' : 'Close'}
+            ✕ {pDict.closeBtnLabel}
           </button>
           <HelpTooltip id="cqm-pub-register-btn" helpKey="pubRegister" lang={lang} accent="emerald" />
         </div>
@@ -126,7 +139,10 @@ export const PublisherRegisterForm: React.FC<PublisherRegisterFormProps> = ({
 
       {/* Submission Success Notification */}
       {submittedSuccess && (
-        <div className="bg-emerald-950/80 border border-emerald-500/40 text-emerald-200 p-4 rounded-xl text-xs flex items-center gap-3">
+        <div
+          role="status"
+          className="bg-emerald-950/80 border border-emerald-500/40 text-emerald-200 p-4 rounded-xl text-xs flex items-center gap-3"
+        >
           <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
           <span>{successSubmitMessage}</span>
         </div>
@@ -134,7 +150,11 @@ export const PublisherRegisterForm: React.FC<PublisherRegisterFormProps> = ({
 
       {/* Form Error Banner */}
       {formError && (
-        <div className="bg-rose-950/90 border border-rose-500/50 text-rose-200 p-4 rounded-xl text-xs flex items-center gap-3 animate-pulse">
+        <div
+          role="alert"
+          aria-live="assertive"
+          className="bg-rose-950/90 border border-rose-500/50 text-rose-200 p-4 rounded-xl text-xs flex items-center gap-3 animate-pulse"
+        >
           <AlertCircle className="w-5 h-5 text-rose-400 shrink-0" />
           <span>{formError}</span>
         </div>
@@ -142,36 +162,32 @@ export const PublisherRegisterForm: React.FC<PublisherRegisterFormProps> = ({
 
       {/* Early Channel Quota Warning Banner */}
       {isQuotaReached && (
-        <div className="bg-amber-950/70 border border-amber-500/50 text-amber-200 p-3.5 rounded-xl text-xs flex items-center gap-3">
+        <div
+          role="status"
+          className="bg-amber-950/70 border border-amber-500/50 text-amber-200 p-3.5 rounded-xl text-xs flex items-center gap-3"
+        >
           <ShieldAlert className="w-5 h-5 text-amber-400 shrink-0" />
           <div className="space-y-0.5">
-            <span className="font-bold block">
-              {isAr
-                ? 'تنبيه الحوكمة السيادية: تم بلوغ السقف الأقصى المسموح به (3 قنوات) لهذا الحساب.'
-                : 'Sovereign Governance Alert: Maximum channel quota (3 channels) reached for this identity.'}
-            </span>
-            <p className="text-[11px] text-amber-300/80">
-              {isAr
-                ? 'وفق ميثاق منصة نور الأماني، يُسمح بـ 3 قنوات كحد أقصى لكل هوية مالك لضمان العدالة وتكافؤ الفرص.'
-                : 'In accordance with HCDS charter, a maximum of 3 channels is permitted per owner identity.'}
-            </p>
+            <span className="font-bold block">{pDict.quotaReachedTitle}</span>
+            <p className="text-[11px] text-amber-300/80">{pDict.quotaReachedDesc}</p>
           </div>
         </div>
       )}
 
       <form onSubmit={onSubmit} className="space-y-4">
-        {/* 1. Sovereign Entity Type Selector - FIRST CHOICE FOR PUBLISHER */}
+        {/* 1. Sovereign Entity Type Selector */}
         <PublisherEntityTypeSelector
           entityType={entityType}
           onSelectEntityType={(type) => onUpdateField('entityType', type)}
           isAr={isAr}
+          lang={lang}
         />
 
         {/* 2. Channel / Initiative Name Input */}
         <div>
           <label className="block text-xs font-medium text-slate-300 mb-1">
             {entityType === 'COLLECTIVE_VOLUNTEER_INITIATIVE'
-              ? (isAr ? 'اسم المبادرة / الفريق التطوعي *' : 'Initiative / Volunteer Team Name *')
+              ? pDict.initiativeNameLabel
               : `${publisherNameInput} *`}
           </label>
           <input
@@ -181,14 +197,14 @@ export const PublisherRegisterForm: React.FC<PublisherRegisterFormProps> = ({
             onChange={(e) => onUpdateField('name', e.target.value)}
             placeholder={
               entityType === 'COLLECTIVE_VOLUNTEER_INITIATIVE'
-                ? (isAr ? 'مثال: فريق الإغاثة الميداني / تكية شهداء جباليا' : 'e.g. Field Relief Team / Jabalia Community Kitchen')
-                : (isAr ? 'مثال: يوميات غزة / صوت المخيم المستقل' : 'e.g. Gaza Diary / Independent Camp Voice')
+                ? pDict.initiativeNamePlaceholder
+                : pDict.creatorNamePlaceholder
             }
             className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500"
           />
         </div>
 
-        {/* 3. Platform Selection & Real-time Verified External URL (Prioritized before Taxonomy) */}
+        {/* 3. Platform Selection & Real-time Verified External URL */}
         <PublisherPlatformUrlSection
           platform={formData.platform}
           externalUrl={formData.externalUrl}
@@ -196,50 +212,36 @@ export const PublisherRegisterForm: React.FC<PublisherRegisterFormProps> = ({
           externalUrlInput={externalUrlInput}
           onUpdateField={onUpdateField}
           isAr={isAr}
+          lang={lang}
         />
 
-        {/* 4. Global Geopolitical & Crisis Nature Selectors + Unified Precision Location */}
+        {/* 4. Global Geopolitical & Crisis Nature Selectors */}
         <PublisherGeoCrisisSection
           formData={formData}
           onUpdateField={onUpdateField}
           isAr={isAr}
+          lang={lang}
         />
 
-        {/* 6. Taxonomy Selector Section (Creator Taxonomy or Humanitarian Multi-Axis) */}
+        {/* 6. Taxonomy Selector Section */}
         <PublisherTaxonomySection
           entityType={entityType}
           formData={formData}
           onUpdateField={onUpdateField}
         />
 
-        {/* 7. Contact Information */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1">
-              {phoneInput}
-            </label>
-            <input
-              type="text"
-              value={formData.phone}
-              onChange={(e) => onUpdateField('phone', e.target.value)}
-              placeholder="+970 599 000 000"
-              className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1">
-              {emailInput}
-            </label>
-            <input
-              type="email"
-              value={formData.email}
-              onChange={(e) => onUpdateField('email', e.target.value)}
-              placeholder="contact@gaza-relief.org"
-              className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500"
-            />
-          </div>
-        </div>
+        {/* 7. Contact Information & Account Password */}
+        <PublisherCredentialsSection
+          isAr={isAr}
+          lang={lang}
+          isNewAccount={isNewAccount}
+          lockedEmail={lockedEmail}
+          lockedPhone={lockedPhone}
+          phoneInput={phoneInput}
+          emailInput={emailInput}
+          formData={formData}
+          onUpdateField={onUpdateField}
+        />
 
         {/* 8. Description Field */}
         <div>
@@ -250,59 +252,43 @@ export const PublisherRegisterForm: React.FC<PublisherRegisterFormProps> = ({
             rows={3}
             value={formData.description}
             onChange={(e) => onUpdateField('description', e.target.value)}
-            placeholder={
-              isAr
-                ? 'نبذة مختصرة عن القناة وأعمال التغطية الإنسانية...'
-                : 'Overview of channel coverage and relief efforts...'
-            }
+            placeholder={pDict.descriptionPlaceholder}
             className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs text-white focus:outline-none focus:border-emerald-500"
           />
         </div>
 
-        {/* 8.5 Field Verification & Evidence Gateways (Protocol 12 - البوابات السيادية للتوثيق الميداني) */}
+        {/* 8.5 Field Verification & Evidence Gateways */}
         <div className="bg-slate-950/90 border border-emerald-500/25 rounded-xl p-3.5 space-y-3">
           <div className="flex items-center justify-between border-b border-slate-800/80 pb-2">
             <span className="flex items-center gap-1.5 font-bold text-xs text-emerald-400">
               <FileCheck className="w-4 h-4 text-emerald-400" />
-              <span>
-                {isAr
-                  ? 'بوابة التوثيق الميداني وإثبات الأثر (الملف الثبوتي - بروتوكول 12)'
-                  : 'Field Verification & Evidence Gateway (Protocol 12)'}
-              </span>
+              <span>{pDict.evidenceGatewayTitle}</span>
             </span>
             <span className="text-[10px] text-slate-400 bg-slate-900 px-2 py-0.5 rounded border border-slate-800 font-mono">
-              {isAr ? 'معايير التدقيق الرباعي' : 'Rubric Matrix Ready'}
+              {pDict.evidenceRubricBadge}
             </span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-medium text-slate-300 mb-1">
-                {isAr ? 'طبيعة الإثبات الميداني:' : 'Field Proof Type:'}
+                {pDict.fieldProofTypeLabel}
               </label>
               <select
                 value={formData.fieldProofType || 'GEO_VIDEO'}
                 onChange={(e) => onUpdateField('fieldProofType', e.target.value as FieldProofType)}
                 className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500 cursor-pointer"
               >
-                <option value="GEO_VIDEO">
-                  {isAr ? '📹 توثيق مرئي ميداني مباشر (فيديو جغرافي / تغطية حية)' : 'Geo-Tagged Field Video / Live Coverage'}
-                </option>
-                <option value="COORDINATOR_ENDORSEMENT">
-                  {isAr ? '🤝 تزكية منسق إغاثي ميداني أو شريك معتمد' : 'Relief Coordinator Endorsement'}
-                </option>
-                <option value="RELIEF_LICENSE">
-                  {isAr ? '📜 ترخيص عمل تطوعي / سجل مبادرة محلي' : 'Volunteer License / Registered Initiative'}
-                </option>
-                <option value="SOCIAL_PRESENCE">
-                  {isAr ? '🌐 سجل نشر مجتمعي مستمر وموثق' : 'Continuous Community Media Presence'}
-                </option>
+                <option value="GEO_VIDEO">{pDict.proofGeoVideoFull}</option>
+                <option value="COORDINATOR_ENDORSEMENT">{pDict.proofCoordinatorFull}</option>
+                <option value="RELIEF_LICENSE">{pDict.proofLicenseFull}</option>
+                <option value="SOCIAL_PRESENCE">{pDict.proofSocialFull}</option>
               </select>
             </div>
 
             <div>
               <label className="block text-xs font-medium text-slate-300 mb-1">
-                {isAr ? 'رابط ملف الإثبات الميداني (اختياري لتعزيز التحقق):' : 'Evidence Proof URL (Optional):'}
+                {pDict.evidenceUrlOptionalLabel}
               </label>
               <div className="relative">
                 <input
@@ -310,86 +296,84 @@ export const PublisherRegisterForm: React.FC<PublisherRegisterFormProps> = ({
                   value={formData.evidenceLink || ''}
                   onChange={(e) => onUpdateField('evidenceLink', e.target.value)}
                   placeholder="https://..."
-                  className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500 ltr:pl-8 rtl:pr-8"
+                  dir="ltr"
+                  className="w-full bg-slate-900 border border-slate-800 rounded-xl ps-8 pe-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
                 />
-                <ExternalLink className="w-3.5 h-3.5 text-slate-500 absolute ltr:left-2.5 rtl:right-2.5 top-2.5 pointer-events-none" />
+                <ExternalLink className="w-3.5 h-3.5 text-slate-500 absolute start-2.5 top-2.5 pointer-events-none" />
               </div>
             </div>
           </div>
 
           <div>
             <label className="block text-xs font-medium text-slate-300 mb-1">
-              {isAr ? 'ملاحظات التوثيق الميداني للمدقق السيادي:' : 'Evidence Notes for Reviewer:'}
+              {pDict.evidenceNotesReviewerLabel}
             </label>
             <input
               type="text"
               value={formData.evidenceNotes || ''}
               onChange={(e) => onUpdateField('evidenceNotes', e.target.value)}
-              placeholder={
-                isAr
-                  ? 'مثال: تغطية ميدانية يومية في مخيمات النزوح، أو رقم هاتف المنسق المحلي...'
-                  : 'E.g. Daily displacement camp coverage, local coordinator contact...'
-              }
+              placeholder={pDict.evidenceNotesPlaceholder}
               className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
             />
           </div>
         </div>
 
-        {/* 9. Verification Readiness Gauge (Zero-Wasted-Pixel & Protocol 12 Compliance) */}
+        {/* 9. Verification Readiness Gauge */}
         <div className="bg-slate-950/80 border border-slate-800 rounded-xl p-3 space-y-1.5">
           <div className="flex items-center justify-between text-xs">
             <span className="flex items-center gap-1.5 font-bold text-slate-300">
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-              <span>
-                {isAr
-                  ? 'مؤشر جاهزية التوثيق الميداني والاعتماد المرجعي:'
-                  : 'Field Verification & Trust Readiness:'}
-              </span>
+              <span>{pDict.readinessGaugeLabel}</span>
             </span>
-            <span
-              className={`font-mono font-bold text-xs ${
-                verificationReadiness >= 80
-                  ? 'text-emerald-400'
-                  : verificationReadiness >= 50
-                  ? 'text-amber-400'
-                  : 'text-slate-400'
-              }`}
-            >
+            <span className={`font-mono font-bold text-xs ${verificationReadiness >= 80 ? 'text-emerald-400' : verificationReadiness >= 50 ? 'text-amber-400' : 'text-slate-400'}`}>
               {verificationReadiness}%
             </span>
           </div>
-
-          <div className="w-full bg-slate-900 rounded-full h-1.5 overflow-hidden">
+          <div
+            role="progressbar"
+            aria-valuenow={verificationReadiness}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label={pDict.readinessGaugeLabel}
+            className="w-full bg-slate-900 rounded-full h-1.5 overflow-hidden"
+          >
             <div
-              className={`h-full transition-all duration-500 rounded-full ${
+              className={`h-full transition-all duration-500 rounded-full ${getReadinessWidthClass(verificationReadiness)} ${
                 verificationReadiness >= 80
                   ? 'bg-gradient-to-r from-emerald-500 to-teal-400'
                   : verificationReadiness >= 50
                   ? 'bg-gradient-to-r from-amber-500 to-emerald-400'
                   : 'bg-slate-700'
               }`}
-              style={{ width: `${verificationReadiness}%` }}
             />
           </div>
         </div>
 
-        {/* 10. Action Buttons */}
-        <div className="flex items-center gap-3 pt-2">
+        <DigitalHarmonyAgreement
+          isAr={isAr}
+          lang={lang}
+          accepted={Boolean(formData.digitalHarmonyAccepted)}
+          onToggleAccepted={(val) => onUpdateField('digitalHarmonyAccepted', val)}
+          publisherName={formData.name}
+          entityType={entityType}
+          disabled={isQuotaReached || isSubmitting}
+          hasError={Boolean(formError && !formData.digitalHarmonyAccepted)}
+        />
+
+        <div className="flex flex-wrap items-center gap-3 pt-1">
           <button
             type="submit"
-            disabled={isSubmitting || isQuotaReached}
+            disabled={isSubmitting || isQuotaReached || !formData.digitalHarmonyAccepted}
             className="bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 disabled:opacity-50 text-white font-bold px-6 py-2.5 rounded-xl text-xs transition shadow-lg flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed"
           >
             <Send className="w-4 h-4" />
             <span>
               {isSubmitting
-                ? isAr
-                  ? 'جاري التحقق والربط السيادي...'
-                  : 'Verifying & Linking...'
+                ? pDict.submittingSovereignBtn
                 : isQuotaReached
-                ? isAr
-                  ? 'بلغت الحد الأقصى (3 قنوات)'
-                  : 'Quota Reached (3 Channels)'
+                ? pDict.quotaReachedBtn
+                : !formData.digitalHarmonyAccepted
+                ? pDict.signCharterBtn
                 : submitApplication}
             </span>
           </button>
@@ -398,11 +382,11 @@ export const PublisherRegisterForm: React.FC<PublisherRegisterFormProps> = ({
             onClick={onClose}
             className="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-400 hover:text-slate-200 cursor-pointer"
           >
-            {isAr ? 'إلغاء' : 'Cancel'}
+            {pDict.cancelBtnLabel}
           </button>
+          <AuthReturnHomeButton lang={lang} onBackToHome={onBackToHome} accent="emerald" />
         </div>
       </form>
     </div>
   );
 };
-

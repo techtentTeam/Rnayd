@@ -1,0 +1,348 @@
+import type { Express, Response } from 'express';
+import {
+  AuthenticatedRequest,
+  requireGovernanceRoles,
+} from './governanceAuth.ts';
+import type { UserRole } from '../src/types';
+import { formatETag, V1SovereignStore } from './v1Store.ts';
+import { appendSovereignAuditRecord } from './auditRoutes.ts';
+import {
+  extractSessionOwnerIds,
+  proposalDecisionSchema,
+  proposalSubmissionSchema,
+  registerPublisherSchema,
+  verifyPublisherOwnership,
+} from './v1ProposalSchemas.ts';
+
+const PROPOSAL_SUBMIT_ROLES: readonly UserRole[] = ['PUBLISHER', 'ADMIN', 'AUDITOR'];
+
+function sendConflict(
+  res: Response,
+  statusCode: 409 | 412,
+  currentVersion: number,
+  currentETag: string,
+  message: string
+) {
+  res.setHeader('ETag', currentETag);
+  return res.status(statusCode).json({
+    error: 'VERSION_CONFLICT',
+    message,
+    currentVersion,
+    currentETag,
+    ssotReference: 'SOVP-V1-CONCURRENCY-001',
+  });
+}
+
+export function registerV1ProposalRoutes(app: Express, store: V1SovereignStore): void {
+  app.get(
+    '/api/v1/publishers/mine',
+    requireGovernanceRoles(PROPOSAL_SUBMIT_ROLES, { ssotReference: 'SOVP-V1-PUBLISHER-001' }),
+    (req: AuthenticatedRequest, res) => {
+      const session = req.authSession!;
+      const ownerIds = extractSessionOwnerIds(session);
+      const publishers = store.listPublishersByOwner(ownerIds);
+      return res.json({
+        status: 'ok',
+        total: publishers.length,
+        publishers,
+      });
+    }
+  );
+
+  app.post(
+    '/api/v1/publishers',
+    requireGovernanceRoles(PROPOSAL_SUBMIT_ROLES, { ssotReference: 'SOVP-V1-PUBLISHER-001' }),
+    (req: AuthenticatedRequest, res) => {
+      const parsed = registerPublisherSchema.safeParse(req.body || {});
+      if (!parsed.success) {
+        return res.status(400).json({
+          error: 'INVALID_PUBLISHER_REGISTRATION',
+          message: parsed.error.issues[0]?.message || 'Invalid publisher registration payload.',
+        });
+      }
+
+      const session = req.authSession!;
+      const ownerIds = extractSessionOwnerIds(session);
+      const ownerIdentityId = ownerIds[0];
+      if (!ownerIdentityId) {
+        return res.status(403).json({
+          error: 'FORBIDDEN_CHANNEL_OWNERSHIP',
+          message: 'Authenticated publisher owner identity is required.',
+          ssotReference: 'SOVP-SEC-IDOR-001',
+        });
+      }
+
+      const result = store.registerPublisherForOwner({
+        ownerIdentityId,
+        payload: parsed.data,
+      });
+      if (!result.ok) {
+        return res.status(result.statusCode).json({
+          error: result.error,
+          message: result.message,
+        });
+      }
+
+      const version = result.publisher.version || 1;
+      const etag = formatETag(version);
+      res.setHeader('ETag', etag);
+
+      appendSovereignAuditRecord(`${session.role}:${session.sub}`, 'PUBLISHER_CHANNEL_REGISTERED', {
+        publisherId: result.publisher.id,
+        platform: result.publisher.platform,
+        ownerIdentityId,
+      });
+
+      return res.status(201).json({
+        status: 'created',
+        publisher: result.publisher,
+        version,
+        etag,
+      });
+    }
+  );
+
+  app.get(
+    '/api/v1/publishers/:id/proposals',
+    requireGovernanceRoles(PROPOSAL_SUBMIT_ROLES, { ssotReference: 'SOVP-V1-PROPOSAL-001' }),
+    (req: AuthenticatedRequest, res) => {
+      const session = req.authSession!;
+      const publisherId = req.params.id;
+      const publisher = store.getPublisher(publisherId);
+      const ownership = verifyPublisherOwnership(session, publisherId, publisher);
+      if (!ownership.ok) {
+        return res.status(403).json({
+          error: 'FORBIDDEN_CHANNEL_OWNERSHIP',
+          message: 'You do not have ownership permission for this channel.',
+          ssotReference: 'SOVP-SEC-IDOR-001',
+        });
+      }
+
+      const proposals = store.getPublisherProposals(publisherId);
+      const version = publisher?.version || 1;
+      const etag = formatETag(version);
+      res.setHeader('ETag', etag);
+      return res.json({
+        status: 'ok',
+        publisherId,
+        publisherVersion: version,
+        etag,
+        total: proposals.length,
+        proposals,
+      });
+    }
+  );
+
+  app.post(
+    '/api/v1/publishers/:id/proposals',
+    requireGovernanceRoles(PROPOSAL_SUBMIT_ROLES, { ssotReference: 'SOVP-V1-PROPOSAL-001' }),
+    (req: AuthenticatedRequest, res) => {
+      const session = req.authSession!;
+      const publisherId = req.params.id;
+      const existingPublisher = store.getPublisher(publisherId);
+      const ownership = verifyPublisherOwnership(session, publisherId, existingPublisher);
+      if (!ownership.ok) {
+        return res.status(403).json({
+          error: 'FORBIDDEN_CHANNEL_OWNERSHIP',
+          message: 'You do not have ownership permission to modify this channel.',
+          ssotReference: 'SOVP-SEC-IDOR-001',
+        });
+      }
+
+      const parsed = proposalSubmissionSchema.safeParse(req.body || {});
+      if (!parsed.success) {
+        return res.status(400).json({
+          error: 'INVALID_PROPOSAL_PAYLOAD',
+          message: parsed.error.issues[0]?.message || 'Invalid proposal payload.',
+        });
+      }
+
+      const result = store.submitPublisherUpdateOrProposal({
+        publisherId,
+        ownerIdentityId: ownership.ownerId,
+        baselinePublisher: parsed.data.baselinePublisher as Record<string, never> | undefined,
+        safePatch: parsed.data.safePatch as Record<string, never> | undefined,
+        changedFields: parsed.data.changedFields,
+        currentSnapshot: parsed.data.currentSnapshot as Record<string, never>,
+        proposedChanges: parsed.data.proposedChanges as Record<string, never>,
+        justification: parsed.data.justification,
+        submittedBy: session.recipientId || session.sub,
+        ifMatchHeader: req.header('if-match'),
+        expectedVersion: parsed.data.expectedVersion,
+      });
+
+      if (!result.ok) {
+        if (result.conflict) {
+          return sendConflict(
+            res,
+            result.conflict.statusCode || 412,
+            result.conflict.currentVersion,
+            result.conflict.currentETag,
+            result.message
+          );
+        }
+        return res.status(result.statusCode).json({
+          error: result.error,
+          message: result.message,
+        });
+      }
+
+      const version = result.publisher.version || 1;
+      const etag = formatETag(version);
+      res.setHeader('ETag', etag);
+
+      appendSovereignAuditRecord(
+        `${session.role}:${session.sub}`,
+        result.proposal ? 'CHANNEL_UPDATE_PROPOSAL_SUBMITTED' : 'CHANNEL_SAFE_FIELDS_UPDATED',
+        {
+          publisherId,
+          proposalId: result.proposal?.id,
+          changedFields: result.proposal?.changedFields || [],
+          publisherVersion: version,
+        }
+      );
+
+      return res.status(result.proposal ? 201 : 200).json({
+        status: result.proposal ? 'created' : 'updated',
+        publisher: result.publisher,
+        proposal: result.proposal,
+        version,
+        etag,
+      });
+    }
+  );
+
+  app.delete(
+    '/api/v1/publishers/:id/proposals/:proposalId',
+    requireGovernanceRoles(PROPOSAL_SUBMIT_ROLES, { ssotReference: 'SOVP-V1-PROPOSAL-001' }),
+    (req: AuthenticatedRequest, res) => {
+      const session = req.authSession!;
+      const publisherId = req.params.id;
+      const existingPublisher = store.getPublisher(publisherId);
+      const ownership = verifyPublisherOwnership(session, publisherId, existingPublisher);
+      if (!ownership.ok) {
+        return res.status(403).json({
+          error: 'FORBIDDEN_CHANNEL_OWNERSHIP',
+          message: 'You do not have ownership permission to withdraw proposals for this channel.',
+          ssotReference: 'SOVP-SEC-IDOR-001',
+        });
+      }
+
+      const result = store.withdrawProposal({
+        publisherId,
+        proposalId: req.params.proposalId,
+        ifMatchHeader: req.header('if-match'),
+        expectedVersion: req.query.expectedVersion,
+      });
+      if (!result.ok) {
+        if (result.conflict) {
+          return sendConflict(
+            res,
+            result.conflict.statusCode || 412,
+            result.conflict.currentVersion,
+            result.conflict.currentETag,
+            result.message
+          );
+        }
+        return res.status(result.statusCode).json({
+          error: result.error,
+          message: result.message,
+        });
+      }
+
+      const etag = formatETag(result.publisherVersion);
+      res.setHeader('ETag', etag);
+
+      appendSovereignAuditRecord(
+        `${session.role}:${session.sub}`,
+        'CHANNEL_UPDATE_PROPOSAL_WITHDRAWN',
+        {
+          publisherId,
+          proposalId: req.params.proposalId,
+          publisherVersion: result.publisherVersion,
+        }
+      );
+
+      return res.json({
+        status: 'withdrawn',
+        withdrawnProposalId: result.withdrawnProposal.id,
+        publisherVersion: result.publisherVersion,
+        etag,
+      });
+    }
+  );
+
+  app.get(
+    '/api/v1/proposals',
+    requireGovernanceRoles(['ADMIN', 'AUDITOR'], { requireMfa: true, ssotReference: 'SOVP-SEC-MFA-001' }),
+    (_req, res) => {
+      const proposals = store.listAllProposals();
+      return res.json({
+        status: 'ok',
+        total: proposals.length,
+        proposals,
+      });
+    }
+  );
+
+  app.patch(
+    '/api/v1/publishers/:id/proposals/:proposalId',
+    requireGovernanceRoles(['ADMIN', 'AUDITOR'], { requireMfa: true, ssotReference: 'SOVP-SEC-MFA-001' }),
+    (req: AuthenticatedRequest, res) => {
+      const parsed = proposalDecisionSchema.safeParse(req.body || {});
+      if (!parsed.success) {
+        return res.status(400).json({
+          error: 'INVALID_DECISION_PAYLOAD',
+          message: parsed.error.issues[0]?.message || 'Decision must be APPROVED or REJECTED.',
+        });
+      }
+
+      const session = req.authSession!;
+      const actor = `${session.role}_MFA:${session.sub}`;
+      const result = store.decideProposal({
+        publisherId: req.params.id,
+        proposalId: req.params.proposalId,
+        decision: parsed.data.decision,
+        reviewerNotes: parsed.data.reviewerNotes,
+        reviewerActor: actor,
+        ifMatchHeader: req.header('if-match'),
+        expectedVersion: parsed.data.expectedVersion,
+      });
+
+      if (!result.ok) {
+        if (result.conflict) {
+          return sendConflict(
+            res,
+            result.conflict.statusCode || 412,
+            result.conflict.currentVersion,
+            result.conflict.currentETag,
+            result.message
+          );
+        }
+        return res.status(result.statusCode).json({
+          error: result.error,
+          message: result.message,
+        });
+      }
+
+      const version = result.publisher?.version || 1;
+      const etag = formatETag(version);
+      res.setHeader('ETag', etag);
+
+      appendSovereignAuditRecord(actor, `CHANNEL_UPDATE_PROPOSAL_${parsed.data.decision}`, {
+        publisherId: req.params.id,
+        proposalId: req.params.proposalId,
+        reviewerNotes: result.proposal.reviewerNotes,
+        publisherVersion: version,
+      });
+
+      return res.json({
+        status: 'decided',
+        proposal: result.proposal,
+        publisher: result.publisher,
+        version,
+        etag,
+      });
+    }
+  );
+}

@@ -1,5 +1,6 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import {
+  Language,
   Publisher,
   FairEngineWeights,
   VerificationQueueItem,
@@ -10,6 +11,7 @@ import {
   RubricScores,
   VerificationTier,
 } from '../types';
+import { translations } from '../lib/i18n';
 import { defaultFairEngineWeights } from '../lib/fairEngine';
 import { runDormantChannelSweeper } from '../lib/dormantSweeper';
 import { transitionPublisherState } from '../lib/publisherStateMachine';
@@ -24,6 +26,7 @@ export type AdminSubTab =
   | 'AUDIT'
   | 'ENCRYPTION'
   | 'VERIFICATION'
+  | 'CHANNEL_UPDATES'
   | 'REPORTS'
   | 'SWEEPER'
   | 'ERRORS'
@@ -36,6 +39,7 @@ const VALID_ADMIN_SUBTABS: readonly AdminSubTab[] = [
   'AUDIT',
   'ENCRYPTION',
   'VERIFICATION',
+  'CHANNEL_UPDATES',
   'REPORTS',
   'SWEEPER',
   'ERRORS',
@@ -57,6 +61,7 @@ interface UseAdminOperationsProps {
   publishers: Publisher[];
   setPublishers: React.Dispatch<React.SetStateAction<Publisher[]>>;
   setRaedaArchive?: React.Dispatch<React.SetStateAction<RaedaSuccessArchive[]>>;
+  lang?: Language;
   navigationContext?: Record<string, unknown> | null;
   onClearNavigationContext?: () => void;
 }
@@ -73,9 +78,11 @@ export function useAdminOperations({
   publishers,
   setPublishers,
   setRaedaArchive,
+  lang = 'ar',
   navigationContext,
   onClearNavigationContext,
 }: UseAdminOperationsProps) {
+  const t = translations[lang] || translations.ar;
   // Login State (Requires both UI state flag AND verified governance session token)
   const [isLoggedIn, setIsLoggedIn] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
@@ -93,10 +100,32 @@ export function useAdminOperations({
 
   const [adminEmail, setAdminEmail] = useState('admin@nooralamani.gov');
   const [adminPasscode, setAdminPasscode] = useState('');
+  const [mfaStep, setMfaStep] = useState<'PIN' | 'MFA'>('PIN');
+  const [mfaCode, setMfaCode] = useState('');
+  const [mfaChallengeId, setMfaChallengeId] = useState<string | null>(null);
+  const [mfaDevPreview, setMfaDevPreview] = useState<string | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
   const [isAuthenticating, setIsAuthenticating] = useState(false);
   const [isEncryptionActive, setIsEncryptionActive] = useState<boolean>(true);
   const weightSyncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Verify active server governance session on mount so revoked/expired tokens cannot persist
+  useEffect(() => {
+    if (!isLoggedIn) return;
+    let active = true;
+    void governanceAuthService.verifyActiveSessionOnServer('ADMIN').then((status) => {
+      if (!active || status.authenticated) return;
+      setIsLoggedIn(false);
+      try {
+        localStorage.setItem('noor_admin_logged_in', 'false');
+      } catch {
+        // Ignore restricted local storage
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [isLoggedIn]);
 
   // Sub-tabs with session persistence and arterial context consumption
   const [activeSubTab, setActiveSubTab] = useState<AdminSubTab>(() => {
@@ -187,19 +216,66 @@ export function useAdminOperations({
     return 'PROCEDURAL';
   }, []);
 
+  const resetMfaStep = useCallback(() => {
+    setMfaStep('PIN');
+    setMfaCode('');
+    setMfaChallengeId(null);
+    setMfaDevPreview(null);
+    setAuthError(null);
+  }, []);
+
   const handleAdminLogin = useCallback(async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError(null);
+    const cleanEmail = adminEmail.trim().toLowerCase();
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setAuthError(t.adminGateInvalidEmailErr);
+      return;
+    }
     setIsAuthenticating(true);
     try {
-      const authRes = await governanceAuthService.authenticateGovernanceSession('ADMIN', adminPasscode);
+      const authRes = await governanceAuthService.authenticateGovernanceSession(
+        'ADMIN',
+        adminPasscode,
+        mfaStep === 'MFA'
+          ? {
+              challengeId: mfaChallengeId || undefined,
+              mfaCode,
+              recipientId: cleanEmail,
+            }
+          : { recipientId: cleanEmail }
+      );
+
+      if (authRes.mfaRequired) {
+        setMfaStep('MFA');
+        setMfaChallengeId(authRes.challengeId || null);
+        setMfaDevPreview(authRes.devOtpPreview || null);
+        setMfaCode('');
+        return;
+      }
+
       if (!authRes.success) {
-        setAuthError(authRes.error || 'تعذر التحقق من رمز الحماية السيادي.');
+        const mappedErr =
+          authRes.errorCode === 'HTTP_429' ||
+          authRes.errorCode === 'RATE_LIMITED' ||
+          authRes.errorCode === 'GOVERNANCE_PIN_LOCKED' ||
+          authRes.errorCode === 'MFA_LOCKED'
+            ? t.authErrRateLimited
+            : authRes.errorCode === 'INVALID_MFA_CODE'
+            ? t.authVerifyErrInvalidCode
+            : authRes.errorCode === 'MFA_CHALLENGE_EXPIRED'
+            ? t.authVerifyErrExpired
+            : authRes.error || t.adminGateAuthFailedErr;
+        setAuthError(mappedErr);
         return;
       }
 
       setIsLoggedIn(true);
       setAdminPasscode('');
+      setMfaCode('');
+      setMfaChallengeId(null);
+      setMfaDevPreview(null);
+      setMfaStep('PIN');
       try {
         localStorage.setItem('noor_admin_logged_in', 'true');
       } catch (err) {
@@ -211,8 +287,8 @@ export function useAdminOperations({
         timestamp: new Date().toISOString(),
         actor: `مدير النظام (${adminEmail || 'System Admin'})`,
         role: 'ADMIN',
-        action: 'تسجيل دخول موثق إلى غرفة عمليات التحكم في النظام',
-        details: 'تم الدخول إلى غرفة العمليات بعد التحقق من رمز الحوكمة السيادي وإصدار جلسة موقعة من الخادم.',
+        action: 'تسجيل دخول موثق (PIN + MFA) إلى غرفة عمليات التحكم في النظام',
+        details: 'تم الدخول إلى غرفة العمليات بعد اجتياز التحقق الثنائي (PIN + OTP/TOTP) وإصدار جلسة موقعة من الخادم.',
         category: 'SECURITY',
       };
       setAuditLogs((prev) => [log, ...prev]);
@@ -222,12 +298,16 @@ export function useAdminOperations({
     } finally {
       setIsAuthenticating(false);
     }
-  }, [adminEmail, adminPasscode, setAuditLogs]);
+  }, [adminEmail, adminPasscode, mfaChallengeId, mfaCode, mfaStep, setAuditLogs, t]);
 
   const handleAdminLogout = useCallback(() => {
     governanceAuthService.clearGovernanceSession();
     setIsLoggedIn(false);
     setAuthError(null);
+    setMfaStep('PIN');
+    setMfaCode('');
+    setMfaChallengeId(null);
+    setMfaDevPreview(null);
     try {
       localStorage.setItem('noor_admin_logged_in', 'false');
     } catch (err) {
@@ -611,6 +691,11 @@ export function useAdminOperations({
     setAdminEmail,
     adminPasscode,
     setAdminPasscode,
+    mfaStep,
+    mfaCode,
+    setMfaCode,
+    mfaDevPreview,
+    resetMfaStep,
     authError,
     isAuthenticating,
     isEncryptionActive,

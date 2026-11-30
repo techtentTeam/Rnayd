@@ -1,48 +1,56 @@
-import React from 'react';
-import { Sparkles } from 'lucide-react';
-import { Publisher, Language, VerificationQueueItem } from '../types';
+import React, { useCallback, useEffect, useState } from 'react';
+import { CheckCircle2, Clock, Sparkles, X } from 'lucide-react';
+import { AuditLog, Publisher, Language, VerificationQueueItem } from '../types';
 import { translations } from '../lib/i18n';
+import { getPublisherDictionary } from '../lib/i18n/publisher';
 import { usePublisherPortalLogic } from '../hooks/usePublisherPortalLogic';
+import { usePublisherChannelEdit } from '../hooks/usePublisherChannelEdit';
 import { PublisherHeaderEntryCard } from './PublisherPortal/PublisherHeaderEntryCard';
 import { PublisherSessionBanner } from './PublisherPortal/PublisherSessionBanner';
 import { PublisherLoginForm } from './PublisherPortal/PublisherLoginForm';
 import { PublisherLifecyclePipeline } from './PublisherPortal/PublisherLifecyclePipeline';
 import { PublisherRegisterForm } from './PublisherPortal/PublisherRegisterForm';
 import { PublisherOwnerDevModal } from './PublisherPortal/PublisherOwnerDevModal';
+import { PublisherChannelEditModal } from './PublisherPortal/PublisherChannelEditModal';
+import { PublisherEmailAuthGate } from './PublisherPortal/PublisherEmailAuthGate';
 import { UnifiedPublisherCard } from './UnifiedPublisherCard';
 import { HelpTooltip } from './common/HelpTooltip';
-
-/*
-  =============================================================================
-  [الأمر السيادي - مكون بوابة الناشرين وصُنّاع الأمل]
-  PublisherPortalView Component (Modular Clean Architecture Orchestrator)
-  
-  يمثل هذا المكون قمرة وبوابة الناشرين الميدانيين وصُنّاع الأمل.
-  تمت إعادة هيكلته وفق أعلى المعايير العالمية (Dumb UI + SRP + SSOT Custom Hook).
-  =============================================================================
-*/
+import { sanitizeAndVerifyOutboundUrl } from '../lib/outboundSecurity';
+import { isOwnerDevPortalEnabled } from '../lib/devSandboxGate';
 
 interface PublisherPortalViewProps {
   publishers: Publisher[];
   setPublishers: React.Dispatch<React.SetStateAction<Publisher[]>>;
   setVerificationQueue?: React.Dispatch<React.SetStateAction<VerificationQueueItem[]>>;
+  setAuditLogs?: React.Dispatch<React.SetStateAction<AuditLog[]>>;
   lang: Language;
+  onOpenPublisherLink?: (publisher: Publisher) => void;
+  navigationContext?: Record<string, unknown> | null;
+  onClearNavigationContext?: () => void;
+  onBackToHome?: () => void;
 }
 
 export const PublisherPortalView: React.FC<PublisherPortalViewProps> = ({
   publishers,
   setPublishers,
   setVerificationQueue,
+  setAuditLogs,
   lang,
+  onOpenPublisherLink,
+  navigationContext,
+  onClearNavigationContext,
+  onBackToHome,
 }) => {
   const t = translations[lang];
   const isAr = lang === 'ar';
+  const pDict = getPublisherDictionary(lang, isAr);
 
   const {
     authMode,
     setAuthMode,
     isPublisherLoggedIn,
     loggedInPublisher,
+    setLoggedInPublisher,
     loginIdentifier,
     setLoginIdentifier,
     loginAccessCode,
@@ -60,10 +68,12 @@ export const PublisherPortalView: React.FC<PublisherPortalViewProps> = ({
     handleUpdateFormField,
     showOwnerDevModal,
     setShowOwnerDevModal,
-    handleOwnerQuickLogin,
+    devBypassLoadingSector,
+    handleOwnerDevSectorEnter,
     handleLoginSubmit,
     handleSubmit,
     handleLogout,
+    emailAuth,
   } = usePublisherPortalLogic({
     publishers,
     setPublishers,
@@ -71,77 +81,206 @@ export const PublisherPortalView: React.FC<PublisherPortalViewProps> = ({
     lang,
   });
 
-  const stagesList = [
-    { key: 'stage1', title: t.stage1, desc: t.stage1Desc },
-    { key: 'stage2', title: t.stage2, desc: t.stage2Desc },
-    { key: 'stage3', title: t.stage3, desc: t.stage3Desc },
-    { key: 'stage4', title: t.stage4, desc: t.stage4Desc },
-    { key: 'stage5', title: t.stage5, desc: t.stage5Desc },
-    { key: 'stage6', title: t.stage6, desc: t.stage6Desc },
-    { key: 'stage7', title: t.stage7, desc: t.stage7Desc },
-    { key: 'stage8', title: t.stage8, desc: t.stage8Desc },
-  ];
+  const currentLiveChannel = activeChannel || loggedInPublisher;
+
+  const {
+    isEditModalOpen,
+    isSubmitting: isEditSubmitting,
+    openEditModal,
+    closeEditModal,
+    draft,
+    updateDraftField,
+    fieldErrors,
+    formError: editFormError,
+    feedbackBanner,
+    dismissFeedbackBanner,
+    liveChangedSensitiveFields,
+    pendingProposal,
+    latestProposal,
+    submitChannelEdit,
+    withdrawPendingProposal,
+  } = usePublisherChannelEdit({
+    activeChannel: currentLiveChannel,
+    publishers,
+    setPublishers,
+    onSyncSessionPublisher: setLoggedInPublisher,
+    setAuditLogs,
+    isAr,
+    lang,
+  });
+
+  const [pendingEditAfterLogin, setPendingEditAfterLogin] = useState(false);
+  useEffect(() => {
+    if (!navigationContext) return;
+    if (
+      navigationContext.source === 'settings_edit_profile' ||
+      navigationContext.openEditChannel === true
+    ) {
+      if (isPublisherLoggedIn && currentLiveChannel) {
+        openEditModal();
+      } else {
+        setPendingEditAfterLogin(true);
+        setAuthMode('LOGIN');
+      }
+      onClearNavigationContext?.();
+    }
+  }, [navigationContext, isPublisherLoggedIn, currentLiveChannel, openEditModal, setAuthMode, onClearNavigationContext]);
+
+  useEffect(() => {
+    if (pendingEditAfterLogin && isPublisherLoggedIn && currentLiveChannel) {
+      openEditModal();
+      setPendingEditAfterLogin(false);
+    }
+  }, [pendingEditAfterLogin, isPublisherLoggedIn, currentLiveChannel, openEditModal]);
+
+  const handleOpenDevModal = useCallback(() => setShowOwnerDevModal(true), [setShowOwnerDevModal]);
+  const handleCloseDevModal = useCallback(() => setShowOwnerDevModal(false), [setShowOwnerDevModal]);
+  const handleToggleLogin = useCallback(
+    () => setAuthMode((prev) => (prev === 'LOGIN' ? 'OVERVIEW' : 'LOGIN')),
+    [setAuthMode]
+  );
+  const handleCloseAuth = useCallback(() => setAuthMode('OVERVIEW'), [setAuthMode]);
+  const handleBackToLogin = useCallback(() => setAuthMode('LOGIN'), [setAuthMode]);
+  const handleOpenRegister = useCallback(() => {
+    setAuthMode('REGISTER');
+    setTimeout(() => {
+      document.getElementById('publisher-register-form')?.scrollIntoView({ behavior: 'smooth' });
+    }, 50);
+  }, [setAuthMode]);
+
+  const handleAddChannel = useCallback(() => {
+    const currentPub = activeChannel || loggedInPublisher;
+    if (!currentPub) return;
+    setFormData((prev) => ({
+      ...prev,
+      name: '',
+      externalUrl: '',
+      phone: currentPub.contactPhone || prev.phone,
+      email: currentPub.contactEmail || prev.email,
+      ownerIdentityId: currentPub.ownerIdentityId || currentPub.contactEmail || currentPub.contactPhone || currentPub.id,
+    }));
+    handleOpenRegister();
+  }, [activeChannel, handleOpenRegister, loggedInPublisher, setFormData]);
+
+  const handleOpenPreviewLink = useCallback(
+    (pub: Publisher) => {
+      const validation = sanitizeAndVerifyOutboundUrl(pub.externalUrl, pub.platform);
+      if (!validation.isValid || !validation.safeUrl) return;
+      if (onOpenPublisherLink) {
+        onOpenPublisherLink({ ...pub, externalUrl: validation.safeUrl });
+        return;
+      }
+      window.open(validation.safeUrl, '_blank', 'noopener,noreferrer');
+    },
+    [onOpenPublisherLink]
+  );
+
+  const handleOpenForgotPwd = useCallback(() => {
+    emailAuth.openForgotPassword(loginIdentifier.includes('@') ? loginIdentifier : '');
+  }, [emailAuth, loginIdentifier]);
+
+  const handleEditFormSubmit = useCallback(
+    (e: React.FormEvent) => {
+      e.preventDefault();
+      void submitChannelEdit();
+    },
+    [submitChannelEdit]
+  );
 
   return (
     <div className="space-y-8">
-      {/* 1. Sovereign Publisher Entry Header Card */}
       <PublisherHeaderEntryCard
         isAr={isAr}
         lang={lang}
         authMode={authMode}
-        onOpenOwnerDevModal={() => setShowOwnerDevModal(true)}
-        onToggleLogin={() => setAuthMode((prev) => (prev === 'LOGIN' ? 'OVERVIEW' : 'LOGIN'))}
-        onOpenRegister={() => {
-          setAuthMode('REGISTER');
-          setTimeout(() => {
-            const formElem = document.getElementById('publisher-register-form');
-            if (formElem) formElem.scrollIntoView({ behavior: 'smooth' });
-          }, 50);
-        }}
+        isLoggedIn={isPublisherLoggedIn}
+        onOpenOwnerDevModal={isOwnerDevPortalEnabled() ? handleOpenDevModal : undefined}
+        onToggleLogin={handleToggleLogin}
+        onLogout={handleLogout}
+        onBackToHome={onBackToHome}
+        onOpenRegister={handleOpenRegister}
       />
 
-      {/* 2. Active Publisher Session Banner & Live Reference Card if Logged In */}
+      {loginSuccessMsg && authMode !== 'LOGIN' && (
+        <div
+          role="status"
+          className="rounded-xl p-3.5 border border-emerald-500/40 bg-emerald-950/60 text-emerald-200 text-xs font-bold flex items-center gap-2 animate-fade-in"
+        >
+          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+          <span>{loginSuccessMsg}</span>
+        </div>
+      )}
+
       {isPublisherLoggedIn && loggedInPublisher && (
         <div className="space-y-4">
           <PublisherSessionBanner
             isAr={isAr}
             lang={lang}
-            publisher={activeChannel || loggedInPublisher}
+            publisher={currentLiveChannel!}
             publisherChannels={publisherChannels}
             onSelectChannel={setActiveChannel}
-            onAddChannel={() => {
-              const currentPub = activeChannel || loggedInPublisher;
-              setFormData((prev) => ({
-                ...prev,
-                name: '',
-                externalUrl: '',
-                phone: currentPub.contactPhone || prev.phone,
-                email: currentPub.contactEmail || prev.email,
-                ownerIdentityId: currentPub.ownerIdentityId || currentPub.contactEmail || currentPub.contactPhone || currentPub.id,
-              }));
-              setAuthMode('REGISTER');
-              setTimeout(() => {
-                const formElem = document.getElementById('publisher-register-form');
-                if (formElem) formElem.scrollIntoView({ behavior: 'smooth' });
-              }, 50);
-            }}
+            onEditChannel={openEditModal}
+            hasPendingProposal={Boolean(pendingProposal)}
+            onAddChannel={handleAddChannel}
             onLogout={handleLogout}
           />
 
-          {/* معاينة البطاقة المرجعية الحية لقناة الناشر (Live Reference Card Preview) */}
+          {feedbackBanner && (
+            <div
+              className={`rounded-xl p-3.5 border text-xs flex items-center justify-between gap-3 ${
+                feedbackBanner.type === 'SUCCESS'
+                  ? 'bg-emerald-950/60 border-emerald-500/40 text-emerald-200'
+                  : 'bg-amber-950/50 border-amber-500/40 text-amber-200'
+              }`}
+              role="status"
+            >
+              <div className="flex items-center gap-2">
+                {feedbackBanner.type === 'SUCCESS' ? (
+                  <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                ) : (
+                  <Clock className="w-4 h-4 text-amber-400 shrink-0" />
+                )}
+                <span>{feedbackBanner.message}</span>
+              </div>
+              <button
+                type="button"
+                onClick={dismissFeedbackBanner}
+                className="text-slate-400 hover:text-white cursor-pointer"
+                aria-label={pDict.dismissAria}
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          )}
+
+          {!feedbackBanner && latestProposal && latestProposal.status !== 'PENDING' && latestProposal.reviewerNotes && (
+            <div
+              className={`rounded-xl p-3 border text-xs flex items-center justify-between gap-2 ${
+                latestProposal.status === 'APPROVED'
+                  ? 'bg-emerald-950/40 border-emerald-500/30 text-emerald-200'
+                  : 'bg-rose-950/40 border-rose-500/30 text-rose-200'
+              }`}
+            >
+              <span>
+                <strong>
+                  {latestProposal.status === 'APPROVED'
+                    ? pDict.lastProposalApprovedPrefix
+                    : pDict.lastProposalRejectedPrefix}{' '}
+                </strong>
+                {latestProposal.reviewerNotes}
+              </span>
+            </div>
+          )}
+
           <div className="space-y-2">
             <div className="flex items-center justify-between px-1">
               <h3 className="text-xs font-bold text-slate-300 flex items-center gap-2">
                 <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-                <span>
-                  {t.liveCardPreviewTitle || (isAr
-                    ? 'معاينة البطاقة المرجعية لقناتك في المنصة (كما تظهر للداعمين):'
-                    : 'Live Channel Reference Card (As seen by supporters):')}
-                </span>
+                <span>{t.liveCardPreviewTitle || pDict.livePreviewTitleFallback}</span>
               </h3>
               <div className="flex items-center gap-2">
                 <span className="text-[11px] text-emerald-400 font-mono font-bold">
-                  {t.realtimeSsotBadge || (isAr ? 'تحديث لحظي محايد' : 'Real-time SSOT')}
+                  {t.realtimeSsotBadge || pDict.realtimeSsotFallback}
                 </span>
                 <HelpTooltip id="cqm-pub-preview-btn" helpKey="pubPreview" lang={lang} accent="amber" />
               </div>
@@ -152,62 +291,71 @@ export const PublisherPortalView: React.FC<PublisherPortalViewProps> = ({
               variant="spotlight"
               lang={lang}
               isAr={isAr}
-              onOpenPublisherLink={(pub) => {
-                if (pub.externalUrl) {
-                  window.open(pub.externalUrl, '_blank', 'noopener,noreferrer');
-                }
-              }}
+              onOpenPublisherLink={handleOpenPreviewLink}
             />
           </div>
         </div>
       )}
 
-      {/* 3. Interactive Login Form Box */}
-      {authMode === 'LOGIN' && !isPublisherLoggedIn && (
-        <PublisherLoginForm
-          isAr={isAr}
+      {(emailAuth.pendingVerification || emailAuth.forgotStep !== 'NONE') ? (
+        <PublisherEmailAuthGate
           lang={lang}
-          loginIdentifier={loginIdentifier}
-          loginAccessCode={loginAccessCode}
-          loginError={loginError}
-          loginSuccessMsg={loginSuccessMsg}
-          onLoginIdentifierChange={setLoginIdentifier}
-          onLoginAccessCodeChange={setLoginAccessCode}
-          onClose={() => setAuthMode('OVERVIEW')}
-          onOwnerQuickLogin={handleOwnerQuickLogin}
-          onSubmit={handleLoginSubmit}
+          emailAuth={emailAuth}
+          onBackToLogin={handleBackToLogin}
+          onBackToHome={onBackToHome}
         />
+      ) : (
+        <>
+          {authMode === 'LOGIN' && !isPublisherLoggedIn && (
+            <PublisherLoginForm
+              isAr={isAr}
+              lang={lang}
+              loginIdentifier={loginIdentifier}
+              loginAccessCode={loginAccessCode}
+              loginError={loginError}
+              loginSuccessMsg={loginSuccessMsg}
+              isSubmitting={isSubmitting}
+              onLoginIdentifierChange={setLoginIdentifier}
+              onLoginAccessCodeChange={setLoginAccessCode}
+              onClose={handleCloseAuth}
+              onForgotPassword={handleOpenForgotPwd}
+              onBackToHome={onBackToHome}
+              onSubmit={handleLoginSubmit}
+            />
+          )}
+
+          {authMode === 'REGISTER' && (
+            <PublisherRegisterForm
+              isAr={isAr}
+              isNewAccount={!isPublisherLoggedIn}
+              lang={lang}
+              formData={formData}
+              submittedSuccess={submittedSuccess}
+              formError={formError}
+              isSubmitting={isSubmitting}
+              registerPublisherTitle={t.registerPublisherTitle}
+              officialDataForVerification={t.officialDataForVerification}
+              successSubmitMessage={t.successSubmitMessage}
+              publisherNameInput={t.publisherNameInput}
+              locationInput={t.locationInput}
+              platformSelect={t.platformSelect}
+              categorySelect={t.categorySelect}
+              externalUrlInput={t.externalUrlInput}
+              phoneInput={t.phoneInput}
+              emailInput={t.emailInput}
+              descriptionInput={t.descriptionInput}
+              submitApplication={t.submitApplication}
+              onUpdateField={handleUpdateFormField}
+              onClose={handleCloseAuth}
+              onBackToHome={onBackToHome}
+              onSubmit={handleSubmit}
+              existingChannelsCount={publisherChannels?.length || 0}
+              sessionContact={isPublisherLoggedIn ? { email: currentLiveChannel?.contactEmail, phone: currentLiveChannel?.contactPhone } : undefined}
+            />
+          )}
+        </>
       )}
 
-      {/* 4. Register New Channel Form (Focused display when authMode === 'REGISTER') */}
-      {authMode === 'REGISTER' && (
-        <PublisherRegisterForm
-          isAr={isAr}
-          lang={lang}
-          formData={formData}
-          submittedSuccess={submittedSuccess}
-          formError={formError}
-          isSubmitting={isSubmitting}
-          registerPublisherTitle={t.registerPublisherTitle}
-          officialDataForVerification={t.officialDataForVerification}
-          successSubmitMessage={t.successSubmitMessage}
-          publisherNameInput={t.publisherNameInput}
-          locationInput={t.locationInput}
-          platformSelect={t.platformSelect}
-          categorySelect={t.categorySelect}
-          externalUrlInput={t.externalUrlInput}
-          phoneInput={t.phoneInput}
-          emailInput={t.emailInput}
-          descriptionInput={t.descriptionInput}
-          submitApplication={t.submitApplication}
-          onUpdateField={handleUpdateFormField}
-          onClose={() => setAuthMode('OVERVIEW')}
-          onSubmit={handleSubmit}
-          existingChannelsCount={publisherChannels?.length || 0}
-        />
-      )}
-
-      {/* 5. Overview Cards & Widgets (Adaptive Lifecycle Nomenclature based on entityType) */}
       {authMode !== 'REGISTER' && (
         <PublisherLifecyclePipeline
           lifecycleTitle={t.lifecycleTitle}
@@ -218,12 +366,32 @@ export const PublisherPortalView: React.FC<PublisherPortalViewProps> = ({
         />
       )}
 
-      {/* 8. Project Owner Dev Quick Bypass Modal */}
-      {showOwnerDevModal && (
+      {isOwnerDevPortalEnabled() && showOwnerDevModal && (
         <PublisherOwnerDevModal
           isAr={isAr}
-          onClose={() => setShowOwnerDevModal(false)}
-          onSelectPersona={handleOwnerQuickLogin}
+          lang={lang}
+          loadingSector={devBypassLoadingSector}
+          onClose={handleCloseDevModal}
+          onSelectSector={handleOwnerDevSectorEnter}
+        />
+      )}
+
+      {currentLiveChannel && (
+        <PublisherChannelEditModal
+          isOpen={isEditModalOpen}
+          isAr={isAr}
+          lang={lang}
+          isSubmitting={isEditSubmitting}
+          channel={currentLiveChannel}
+          draft={draft}
+          fieldErrors={fieldErrors}
+          formError={editFormError}
+          changedSensitiveFields={liveChangedSensitiveFields}
+          pendingProposal={pendingProposal}
+          onUpdateField={updateDraftField}
+          onWithdrawProposal={withdrawPendingProposal}
+          onClose={closeEditModal}
+          onSubmit={handleEditFormSubmit}
         />
       )}
     </div>

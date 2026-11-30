@@ -12,7 +12,8 @@ import {
   Trash2,
   Tv,
 } from 'lucide-react';
-import { Publisher, PublisherCardProps, isGodfatherSponsorship } from '../../types';
+import { Language, Publisher, PublisherCardProps, isGodfatherSponsorship } from '../../types';
+import { translations } from '../../lib/i18n';
 import { calculateMonetizationProgress } from '../../lib/monetizationEngine';
 import { getCrisisNatureDefinition, getVolunteerDomainDefinition, getIndividualDomainDefinition } from '../../lib/geoData';
 import { getPlatformIcon } from '../../lib/platformIcons';
@@ -26,6 +27,7 @@ export type SupporterAccountChannelCardProps = PublisherCardProps;
 export const SupporterAccountChannelCard: React.FC<SupporterAccountChannelCardProps> = React.memo(({
   pub: rawPub,
   publisher,
+  lang,
   isAr = true,
   isFrozen = false,
   onOpen,
@@ -37,6 +39,11 @@ export const SupporterAccountChannelCard: React.FC<SupporterAccountChannelCardPr
 }) => {
   const pub = (rawPub || publisher) as Publisher;
   if (!pub) return null;
+
+  const resolvedLang: Language = lang || (isAr ? 'ar' : 'en');
+  const t = translations[resolvedLang] || translations.en;
+  const isSponsorMode = Boolean(onSendGuidance || onCancelSponsorship);
+  const isWatchDisabled = !isSponsorMode && isFrozen;
 
   const progress = React.useMemo(() => calculateMonetizationProgress(pub, 75), [pub]);
   const isGodfather = React.useMemo(() => isGodfatherSponsorship(pub), [pub]);
@@ -90,7 +97,7 @@ export const SupporterAccountChannelCard: React.FC<SupporterAccountChannelCardPr
             <div>
               <div className="flex items-center gap-2 flex-wrap">
                 <h4 className="text-sm font-black text-white line-clamp-1">{pub.name}</h4>
-                {(pub.isGazaPilot || pub.verificationLevel === 'PLATINUM' || (pub.fairScore && pub.fairScore >= 80)) && (
+                {isSponsorMode && (pub.isGazaPilot || pub.verificationLevel === 'PLATINUM' || (pub.fairScore && pub.fairScore >= 80)) && (
                   <span
                     className="inline-flex items-center gap-1 text-[9px] font-extrabold px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/30"
                     title={isAr ? 'قناة مكفولة وتتلقى توجيهاً من المشاهير في قطاع الياسمين' : 'Adopted in Jasmine Sector by Public Figures'}
@@ -99,7 +106,7 @@ export const SupporterAccountChannelCard: React.FC<SupporterAccountChannelCardPr
                     <span>{isAr ? 'مكفولة بالياسمين' : 'Jasmine Adopted'}</span>
                   </span>
                 )}
-                {(onSendGuidance || onCancelSponsorship) && (
+                {isSponsorMode && (
                   isGodfather ? (
                     <span className="bg-amber-500/15 text-amber-300 text-[9px] px-2 py-0.5 rounded-md border border-amber-500/30 font-bold flex items-center gap-1">
                       <Crown className="w-2.5 h-2.5 text-amber-400 shrink-0" />
@@ -228,8 +235,8 @@ export const SupporterAccountChannelCard: React.FC<SupporterAccountChannelCardPr
             {pub.monetizationNeedsNote || (isAr ? 'القناة قريبة من كسر شروط التسييل والاعتماد على دخلها المستقل.' : 'Channel is close to independent monetization.')}
           </p>
 
-          {/* Adoption Goal Callout */}
-          {pub.adoptionGoalText && (
+          {/* Adoption Goal Callout (Sponsor Mode Only) */}
+          {isSponsorMode && pub.adoptionGoalText && (
             <div className="mt-2 pt-2 border-t border-slate-800/80 text-[11px] leading-snug">
               <span className="font-bold text-amber-300 block mb-0.5">
                 {isAr ? 'هدف التبني الإنساني المكفول:' : 'Sponsored Adoption Goal:'}
@@ -281,10 +288,20 @@ export const SupporterAccountChannelCard: React.FC<SupporterAccountChannelCardPr
             <button
               type="button"
               onClick={handleCardOpen}
-              className="flex-1 min-w-[140px] bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-black py-2.5 px-3 rounded-xl text-xs text-center transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow active:scale-95"
+              disabled={isWatchDisabled}
+              title={isWatchDisabled ? t.csCardFrozenWatchDisabled : undefined}
+              className={`flex-1 min-w-[140px] font-black py-2.5 px-3 rounded-xl text-xs text-center transition-all flex items-center justify-center gap-1.5 shadow ${
+                isWatchDisabled
+                  ? 'bg-slate-800 text-slate-400 border border-slate-700 cursor-not-allowed opacity-70'
+                  : 'bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white cursor-pointer active:scale-95'
+              }`}
             >
               <ExternalLink className="w-3.5 h-3.5 shrink-0" />
-              <span>{isAr ? `مشاهدة على ${pub.platform || 'المنصة'}` : `Watch on ${pub.platform || 'Platform'}`}</span>
+              <span>
+                {isWatchDisabled
+                  ? t.csCardFrozenWatchDisabled
+                  : (isAr ? `مشاهدة على ${pub.platform || 'المنصة'}` : `Watch on ${pub.platform || 'Platform'}`)}
+              </span>
             </button>
 
             {/* 2. Freeze / Unfreeze Support Toggle */}

@@ -2,7 +2,7 @@ import React from 'react';
 import { BookOpen, Compass, Home, Radio, Sparkles } from 'lucide-react';
 
 import { Language, UserRole } from '../../types';
-import { canAccessTab } from '../../lib/roleGuard';
+import { isGeneralMobileMoreTabActive } from '../../lib/headerNavigationUtils';
 
 export interface GeneralMobileNavProps {
   currentTab: string;
@@ -20,9 +20,7 @@ export const GeneralMobileNav: React.FC<GeneralMobileNavProps> = React.memo(({
   role = 'SUPPORTER',
 }) => {
   const isAr = lang === 'ar';
-  const isMoreActive =
-    ['raeda', 'publisher', 'supporter', 'analytics'].includes(currentTab) ||
-    (['admin', 'errors'].includes(currentTab) && canAccessTab(currentTab, role));
+  const isMoreActive = isGeneralMobileMoreTabActive(currentTab, role);
 
   return (
     <nav
@@ -31,6 +29,7 @@ export const GeneralMobileNav: React.FC<GeneralMobileNavProps> = React.memo(({
     >
       <button
         type="button"
+        aria-current={currentTab === 'home' ? 'page' : undefined}
         onClick={() => setCurrentTab('home')}
         className={`flex-1 flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-xl transition-all duration-200 min-h-[44px] min-w-[44px] touch-manipulation active:scale-95 ${
           currentTab === 'home'
@@ -44,6 +43,7 @@ export const GeneralMobileNav: React.FC<GeneralMobileNavProps> = React.memo(({
 
       <button
         type="button"
+        aria-current={currentTab === 'core' ? 'page' : undefined}
         onClick={() => setCurrentTab('core')}
         className={`flex-1 flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-xl transition-all duration-200 min-h-[44px] min-w-[44px] touch-manipulation active:scale-95 ${
           currentTab === 'core'
@@ -57,6 +57,7 @@ export const GeneralMobileNav: React.FC<GeneralMobileNavProps> = React.memo(({
 
       <button
         type="button"
+        aria-current={currentTab === 'jasmine' ? 'page' : undefined}
         onClick={() => setCurrentTab('jasmine')}
         className={`flex-1 flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-xl transition-all duration-200 min-h-[44px] min-w-[44px] touch-manipulation active:scale-95 ${
           currentTab === 'jasmine'
@@ -70,6 +71,7 @@ export const GeneralMobileNav: React.FC<GeneralMobileNavProps> = React.memo(({
 
       <button
         type="button"
+        aria-current={currentTab === 'dalal' ? 'page' : undefined}
         onClick={() => setCurrentTab('dalal')}
         className={`flex-1 flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-xl transition-all duration-200 min-h-[44px] min-w-[44px] touch-manipulation active:scale-95 ${
           currentTab === 'dalal'

@@ -58,7 +58,6 @@ function notifMatchesSession(n: ServerNotifRecord, session: VerifiedTokenPayload
   const target = n.targetRole || 'ALL';
   if (target === 'ALL' || target === session.role) return true;
   if (session.role === 'CELEBRITY' && target === 'SPONSOR') return true;
-  if (session.role === 'CONTENT_SUPPORTER' && target === 'SUPPORTER') return true;
   if (session.role === 'ADMIN' && target === 'SYSTEM') return true;
   return false;
 }
@@ -75,7 +74,7 @@ function notifOwnedBySession(n: ServerNotifRecord, session: VerifiedTokenPayload
   if (session.role === 'ADMIN') return target === 'ADMIN' || target === 'SYSTEM';
   if (session.role === 'AUDITOR') return target === 'AUDITOR';
   if (session.role === 'CELEBRITY') return target === 'SPONSOR' || target === 'CELEBRITY';
-  if (session.role === 'CONTENT_SUPPORTER') return target === 'SUPPORTER' || target === 'CONTENT_SUPPORTER';
+  if (session.role === 'CONTENT_SUPPORTER') return target === 'CONTENT_SUPPORTER';
   return target === session.role;
 }
 
@@ -83,7 +82,6 @@ function canPushForTargetRole(sessionRole: string, requestedTargetRole: string):
   if (sessionRole === 'ADMIN') return true;
   if (requestedTargetRole === sessionRole) return true;
   if (sessionRole === 'CELEBRITY' && requestedTargetRole === 'SPONSOR') return true;
-  if (sessionRole === 'CONTENT_SUPPORTER' && requestedTargetRole === 'SUPPORTER') return true;
   return false;
 }
 

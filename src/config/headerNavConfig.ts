@@ -3,8 +3,10 @@ import {
   Award,
   BarChart3,
   BookOpen,
+  Crown,
   FileText,
   Home,
+  LogIn,
   Radio,
   ShieldAlert,
   ShieldCheck,
@@ -62,6 +64,15 @@ export interface SecondarySectorMeta {
   parentTab: 'home' | 'core';
   parentLabelAr: string;
   parentLabelEn: string;
+  icon: React.ComponentType<{ className?: string }>;
+  color: 'emerald' | 'blue' | 'amber' | 'purple' | 'cyan' | 'rose';
+}
+
+export interface MobileExtraPortalTab {
+  tab: string;
+  labelKey?: keyof TranslationSchema;
+  labelAr: string;
+  labelEn: string;
   icon: React.ComponentType<{ className?: string }>;
   color: 'emerald' | 'blue' | 'amber' | 'purple' | 'cyan' | 'rose';
 }
@@ -137,8 +148,28 @@ export const PRIMARY_NAV_TABS: NavTabConfig[] = [
   { id: 'header-nav-home', tab: 'home', labelKey: 'navHome', labelAr: 'الرئيسية', labelEn: 'Home', icon: Home, color: 'emerald' },
   { id: 'header-nav-core-sector', tab: 'core', labelKey: 'navCore', badgeKey: 'navDirectoryBadge', labelAr: 'المنصة الأساسية', labelEn: 'Core Platform', badgeAr: 'شريان الدليل', badgeEn: 'Directory', icon: Radio, color: 'emerald', hasPulse: true },
   { id: 'header-nav-supporter-sector', tab: 'supporter', matchTabs: ['supporter', 'celebrityCovenant', 'celebrity'], labelKey: 'navSponsorship', badgeKey: 'navSponsorshipBadge', labelAr: 'قطاع المتبني والكفيل', labelEn: 'Sponsorship Sector', badgeAr: 'شريان الكفالة', badgeEn: 'Sponsorship', icon: ShieldCheck, color: 'blue' },
-  { id: 'header-nav-content-supporter-sector', tab: 'contentSupporter', matchTabs: ['contentSupporter', 'contentSupporterRegister'], labelKey: 'navSupporter', badgeKey: 'navSupporterBadge', labelAr: 'بوابة الداعم الإنساني', labelEn: 'Supporter Portal', badgeAr: 'شريان الإسناد', badgeEn: 'Cockpit', icon: Award, color: 'amber', hasCounter: true },
+  { id: 'header-nav-content-supporter-sector', tab: 'contentSupporter', matchTabs: ['contentSupporter', 'contentSupporterRegister'], labelKey: 'navSupporter', badgeKey: 'navSupporterBadge', labelAr: 'بوابة الداعم الإنساني', labelEn: 'Content Supporter Portal', badgeAr: 'شريان الإسناد', badgeEn: 'Cockpit', icon: Award, color: 'amber', hasCounter: true },
   { id: 'header-nav-publisher-sector', tab: 'publisher', labelKey: 'navPublisher', labelAr: 'بوابة الناشر وصناع المحتوى', labelEn: 'Publisher & Creators Portal', icon: FileText, color: 'purple' },
-  { id: 'header-nav-errors-sector', tab: 'errors', labelKey: 'navErrors', labelAr: 'قاموس الأخطاء السيادي', labelEn: 'SSOT Error Dictionary', icon: BookOpen, color: 'amber', requiredRoles: ['ADMIN', 'AUDITOR'] },
-  { id: 'header-nav-admin-sector', tab: 'admin', labelKey: 'navAdmin', labelAr: 'الحوكمة والإدارة', labelEn: 'Admin Operations', icon: ShieldAlert, color: 'rose', requiredRoles: ['ADMIN'] },
+];
+
+export const RESTRICTED_ADMIN_SECTOR_TABS: readonly NavTabConfig[] = [
+  { id: 'admin-sector-errors', tab: 'errors', labelKey: 'navErrors', labelAr: 'قاموس الأخطاء السيادي', labelEn: 'SSOT Error Dictionary', icon: BookOpen, color: 'amber', requiredRoles: ['ADMIN', 'AUDITOR'] },
+  { id: 'admin-sector-governance', tab: 'admin', labelKey: 'navAdmin', labelAr: 'الحوكمة والإدارة', labelEn: 'Admin Operations', icon: ShieldAlert, color: 'rose', requiredRoles: ['ADMIN'] },
+];
+
+export const MOBILE_EXTRA_PORTAL_TABS: readonly MobileExtraPortalTab[] = [
+  {
+    tab: 'contentSupporterRegister',
+    labelAr: 'دخول / فتح حساب داعم',
+    labelEn: 'Supporter Login / Register',
+    icon: LogIn,
+    color: 'amber',
+  },
+  {
+    tab: 'celebrityCovenant',
+    labelAr: 'ميثاق الكفيل والمتبني',
+    labelEn: 'Sovereign Covenant',
+    icon: Crown,
+    color: 'amber',
+  },
 ];

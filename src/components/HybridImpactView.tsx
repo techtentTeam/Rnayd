@@ -1,25 +1,39 @@
 import React, { useMemo } from 'react';
-import { ArrowRight, Award, ExternalLink, Heart, LineChart, Sparkles, Users } from 'lucide-react';
+import { ArrowRight, Award, Check, ExternalLink, Heart, LineChart, Plus, Sparkles, Users } from 'lucide-react';
 import { Publisher, SupporterAction, Language } from '../types';
 import { useImpactAnalytics } from '../hooks/useImpactAnalytics';
 
 import { motion } from 'framer-motion';
 import { HelpTooltip } from './common/HelpTooltip';
+import { sanitizeAndVerifyOutboundUrl } from '../lib/outboundSecurity';
+import { normalizeChannelId } from '../lib/supporterStorageSync';
+import { translations } from '../lib/i18n';
 
 interface HybridImpactViewProps {
   publishers: Publisher[];
   supporterActions: SupporterAction[];
   lang: Language;
   setCurrentTab: (tab: string) => void;
+  onOpenPublisherLink?: (publisher: Publisher) => void;
+  supportedChannelIds?: string[];
+  onToggleSupport?: (publisherId: string) => void;
 }
 
 export const HybridImpactView: React.FC<HybridImpactViewProps> = ({
   publishers,
   supporterActions,
   lang,
-  setCurrentTab
+  setCurrentTab,
+  onOpenPublisherLink,
+  supportedChannelIds = [],
+  onToggleSupport,
 }) => {
   const isAr = lang === 'ar';
+  const t = translations[lang] || translations.ar;
+  const supportedSet = useMemo(
+    () => new Set(supportedChannelIds.map((id) => normalizeChannelId(id))),
+    [supportedChannelIds]
+  );
   
   const { handleShareImpact } = useImpactAnalytics(supporterActions);
   
@@ -33,6 +47,16 @@ export const HybridImpactView: React.FC<HybridImpactViewProps> = ({
   const userPublishers = useMemo(() => {
     return publishers.filter(p => interactedPublisherIds.has(p.id));
   }, [publishers, interactedPublisherIds]);
+
+  // 2. Derive Sector Pulse based on user's interactions (Hook safely above early return)
+  const dominantCategory = useMemo(() => {
+    const counts: Record<string, number> = {};
+    userPublishers.forEach(p => {
+      counts[p.category] = (counts[p.category] || 0) + 1;
+    });
+    const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+    return sorted[0]?.[0] || 'GENERAL';
+  }, [userPublishers]);
 
   // If user hasn't supported anyone yet, show soft zero-coercion state
   if (userPublishers.length === 0) {
@@ -61,16 +85,6 @@ export const HybridImpactView: React.FC<HybridImpactViewProps> = ({
       </div>
     );
   }
-
-  // 2. Derive Sector Pulse based on user's interactions
-  const dominantCategory = useMemo(() => {
-    const counts: Record<string, number> = {};
-    userPublishers.forEach(p => {
-      counts[p.category] = (counts[p.category] || 0) + 1;
-    });
-    const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
-    return sorted[0]?.[0] || 'GENERAL';
-  }, [userPublishers]);
 
   const sectorPublishers = publishers.filter(p => p.category === dominantCategory);
   const sectorTotalVisits = sectorPublishers.reduce((sum, p) => sum + p.totalVisitsFromPlatform, 0);
@@ -119,8 +133,14 @@ export const HybridImpactView: React.FC<HybridImpactViewProps> = ({
               transition={{ delay: idx * 0.1 }}
               key={pub.id}
               onClick={() => {
-                // Soft redirect to original channel to see the story
-                if(pub.externalUrl) window.open(pub.externalUrl, '_blank', 'noopener,noreferrer');
+                if (onOpenPublisherLink) {
+                  onOpenPublisherLink(pub);
+                  return;
+                }
+                const validation = sanitizeAndVerifyOutboundUrl(pub.externalUrl, pub.platform);
+                if (validation.isValid && validation.safeUrl) {
+                  window.open(validation.safeUrl, '_blank', 'noopener,noreferrer');
+                }
               }}
               className="group cursor-pointer bg-slate-900 hover:bg-slate-800/80 border border-slate-800 hover:border-emerald-500/30 rounded-2xl p-5 transition-all shadow-sm"
             >
@@ -137,8 +157,41 @@ export const HybridImpactView: React.FC<HybridImpactViewProps> = ({
                     </span>
                   </div>
                 </div>
-                <div className="w-8 h-8 rounded-full bg-slate-950 flex items-center justify-center border border-slate-800 group-hover:bg-emerald-500/10 group-hover:border-emerald-500/20 transition-colors">
-                  <ExternalLink className="w-4 h-4 text-slate-400 group-hover:text-emerald-400" />
+                <div className="flex items-center gap-2 shrink-0">
+                  {onToggleSupport && (() => {
+                    const isSupported = supportedSet.has(normalizeChannelId(pub.id));
+                    return (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onToggleSupport(pub.id);
+                        }}
+                        aria-label={isSupported ? t.removeSupporterAccountTooltip : t.addSupporterAccountTooltip}
+                        title={isSupported ? t.removeSupporterAccountTooltip : t.addSupporterAccountTooltip}
+                        className={`px-2.5 py-1.5 rounded-xl text-xs font-bold border transition flex items-center gap-1 cursor-pointer ${
+                          isSupported
+                            ? 'bg-emerald-950/80 hover:bg-rose-950/80 hover:border-rose-500/50 hover:text-rose-300 text-emerald-300 border-emerald-500/60'
+                            : 'bg-slate-800 hover:bg-slate-700 text-emerald-400 border-emerald-500/30'
+                        }`}
+                      >
+                        {isSupported ? (
+                          <>
+                            <Check className="w-3.5 h-3.5 shrink-0 text-emerald-300" />
+                            <span>{isAr ? 'في حسابك' : 'In Account'}</span>
+                          </>
+                        ) : (
+                          <>
+                            <Plus className="w-3.5 h-3.5 shrink-0" />
+                            <span>{isAr ? 'دعم القناة' : 'Support'}</span>
+                          </>
+                        )}
+                      </button>
+                    );
+                  })()}
+                  <div className="w-8 h-8 rounded-full bg-slate-950 flex items-center justify-center border border-slate-800 group-hover:bg-emerald-500/10 group-hover:border-emerald-500/20 transition-colors">
+                    <ExternalLink className="w-4 h-4 text-slate-400 group-hover:text-emerald-400" />
+                  </div>
                 </div>
               </div>
               

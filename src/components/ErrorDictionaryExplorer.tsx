@@ -123,7 +123,11 @@ export const ErrorDictionaryExplorer: React.FC<ErrorDictionaryExplorerProps> = R
       if (searchTerm.trim()) url.searchParams.set('sov_q', searchTerm.trim());
       else url.searchParams.delete('sov_q');
 
-      window.history.replaceState({}, '', url.toString());
+      const preservedState =
+        window.history.state && typeof window.history.state === 'object'
+          ? { ...(window.history.state as Record<string, unknown>), tab: 'errors' }
+          : { tab: 'errors' };
+      window.history.replaceState(preservedState, '', url.toString());
     } catch {
       // Ignore if in restricted environment
     }

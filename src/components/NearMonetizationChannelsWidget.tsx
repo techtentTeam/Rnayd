@@ -6,12 +6,16 @@ import { Publisher, Language } from '../types';
 import { useNearMonetizationChannels } from '../hooks/useNearMonetizationChannels';
 import { UnifiedPublisherCard } from './UnifiedPublisherCard';
 
+import { normalizeChannelId } from '../lib/supporterStorageSync';
+
 interface NearMonetizationChannelsWidgetProps {
   publishers: Publisher[];
   lang: Language;
   onOpenPublisherLink: (pub: Publisher) => void;
   onNavigateToNearMonetizationInCore?: () => void;
   onViewPublisherInCore?: (pubId: string) => void;
+  supportedChannelIds?: string[];
+  onToggleSupport?: (publisherId: string) => void;
 }
 
 export const NearMonetizationChannelsWidget: React.FC<NearMonetizationChannelsWidgetProps> = ({
@@ -20,12 +24,18 @@ export const NearMonetizationChannelsWidget: React.FC<NearMonetizationChannelsWi
   onOpenPublisherLink,
   onNavigateToNearMonetizationInCore,
   onViewPublisherInCore,
+  supportedChannelIds = [],
+  onToggleSupport,
 }) => {
   const isAr = lang === 'ar';
   const ArrowIcon = isAr ? ArrowLeft : ArrowRight;
 
   // Filter channels using sovereign hook
   const nearChannels = useNearMonetizationChannels(publishers);
+  const supportedSet = React.useMemo(
+    () => new Set(supportedChannelIds.map((id) => normalizeChannelId(id))),
+    [supportedChannelIds]
+  );
 
   if (nearChannels.length === 0) return null;
 
@@ -83,6 +93,8 @@ export const NearMonetizationChannelsWidget: React.FC<NearMonetizationChannelsWi
             publisher={pub}
             lang={lang}
             isAr={isAr}
+            isSupported={supportedSet.has(normalizeChannelId(pub.id))}
+            onSupportChannel={onToggleSupport}
             onOpenPublisherLink={onOpenPublisherLink}
             onViewPublisherInCore={onViewPublisherInCore}
           />

@@ -210,7 +210,7 @@ export function syncFiltersToUrl(paramsMap: Record<string, string | null | undef
     const currentSearch = window.location.search.replace(/^\?/, '');
     if (nextSearch !== currentSearch) {
       const nextUrl = nextSearch ? `${url.pathname}?${nextSearch}` : url.pathname;
-      window.history.replaceState(null, '', nextUrl);
+      window.history.replaceState(window.history.state, '', nextUrl);
     }
   } catch {
     // Graceful fallback

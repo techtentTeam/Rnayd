@@ -6,19 +6,33 @@ import { translations, isRTL } from '../lib/i18n';
 import { OutboundNoticeModal } from './common/OutboundNoticeModal';
 import { UnifiedPublisherCard } from './UnifiedPublisherCard';
 import { CognitiveHelpButton } from './common/CognitiveHelpButton';
+import { normalizeChannelId } from '../lib/supporterStorageSync';
 
 interface DalalSectorViewProps {
   setCurrentTab?: (tab: string, context?: Record<string, unknown>) => void;
   channels: DalalTransitionChannel[];
   lang: Language;
   onOpenPublisherLink?: (publisher: Publisher) => void;
+  supportedChannelIds?: string[];
+  onToggleSupport?: (publisherId: string) => void;
 }
 
-export const DalalSectorView: React.FC<DalalSectorViewProps> = ({ channels, lang, setCurrentTab, onOpenPublisherLink }) => {
+export const DalalSectorView: React.FC<DalalSectorViewProps> = ({
+  channels,
+  lang,
+  setCurrentTab,
+  onOpenPublisherLink,
+  supportedChannelIds = [],
+  onToggleSupport,
+}) => {
   const t = translations[lang] || translations.ar;
   const isAr = lang === 'ar';
   const rtl = isRTL(lang);
   const [activeOutboundPublisher, setActiveOutboundPublisher] = useState<Publisher | null>(null);
+  const supportedSet = useMemo(
+    () => new Set(supportedChannelIds.map((id) => normalizeChannelId(id))),
+    [supportedChannelIds]
+  );
 
   const cqmLabels = useMemo(
     () => ({
@@ -41,7 +55,7 @@ export const DalalSectorView: React.FC<DalalSectorViewProps> = ({ channels, lang
       category: channel.category as any,
       subscribersCount: String(channel.growthTargetVisits),
       avatar: channel.avatar,
-      location: 'فلسطين',
+      location: channel.location || 'فلسطين',
       description: channel.supportNeedsDescription,
       verificationLevel: 'PLATINUM',
       status: 'VERIFIED',
@@ -138,7 +152,7 @@ export const DalalSectorView: React.FC<DalalSectorViewProps> = ({ channels, lang
             category: channel.category as any,
             subscribersCount: String(channel.growthTargetVisits),
             avatar: channel.avatar,
-            location: 'فلسطين',
+            location: channel.location || 'فلسطين',
             description: channel.supportNeedsDescription,
             verificationLevel: 'GOLD',
             status: 'VERIFIED',
@@ -155,6 +169,8 @@ export const DalalSectorView: React.FC<DalalSectorViewProps> = ({ channels, lang
             isGazaPilot: true,
           };
 
+          const canonicalId = normalizeChannelId(channel.publisherId || channel.id);
+
           return (
             <UnifiedPublisherCard
               key={channel.id}
@@ -163,6 +179,8 @@ export const DalalSectorView: React.FC<DalalSectorViewProps> = ({ channels, lang
               lang={lang}
               isAr={isAr}
               showCognitiveHelp
+              isSupported={supportedSet.has(canonicalId)}
+              onSupportChannel={onToggleSupport ? () => onToggleSupport(canonicalId) : undefined}
               onOpenPublisher={() => handleSupportClick(channel)}
               onViewInCore={() => {
                 if (setCurrentTab) {

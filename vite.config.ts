@@ -14,12 +14,17 @@ export default defineConfig(() => {
         injectRegister: 'auto',
         includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'masked-icon.svg'],
         manifest: {
+          id: '/',
           name: 'نور الأماني | Noor Al-Amani',
           short_name: 'نور الأماني',
-          description: 'منصة إنسانية لتوجيه الدعم الخيري',
-          theme_color: '#0f172a',
-          background_color: '#0f172a',
+          description: 'منصة إنسانية مرجعية تفهرس وتصنف قنوات الناشرين وتوزع فرص الدعم بدقة وعدالة',
+          start_url: '/',
+          scope: '/',
+          theme_color: '#090d16',
+          background_color: '#090d16',
           display: 'standalone',
+          display_override: ['standalone', 'minimal-ui'],
+          orientation: 'any',
           dir: 'rtl',
           lang: 'ar',
           icons: [
@@ -27,13 +32,19 @@ export default defineConfig(() => {
               src: '/pwa-icon-192.png',
               sizes: '192x192',
               type: 'image/png',
-              purpose: 'any maskable'
+              purpose: 'any'
             },
             {
               src: '/pwa-icon-512.png',
               sizes: '512x512',
               type: 'image/png',
-              purpose: 'any maskable'
+              purpose: 'any'
+            },
+            {
+              src: '/masked-icon.svg',
+              sizes: '512x512',
+              type: 'image/svg+xml',
+              purpose: 'maskable'
             }
           ]
         },

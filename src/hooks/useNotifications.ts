@@ -13,6 +13,8 @@ import {
   ScopedNotification,
   sortAndFilterNotifications,
 } from '../lib/notificationRoleUtils';
+import { CONTENT_SUPPORTER_PROFILE_KEY } from '../lib/supporterStorageSync';
+import { readSupporterNotifyMinStorage } from '../lib/appSettingsConfig';
 
 const STORAGE_KEY = 'noor_amani_sovereign_notifications_v1';
 const SOUND_PREF_KEY = 'noor_amani_notification_sound_enabled';
@@ -76,23 +78,44 @@ export function useNotifications(activeRole: UserRole = 'SUPPORTER', currentTab?
     }
   }, [isSoundEnabled]);
 
-  // Sync live supporter profile updates within the active tab or cross-tab storage
+  // Sync live supporter profile & sound settings updates within the active tab or cross-tab storage
   useEffect(() => {
     const bumpRevision = () => setProfileRevision((rev) => rev + 1);
     const handleStorage = (e: StorageEvent) => {
-      if (!e.key || e.key === 'noor_supporter_profile') bumpRevision();
+      if (!e.key || e.key === 'noor_supporter_profile' || e.key === CONTENT_SUPPORTER_PROFILE_KEY) {
+        bumpRevision();
+      }
+      if (!e.key || e.key === SOUND_PREF_KEY) {
+        try {
+          const pref = localStorage.getItem(SOUND_PREF_KEY);
+          setIsSoundEnabled(pref !== null ? JSON.parse(pref) !== false : true);
+        } catch {
+          setIsSoundEnabled(true);
+        }
+      }
     };
     window.addEventListener('storage', handleStorage);
     const unsubSupported = eventBus.subscribe('SUPPORTED_CHANNELS_UPDATED', bumpRevision);
+    const unsubProfile = eventBus.subscribe('SUPPORTER_PROFILE_UPDATED', bumpRevision);
+    const unsubSettings = eventBus.subscribe<{ key?: string; value?: boolean }>(
+      'SETTINGS_PREF_UPDATED',
+      (evt) => {
+        if (evt.payload?.key === 'sound' && typeof evt.payload.value === 'boolean') {
+          setIsSoundEnabled(evt.payload.value);
+        }
+      }
+    );
     return () => {
       window.removeEventListener('storage', handleStorage);
       unsubSupported();
+      unsubProfile();
+      unsubSettings();
     };
   }, []);
 
   const sessionContext = useMemo(() => {
     void profileRevision;
-    const profileSnapshot = readBrowserSessionSnapshot();
+    const profileSnapshot = readBrowserSessionSnapshot(activeRole);
     return resolveNotificationSessionContext(activeRole, {
       ...profileSnapshot,
       hasSessionActivity,
@@ -190,7 +213,11 @@ export function useNotifications(activeRole: UserRole = 'SUPPORTER', currentTab?
     [activeRole, sessionContext]
   );
   const clearNotificationError = useCallback(() => setNotificationError(null), []);
-  const toggleSound = useCallback(() => setIsSoundEnabled((prev) => !prev), []);
+  const toggleSound = useCallback(() => {
+    const next = !isSoundEnabled;
+    setIsSoundEnabled(next);
+    eventBus.publish('SETTINGS_PREF_UPDATED', { key: 'sound', value: next });
+  }, [isSoundEnabled]);
 
   const addNotification = useCallback(
     (notif: Omit<ScopedNotification, 'id' | 'timestamp' | 'isRead'>) => {
@@ -233,18 +260,23 @@ export function useNotifications(activeRole: UserRole = 'SUPPORTER', currentTab?
   useEffect(() => {
     const unsubPublisher = eventBus.subscribe('PUBLISHER_VISITED', (event: SectorEvent) => {
       setHasSessionActivity(true);
+      if (!readSupporterNotifyMinStorage()) {
+        return;
+      }
       const data = (event.payload || {}) as {
         publisherName?: string;
         channelName?: string;
         publisher?: { name?: string };
       };
       const name = data.channelName || data.publisherName || data.publisher?.name || 'قناة أمل ميدانية';
+      const isContentSupporter = activeRole === 'CONTENT_SUPPORTER';
       addNotification({
         title: 'احتساب إسناد مباشر للقناة',
         body: `تم احتساب فتحك للرابط المرجعي لقناة «${name}» بنجاح في مؤشر التمكين الذاتي.`,
         type: 'SUCCESS',
-        targetRole: 'SUPPORTER',
-        actionTab: 'supporter',
+        targetRole: isContentSupporter ? 'CONTENT_SUPPORTER' : 'SUPPORTER',
+        actionTab: isContentSupporter ? 'contentSupporter' : 'supporter',
+        recipientId: sessionContext.activeAccountId,
         actionLabelAr: 'سجل إسنادي',
         actionLabelEn: 'My Support Log',
       });
@@ -327,7 +359,7 @@ export function useNotifications(activeRole: UserRole = 'SUPPORTER', currentTab?
     });
 
     return () => { unsubPublisher(); unsubWeights(); unsubReport(); unsubVerification(); unsubDecision(); unsubResolved(); };
-  }, [addNotification]);
+  }, [addNotification, activeRole, sessionContext.activeAccountId]);
 
   // Request Notification Permission (Zero window.alert for iframe safety)
   const requestPermission = useCallback(async () => {

@@ -2,8 +2,9 @@
  * Noor Al-Amani Platform - Supervisor Links & Referrals Review Service Layer
  * Sovereign Directive: [NA-SOV-ARCH-2026-0808-032 / NA-DUMB-UI-CONSTRAINT-001 v1.0]
  * - Decouples network/database operations from the presentational UI
- * - Performs dual verification: Security (HTTPS check) & Duplication check against existing verified links
+ * - Performs dual verification: Security (HTTPS/SSOT check) & Duplication check against existing verified links
  */
+import { getCanonicalChannelUrl, sanitizeAndVerifyOutboundUrl } from '../lib/outboundSecurity';
 
 export interface PendingLink {
   id: string;
@@ -86,18 +87,21 @@ export class SupervisorLinksService {
         ? JSON.parse(storedVerifiedRaw)
         : ['https://youtube.com/@palestine_field_report', 'http://unverified-field-stream.net/live'];
 
-      const verifiedUrlsSet = new Set(verifiedList);
+      const verifiedUrlsSet = new Set(
+        verifiedList.map((u) => getCanonicalChannelUrl(u)).filter(Boolean)
+      );
 
       // Perform dual verification: Security (HTTPS) and Duplication Check
       const processedLinks = pendingList.map((item) => {
         const url = item.targetUrl || '';
-        const isHttps = url.toLowerCase().startsWith('https://');
-        const isDuplicate = verifiedUrlsSet.has(url);
+        const isSafe = sanitizeAndVerifyOutboundUrl(url).isValid;
+        const canonical = getCanonicalChannelUrl(url);
+        const isDuplicate = Boolean(canonical && verifiedUrlsSet.has(canonical));
 
         return {
           ...item,
           isDuplicate,
-          securityStatus: (isHttps ? 'SAFE' : 'SUSPICIOUS') as 'SAFE' | 'SUSPICIOUS',
+          securityStatus: (isSafe ? 'SAFE' : 'SUSPICIOUS') as 'SAFE' | 'SUSPICIOUS',
         };
       });
 
@@ -126,7 +130,16 @@ export class SupervisorLinksService {
           : [];
 
         const updatedPending = pendingList.filter((l) => l.id !== link.id);
-        const updatedVerified = Array.from(new Set([...verifiedList, link.targetUrl]));
+        const seenCanonical = new Set<string>();
+        const updatedVerified: string[] = [];
+        for (const rawUrl of [...verifiedList, link.targetUrl]) {
+          const canonical = getCanonicalChannelUrl(rawUrl);
+          const key = canonical || rawUrl.trim().toLowerCase();
+          if (key && !seenCanonical.has(key)) {
+            seenCanonical.add(key);
+            updatedVerified.push(canonical || rawUrl.trim());
+          }
+        }
 
         localStorage.setItem(STORAGE_KEY_PENDING, JSON.stringify(updatedPending));
         localStorage.setItem(STORAGE_KEY_VERIFIED, JSON.stringify(updatedVerified));
@@ -154,7 +167,7 @@ export class SupervisorLinksService {
       supporterName: `${nomination.supporterName} (ترشيح: ${nomination.nomineeName})`,
       targetUrl: nomination.targetUrl,
       createdAt: new Date().toLocaleDateString('ar-EG'),
-      securityStatus: nomination.targetUrl.toLowerCase().startsWith('https://') ? 'SAFE' : 'SUSPICIOUS',
+      securityStatus: sanitizeAndVerifyOutboundUrl(nomination.targetUrl).isValid ? 'SAFE' : 'SUSPICIOUS',
       notes: nomination.notes || '',
     };
 

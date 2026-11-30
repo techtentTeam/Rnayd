@@ -133,6 +133,7 @@
 | **206** | `CMD-2026-1117-HEADER-NOTIF-P12-L99-206` | التطهير الجنائي لقطاع الهيدر ومركز التنبيهات المخصص (`Header.tsx`, `NotificationBell.tsx`, `useNotifications.ts`) وتوحيد مثيل الخطاف وإغلاق فجوات صلاحيات الأدوار. | **نافذ 🟢** |
 | **207** | `CMD-2026-1117-HEADER-BELL-SESSION-ISOLATION-207` | إنفاذ العزل السياقي والشخصي في جرس الهيدر: فصل وضع الزائر العام (`Guest`) عن الحسابات الموثقة، ودعم عزل `recipientId` لكل مستخدم، وفلترة رباعية (`ALL`/`UNREAD`/`PUBLIC`/`SCOPED`). | **نافذ 🟢** |
 | **208** | `CMD-2026-1117-CROSS-SECTOR-NOTIF-INTERCONNECT-208` | الربط العابر للقطاعات: مخزن إشعارات `/api/notifications` وتطهير المكنسة الفعلي بـ `server.ts`، وبث أحداث `useAppState` و`useAdminOperations` و`useSupporterActions` و`App.tsx`، وتوحيد `AppSettingsModal` و`firebase-messaging-sw.js`. | **نافذ 🟢** |
+| **218** | `CMD-2026-1124-SUPPORTER-GUEST-GATE-UNIFIED-AUTH-218` | بوابة الزائر الصارمة وتوحيد بطاقة دخول/فتح حساب الداعم: منع تسرب الإحصائيات والقنوات الافتراضية والمجمدة قبل الدخول، وتمرير القناة المختارة من زر «دعم القناة» في المنصة الأساسية إلى البطاقة الموحدة. | **نافذ 🟢** |
 
 ---
 
@@ -1203,10 +1204,223 @@
 - **نتائج التحقق:** إضافة اختبار وحدة جديدة في `src/lib/__tests__/notificationRoleUtils.test.ts` واجتياز `10 / 10` ملفات اختبار (`92 / 92` اختباراً)، واجتياز `compile_applet` و`lint_applet` بنسبة 100%.
 - **الحالة:** نافذ ومطهر وموثق بنسبة 100% ضمن نطاق الهيدر المعتمد 🟢💎.
 
+<a id="cmd-2026-1120-header-footer-mobile-unification-214"></a>
+### 🛡️ [CMD-2026-1120-HEADER-FOOTER-MOBILE-UNIFICATION-214] توحيد الهيدر والشريط السفلي على الجوال وإزالة ازدواجية الأدوار والملاحة
+- **المرجع الدستوري:** المادة (100)، بروتوكول (12)، قانون (99)، بروتوكول (14) (الحقن الموضعي البحت)، وبروتوكول (18).
+- **التعديلات المنفذة (ضمن نطاق الهيدر والشريط السفلي):**
+  1. **إزالة ازدواجية العرض على الجوال (`src/components/header/PrimaryNavTabsBar.tsx`):** إضافة `hidden md:block` لشريط التبويبات العلوي لمنع تداخله مع الشريط السفلي السياقي في الشاشات دون `768px`، مع الإبقاء على شارة السياق الثانوي في سطح المكتب وتنظيف معاملات URL عبر `syncBrowserUrlForHeaderNavigation`.
+  2. **مركزية الشريط السفلي وقائمة البوابات (`headerNavConfig.ts`, `headerNavigationUtils.ts`, `ContextualMobileNav.tsx`):** استبدال الأزرار الـ 13 اليدوية بمصدر حقيقة واحد (`getVisiblePortalSheetItems` + `MOBILE_EXTRA_PORTAL_TABS`)، وتمرير كافة الانتقالات عبر `dispatchBottomNavTabChange`، وتوحيد تبويب `'jasmine'` ضمن `GeneralMobileNav`.
+  3. **تفعيل شريطي الإدارة والناشر (`AdminMobileNav.tsx`, `PublisherMobileNav.tsx`):** تحويل عناصر `<div>` الخاملة في `AdminMobileNav` إلى أزرار `<button>` تفاعلية للتبويبات الفرعية (`WEIGHTS`, `VERIFICATION`, `REPORTS`, `SWEEPER`)، واستبدال الأهداف المعطلة في `PublisherMobileNav` بمسارات `home`/`core` وأهداف تمرير فعلية (`#publisher-register-form`, `#publisher-lifecycle-pipeline`).
+- **نتائج التحقق:** اجتياز `12 / 12` ملف اختبار (`109 / 109` اختباراً)، واجتياز `compile_applet` و`lint_applet` بنسبة 100%.
+- **الحالة:** نافذ ومطهر وموثق بنسبة 100% 🟢💎.
+
+<a id="cmd-2026-1120-arterial-gaps-ab-closure-215"></a>
+### 🛡️ [CMD-2026-1120-ARTERIAL-GAPS-AB-CLOSURE-215] الإغلاق الجراحي للحزمتين (أ + ب) عبر الفجوات الحقيقية (`G-01..G-09`) ورفع المعرفة للمساعد الذكي
+- **المرجع الدستوري:** بروتوكول (12) (الفحص الجنائي المبكر)، قانون (99) (الامتناع عن إعادة تنفيذ البنود المغلقة مسبقاً)، بروتوكول (14)، وبروتوكول (18).
+- **الحزمة (أ) — أمان الروابط، قواعد React Hooks، وحفظ حالة التاريخ:**
+  1. **`src/components/ErrorDictionaryExplorer.tsx:126` (`G-01`):** الحفاظ على `window.history.state` وإثبات `{ tab: 'errors' }` عند مزامنة معاملات الاستعلام لمنع مسح حالة المتصفح في `popstate`.
+  2. **`src/components/HybridImpactView.tsx` + `src/App.tsx` (`G-02`):** نقل `dominantCategory` (`useMemo`) إلى ما قبل الـ `return` المبكر لإزالة مخالفة React Hooks، وتمرير `handleOpenPublisherLink` مع fallback عبر `sanitizeAndVerifyOutboundUrl`.
+  3. **`src/components/PublisherPortalView.tsx` (`G-03.1`):** تحصين نقر بطاقة المعاينة الحية عبر `sanitizeAndVerifyOutboundUrl` قبل الفتح دون افتعال زيارات وهمية.
+- **الحزمة (ب) — ثبات الجلسات والمسودات، المزامنة العكسية (`popstate`)، وتطابق العقود:**
+  1. **`src/hooks/usePublisherPortalLogic.ts` (`G-03.2`):** حفظ جلسة الناشر (`authMode`, `isPublisherLoggedIn`, `loggedInPublisher`, `activeChannelId`) في `sessionStorage` ومسودة التسجيل في `localStorage` مع تفريغها عند الإرسال أو الخروج.
+  2. **`src/hooks/useSupporterRegistration.ts` (`G-04`):** قراءة ومزامنة `isGhostMode` عبر `supporterStorageSync` عند التسجيل، ومزامنة بريد تسجيل الدخول مع `supporterProfile`.
+  3. **`src/hooks/useCoreFilterState.ts` + `src/lib/corePlatformFilters.ts` + `src/hooks/useAppState.ts` (`G-05`):** إضافة مستمع `popstate` لإعادة قراءة فلاتر `'core'`، والحفاظ على `window.history.state` داخل `syncFiltersToUrl`، وتصفير `navigationContext` عند تنقل المتصفح.
+  4. **`src/types/sectors.types.ts` + `RaedaSectorView.tsx` + `DalalSectorView.tsx` (`G-06`):** إضافة الحقول الاختيارية (`country?`, `category?`, `platform?`, `location?`)، وإزالة تثبيت `'YouTube' as any` و`'فلسطين'` القسري.
+  5. **`src/components/HomeScreenView.tsx` + `JasmineSectorView.tsx` + `App.tsx` (`G-07, G-08`):** حفظ حالة أكورديون المدونات وفلاتر الياسمين في `sessionStorage`، ودعم `context` في `onNavigateTab`، وإزالة الخاصية الميتة `setCelebrities` وتحويلات `as any`.
+  6. **`src/hooks/useCorePlatformEvents.ts` (`G-09`):** استبدال مؤقت `300ms` الوحيد بحلقة إعادة فحص محدودة (`6` محاولات كل `120ms`) لضمان التمرير السلس عند التحميل الكسول.
+- **الترحيل للأرشيف والمساعد الذكي:** إدراج `aud-010` و`aud-011` في `governanceData.ts` وإضافة أزواج الأسئلة والأجوبة في `assistantKnowledge.ts`.
+- **الحالة:** نافذ ومطهر وموثق بنسبة 100% 🟢💎.
+
+<a id="cmd-2026-1121-footer-sectors-consolidation-216"></a>
+### 🛡️ [CMD-2026-1121-FOOTER-SECTORS-CONSOLIDATION-216] توحيد كتلة أزرار قطاعات المنصة في التذييل وإغلاق فجوات الوصول والتنقل الشرياني
+- **المرجع الدستوري:** المادة (100) (توحيد المصدر)، بروتوكول (12) (الفحص الجنائي المبكر)، قانون (99) (تصحيح مسار التنفيذ لعزل المنطق عن واجهة `Footer.tsx`)، بروتوكول (14) (الحقن الموضعي البحت)، بروتوكول (18) (الواجهات الصامتة)، وقانون البكسل السيادي.
+- **التعديلات المنفذة (ضمن النطاق المقيد بكتلة التذييل):**
+  1. **الطبقة الصفراء (`src/lib/headerNavigationUtils.ts`):** إنشاء نوع `FooterSectorLinkItem` ودالتي `getVisibleFooterSectorLinks(role)` (المستندة كلياً إلى `PRIMARY_NAV_TABS` و`SECONDARY_SECTOR_META` في `headerNavConfig.ts` والمحروسة بـ `canAccessTab` من `roleGuard.ts`) و`dispatchFooterTabNavigation(targetTab, role, onNavigate)` التي تنظف معاملات URL الغريبة وتمرّر بسلاسة لأعلى الشاشة (`window.scrollTo({ top: 0, behavior: 'smooth' })`).
+  2. **الواجهة الصامتة للتذييل (`src/components/Footer.tsx` + `src/App.tsx`):** استبدال عناصر `<li onClick>` اليدوية وأيقونات `<ExternalLink />` بحلقة موحدة من الأزرار الدلالية (`<button type="button">` بارتفاع لمسي `min-h-[44px]` وسمة `aria-current="page"`) مع تمرير `currentTab` و`handleFooterNavigate` من `App.tsx`، وإضافة `errors` لدوري `ADMIN`/`AUDITOR` و`admin` لدور `ADMIN`، وتقليص `mt-16` إلى `mt-6` وضبط `pb-24 md:pb-8` لمنع اختباء التذييل خلف شريط الجوال.
+  3. **التوطين الكامل عبر اللغات الـ 15 (`src/lib/i18n/types.ts` + `src/lib/i18n/locales/*.ts`):** إضافة `footerSectorsTitle` وربط كافة تسميات القطاعات بمفاتيح `translations[lang]` (`corePlatform`, `jasmineSector`, `dalalSector`, `raedaSector`, `analyticsSystem`, `navErrors`, `adminPortal`).
+- **الترحيل للأرشيف والمساعد الذكي:** إدراج `aud-012` في `governanceData.ts` وتحديث `AI_COPILOT_SSOT.md` وإضافة زوج سؤال وجواب في `assistantKnowledge.ts`.
+- **الحالة:** نافذ ومطهر وموثق بنسبة 100% 🟢💎.
+
+<a id="cmd-2026-1121-header-settings-hybrid-217"></a>
+### 🛡️ [CMD-2026-1121-HEADER-SETTINGS-HYBRID-217] الهندسة الهجينة لقمرة وزر إعدادات الهيدر وسد الثغرات الأمنية والتشغيلية (`INTEL-RPT-2026-1121-HDR-SETTINGS-001`)
+- **المرجع الدستوري:** المادة (100)، بروتوكول (12)، قانون (99)، بروتوكول (14) (الحقن الموضعي وسقف < 400 سطر)، وبروتوكول (18/19) (الواجهات الصامتة).
+- **التعديلات المنفذة (مقيدة بنطاق إعدادات الهيدر):**
+  1. **تفكيك قمرة الإعدادات وبناء الطبقة الصفراء (`src/lib/appSettingsLabels.ts`, `src/lib/appSettingsConfig.ts`, `src/hooks/useAppSettings.ts`, `SettingsGeneralTab.tsx`, `SettingsRoleWingsPanel.tsx`, `AppSettingsModal.tsx`):**
+     - تقليص `AppSettingsModal.tsx` من `596` سطراً إلى واجهة صامتة نقية (`~160` سطراً) مع تعميم النصوص عبر قاموس الـ 15 لغة.
+     - **تحصين الأمان:** قصر إظهار `DEV Sandbox` على جلسات `ADMIN`/`AUDITOR` الموثقة عبر `governanceAuthService.isAuthorizedSession(role)` ومنع `AUDITOR` من محاكاة `ADMIN` (`canSimulateTargetRole`).
+     - **الشجرة الهجينة الكاملة:** فصل الجذر العام `GENERAL` (اللغة، القراءة، توفير البيانات، صوت الإشعارات، **تثبيت PWA لجميع المستخدمين**، وتنظيف المؤقتات مقابل تصفير سجل الداعم بوضوح) عن الأجنحة المعزولة (`SUPPORTER`, `PUBLISHER`, `SPONSOR`, `AUDITOR`, `DEV`).
+  2. **إحياء التبديلات الميتة والبيانات الحية (`src/index.css`, `src/hooks/useNotifications.ts`, `src/services/eventBus.ts`, `src/App.tsx`):**
+     - تفعيل `.data-saver-active` في `src/index.css` المرتبط بـ `noor_data_saver`.
+     - ربط `noor_notify_supporter_min` ومفتاح الصوت `noor_amani_notification_sound_enabled` عبر `SETTINGS_PREF_UPDATED` في `useNotifications.ts`.
+     - استبدال أرقام الناشر الوهمية (`94.5%`) بـ `resolveLivePublisherSummary` المرتبط بالجلسة الفعلية، ومزامنة `silentGhostMode` مع `GHOST_MODE_UPDATED`، وتنظيف معاملات URL الغريبة عند الانتقال عبر `syncBrowserUrlForHeaderNavigation`.
+  3. **تحصين زر إعدادات الهيدر واللغات الـ 15 (`HeaderControlsToolbar.tsx`, `Header.tsx`, `src/lib/i18n/types.ts`, `id/ru/ja/pt/hi/sw.ts`):**
+     - إضافة `aria-haspopup="dialog"`, `aria-expanded={isSettingsOpen}`, `aria-label`, `title` وضبط ارتفاع اللمس `min-h-[44px]` على الجوال، واستكمال `headerSettings` لجميع اللغات الـ 15.
+- **الترحيل للأرشيف والمساعد الذكي:** إدراج `aud-013` في `governanceData.ts` وتحديث `AI_COPILOT_SSOT.md` وإضافة أزواج سؤال وجواب في `assistantKnowledge.ts`.
+- **الحالة:** نافذ ومطهر وموثق بنسبة 100% 🟢💎.
+
+<a id="cmd-2026-1124-supporter-guest-gate-unified-auth-218"></a>
+### 🛡️ [CMD-2026-1124-SUPPORTER-GUEST-GATE-UNIFIED-AUTH-218] بوابة الزائر الصارمة وتوحيد بطاقة فتح الحساب والدخول للداعم الإنساني
+- **المرجع الدستوري:** المادة (100)، بروتوكول (12)، بروتوكول (14) (الحقن الموضعي البحت)، بروتوكول (18/19) (الواجهات الصامتة)، وقانون (99).
+- **التعديلات المنفذة (ضمن نطاق الشاشة الأساسية وبوابة الداعم الإنساني):**
+  1. **الطبقة الصفراء وعزل الزائر (`useContentSupporterAuth.ts`, `supporterStorageSync.ts`, `useAppState.ts`, `useContentSupporterAccount.ts`):**
+     - استخلاص منطق التحقق والمصادقة وتمرير القناة المعلقة في الخطاف الجديد `useContentSupporterAuth.ts`.
+     - إزالة القنوات الافتراضية للزوار (`['pub-001', 'pub-002', 'pub-004']` و`publishers[0]`) وإخفاء عداد الهيدر (`0`) وحجب القنوات المجمدة وعزلها في `readFrozenChannelsStorage`/`writeFrozenChannelsStorage`.
+     - تقييد `handleToggleSupport` في الشاشة الأساسية لتحويل الزائر غير المسجل فوراً إلى بطاقة المصادقة الموحدة مع حمل `pendingSupportPublisherId` ودمج القناة فور إتمام الدخول أو التسجيل.
+  2. **توحيد البطاقة الصامتة ومنع تسرب القمرة (`ContentSupporterRegistrationView.tsx`, `ContentSupporterPortalView.tsx`, `CorePlatformView.tsx`, `App.tsx`):**
+     - حذف زر «المتابعة كداعم زائر فوري»، وإعادة بناء `ContentSupporterRegistrationView` كواجهة صامتة موحدة المصدر تستقبل سياق القناة المختارة من الشاشة الأساسية وتدعم اللغات الـ 15 (`csAuth*` في `src/lib/i18n/`).
+     - تعديل `ContentSupporterPortalView` لعرض بطاقة الدخول/فتح الحساب الموحدة فقط عند `!isAccountOpened` دون أي إحصائيات أو قنوات مجمدة أو فلاتر أو بحث.
+- **الترحيل للأرشيف والمساعد الذكي:** إدراج `aud-014` في `governanceData.ts` وتحديث `AI_COPILOT_SSOT.md` وإضافة زوج سؤال وجواب في `assistantKnowledge.ts`.
+- **الحالة:** نافذ ومطهر وموثق بنسبة 100% 🟢💎.
+
+<a id="cmd-2026-1124-cs-forensic-hardening-219"></a>
+### 🛡️ [CMD-2026-1124-CS-FORENSIC-HARDENING-219] التحصين الجنائي لبطاقة وحساب داعم المحتوى والعزل الخلفي والشامل عبر اللغات الـ 15
+- **المرجع الدستوري:** المادة (100)، بروتوكول (12)، بروتوكول (14) (الحقن الموضعي البحت وسقف الأسطر)، بروتوكول (18/19) (الواجهات الصامتة)، وقانون (99).
+- **التعديلات المنفذة (مقيدة بنطاق حساب داعم المحتوى ومصادقته وعزله):**
+  1. **التحصين الجنائي للخادم والجلسات (`server/governanceAuth.ts`, `server/v1Routes.ts`, `server/ghostModeRedactor.ts`, `server/notificationsRoutes.ts`, `src/services/governanceAuthService.ts`):**
+     - إطلاق نقطة مصادقة `/api/content-supporter/auth` بتجزئة `scryptSync` + 16-byte salt + `timingSafeEqual` في `.sovereign_cs_accounts.json` مع فرض الموافقة الإلزامية على الميثاق ورفض التكرار (`409`) وفشل الدخول (`401`).
+     - إغلاق مسار `/api/governance/session` أمام `CONTENT_SUPPORTER` بدون مصادقة كلمة مرور (باستثناء مسار المالك التطويري `cs-owner-dev`).
+     - حفظ `supportedChannelIds` و`frozenChannelIds` و`isGuest: false` على `/api/v1/profile/me` وعزل ملفات `CONTENT_SUPPORTER` عن الدليل العام `/api/v1/profile/directory`، وفصل إشعارات `CONTENT_SUPPORTER` تماماً عن `SUPPORTER`.
+  2. **عزل التخزين والمحفظة والخطافات (`supporterStorageSync.ts`, `notificationRoleUtils.ts`, `contentSupporterHelpers.ts`, `useContentSupporterAuth.ts`, `useContentSupporterAccount.ts`, `useNotifications.ts`, `useAppState.ts`, `useAppSettings.ts`):**
+     - تطبيق مفاتيح التخزين المعزولة لكل حساب (`noor_cs_channels::` و`noor_cs_frozen::`)، ومنع إرسال `PUBLISHER_VISITED` عند فقدان الحساب المفتوح، وإضافة التمرير الصحيح لـ `recipientId` و`targetRole`.
+     - تفعيل تعطيل فتح القناة المجمّدة (`csToastFrozenBlocked`)، ومزامنة القنوات والمجمّدة مع الخادم، وإعادة ضبط التصفية التلقائية وتمرير `onAfterLogout` وتصحيح الإقليم الافتراضي.
+  3. **الواجهات الصامتة والتعريب الشامل للغات الـ 15 (`ContentSupporterRegistrationView.tsx`, `SupporterCockpitHeader.tsx`, `ContentSupporterPortalView.tsx`, `ContentSupporterQuickEditModal.tsx`, `SupporterAccountChannelCard.tsx`, `App.tsx`, `src/lib/i18n/`):**
+     - إضافة مربع تعهد الميثاق الإلزامي وزر إظهار/إخفاء كلمة المرور وسمات الوصول `autocomplete`/`aria-describedby` في `ContentSupporterRegistrationView` بضغط مساحي edge-to-edge.
+     - إرجاع `null` في `SupporterCockpitHeader` عند `!isAccountOpened` وإخفاء بطاقة دلال عند الصفر، وتعطيل زر المشاهدة للقناة المجمّدة وحصر شارة «مكفولة بالياسمين» وأهداف الكفالة في وضع الكفيل بـ `SupporterAccountChannelCard`، وتمرير `onAfterLogout` من `App.tsx` وتعميم 63 مفتاحاً عبر جميع اللغات الـ 15.
+- **الترحيل للأرشيف والمساعد الذكي:** إدراج `aud-015` في `governanceData.ts` وتحديث `AI_COPILOT_SSOT.md` وإضافة زوج سؤال وجواب في `assistantKnowledge.ts`.
+- **الحالة:** نافذ ومطهر وموثق بنسبة 100% 🟢💎.
+
+<a id="cmd-2026-1125-unified-ssot-email-auth-recovery-220"></a>
+### 🛡️ [CMD-2026-1125-UNIFIED-SSOT-EMAIL-AUTH-RECOVERY-220] توحيد مداخل المصادقة في مصدر الحقيقة الواحد وإلزامية بريد التحقق ونسيان كلمة السر بالمعايير الدولية
+- **المرجع الدستوري:** المادة (100)، بروتوكول (12)، بروتوكول (14)، بروتوكول (18/19)، ومعايير NIST SP 800-63B / OWASP Authentication & Forgot Password.
+- **التعديلات المنفذة (مقيدة بمصادقة الحسابات عبر مداخل المنصة):**
+  1. **نواة المصادقة والإرسال البريدي في الخادم (`server/identityAuthEngine.ts`, `server/mailerService.ts`, `server/governanceAuth.ts`, `server/rateLimiter.ts`, `.env.example`):**
+     - توحيد أدوار `CONTENT_SUPPORTER` و`SUPPORTER`/`CELEBRITY` و`PUBLISHER` تحت محرك واحد (`/api/auth/register`, `/api/auth/login`, `/api/auth/verify-email`, `/api/auth/resend-verification`, `/api/auth/forgot-password`, `/api/auth/reset-password`) مع الاحتفاظ بالتوافق الخلفي لـ `/api/content-supporter/auth` وترحيل الحسابات القائمة تلقائياً.
+     - فرض بريد التحقق قبل التفعيل (`PENDING_EMAIL_VERIFICATION` و`403 EMAIL_NOT_VERIFIED`) عبر رمز 6 أرقام ورابط SHA-256 أحادي الاستخدام، وتطبيق تبريد الإرسال (60s) وقفل المحاولات (5 محاولات) ومنع تعداد البريد (`200 RESET_DISPATCHED`) وإبطال الجلسات الصادرة قبل تغيير كلمة المرور (`SESSION_REVOKED_BY_PASSWORD_RESET`).
+  2. **الطبقة الصفراء والواجهات الموحدة (`governanceAuthService.ts`, `useSovereignEmailAuth.ts`, `EmailVerificationGate.tsx`, `ForgotPasswordPanel.tsx`):**
+     - ربط جميع المداخل الثلاثة (`useContentSupporterAuth` + `ContentSupporterRegistrationView`، `useSupporterRegistration` + `SupporterRegistrationEntry`/`SupporterRegisterForm`/`SupporterLoginForm`، و`usePublisherPortalLogic` + `PublisherPortalView`/`PublisherCredentialsSection`/`PublisherEmailAuthGate`/`PublisherRegisterForm`/`PublisherLoginForm`) بمصدر الحقيقة الواحد مع عتبة 8 أحرف وتعميم 35 مفتاحاً عبر اللغات الـ 15.
+- **الترحيل للأرشيف والمساعد الذكي:** إدراج `aud-016` في `governanceData.ts` وتحديث `AI_COPILOT_SSOT.md` وإضافة زوج سؤال وجواب في `assistantKnowledge.ts`.
+- **الحالة:** نافذ ومطهر وموثق بنسبة 100% 🟢💎.
+
+<a id="cmd-2026-1125-auth-return-home-security-hardening-221"></a>
+### 🛡️ [CMD-2026-1125-AUTH-RETURN-HOME-SECURITY-HARDENING-221] توحيد زر العودة إلى الشاشة الرئيسية في كافة بطاقات المصادقة وتحصين أمن الدخول بالخادم والواجهة
+- **المرجع الدستوري:** المادة (100)، بروتوكول (14) (الحقن الموضعي البحت وتوحيد المكون المركزي)، بروتوكول (18/19) (الواجهات الصامتة)، وقانون (99).
+- **التعديلات المنفذة (مقيدة بقطاع فتح الحسابات وتسجيل الدخول والتحقق ونسيان كلمة السر وتحصين أمن الدخول):**
+  1. **توحيد زر العودة للشاشة الرئيسية عبر اللغات الـ 15 (`src/components/auth/AuthReturnHomeButton.tsx`, `src/lib/i18n/*`, `App.tsx`):**
+     - إنشاء مكون صامت مركزي وحيد المصدر `AuthReturnHomeButton` بألوان النظام المعتمدة وتوصيله بـ `onBackToHome` عبر جميع بطاقات: `ContentSupporterRegistrationView` و`ContentSupporterPortalView`، `SupporterRegistrationEntry` و`SupporterPortalView`، `PublisherHeaderEntryCard` و`PublisherLoginForm` و`PublisherRegisterForm` و`PublisherEmailAuthGate` و`PublisherPortalView`، `AdminGatekeeper` و`AdminPortalView`، وبوابتي `EmailVerificationGate` و`ForgotPasswordPanel`.
+     - تعميم مفاتيح `authReturnToHomeBtn` و`authErrAccountLocked` و`authErrRateLimited` عبر جميع ملفات اللغات الـ 15.
+  2. **تحصين أمن الدخول في الخادم والخطافات (`server/identityAuthEngine.ts`, `server/governanceAuth.ts`, `governanceAuthService.ts`, `useSovereignEmailAuth.ts`, `useContentSupporterAuth.ts`, `useSupporterRegistration.ts`, `usePublisherPortalLogic.ts`, `useAdminOperations.ts`):**
+     - تطبيق قفل الحساب بعد 5 محاولات دخول فاشلة لمدة 15 دقيقة (`429 ACCOUNT_LOCKED` مع تصفيره عند النجاح أو استعادة كلمة المرور)، وتشديد فحص قوة كلمة المرور (منع التكرار أو تضمين البريد أو الأرقام الصرفة)، وحفظ ملف الحسابات بصلاحيات `0o600`.
+     - تفعيل إبطال الرمز في الخادم فور تسجيل الخروج عبر `POST /api/auth/logout` (`revokeServerToken` + `401 SESSION_REVOKED`)، وتغطية مسارات `MFA/Session` بمحدد المعدل `authSensitive`، وإضافة رؤوس `Cache-Control: no-store`، والتحقق من صيغة بريد المشرف وإضافة زر إظهار/إخفاء PIN وسمات `autoComplete` بـ `AdminGatekeeper`.
+- **الترحيل للأرشيف والمساعد الذكي:** إدراج `aud-017` في `governanceData.ts` وتحديث `AI_COPILOT_SSOT.md` وإضافة زوج سؤال وجواب في `assistantKnowledge.ts`.
+- **الحالة:** نافذ ومطهر وموثق بنسبة 100% 🟢💎.
+
+<a id="cmd-2026-1125-auth-security-complete-remediation-222"></a>
+### 🛡️ [CMD-2026-1125-AUTH-SECURITY-COMPLETE-REMEDIATION-222] معالجة الثغرات العشر الشاملة في قطاع فتح الحسابات وتسجيل الدخول والتحقق ونسيان كلمة السر وأمن الجلسات
+- **المرجع الدستوري:** المادة (100)، بروتوكول (14) (الحقن الموضعي البحت وتوحيد البطاقات)، بروتوكول (18/19) (الواجهات الصامتة)، وقانون (99).
+- **التعديلات المنفذة (مقيدة بقطاع المصادقة والتحقق ونسيان كلمة السر والعودة للشاشة الرئيسية):**
+  1. **تحصين الخادم وديمومة الحالة (`server/rateLimiter.ts`, `server/mfaEngine.ts`, `server/mailerService.ts`, `server/identityAuthEngine.ts`, `server/governanceAuth.ts`):**
+     - تقييد قراءة `X-Forwarded-For` في محدد المعدل بتفعيل `TRUST_PROXY=true|1` فقط لمنع تزييف عنوان IP وتجاوز الحماية.
+     - فرض قفل مؤقت على محاولات PIN الفاشلة لكل دور حوكمة (`5` محاولات -> `429 GOVERNANCE_PIN_LOCKED`) وتصعيد قفل MFA على مستوى الدور (`5` محاولات -> `429 MFA_LOCKED`)، ومنع التسجيل المتعارض مع استمرار إحصاء محاولات الدخول الخاطئة حتى للبريد غير المسجل لحجب تعداد الحسابات.
+     - السماح بإعادة التسجيل للبريد غير المُفعّل بعد انتهاء صلاحية رمز التحقق، وحفظ التحديات وقفل الدخول وسجل الرموز الملغاة على القرص بصلاحيات `0o600` (مع تطهير دوري)، واشتراط متغير `RESEND_FROM_EMAIL` مع ترويسة `HTML escaping` في البريد المرسل.
+  2. **إحكام دورة حياة الجلسة في الخدمات والخطافات (`governanceAuthService.ts`, `useSovereignEmailAuth.ts`, `useSupporterProfileState.ts`, `useContentSupporterAuth.ts`, `useContentSupporterAccount.ts`, `useSupporterRegistration.ts`, `usePublisherPortalLogic.ts`, `useAdminOperations.ts`, `useAppSettings.ts`):**
+     - إبطال رمز الدور المحدد فقط عبر `clearGovernanceSession(role)` دون المساس بجلسات الأدوار الأخرى أو جلسة المشرف، والتحقق الدوري من الجلسة النشطة في الخادم (`verifyActiveSessionOnServer`)، وحظر الترقية الصامتة لغير المُفعّلين وتجاوز `fromCovenant` غير الموثّق، وإضافة التحقق من صيغة بريد المشرف وإبلاغ الأخطاء عبر `t.*`.
+  3. **تغطية اللغات الـ 15 وتوحيد الواجهات الصامتة (`i18n/*`, `appSettingsLabels.ts`, `appSettingsLocaleOverrides.ts`, `AdminGatekeeper.tsx`, `SettingsAuditorMfaBox.tsx`, `SupporterPortalView.tsx`, `SupporterRegistrationEntry.tsx`, `SupporterLoginForm.tsx`, `SupporterRegisterForm.tsx`, `PublisherPortalView.tsx`, `PublisherHeaderEntryCard.tsx`, `PublisherLoginForm.tsx`, `CovenantHeader.tsx`, `SovereignCelebrityCovenant.tsx`):**
+     - تعميم `57` مفتاح ترجمة عبر اللغات الـ 15 و`2` مفتاح إمكانية وصول لـ PIN المدقق (`auditorShowPinAria`/`auditorHidePinAria`)، وتوطين بطاقات المشرف والكفيل بالكامل مع توحيد `AuthReturnHomeButton` في رأس الميثاق، وإغلاق بوابات التطوير خلف `import.meta.env.DEV`، وفتح بوابة التحقق ونسيان كلمة السر في بوابة الناشر حتى أثناء الجلسة.
+- **الترحيل للأرشيف والمساعد الذكي:** إدراج هذا الأمر في الأرشيف المرجعي وإضافة سؤال وجواب موثق في `assistantKnowledge.ts`.
+- **الحالة:** نافذ ومطهر وموثق بنسبة 100% 🟢💎.
+
+<a id="cmd-2026-1127-publisher-phase1-server-hardening-223"></a>
+### 🛡️ [CMD-2026-1127-PUBLISHER-PHASE1-SERVER-HARDENING-223] المرحلة الأولى لقطاع بوابة الناشر وصناع المحتوى — التحصين الخلفي ومصدر الحقيقة الواحد
+- **المرجع الدستوري:** المادة (100)، بروتوكول (12)، بروتوكول (14) (الحقن الموضعي البحت وسقف الـ 400 سطر)، بروتوكول (18/19)، وقانون (99).
+- **التعديلات المنفذة (مقيدة بنطاق بوابة الناشر وصناع المحتوى وواجهاتها الخلفية):**
+  1. **فحص الملكية ومنع العبث بالحقول المميزة (`server/v1ProposalSchemas.ts`, `server/v1ProposalOps.ts`, `server/v1Store.ts`, `server/v1ProposalRoutes.ts`):**
+     - فرض التحقق من ملكية القناة (`verifyPublisherOwnership`) على مسارات `GET`/`POST`/`DELETE /api/v1/publishers/:id/proposals*` مع إرجاع `403 FORBIDDEN_CHANNEL_OWNERSHIP` لغير المالك أو المشرف/المدقق.
+     - تقييد `safePatch` عبر `safePatchSchema.strict()` و`pickAllowedSafeFields`، وحصر `proposedChanges` في `pickAllowedSensitiveFields`، وتطهير `ensurePublisherBaseline` لفرض حالة `PENDING` ومستوى `BASIC` ودرجة ثقة `70` وتأمين الروابط بـ `sanitizeAndVerifyOutboundUrl`.
+  2. **التسجيل الخلفي وسقف الـ 3 قنوات وسحب المقترح وإغلاق تجاوز التطوير (`server/v1ProposalRoutes.ts`, `server/v1Store.ts`, `server/governanceAuth.ts`, `src/services/publisherV1Api.ts`, `src/services/v1ApiClient.ts`):**
+     - إطلاق `POST /api/v1/publishers` و`GET /api/v1/publishers/mine` بتوقيع الميثاق الإلزامي وفحص تكرار الروابط (`409`) وسقف 3 قنوات للمالك (`403 CHANNEL_QUOTA_EXCEEDED`)، وإضافة `DELETE /api/v1/publishers/:id/proposals/:proposalId` لسحب المقترح المعلق بأمان `ETag`.
+     - اشتراط `ALLOW_DEV_BYPASS=true` لإصدار جلسة `PUBLISHER` عبر `/api/governance/session` في كافة البيئات، وتزويد `v1ApiClient` بـ `publisherV1Api` وتجريد `baselinePublisher` من الحقول المميزة.
+- **الترحيل للأرشيف والمساعد الذكي:** إدراج `aud-018` في `governanceData.ts` وتحديث `AI_COPILOT_SSOT.md` وإضافة زوج سؤال وجواب في `assistantKnowledge.ts`.
+- **الحالة:** نافذ ومطهر وموثق بنسبة 100% 🟢💎.
+
+<a id="cmd-2026-1127-publisher-wave2-services-hooks-224"></a>
+### 🛡️ [CMD-2026-1127-PUBLISHER-WAVE2-SERVICES-HOOKS-224] الموجة الثانية لقطاع بوابة الناشر وصناع المحتوى — تفكيك الخطافات وتوحيد الخدمات والربط بمصدر الحقيقة
+- **المرجع الدستوري:** المادة (100)، بروتوكول (12)، بروتوكول (14) (الحقن الموضعي وسقف الـ 400 سطر)، بروتوكول (18/19)، وقانون (99).
+- **التعديلات المنفذة (مقيدة بخدمات ومخازن وخطافات بوابة الناشر دون المساس بالواجهات):**
+  1. **تفكيك الخطاف وتوحيد الجلسة والتسجيل (`src/hooks/usePublisherSessionPortfolio.ts`, `src/hooks/usePublisherPortalLogic.ts`):**
+     - استخلاص إدارة الجلسة، التحقق الدوري من الجلسة النشطة (`verifyActiveSessionOnServer`)، مزامنة القنوات المملوكة من الخادم (`fetchMyPublishersV1`)، ومحفظة القنوات الثلاث غير الفارغة إلى `usePublisherSessionPortfolio.ts` وتقليص `usePublisherPortalLogic.ts` من `642` إلى `< 400` سطر مع الإبقاء التام على الواجهة العامة للمكونات.
+     - ربط `commitSubmittedChannel` بـ `v1ApiClient.registerPublisherV1` و`toRegisterPublisherV1Payload` لحفظ القناة فعلياً ودمج المعرّف والإصدار الخادمي ومنع الإضافة الوهمية عند الرفض (`403`/`409`)، وإلغاء رمز الجلسة عند الخروج.
+  2. **مزامنة التعديل والحوكمة والأمان الصادر (`src/hooks/usePublisherChannelEdit.ts`, `src/services/publisherValidationService.ts`, `src/services/publisherUrlSecurity.ts`, `src/services/supervisorLinksService.ts`, `src/services/publisherEntityBuilder.ts`, `src/lib/channelProposalStore.ts`):**
+     - ترقية `submitChannelEdit` و`withdrawPendingProposal` إلى مسارات متزامنة عبر `submitChannelProposalV1` و`withdrawChannelProposalV1` مع مطابقة معرّف `cup-*` الخادمي والإصدار، ومنع إغلاق نافذة التعديل عند فشل الخادم أو تعارض `ETag 412`.
+     - توحيد فحص روابط القنوات والإثبات والترشيحات في الخدمات الثلاث عبر `sanitizeAndVerifyOutboundUrl`، واستئصال بيانات الاتصال الوهمية (`+970599000000`/`publisher@gaza-relief.org`) في `publisherEntityBuilder.ts`، وحصر `applyChannelProposalDecision` في `channelProposalStore.ts` بقائمة بيضاء تمنع العبث بالحقول المميزة.
+- **الترحيل للأرشيف والمساعد الذكي:** إدراج `aud-019` في `governanceData.ts` وتحديث `AI_COPILOT_SSOT.md` وإضافة زوج سؤال وجواب في `assistantKnowledge.ts`.
+- **الحالة:** نافذ ومطهر وموثق بنسبة 100% 🟢💎.
+
+<a id="cmd-2026-1129-publisher-wave3-quality-localization-225"></a>
+### 🛡️ [CMD-2026-1129-PUBLISHER-WAVE3-QUALITY-LOCALIZATION-225] الموجة الثالثة لبوابة الناشر وصناع المحتوى — الجودة والتعريب عبر 15 لغة وقانون التعقيم الماسي (Protocol 16)
+- **المرجع الدستوري:** المادة (100)، بروتوكول (14) (الحقن الموضعي البحت وسقف الـ 400 سطر)، بروتوكول (16) (قانون التعقيم الماسي)، بروتوكول (18/19)، وبروتوكول (88).
+- **التعديلات المنفذة (مقيدة بقطاع بوابة الناشر وصناع المحتوى وأرشيف المشروع والمساعد الذكي):**
+  1. **حزمة التعريب المعيارية للغات الـ 15 (`src/lib/i18n/publisher/*`):**
+     - إنشاء حزمة مستقلة مقسمة (`types.ts`, `index.ts`, `geoLabels.ts`, `countryLabels.ts`, و15 ملف لغة في `locales/<lang>.ts` بواقع ~173 سطراً لكل ملف) لتغطية 168 مفتاحاً معيارياً وأسماء القارات والأقاليم والدول وطبيعة الأزمات دون المساس بملفات الترجمة العمومية.
+     - توفير دالتي `resolvePublisherLang` و`getPublisherDictionary` للحفاظ التام على التوافق العكسي للاختبارات والمناديات القائمة بـ `isAr`.
+  2. **نظافة البيانات (SSOT) وتوحيد الخطافات والخدمات (`channelFieldConstants.ts`, `v1ProposalSchemas.ts`, `channelProposalStore.ts`, `channelUpdateGovernance.ts`, `publisherUrlSecurity.ts`, `publisherValidationService.ts`, `publisherEntityBuilder.ts`, `usePublisherChannelEdit.ts`, `usePublisherSessionPortfolio.ts`, `usePublisherPortalLogic.ts`):**
+     - استخلاص `SENSITIVE_CHANNEL_FIELDS` و`SAFE_CHANNEL_FIELDS` و`sanitizeChannelText` إلى `src/lib/channelFieldConstants.ts` كمصدر حقيقة واحد عبر الخادم والمخزن والواجهات.
+     - توطين كافة رسائل الأخطاء والتحقق والتعارض والنجاح عبر الـ 15 لغة، وإضافة حالة `isSubmitting` التفاعلية في `usePublisherChannelEdit.ts`.
+  3. **توحيد المكونات الصامتة وتطهير RTL/ARIA/CSS (`PublisherPortalView.tsx`, `PublisherPortal/*`, `PublisherWave3Localization.test.tsx`):**
+     - توحيد بطاقات نوع الكيان في `PublisherEntityTypeSelector.tsx`، وإضافة بديل الصورة الفارغة في `PublisherSessionBanner.tsx`، واستبدال `style={{ width }}` في `PublisherRegisterForm.tsx` بفئات Tailwind ومستمع `progressbar` دلالي.
+     - استبدال الفئات الفيزيائية بفئات منطقية (`start-*`, `end-*`, `ps-*`, `pe-*`, `text-start`)، وحماية `PublisherChannelEditModal.tsx` بـ `isSubmitting` ومستمع `Escape`، واستخلاص معالجات `PublisherPortalView.tsx` عبر `useCallback` ضمن سقف 400 سطر.
+- **الترحيل للأرشيف والمساعد الذكي:** إدراج `aud-020` في `governanceData.ts` وتحديث `AI_COPILOT_SSOT.md` وإضافة زوج سؤال وجواب في `assistantKnowledge.ts` واجتياز `PublisherWave3Localization.test.tsx`.
+- **الحالة:** نافذ ومطهر وموثق بنسبة 100% 🟢💎.
+
+<a id="cmd-2026-1129-dev-portal-security-build-closure-226"></a>
+### 🛡️ [CMD-2026-1129-DEV-PORTAL-SECURITY-BUILD-CLOSURE-226] تحصين نافذة المطور المؤقتة وإغلاقها التلقائي عند انتهاء البناء وقبل النشر
+- **المرجع الدستوري:** المادة (100)، بروتوكول (14) (الحقن الموضعي البحت وتوحيد البطاقات وسقف الـ 400 سطر)، بروتوكول (18/19)، وقانون (99).
+- **التعديلات المنفذة (مقيدة بنطاق بوابة المطور المؤقتة ومسارات الخادم والأرشيف المرجعي):**
+  1. **البوابة المزدوجة الموحدة وتوحيد البطاقات (`src/lib/devSandboxGate.ts`, `PublisherHeaderEntryCard.tsx`, `PublisherLoginForm.tsx`, `PublisherOwnerDevModal.tsx`, `PublisherPortalView.tsx`):**
+     - إنشاء `isOwnerDevPortalEnabled()` التي تشترط `import.meta.env.DEV === true && import.meta.env.VITE_ENABLE_OWNER_DEV_MODAL === 'true'` بحيث تُخفى نافذة المطور عن الزوار المجهولين وتُستأصل بالكامل عند البناء الإنتاجي.
+     - توحيد نافذة التطوير في `PublisherOwnerDevModal.tsx` (مع دعم إغلاق `Escape` وسمات `dialog`) وإزالة صندوق الدخول السريع المكرر من `PublisherLoginForm.tsx`.
+  2. **استئصال تصعيد ADMIN وإحكام الخادم (`server/governanceAuth.ts`, `src/services/publisherDevProfiles.ts`, `src/hooks/usePublisherSessionPortfolio.ts`):**
+     - إزالة الرمز الثابت `'2026'` والاستهلاك التلقائي لـ `devOtpPreview` وحقن `noor_admin_logged_in` من العميل، وتوجيه خيار `ADMIN` إلى `AdminGatekeeper` للتحقق الخادمي الكامل عبر PIN وMFA، مع انتظار تأكيد الخادم للقطاعات الأخرى قبل فتح أي جلسة محلية.
+     - تقييد الرمز الافتراضي و`devOtpPreview` في `server/governanceAuth.ts` ببيئة الاختبار فقط (`NODE_ENV === 'test' || VITEST === 'true'`)، وفرض `ALLOW_DEV_BYPASS === 'true'` في غير الإنتاج على جميع الأدوار غير الامتيازية بما فيها `cs-owner-dev` و`sp-owner-dev`.
+  3. **حارس البناء والتشغيل والاختبارات (`.env.example`, `package.json`, `publisherDevProfiles.test.ts`, `serverGovernanceAuth.test.ts`, `PublisherOwnerDevGate.test.tsx`):**
+     - توثيق `VITE_ENABLE_OWNER_DEV_MODAL="false"` و`ALLOW_DEV_BYPASS="false"` في `.env.example`، وحظر البناء الإنتاجي عند تفعيل أعلام التطوير في `package.json` مع فرض `NODE_ENV=production node server.ts` عند التشغيل.
+- **الترحيل للأرشيف والمساعد الذكي:** إدراج `aud-021` في `governanceData.ts` وتحديث `AI_COPILOT_SSOT.md` وإضافة زوج سؤال وجواب في `assistantKnowledge.ts`.
+- **الحالة:** نافذ ومطهر وموثق بنسبة 100% 🟢💎.
+
+<a id="cmd-2026-1129-publisher-quota-canonical-dedup-227"></a>
+### 🛡️ [CMD-2026-1129-PUBLISHER-QUOTA-CANONICAL-DEDUP-227] سد ثغرة كسر سقف الـ 3 قنوات وتكرار الروابط بالمتصفح والخادم
+- **المرجع الدستوري:** المادة (100)، بروتوكول (12)، بروتوكول (14) (الحقن الموضعي البحت وسقف الـ 400 سطر)، بروتوكول (18/19)، وقانون (99).
+- **التعديلات المنفذة (مقيدة بقطاع بوابة الناشر ومصادقة الهوية والروابط الصادرة):**
+  1. **محرك التطبيع المعياري للروابط والهويات (`src/lib/identityNormalization.ts`, `src/lib/outboundSecurity.ts`):**
+     - توحيد `canonicalizeEmail` (إزالة `+subaddress` ومعالجة `googlemail.com` ونقاط Gmail) و`normalizePhoneDigits` (تحويل الأرقام العربية-الهندية وتجريد غير الأرقام و`00` البادئة).
+     - إضافة `getCanonicalChannelUrl` و`buildCanonicalChannelUrl` لإلغاء تباينات `www.`/`m.`/`mobile.` وتكافؤ `twitter.com`↔`x.com` و`telegram.me`↔`t.me` و`fb.com`↔`facebook.com` وإزالة الشرطات النهائية ومعلمات الضجيج مع الحفاظ على `safeUrl`.
+  2. **الإنفاذ الخادمي المزدوج (`server/identityAuthEngine.ts`, `server/v1Store.ts`, `server/v1ProposalOps.ts`):**
+     - فهرسة الحسابات في `identityAuthEngine.ts` بالبريد المعياري لمنع تكرار الحسابات بالأسماء المستعارة.
+     - توحيد كشف تكرار الرابط وفحص سقف الـ 3 قنوات في `v1Store.ts` عبر `ownerIdentityId` والبريد المعياري ورقم الهاتف الموحد عابراً للحسابات، ومنع تضارب الروابط في مسار تقديم واعتماد المقترحات (`v1ProposalOps.ts`).
+  3. **مواءمة العميل وقفل بيانات الجلسة (`publisherValidationService.ts`, `channelUpdateGovernance.ts`, `supervisorLinksService.ts`, `usePublisherSessionPortfolio.ts`, `usePublisherPortalLogic.ts`, `PublisherCredentialsSection.tsx`, `PublisherRegisterForm.tsx`, `PublisherPortalView.tsx`):**
+     - إغلاق السقوط المحلي الصامت عند `NO_SESSION_TOKEN`/`NETWORK_FALLBACK` في `usePublisherPortalLogic.ts` وتثبيت بيانات الاتصال الجلسية، مع قفل `email`/`phone` بـ `readOnly` عند إضافة قناة من جلسة نشطة ضمن سقف `<= 400` سطر.
+- **الترحيل للأرشيف والمساعد الذكي:** إدراج `aud-022` في `governanceData.ts` وتحديث `AI_COPILOT_SSOT.md` وإضافة زوج سؤال وجواب في `assistantKnowledge.ts`.
+- **الحالة:** نافذ ومطهر وموثق بنسبة 100% 🟢💎.
+
+<a id="cmd-2026-1129-outbound-url-shortener-redirect-shield-228"></a>
+### 🛡️ [CMD-2026-1129-OUTBOUND-URL-SHORTENER-REDIRECT-SHIELD-228] توسيع درع حظر المختصرات الحديثة وكشف إعادة التوجيه المفتوحة
+- **المرجع الدستوري:** المادة (100)، بروتوكول (12)، بروتوكول (14) (الحقن الموضعي البحت وسقف الـ 400 سطر)، وقانون (99) (الامتناع عن إعادة تعديل `publisherValidationService.ts` لإنجازه مسبقاً في `224`).
+- **التعديلات المنفذة (مقيدة بـ `src/lib/outboundSecurity.ts` والاختبارات والأرشيف):**
+  1. **توسيع قائمة حظر المختصرات (`UNALLOWED_SHORTENERS`):** إضافة `rb.gy`, `lnkd.in`, `t.ly`, `ow.ly`, `rebrand.ly`, `tiny.cc`, `v.gd`, `short.io`, `bit.do`, `s.id`, `bl.ink`, `clk.sh` لمنع التوجيه التمويهي في روابط القنوات والأدلة الميدانية.
+  2. **تحصين كشف إعادة التوجيه المفتوحة (`hasOpenRedirectPattern`):** فحص مقاطع المسار (`redirect`, `linkfilter`, `out`, `away`, `exit`, `attribution_link`, `l.php`, `away.php`, `go.php`) وتحليل معاملات الاستعلام (`searchParams`) لمفاتيح التوجيه الصريحة أو ذات القيم الخارجية (`http://`/`https://`/`//`) وفحص `#hash`، مع الحفاظ على المعاملات الحميدة مثل `normalParam=keepMe` و`menu=1`.
+- **الترحيل للأرشيف والمساعد الذكي:** إدراج `aud-023` في `governanceData.ts` وتحديث `AI_COPILOT_SSOT.md` وإضافة زوج سؤال وجواب في `assistantKnowledge.ts` وتغطيتها في `publisherValidationService.test.ts` ضمن سقف `< 400` سطر.
+- **الحالة:** نافذ ومطهر وموثق بنسبة 100% 🟢💎.
+
+<a id="cmd-2026-1129-publisher-login-email-only-anti-dos-229"></a>
+### 🛡️ [CMD-2026-1129-PUBLISHER-LOGIN-EMAIL-ONLY-ANTI-DOS-229] حصر تسجيل دخول الناشر بالبريد الإلكتروني المعتمد وسد ثغرة قفل الحسابات الأعمى (DoS)
+- **المرجع الدستوري:** المادة (100)، بروتوكول (12)، بروتوكول (14) (الحقن الموضعي البحت وسقف الـ 400 سطر)، بروتوكول (18/19)، وقانون (99) (الإبقاء على قفل `ACCOUNT_LOCKED` في `server/identityAuthEngine.ts` لحماية الحسابات من التخمين).
+- **التعديلات المنفذة:**
+  1. **إلغاء البحث الجزئي باسم القناة والرابط (`src/services/publisherValidationService.ts`, `src/hooks/usePublisherPortalLogic.ts`):**
+     - استئصال المسح الجزئي في مصفوفة `publishers` (`normalizeText(p.name).includes` / `externalUrl.includes`) من `resolvePublisherLoginEmail` وقصرها على مطابقة صيغة البريد الإلكتروني الصحيح فقط، مع إزالة تمرير `publishers` و`normalizeArabicText` من `handleLoginSubmit` وعرض `pDict.loginErrVerifiedEmail` محلياً دون استدعاء `/api/auth/login`.
+  2. **تحديث الواجهة والتوطين عبر اللغات الـ 15 (`src/components/PublisherPortal/PublisherLoginForm.tsx`, `src/lib/i18n/locales/*.ts`):**
+     - تحويل حقل الإدخال إلى `type="email"` مع `dir="ltr"` وتحديث مفاتيح `loginIdentifierLabel` و`loginIdentifierPlaceholder` وإرشادات `cqmPubLogin*` عبر اللغات الـ 15 لتعكس البريد الإلكتروني المسجّل حصراً.
+- **الترحيل للأرشيف والمساعد الذكي:** إدراج `aud-024` في `governanceData.ts` وتحديث `AI_COPILOT_SSOT.md` وإضافة زوج سؤال وجواب في `assistantKnowledge.ts` وتغطيتها في `usePublisherHooks.wave2.test.ts` ضمن سقف `< 400` سطر.
+- **الحالة:** نافذ ومطهر وموثق بنسبة 100% 🟢💎.
+
 ---
 ## 🏛️ خاتمة الاعتماد السيادي الشامل (Sovereign Architectural Sign-off)
 > **"تم استكمال أحدث القرارات الهندسية المعتمدة وفق دستور كتالوج الحدود البرمجية والنقاء البرمجي والجاهزية الإنتاجية بنسبة 100%."**
-
-
-
-

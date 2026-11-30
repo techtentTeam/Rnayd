@@ -1,19 +1,27 @@
-import { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { Publisher, Language, VerificationQueueItem } from '../types';
 import { translations } from '../lib/i18n';
+import { getPublisherDictionary } from '../lib/i18n/publisher';
 import { supervisorLinksService } from '../services/supervisorLinksService';
 import { useFairEngine } from './useFairEngine';
 import {
   PublisherFormData,
   INITIAL_PUBLISHER_FORM_DATA,
   validatePublisherForm,
-  buildRegisteredPublisher,
+  resolvePublisherLoginEmail,
+  mapPublisherAuthError,
+  mapPublisherV1RegisterError,
+  loadPublisherFormDraft,
+  savePublisherFormDraft,
+  buildPublisherSubmissionBundle,
+  type PendingPublisherSubmission,
 } from '../services/publisherValidationService';
-import { createOwnerDevMockProfile } from '../services/publisherDevProfiles';
-import { normalizeArabicText } from '../lib/contentCategorySearch';
 import { eventBus } from '../services/eventBus';
+import { governanceAuthService } from '../services/governanceAuthService';
+import { useSovereignEmailAuth } from './useSovereignEmailAuth';
+import { v1ApiClient } from '../services/v1ApiClient';
+import { PUB_FORM_DRAFT_KEY, usePublisherSessionPortfolio } from './usePublisherSessionPortfolio';
 
-// Re-export type for consumers (e.g. PublisherRegisterForm)
 export type { PublisherFormData };
 
 interface UsePublisherPortalLogicProps {
@@ -23,13 +31,6 @@ interface UsePublisherPortalLogicProps {
   lang: Language;
 }
 
-/**
- * SOVEREIGN PUBLISHER PORTAL LOGIC HOOK
- * Orchestrates publisher authentication, channel portfolio switching,
- * form state management, and sovereign submission flows.
- *
- * Decomposed under Protocol 18 (Dumb UI Decoupling) & Protocol 43 (Loose Coupling).
- */
 export function usePublisherPortalLogic({
   publishers,
   setPublishers,
@@ -39,238 +40,314 @@ export function usePublisherPortalLogic({
   const { calculateScore, calculateTrust } = useFairEngine(publishers);
   const t = translations[lang];
   const isAr = lang === 'ar';
+  const pDict = useMemo(() => getPublisherDictionary(lang, isAr), [lang, isAr]);
 
-  // 1. Session & Navigation States
-  const [authMode, setAuthMode] = useState<'OVERVIEW' | 'LOGIN' | 'REGISTER'>('OVERVIEW');
-  const [isPublisherLoggedIn, setIsPublisherLoggedIn] = useState(false);
-  const [loggedInPublisher, setLoggedInPublisher] = useState<Publisher | null>(null);
-  const [activeChannelId, setActiveChannelId] = useState<string | null>(null);
-
-  // 2. Multi-Channel Portfolio (Max 3 Channels per Owner)
-  const publisherChannels = useMemo(() => {
-    if (!loggedInPublisher) return [];
-    const ownerId = loggedInPublisher.ownerIdentityId?.trim();
-    const email = loggedInPublisher.contactEmail?.toLowerCase().trim();
-    const phone = loggedInPublisher.contactPhone?.trim();
-
-    const matched = publishers.filter((p) => {
-      if (p.id === loggedInPublisher.id) return true;
-      if (ownerId && p.ownerIdentityId && p.ownerIdentityId === ownerId) return true;
-      if (email && p.contactEmail && p.contactEmail.toLowerCase().trim() === email) return true;
-      if (phone && p.contactPhone && p.contactPhone.trim() === phone) return true;
-      return false;
-    });
-
-    if (!matched.some((p) => p.id === loggedInPublisher.id)) {
-      matched.unshift(loggedInPublisher);
-    }
-    return matched.slice(0, 3);
-  }, [loggedInPublisher, publishers]);
-
-  const activeChannel = useMemo(() => {
-    if (!loggedInPublisher) return null;
-    if (activeChannelId) {
-      const found = publisherChannels.find((c) => c.id === activeChannelId);
-      if (found) return found;
-    }
-    return loggedInPublisher;
-  }, [activeChannelId, loggedInPublisher, publisherChannels]);
-
-  const setActiveChannel = useCallback((channel: Publisher) => {
-    setActiveChannelId(channel.id);
-    setLoggedInPublisher(channel);
-  }, []);
-
-  // 3. Login State
   const [loginIdentifier, setLoginIdentifier] = useState('');
   const [loginAccessCode, setLoginAccessCode] = useState('');
   const [loginError, setLoginError] = useState<string | null>(null);
   const [loginSuccessMsg, setLoginSuccessMsg] = useState<string | null>(null);
 
-  // 4. Registration Form State
+  const flashSuccessMsg = useCallback((msg: string, durationMs = 2500) => {
+    setLoginSuccessMsg(msg);
+    setTimeout(() => setLoginSuccessMsg(null), durationMs);
+  }, []);
+
+  const {
+    authMode,
+    setAuthMode,
+    isPublisherLoggedIn,
+    setIsPublisherLoggedIn,
+    loggedInPublisher,
+    setLoggedInPublisher,
+    setActiveChannelId,
+    publisherChannels,
+    activeChannel,
+    setActiveChannel,
+    clearPublisherSessionKeys,
+    activateVerifiedPublisherSession,
+    showOwnerDevModal,
+    setShowOwnerDevModal,
+    devBypassLoadingSector,
+    handleOwnerQuickLogin,
+    handleOwnerDevSectorEnter,
+  } = usePublisherSessionPortfolio({
+    publishers,
+    setPublishers,
+    isAr,
+    lang,
+    defaultLocationGaza: t.defaultLocationGaza,
+    pendingSubscribersText: t.verificationPendingSubscribers,
+    onFlashSuccessMsg: flashSuccessMsg,
+  });
+
   const [submittedSuccess, setSubmittedSuccess] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [formData, setFormData] = useState<PublisherFormData>(INITIAL_PUBLISHER_FORM_DATA);
-
-  // 5. Dev Bypass Quick Access
-  const [showOwnerDevModal, setShowOwnerDevModal] = useState(false);
-
-  const handleOwnerQuickLogin = useCallback(
-    (role: 'OWNER' | 'VERIFIED_LEAD' | 'GAZA_PILOT' = 'OWNER') => {
-      const ownerPub = createOwnerDevMockProfile(role, isAr, t.defaultLocationGaza);
-      setIsPublisherLoggedIn(true);
-      setLoggedInPublisher(ownerPub);
-      setLoginSuccessMsg(
-        isAr
-          ? `👑 تم تفعيل جلسة (${ownerPub.name}) بنجاح! وضع الوصول المباشر مفعل للتطوير.`
-          : `👑 Session (${ownerPub.name}) activated! Direct dev access enabled.`
-      );
-      setAuthMode('OVERVIEW');
-      setShowOwnerDevModal(false);
-      setTimeout(() => {
-        setLoginSuccessMsg(null);
-      }, 3500);
-    },
-    [isAr, t.defaultLocationGaza]
+  const [formData, setFormData] = useState<PublisherFormData>(() =>
+    loadPublisherFormDraft(PUB_FORM_DRAFT_KEY)
   );
 
-  // 6. Handle Publisher Login
+  useEffect(() => {
+    savePublisherFormDraft(PUB_FORM_DRAFT_KEY, formData);
+  }, [formData]);
+
+  const pendingSubmissionRef = useRef<PendingPublisherSubmission | null>(null);
+
+  const commitSubmittedChannel = useCallback(
+    async (submission: PendingPublisherSubmission): Promise<boolean> => {
+      let finalPub = submission.newPub;
+      let finalQueueItem = submission.queueItem;
+
+      const regRes = await v1ApiClient.registerPublisherV1(submission.registerPayload);
+      if (regRes.success && regRes.publisher) {
+        finalPub = {
+          ...submission.newPub,
+          ...regRes.publisher,
+          trustScore: regRes.publisher.trustScore ?? submission.newPub.trustScore,
+          fairScore: regRes.publisher.fairScore ?? submission.newPub.fairScore,
+        };
+        finalQueueItem = {
+          ...submission.queueItem,
+          id: `vq-${finalPub.id}`,
+          publisherId: finalPub.id,
+        };
+      } else if (!regRes.success) {
+        setFormError(
+          mapPublisherV1RegisterError(regRes.errorCode, regRes.error, isAr, t.csAuthErrServer, lang)
+        );
+        return false;
+      }
+
+      await supervisorLinksService.submitNomination(submission.nomination);
+      setPublishers((prev) => [finalPub, ...prev.filter((p) => p.id !== finalPub.id)]);
+      if (setVerificationQueue) {
+        setVerificationQueue((prev) => [
+          finalQueueItem,
+          ...prev.filter((item) => item.id !== finalQueueItem.id),
+        ]);
+      }
+      eventBus.publish('VERIFICATION_REQUEST_ADDED', {
+        id: finalQueueItem.id,
+        publisherName: finalQueueItem.publisherName,
+      });
+
+      setSubmittedSuccess(true);
+      setIsPublisherLoggedIn(true);
+      setLoggedInPublisher(finalPub);
+      setActiveChannelId(finalPub.id);
+      setFormData(INITIAL_PUBLISHER_FORM_DATA);
+      try {
+        window.localStorage.removeItem(PUB_FORM_DRAFT_KEY);
+      } catch {
+        // Ignore restricted storage
+      }
+      setTimeout(() => {
+        setSubmittedSuccess(false);
+        setAuthMode('OVERVIEW');
+      }, 2500);
+      return true;
+    },
+    [
+      isAr,
+      lang,
+      setActiveChannelId,
+      setAuthMode,
+      setIsPublisherLoggedIn,
+      setLoggedInPublisher,
+      setPublishers,
+      setVerificationQueue,
+      t.csAuthErrServer,
+    ]
+  );
+
+  const emailAuth = useSovereignEmailAuth({
+    role: 'PUBLISHER',
+    lang,
+    onEmailVerified: (profile) => {
+      const pending = pendingSubmissionRef.current;
+      pendingSubmissionRef.current = null;
+      if (pending) {
+        void commitSubmittedChannel(pending);
+      } else {
+        activateVerifiedPublisherSession(profile);
+      }
+    },
+    onPasswordResetDone: (resetEmail) => {
+      setAuthMode('LOGIN');
+      setLoginError(null);
+      if (resetEmail) setLoginIdentifier(resetEmail);
+      setLoginAccessCode('');
+    },
+  });
+
   const handleLoginSubmit = useCallback(
-    (e: React.FormEvent) => {
+    async (e: React.FormEvent) => {
       e.preventDefault();
+      if (isSubmitting) return;
       setLoginError(null);
 
       const rawQuery = loginIdentifier.trim();
+      const rawPwd = loginAccessCode;
       if (!rawQuery) {
-        setLoginError(
-          isAr ? 'يرجى إدخال البريد الإلكتروني أو اسم القناة' : 'Please enter email or channel name'
-        );
+        setLoginError(t.csAuthErrEmail);
         return;
       }
 
-      const queryLower = rawQuery.toLowerCase();
-      const queryNorm = normalizeArabicText(rawQuery);
+      const resolvedEmail = resolvePublisherLoginEmail(rawQuery);
+      if (!resolvedEmail) {
+        setLoginError(pDict.loginErrVerifiedEmail);
+        return;
+      }
+      if (rawPwd.length < 8) {
+        setLoginError(t.csAuthErrPassword);
+        return;
+      }
 
-      const matched = publishers.find(
-        (p) =>
-          p.contactEmail?.toLowerCase() === queryLower ||
-          normalizeArabicText(p.name).includes(queryNorm) ||
-          p.externalUrl.toLowerCase().includes(queryLower)
-      );
-
-      if (matched) {
-        setIsPublisherLoggedIn(true);
-        setLoggedInPublisher(matched);
-        setLoginSuccessMsg(
-          isAr
-            ? `تم تسجيل الدخول بنجاح! مرحباً بك في لوحة تحكم القناة الميدانية: ${matched.name}`
-            : `Login successful! Welcome to publisher portal: ${matched.name}`
-        );
-        setTimeout(() => {
-          setAuthMode('OVERVIEW');
-          setLoginSuccessMsg(null);
-        }, 2000);
-      } else {
-        setLoginError(
-          isAr
-            ? 'لم يتم العثور على أي قناة أو حساب مسجل بهذه البيانات. يرجى التحقق من صحة المدخلات أو الضغط على "فتح حساب جديد" لتسجيل قناتك رسمياً في المنظومة.'
-            : 'No registered channel or account found with these credentials. Please verify your inputs or click "Register" to register your channel officially.'
-        );
+      setIsSubmitting(true);
+      try {
+        const res = await governanceAuthService.loginAccount({
+          role: 'PUBLISHER',
+          email: resolvedEmail,
+          password: rawPwd,
+        });
+        if (res.verificationRequired || res.errorCode === 'EMAIL_NOT_VERIFIED') {
+          emailAuth.openVerificationGate({ role: 'PUBLISHER', email: resolvedEmail }, 0);
+          return;
+        }
+        if (!res.success || !res.profile) {
+          setLoginError(mapPublisherAuthError(res.errorCode, 'LOGIN', t));
+          return;
+        }
+        activateVerifiedPublisherSession(res.profile);
+      } finally {
+        setIsSubmitting(false);
       }
     },
-    [isAr, loginIdentifier, publishers]
+    [activateVerifiedPublisherSession, emailAuth, isSubmitting, loginAccessCode, loginIdentifier, pDict.loginErrVerifiedEmail, t]
   );
 
-  // 7. Handle Registration Submit with Sovereign Verification Pipeline
   const handleSubmit = useCallback(
     async (e: React.FormEvent) => {
       e.preventDefault();
+      if (isSubmitting) return;
       setFormError(null);
 
-      // Perform isolated validation through publisherValidationService
-      const validation = validatePublisherForm(formData, publishers, isAr);
+      const sessionEmail = loggedInPublisher?.contactEmail?.trim();
+      const sessionPhone = loggedInPublisher?.contactPhone?.trim();
+      const sessionOwnerId =
+        loggedInPublisher?.ownerIdentityId?.trim() || loggedInPublisher?.id?.trim();
+      const effectiveFormData: PublisherFormData =
+        isPublisherLoggedIn && loggedInPublisher
+          ? {
+              ...formData,
+              email: sessionEmail || formData.email,
+              phone: sessionPhone || formData.phone,
+              ownerIdentityId: sessionOwnerId || formData.ownerIdentityId,
+            }
+          : formData;
+
+      const validation = validatePublisherForm(effectiveFormData, publishers, isAr, lang);
       if (!validation.isValid || !validation.cleanData) {
         setFormError(validation.error);
         return;
       }
 
       const clean = validation.cleanData;
+      const cleanEmail = clean.email.trim().toLowerCase();
+      const rawPwd = effectiveFormData.accountPassword || '';
+
+      if (!isPublisherLoggedIn) {
+        if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+          setFormError(t.csAuthErrEmail);
+          return;
+        }
+        if (rawPwd.length < 8) {
+          setFormError(t.csAuthErrPassword);
+          return;
+        }
+      }
+
       setIsSubmitting(true);
-
       try {
-        // Direct integration with Supervisor Links Service
-        await supervisorLinksService.submitNomination({
-          supporterId: clean.email || clean.phone || `PUB-${Date.now()}`,
-          supporterName: clean.name,
-          nomineeName: clean.name,
-          targetUrl: clean.url,
-          notes: `طلب إدراج قناة ميدانية جديد - الموقع: ${clean.location} | المنصة: ${formData.platform}`,
-        });
-
-        // Construct standardized entity and calculate fairness/trust scores
-        const tempPub = buildRegisteredPublisher(
-          formData,
+        const submission = buildPublisherSubmissionBundle(
+          effectiveFormData,
           clean,
           isAr,
-          t.verificationPendingSubscribers
+          t.verificationPendingSubscribers,
+          calculateTrust,
+          calculateScore,
+          lang
         );
-        const calculatedTrust = calculateTrust(tempPub);
-        const calculatedFair = calculateScore(tempPub);
 
-        const newPub: Publisher = {
-          ...tempPub,
-          trustScore: calculatedTrust,
-          fairScore: calculatedFair,
-        };
+        if (!isPublisherLoggedIn) {
+          const authRes = await governanceAuthService.registerAccount({
+            role: 'PUBLISHER',
+            name: clean.name,
+            email: cleanEmail,
+            password: rawPwd,
+            covenantAccepted: Boolean(formData.digitalHarmonyAccepted),
+            mainRegion: clean.location,
+            metadata: {
+              externalUrl: clean.url,
+              platform: formData.platform,
+              ownerIdentityId: submission.newPub.ownerIdentityId,
+            },
+            lang,
+          });
 
-        setPublishers((prev) => [newPub, ...prev]);
+          if (authRes.verificationRequired) {
+            pendingSubmissionRef.current = submission;
+            emailAuth.openVerificationGate({
+              role: 'PUBLISHER',
+              email: authRes.profile?.email || cleanEmail,
+              deliveryChannel: authRes.deliveryChannel,
+              devPreview: authRes.devPreview,
+            });
+            return;
+          }
 
-        // Protocol 12 (Field Verification & Evidence Gateways):
-        // Automatically link submitted publisher to the sovereign VerificationQueue
-        const queueItem: VerificationQueueItem = {
-          id: `vq-${newPub.id}`,
-          publisherId: newPub.id,
-          publisherName: newPub.name,
-          phoneVerified: Boolean(clean.phone && clean.phone.trim().length > 6),
-          emailVerified: Boolean(clean.email && clean.email.includes('@')),
-          channelUrlValid: Boolean(clean.url && clean.url.startsWith('https://')),
-          dataCompletenessScore: newPub.dataCompletenessScore || 75,
-          reviewStatus: 'PENDING',
-          submittedAt: new Date().toISOString(),
-          evidenceLinks: clean.evidenceLink ? [clean.evidenceLink] : undefined,
-          fieldProofType: clean.fieldProofType || formData.fieldProofType,
-          evidenceNotes: clean.evidenceNotes || formData.evidenceNotes,
-        };
-
-        if (setVerificationQueue) {
-          setVerificationQueue((prev) => [queueItem, ...prev]);
+          if (!authRes.success) {
+            setFormError(mapPublisherAuthError(authRes.errorCode, 'REGISTER', t));
+            return;
+          }
         }
 
-        eventBus.publish('VERIFICATION_REQUEST_ADDED', {
-          id: queueItem.id,
-          publisherName: queueItem.publisherName,
-        });
-
-        setSubmittedSuccess(true);
-        setIsPublisherLoggedIn(true);
-        setLoggedInPublisher(newPub);
-
-        setFormData(INITIAL_PUBLISHER_FORM_DATA);
-
-        setTimeout(() => {
-          setSubmittedSuccess(false);
-          setAuthMode('OVERVIEW');
-        }, 4000);
+        await commitSubmittedChannel(submission);
       } catch (err) {
         console.error('Error submitting channel listing:', err);
-        setFormError(
-          isAr
-            ? 'حدث خطأ أثناء معالجة الطلب، يرجى المحاولة مرة أخرى'
-            : 'An error occurred while processing application.'
-        );
+        setFormError(t.csAuthErrServer);
       } finally {
         setIsSubmitting(false);
       }
     },
-    [calculateScore, calculateTrust, formData, isAr, publishers, setPublishers, setVerificationQueue, t.verificationPendingSubscribers]
+    [
+      calculateScore,
+      calculateTrust,
+      commitSubmittedChannel,
+      emailAuth,
+      formData,
+      isAr,
+      isPublisherLoggedIn,
+      isSubmitting,
+      lang,
+      loggedInPublisher,
+      publishers,
+      t,
+    ]
   );
 
-  // 8. Session Logout
   const handleLogout = useCallback(() => {
-    setIsPublisherLoggedIn(false);
-    setLoggedInPublisher(null);
-    setActiveChannelId(null);
-    setAuthMode('OVERVIEW');
+    pendingSubmissionRef.current = null;
+    clearPublisherSessionKeys();
     setLoginIdentifier('');
     setLoginAccessCode('');
-    setLoginSuccessMsg(isAr ? 'تم تسجيل الخروج بنجاح.' : 'Logged out successfully.');
-    setTimeout(() => {
-      setLoginSuccessMsg(null);
-    }, 2000);
-  }, [isAr]);
+    setLoginError(null);
+    setFormError(null);
+    setSubmittedSuccess(false);
+    governanceAuthService.clearGovernanceSession('PUBLISHER');
+    flashSuccessMsg(pDict.logoutSuccessToast);
+  }, [clearPublisherSessionKeys, flashSuccessMsg, pDict.logoutSuccessToast]);
 
-  // 9. Update Form Field
   const handleUpdateFormField = useCallback(
     <K extends keyof PublisherFormData>(field: K, value: PublisherFormData[K]) => {
       setFormData((prev) => ({ ...prev, [field]: value }));
@@ -283,6 +360,7 @@ export function usePublisherPortalLogic({
     setAuthMode,
     isPublisherLoggedIn,
     loggedInPublisher,
+    setLoggedInPublisher,
     loginIdentifier,
     setLoginIdentifier,
     loginAccessCode,
@@ -300,9 +378,12 @@ export function usePublisherPortalLogic({
     handleUpdateFormField,
     showOwnerDevModal,
     setShowOwnerDevModal,
+    devBypassLoadingSector,
     handleOwnerQuickLogin,
+    handleOwnerDevSectorEnter,
     handleLoginSubmit,
     handleSubmit,
     handleLogout,
+    emailAuth,
   };
 }

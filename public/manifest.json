@@ -1,4 +1,5 @@
 {
+  "id": "/",
   "short_name": "نور الأماني",
   "name": "منصة نور الأماني الإنسانية | Noor Al-Amani Platform",
   "description": "منصة إنسانية مرجعية تفهرس وتصنف قنوات الناشرين وتوزع فرص الدعم بدقة وعدالة",
@@ -6,19 +7,41 @@
     {
       "src": "/pwa-icon-192.png",
       "type": "image/png",
-      "sizes": "192x192"
+      "sizes": "192x192",
+      "purpose": "any"
     },
     {
       "src": "/pwa-icon-512.png",
       "type": "image/png",
-      "sizes": "512x512"
+      "sizes": "512x512",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-192x192.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-512x512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any"
+    },
+    {
+      "src": "/masked-icon.svg",
+      "type": "image/svg+xml",
+      "sizes": "512x512",
+      "purpose": "maskable"
     }
   ],
   "start_url": "/",
+  "scope": "/",
   "background_color": "#090d16",
-  "theme_color": "#0d9488",
+  "theme_color": "#090d16",
   "display": "standalone",
-  "orientation": "portrait",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
   "dir": "rtl",
   "lang": "ar"
 }

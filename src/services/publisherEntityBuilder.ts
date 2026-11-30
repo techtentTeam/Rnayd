@@ -1,4 +1,5 @@
 import {
+  Language,
   Publisher,
   PlatformType,
   CategoryType,
@@ -9,6 +10,8 @@ import {
   IndividualContentDomain,
   FieldProofType,
 } from '../types';
+import type { RegisterPublisherV1Payload } from './publisherV1Api';
+import { getPublisherDictionary } from '../lib/i18n/publisher';
 
 /**
  * PUBLISHER FORM DATA INTERFACE
@@ -40,10 +43,12 @@ export interface PublisherFormData {
   crisisNature?: CrisisNatureType;
   countryName?: string;
   ownerIdentityId?: string;
+  accountPassword?: string;
   // Field Verification & Evidence Gateways (Protocol 12)
   fieldProofType?: FieldProofType;
   evidenceLink?: string;
   evidenceNotes?: string;
+  digitalHarmonyAccepted?: boolean;
 }
 
 export interface FormCleanData {
@@ -156,21 +161,19 @@ export function buildRegisteredPublisher(
   formData: PublisherFormData,
   clean: FormCleanData,
   isAr: boolean,
-  pendingSubscribersText: string
+  pendingSubscribersText: string,
+  lang?: Language
 ): Publisher {
   const now = new Date();
   const completeness = calculateProfileCompleteness(clean);
+  const pDict = getPublisherDictionary(lang, isAr);
 
   return {
     id: `pub-${now.getTime()}`,
     name: clean.name,
     avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=200',
     location: clean.location,
-    description:
-      clean.description ||
-      (isAr
-        ? 'قناة إعلامية وتغطية ميدانية مسجلة بانتظار الاعتماد الميداني.'
-        : 'Registered field media channel pending verification.'),
+    description: clean.description || pDict.defaultPendingDescription,
     category: formData.category,
     platform: formData.platform,
     externalUrl: clean.url,
@@ -181,8 +184,8 @@ export function buildRegisteredPublisher(
     lastImpressionTime: now.toISOString(),
     reportsCount: 0,
     joinedDate: now.toISOString().split('T')[0],
-    contactPhone: clean.phone || '+970599000000',
-    contactEmail: clean.email || 'publisher@gaza-relief.org',
+    contactPhone: clean.phone || '',
+    contactEmail: clean.email || '',
     isGazaPilot: formData.continent === 'ASIA' && formData.geopoliticalRegion === 'MIDDLE_EAST_LEVANT',
     subscribersCount: pendingSubscribersText,
     dataCompletenessScore: completeness,
@@ -192,7 +195,7 @@ export function buildRegisteredPublisher(
     countryName: formData.countryName || clean.location.split('-')[0].trim(),
     entityType: formData.entityType || 'INDIVIDUAL_CREATOR',
     primaryCategoryId: formData.primaryCategoryId || 'cat-media-info',
-    primaryCategoryPath: formData.primaryCategoryPath || ['صانع الأخبار والمعلومات الميدانية'],
+    primaryCategoryPath: formData.primaryCategoryPath || [pDict.entityCreatorShort],
     secondaryCategoryIds: formData.secondaryCategoryIds || [],
     // Ingestion of humanitarian multi-axis taxonomy fields for collective volunteer initiatives
     humanitarianPrimaryCategoryId: formData.humanitarianPrimaryCategoryId,
@@ -214,5 +217,128 @@ export function buildRegisteredPublisher(
     evidenceLinks: clean.evidenceLink ? [clean.evidenceLink] : undefined,
     fieldProofType: clean.fieldProofType || formData.fieldProofType,
     evidenceNotes: clean.evidenceNotes || formData.evidenceNotes,
+    digitalHarmonyAccepted: formData.digitalHarmonyAccepted === true,
+    harmonyAgreementSignedAt: formData.digitalHarmonyAccepted === true ? now.toISOString() : undefined,
   };
+}
+
+export function toRegisterPublisherV1Payload(
+  formData: PublisherFormData,
+  clean: FormCleanData,
+  lang?: Language
+): RegisterPublisherV1Payload {
+  const pDict = getPublisherDictionary(lang, true);
+  return {
+    name: clean.name,
+    platform: formData.platform,
+    externalUrl: clean.url,
+    description:
+      clean.description && clean.description.length >= 10
+        ? clean.description
+        : pDict.defaultPendingDescription,
+    location: clean.location,
+    countryName: formData.countryName,
+    continent: formData.continent || 'ASIA',
+    geopoliticalRegion: formData.geopoliticalRegion || 'MIDDLE_EAST_LEVANT',
+    crisisNature: formData.crisisNature || 'WAR_CONFLICT',
+    category: formData.category,
+    entityType: formData.entityType || 'INDIVIDUAL_CREATOR',
+    fieldProofType: clean.fieldProofType || formData.fieldProofType || 'GEO_VIDEO',
+    contactEmail: clean.email || undefined,
+    contactPhone: clean.phone || undefined,
+    evidenceLinks: clean.evidenceLink ? [clean.evidenceLink] : [],
+    evidenceNotes: clean.evidenceNotes || formData.evidenceNotes || undefined,
+    digitalHarmonyAccepted: true,
+  };
+}
+
+export interface PendingPublisherSubmission {
+  newPub: Publisher;
+  queueItem: import('../types').VerificationQueueItem;
+  registerPayload: RegisterPublisherV1Payload;
+  nomination: {
+    supporterId: string;
+    supporterName: string;
+    nomineeName: string;
+    targetUrl: string;
+    notes: string;
+  };
+}
+
+export function buildPublisherSubmissionBundle(
+  formData: PublisherFormData,
+  clean: FormCleanData,
+  isAr: boolean,
+  pendingSubscribersText: string,
+  calculateTrust: (pub: Publisher) => number,
+  calculateScore: (pub: Publisher) => number,
+  lang?: Language
+): PendingPublisherSubmission {
+  const tempPub = buildRegisteredPublisher(formData, clean, isAr, pendingSubscribersText, lang);
+  const newPub: Publisher = {
+    ...tempPub,
+    trustScore: calculateTrust(tempPub),
+    fairScore: calculateScore(tempPub),
+  };
+  const cleanEmail = clean.email.trim().toLowerCase();
+  const queueItem: import('../types').VerificationQueueItem = {
+    id: `vq-${newPub.id}`,
+    publisherId: newPub.id,
+    publisherName: newPub.name,
+    phoneVerified: Boolean(clean.phone && clean.phone.trim().length > 6),
+    emailVerified: Boolean(cleanEmail && cleanEmail.includes('@')),
+    channelUrlValid: Boolean(clean.url && clean.url.startsWith('https://')),
+    dataCompletenessScore: newPub.dataCompletenessScore || 75,
+    reviewStatus: 'PENDING',
+    submittedAt: new Date().toISOString(),
+    evidenceLinks: clean.evidenceLink ? [clean.evidenceLink] : undefined,
+    fieldProofType: clean.fieldProofType || formData.fieldProofType,
+    evidenceNotes: clean.evidenceNotes || formData.evidenceNotes,
+  };
+  return {
+    newPub,
+    queueItem,
+    registerPayload: toRegisterPublisherV1Payload(formData, clean, lang),
+    nomination: {
+      supporterId: cleanEmail || clean.phone || `PUB-${Date.now()}`,
+      supporterName: clean.name,
+      nomineeName: clean.name,
+      targetUrl: clean.url,
+      notes: `New field channel submission - Location: ${clean.location} | Platform: ${formData.platform}`,
+    },
+  };
+}
+
+export function buildEmailVerifiedPlaceholderPublisher(
+  profile: { id: string; name: string; email: string; mainRegion?: string; metadata?: Record<string, unknown> },
+  isAr: boolean,
+  pendingSubscribersText: string,
+  lang?: Language
+): Publisher {
+  const pDict = getPublisherDictionary(lang, isAr);
+  return {
+    id: profile.id,
+    name: profile.name,
+    avatar: '',
+    location: profile.mainRegion || pDict.defaultLocationCity,
+    description: pDict.defaultVerifiedDescription,
+    category: 'FIELD_REPORTING',
+    platform: (profile.metadata?.platform as PlatformType) || 'YouTube',
+    externalUrl:
+      typeof profile.metadata?.externalUrl === 'string'
+        ? profile.metadata.externalUrl
+        : 'https://youtube.com',
+    verificationLevel: 'BASIC',
+    status: 'PENDING',
+    lifecycleStage: 'VERIFICATION_PENDING',
+    totalVisitsFromPlatform: 0,
+    lastImpressionTime: new Date().toISOString(),
+    reportsCount: 0,
+    joinedDate: new Date().toISOString().split('T')[0],
+    contactPhone: '',
+    contactEmail: profile.email,
+    isGazaPilot: false,
+    subscribersCount: pendingSubscribersText,
+    ownerIdentityId: profile.id,
+  } as Publisher;
 }

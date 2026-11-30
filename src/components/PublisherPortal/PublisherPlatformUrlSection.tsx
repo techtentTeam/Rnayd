@@ -1,9 +1,15 @@
 import React, { useMemo } from 'react';
 import { AlertCircle, Globe, ShieldCheck } from 'lucide-react';
-import { PlatformType } from '../../types';
+import { Language, PlatformType } from '../../types';
 import { PublisherFormData } from '../../hooks/usePublisherPortalLogic';
 import { GEOGRAPHIC_ZONES, PLATFORMS_REGISTRY } from '../../lib/geoData';
 import { getPlatformPlaceholder, validateUrlInline } from '../../services/publisherValidationService';
+import {
+  getLocalizedPlatformLabel,
+  getLocalizedPlatformZoneLabel,
+  getPublisherDictionary,
+  resolvePublisherLang,
+} from '../../lib/i18n/publisher';
 import { getPlatformIcon } from '../../lib/platformIcons';
 
 interface PublisherPlatformUrlSectionProps {
@@ -13,13 +19,13 @@ interface PublisherPlatformUrlSectionProps {
   externalUrlInput: string;
   onUpdateField: <K extends keyof PublisherFormData>(field: K, value: PublisherFormData[K]) => void;
   isAr: boolean;
+  lang?: Language;
 }
 
 /**
  * PublisherPlatformUrlSection
  * Sovereign UI Component - Handles platform selection by geographic zone
  * and real-time URL security & domain verification according to Protocols 18 & 88.
- * Supports all global, regional, and independent video/audio/messaging platforms.
  */
 export const PublisherPlatformUrlSection: React.FC<PublisherPlatformUrlSectionProps> = ({
   platform,
@@ -28,17 +34,24 @@ export const PublisherPlatformUrlSection: React.FC<PublisherPlatformUrlSectionPr
   externalUrlInput,
   onUpdateField,
   isAr,
+  lang,
 }) => {
+  const effectiveLang = resolvePublisherLang(lang, isAr);
+  const pDict = getPublisherDictionary(effectiveLang, isAr);
+
   // Instant real-time URL security and platform alignment validation
   const urlValidation = useMemo(
-    () => validateUrlInline(externalUrl, platform),
-    [externalUrl, platform]
+    () => validateUrlInline(externalUrl, platform, effectiveLang),
+    [externalUrl, platform, effectiveLang]
   );
 
   const currentPlatformDef = useMemo(
     () => PLATFORMS_REGISTRY.find((p) => p.type === platform),
     [platform]
   );
+
+  const validationMsg =
+    urlValidation.message || (isAr ? urlValidation.messageAr : urlValidation.messageEn);
 
   return (
     <div id="publisher-platform-url-section" className="space-y-3">
@@ -50,7 +63,7 @@ export const PublisherPlatformUrlSection: React.FC<PublisherPlatformUrlSectionPr
             </label>
             <span className="text-[10px] text-emerald-400 font-mono flex items-center gap-1">
               <Globe className="w-3 h-3" />
-              {isAr ? 'المنصات العالمية المعتمدة' : 'Approved Global Platforms'}
+              {pDict.approvedGlobalPlatforms}
             </span>
           </div>
           <div className="relative">
@@ -65,7 +78,7 @@ export const PublisherPlatformUrlSection: React.FC<PublisherPlatformUrlSectionPr
                 return (
                   <optgroup
                     key={zone.id}
-                    label={`${zone.icon} ${isAr ? zone.nameAr : zone.nameEn}`}
+                    label={`${zone.icon} ${getLocalizedPlatformZoneLabel(zone.id, effectiveLang)}`}
                     className="bg-slate-900 text-slate-200 font-bold"
                   >
                     {zonePlatforms.map((plt) => (
@@ -74,7 +87,7 @@ export const PublisherPlatformUrlSection: React.FC<PublisherPlatformUrlSectionPr
                         value={plt.type}
                         className="bg-slate-950 text-white font-normal py-1"
                       >
-                        {isAr ? plt.nameAr : plt.nameEn} ({plt.representativeCountries.slice(0, 3).join('، ')})
+                        {getLocalizedPlatformLabel(plt.type, effectiveLang)} ({plt.representativeCountries.slice(0, 3).join(', ')})
                       </option>
                     ))}
                   </optgroup>
@@ -88,7 +101,9 @@ export const PublisherPlatformUrlSection: React.FC<PublisherPlatformUrlSectionPr
                 {getPlatformIcon(currentPlatformDef.type, 'w-3.5 h-3.5')}
               </div>
               <span className="line-clamp-1">
-                {isAr ? currentPlatformDef.descriptionAr : currentPlatformDef.descriptionEn}
+                {effectiveLang === 'ar'
+                  ? currentPlatformDef.descriptionAr
+                  : currentPlatformDef.descriptionEn}
               </span>
             </div>
           )}
@@ -102,7 +117,7 @@ export const PublisherPlatformUrlSection: React.FC<PublisherPlatformUrlSectionPr
             {urlValidation.status === 'VALID' && (
               <span className="text-[10px] text-emerald-400 font-bold flex items-center gap-1">
                 <ShieldCheck className="w-3 h-3 text-emerald-400" />
-                {isAr ? 'نطاق موثق' : 'Verified'}
+                {pDict.verifiedDomainBadge}
               </span>
             )}
           </div>
@@ -119,22 +134,21 @@ export const PublisherPlatformUrlSection: React.FC<PublisherPlatformUrlSectionPr
                 ? 'border-slate-800 focus:border-emerald-500'
                 : 'border-amber-500/60 focus:border-amber-400'
             }`}
+            dir="ltr"
           />
           {urlValidation.status === 'VALID' ? (
             <div className="flex items-center gap-1.5 mt-1.5 text-[11px] text-emerald-400 font-medium animate-fade-in">
               <ShieldCheck className="w-3.5 h-3.5 shrink-0 text-emerald-400" />
-              <span>{isAr ? urlValidation.messageAr : urlValidation.messageEn}</span>
+              <span>{validationMsg}</span>
             </div>
           ) : urlValidation.status !== 'EMPTY' ? (
             <div className="flex items-center gap-1.5 mt-1.5 text-[11px] text-amber-400 font-medium animate-fade-in">
               <AlertCircle className="w-3.5 h-3.5 shrink-0 text-amber-400" />
-              <span>{isAr ? urlValidation.messageAr : urlValidation.messageEn}</span>
+              <span>{validationMsg}</span>
             </div>
           ) : (
             <span className="block mt-1 text-[10px] text-slate-500 font-mono">
-              {isAr
-                ? `الصيغة المعتمدة: ${getPlatformPlaceholder(platform)}`
-                : `Pattern: ${getPlatformPlaceholder(platform)}`}
+              {pDict.urlPatternPrefix} {getPlatformPlaceholder(platform)}
             </span>
           )}
         </div>

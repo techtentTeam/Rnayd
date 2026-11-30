@@ -13,6 +13,7 @@ import { registerAuditRoutes } from './server/auditRoutes.ts';
 import { registerGovernanceRoutes } from './server/governanceRoutes.ts';
 import { purgeExpiredNotifications, registerNotificationsRoutes } from './server/notificationsRoutes.ts';
 import { registerReportsRoutes } from './server/reportsRoutes.ts';
+import { registerV1Routes } from './server/v1Routes.ts';
 
 dotenv.config();
 
@@ -133,6 +134,7 @@ async function startServer() {
   registerGovernanceRoutes(app);
   registerNotificationsRoutes(app);
   registerReportsRoutes(app);
+  registerV1Routes(app);
 
   // Sovereign Cron Sweeper Engine (Protocol 20)
   const runSovereignSweeperJob = () => {

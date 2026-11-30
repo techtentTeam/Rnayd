@@ -1,10 +1,15 @@
-import { describe, it, expect } from 'vitest';
-import { PRIMARY_NAV_TABS } from '../../config/headerNavConfig';
+import { describe, it, expect, vi } from 'vitest';
+import { PRIMARY_NAV_TABS, RESTRICTED_ADMIN_SECTOR_TABS } from '../../config/headerNavConfig';
 import {
   stripForeignSectorQueryParams,
   getVisiblePrimaryNavTabs,
   isPrimaryNavTabActive,
   resolveSecondarySectorContext,
+  getVisiblePortalSheetItems,
+  isGeneralMobileMoreTabActive,
+  dispatchBottomNavTabChange,
+  getVisibleFooterSectorLinks,
+  dispatchFooterTabNavigation,
 } from '../headerNavigationUtils';
 
 describe('headerNavigationUtils (CMD-2026-1118-HEADER-ARTERIAL-NAV-212)', () => {
@@ -33,21 +38,23 @@ describe('headerNavigationUtils (CMD-2026-1118-HEADER-ARTERIAL-NAV-212)', () => 
   });
 
   describe('getVisiblePrimaryNavTabs', () => {
-    it('keeps open onboarding tabs visible for visitors/supporters while hiding restricted tabs', () => {
+    it('keeps open onboarding tabs visible for visitors/supporters while excluding admin/errors', () => {
       const tabs = getVisiblePrimaryNavTabs(PRIMARY_NAV_TABS, 'SUPPORTER').map((t) => t.tab);
       expect(tabs).toEqual(['home', 'core', 'supporter', 'contentSupporter', 'publisher']);
     });
 
-    it('allows errors for AUDITOR without exposing admin', () => {
-      const tabs = getVisiblePrimaryNavTabs(PRIMARY_NAV_TABS, 'AUDITOR').map((t) => t.tab);
-      expect(tabs).toContain('errors');
-      expect(tabs).not.toContain('admin');
-    });
+    it('never exposes errors or admin in the top header even for AUDITOR or ADMIN', () => {
+      const combinedTabs = [...PRIMARY_NAV_TABS, ...RESTRICTED_ADMIN_SECTOR_TABS];
 
-    it('exposes all tabs including errors and admin for ADMIN', () => {
-      const tabs = getVisiblePrimaryNavTabs(PRIMARY_NAV_TABS, 'ADMIN').map((t) => t.tab);
-      expect(tabs).toContain('errors');
-      expect(tabs).toContain('admin');
+      const auditorTabs = getVisiblePrimaryNavTabs(combinedTabs, 'AUDITOR').map((t) => t.tab);
+      expect(auditorTabs).toEqual(['home', 'core', 'supporter', 'contentSupporter', 'publisher']);
+      expect(auditorTabs).not.toContain('errors');
+      expect(auditorTabs).not.toContain('admin');
+
+      const adminTabs = getVisiblePrimaryNavTabs(combinedTabs, 'ADMIN').map((t) => t.tab);
+      expect(adminTabs).toEqual(['home', 'core', 'supporter', 'contentSupporter', 'publisher']);
+      expect(adminTabs).not.toContain('errors');
+      expect(adminTabs).not.toContain('admin');
     });
   });
 
@@ -77,6 +84,97 @@ describe('headerNavigationUtils (CMD-2026-1118-HEADER-ARTERIAL-NAV-212)', () => 
     it('returns null for primary tabs', () => {
       expect(resolveSecondarySectorContext('home', 'SUPPORTER')).toBeNull();
       expect(resolveSecondarySectorContext('core', 'SUPPORTER')).toBeNull();
+    });
+  });
+
+  describe('getVisiblePortalSheetItems', () => {
+    it('consolidates portals with deduplicated routes and enforces role isolation', () => {
+      const supporterTabs = getVisiblePortalSheetItems('SUPPORTER').map((i) => i.tab);
+      expect(supporterTabs).toContain('home');
+      expect(supporterTabs).toContain('jasmine');
+      expect(supporterTabs).toContain('contentSupporterRegister');
+      expect(supporterTabs).toContain('celebrityCovenant');
+      expect(supporterTabs).not.toContain('admin');
+      expect(supporterTabs).not.toContain('errors');
+      expect(new Set(supporterTabs).size).toBe(supporterTabs.length);
+
+      const adminTabs = getVisiblePortalSheetItems('ADMIN').map((i) => i.tab);
+      expect(adminTabs).toContain('admin');
+      expect(adminTabs).toContain('errors');
+    });
+  });
+
+  describe('isGeneralMobileMoreTabActive', () => {
+    it('highlights More button for secondary and cockpit routes while excluding primary four', () => {
+      expect(isGeneralMobileMoreTabActive('home', 'SUPPORTER')).toBe(false);
+      expect(isGeneralMobileMoreTabActive('jasmine', 'SUPPORTER')).toBe(false);
+      expect(isGeneralMobileMoreTabActive('contentSupporter', 'SUPPORTER')).toBe(true);
+      expect(isGeneralMobileMoreTabActive('contentSupporterRegister', 'SUPPORTER')).toBe(true);
+      expect(isGeneralMobileMoreTabActive('celebrityCovenant', 'SUPPORTER')).toBe(true);
+      expect(isGeneralMobileMoreTabActive('impact', 'SUPPORTER')).toBe(true);
+      expect(isGeneralMobileMoreTabActive('admin', 'SUPPORTER')).toBe(false);
+      expect(isGeneralMobileMoreTabActive('admin', 'ADMIN')).toBe(true);
+    });
+  });
+
+  describe('dispatchBottomNavTabChange', () => {
+    it('blocks restricted navigation for unauthorized roles and allows authorized navigation with context', () => {
+      const onNavigate = vi.fn();
+      expect(dispatchBottomNavTabChange('admin', 'SUPPORTER', onNavigate)).toBe(false);
+      expect(onNavigate).not.toHaveBeenCalled();
+
+      expect(
+        dispatchBottomNavTabChange('admin', 'ADMIN', onNavigate, { targetAdminTab: 'REPORTS' })
+      ).toBe(true);
+      expect(onNavigate).toHaveBeenCalledWith('admin', { targetAdminTab: 'REPORTS' });
+    });
+  });
+
+  describe('getVisibleFooterSectorLinks & dispatchFooterTabNavigation (CMD-2026-1121-FOOTER-SECTORS-CONSOLIDATION-216)', () => {
+    it('enforces role visibility in footer quick links for SUPPORTER, AUDITOR, and ADMIN', () => {
+      const supporterTabs = getVisibleFooterSectorLinks('SUPPORTER').map((i) => i.tab);
+      expect(supporterTabs).toEqual(['core', 'jasmine', 'dalal', 'raeda', 'analytics']);
+
+      const auditorTabs = getVisibleFooterSectorLinks('AUDITOR').map((i) => i.tab);
+      expect(auditorTabs).toEqual(['core', 'jasmine', 'dalal', 'raeda', 'analytics', 'errors']);
+
+      const adminItems = getVisibleFooterSectorLinks('ADMIN');
+      expect(adminItems.map((i) => i.tab)).toEqual([
+        'core',
+        'jasmine',
+        'dalal',
+        'raeda',
+        'analytics',
+        'errors',
+        'admin',
+      ]);
+      adminItems.forEach((item) => {
+        expect(item.icon).toBeDefined();
+        expect(item.labelKey).toBeTruthy();
+      });
+    });
+
+    it('guards unauthorized footer navigation and scrolls smoothly to top on authorized navigation', () => {
+      const onNavigate = vi.fn();
+      const scrollSpy = vi.fn();
+      const originalWindow = globalThis.window;
+      vi.stubGlobal('window', {
+        location: { href: 'https://noor.example/?tab=core&q=gaza' },
+        history: { state: { tab: 'core' }, replaceState: vi.fn() },
+        scrollTo: scrollSpy,
+      });
+
+      try {
+        expect(dispatchFooterTabNavigation('admin', 'SUPPORTER', onNavigate)).toBe(false);
+        expect(onNavigate).not.toHaveBeenCalled();
+        expect(scrollSpy).not.toHaveBeenCalled();
+
+        expect(dispatchFooterTabNavigation('analytics', 'SUPPORTER', onNavigate)).toBe(true);
+        expect(onNavigate).toHaveBeenCalledWith('analytics', undefined);
+        expect(scrollSpy).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' });
+      } finally {
+        vi.stubGlobal('window', originalWindow);
+      }
     });
   });
 });

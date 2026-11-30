@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useMemo } from 'react';
+import React, { useState, useCallback, useMemo, useEffect } from 'react';
 import { ArrowLeftRight, Award, CheckCircle2, ChevronDown, Filter, Globe, Info, Search, Share2, Tag, Tv, UserCheck, Users, Video, XCircle, Zap } from 'lucide-react';
 import { JasmineCelebrity, Language } from '../types';
 import { translations, isRTL } from '../lib/i18n';
@@ -6,10 +6,27 @@ import { JasmineMediaCard } from './JasmineMediaCard';
 import { getJasmineSupportedCountries } from '../lib/geoData';
 import { CognitiveHelpButton } from './common/CognitiveHelpButton';
 
+const JASMINE_FILTERS_STORAGE_KEY = 'noor_jasmine_filters_state';
+
+function readJasmineFiltersSession(): {
+  isOpen?: boolean;
+  searchQuery?: string;
+  selectedCountry?: string;
+  selectedCategory?: string;
+  selectedSupporterType?: string;
+  selectedPlatform?: string;
+} {
+  if (typeof window === 'undefined') return {};
+  try {
+    const raw = window.sessionStorage.getItem(JASMINE_FILTERS_STORAGE_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
 
 export interface JasmineSectorViewProps {
   celebrities: JasmineCelebrity[];
-  setCelebrities?: React.Dispatch<React.SetStateAction<JasmineCelebrity[]>>;
   lang: Language;
   accountVerificationStatus?: 'VERIFIED' | 'PENDING' | 'REJECTED';
   isGhostMode?: boolean;
@@ -44,14 +61,34 @@ export const JasmineSectorView: React.FC<JasmineSectorViewProps> = ({
 
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
-  // Quadruple Smart Filter Bar States
-  const [isFilterAccordionOpen, setIsFilterAccordionOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCountry, setSelectedCountry] = useState('ALL');
-  const [selectedCategory, setSelectedCategory] = useState('ALL');
-  const [selectedSupporterType, setSelectedSupporterType] = useState('ALL');
-  const [selectedPlatform, setSelectedPlatform] = useState('ALL');
+  // Quadruple Smart Filter Bar States (Session-persisted across tab switches)
+  const initialFilters = useMemo(() => readJasmineFiltersSession(), []);
+  const [isFilterAccordionOpen, setIsFilterAccordionOpen] = useState<boolean>(Boolean(initialFilters.isOpen));
+  const [searchQuery, setSearchQuery] = useState<string>(initialFilters.searchQuery || '');
+  const [selectedCountry, setSelectedCountry] = useState<string>(initialFilters.selectedCountry || 'ALL');
+  const [selectedCategory, setSelectedCategory] = useState<string>(initialFilters.selectedCategory || 'ALL');
+  const [selectedSupporterType, setSelectedSupporterType] = useState<string>(initialFilters.selectedSupporterType || 'ALL');
+  const [selectedPlatform, setSelectedPlatform] = useState<string>(initialFilters.selectedPlatform || 'ALL');
   const supportedCountries = useMemo(() => getJasmineSupportedCountries(lang, false), [lang]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      window.sessionStorage.setItem(
+        JASMINE_FILTERS_STORAGE_KEY,
+        JSON.stringify({
+          isOpen: isFilterAccordionOpen,
+          searchQuery,
+          selectedCountry,
+          selectedCategory,
+          selectedSupporterType,
+          selectedPlatform,
+        })
+      );
+    } catch {
+      // Ignore restricted session storage
+    }
+  }, [isFilterAccordionOpen, searchQuery, selectedCountry, selectedCategory, selectedSupporterType, selectedPlatform]);
 
   const handleCopyLink = useCallback((id: string, link: string) => {
     if (typeof navigator !== 'undefined' && navigator.clipboard) {
@@ -76,11 +113,11 @@ export const JasmineSectorView: React.FC<JasmineSectorViewProps> = ({
         (item.endorsedCampaign && item.endorsedCampaign.toLowerCase().includes(q));
 
       // Country match
-      const itemCountry = (item as any).country || 'فلسطين';
+      const itemCountry = item.country || 'فلسطين';
       const matchesCountry = selectedCountry === 'ALL' || itemCountry === selectedCountry;
 
       // Category / Domain match
-      const itemCategory = (item as any).category || 'تغطية إنسانية وتطوعية';
+      const itemCategory = item.category || 'تغطية إنسانية وتطوعية';
       const matchesCategory =
         selectedCategory === 'ALL' || itemCategory.includes(selectedCategory) || selectedCategory.includes(itemCategory);
 
@@ -99,7 +136,7 @@ export const JasmineSectorView: React.FC<JasmineSectorViewProps> = ({
           (item.titleRole.includes('مؤسس') || item.titleRole.includes('شركة') || item.titleRole.includes('شبكة')));
 
       // Platform match
-      const rawPlatform = (item as any).platform || '';
+      const rawPlatform = item.platform || '';
       const url = (item.videoUrl || '').toLowerCase();
       const detectedPlatform =
         rawPlatform ||

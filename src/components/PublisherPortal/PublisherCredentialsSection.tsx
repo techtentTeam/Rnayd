@@ -1,0 +1,115 @@
+import React, { useState } from 'react';
+import { Eye, EyeOff, Lock } from 'lucide-react';
+import { Language } from '../../types';
+import { translations } from '../../lib/i18n';
+import { getPublisherDictionary, resolvePublisherLang } from '../../lib/i18n/publisher';
+import { PublisherFormData } from '../../hooks/usePublisherPortalLogic';
+
+interface PublisherCredentialsSectionProps {
+  isAr: boolean;
+  lang?: Language;
+  isNewAccount: boolean;
+  lockedEmail?: boolean;
+  lockedPhone?: boolean;
+  phoneInput: string;
+  emailInput: string;
+  formData: PublisherFormData;
+  onUpdateField: <K extends keyof PublisherFormData>(field: K, value: PublisherFormData[K]) => void;
+}
+
+export const PublisherCredentialsSection: React.FC<PublisherCredentialsSectionProps> = ({
+  isAr,
+  lang,
+  isNewAccount,
+  lockedEmail = false,
+  lockedPhone = false,
+  phoneInput,
+  emailInput,
+  formData,
+  onUpdateField,
+}) => {
+  const effectiveLang = resolvePublisherLang(lang, isAr);
+  const t = translations[effectiveLang] || translations.ar;
+  const pDict = getPublisherDictionary(effectiveLang, isAr);
+  const [showPwd, setShowPwd] = useState(false);
+
+  return (
+    <div className="space-y-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label className="block text-xs font-medium text-slate-300 mb-1">
+            {phoneInput}
+          </label>
+          <input
+            type="text"
+            readOnly={lockedPhone}
+            aria-readonly={lockedPhone ? 'true' : undefined}
+            value={formData.phone}
+            onChange={(e) => {
+              if (!lockedPhone) onUpdateField('phone', e.target.value);
+            }}
+            placeholder="+970 599 000 000"
+            className={`w-full border rounded-xl px-3.5 py-2.5 text-xs focus:outline-none ${
+              lockedPhone
+                ? 'bg-slate-900/70 border-slate-800/70 text-slate-400 cursor-not-allowed'
+                : 'bg-slate-950 border-slate-800 text-white focus:border-emerald-500'
+            }`}
+            dir="ltr"
+          />
+        </div>
+
+        <div>
+          <label className="block text-xs font-medium text-slate-300 mb-1">
+            {emailInput} {isNewAccount ? '*' : ''}
+          </label>
+          <input
+            type="email"
+            required={isNewAccount}
+            readOnly={lockedEmail}
+            aria-readonly={lockedEmail ? 'true' : undefined}
+            value={formData.email}
+            onChange={(e) => {
+              if (!lockedEmail) onUpdateField('email', e.target.value);
+            }}
+            placeholder="contact@gaza-relief.org"
+            className={`w-full border rounded-xl px-3.5 py-2.5 text-xs focus:outline-none ${
+              lockedEmail
+                ? 'bg-slate-900/70 border-slate-800/70 text-slate-400 cursor-not-allowed'
+                : 'bg-slate-950 border-slate-800 text-white focus:border-emerald-500'
+            }`}
+            dir="ltr"
+          />
+        </div>
+      </div>
+
+      {isNewAccount && (
+        <div>
+          <label className="block text-xs font-medium text-slate-300 mb-1 flex items-center gap-1.5">
+            <Lock className="w-3.5 h-3.5 text-emerald-400" />
+            <span>{pDict.accountPasswordLabel}</span>
+          </label>
+          <div className="relative">
+            <input
+              type={showPwd ? 'text' : 'password'}
+              required
+              autoComplete="new-password"
+              value={formData.accountPassword || ''}
+              onChange={(e) => onUpdateField('accountPassword', e.target.value)}
+              placeholder="********"
+              className="w-full bg-slate-950 border border-slate-800 rounded-xl ps-3.5 pe-11 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500 min-h-[42px]"
+              dir="ltr"
+            />
+            <button
+              type="button"
+              onClick={() => setShowPwd((p) => !p)}
+              aria-label={showPwd ? t.csAuthHidePassword : t.csAuthShowPassword}
+              className="absolute top-1/2 -translate-y-1/2 end-1 min-h-[40px] min-w-[40px] flex items-center justify-center text-slate-400 hover:text-emerald-400 cursor-pointer"
+            >
+              {showPwd ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
