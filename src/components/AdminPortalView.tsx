@@ -10,6 +10,8 @@ import {
   Language,
 } from '../types';
 import { translations } from '../lib/i18n';
+import { isRTL } from '../lib/i18n/translator';
+import { getBundle3cOps } from '../lib/i18n/bundles/bundle3c/opsResolvers';
 import { useAdminOperations } from '../hooks/useAdminOperations';
 import { useChannelUpdateProposals } from '../hooks/useChannelUpdateProposals';
 import { AdminGatekeeper } from './admin/AdminGatekeeper';
@@ -67,6 +69,8 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
   onBackToHome,
 }) => {
   const t = translations[lang];
+  const rtl = isRTL(lang);
+  const o = React.useMemo(() => getBundle3cOps(lang), [lang]);
 
   const {
     isLoggedIn,
@@ -201,12 +205,12 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
       )}
 
       {activeSubTab === 'ENCRYPTION' && (
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-6 shadow-xl">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
+        <div dir={rtl ? 'rtl' : 'ltr'} className="bg-white dark:bg-slate-900 border border-stone-200 dark:border-slate-800 rounded-2xl p-6 space-y-6 shadow-xl shadow-stone-900/5 dark:shadow-xl">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-stone-200 dark:border-slate-800 pb-4">
             <div className="space-y-1">
-              <h3 className="text-lg font-bold text-white flex items-center gap-2">
-                <Wifi className="w-5 h-5 text-emerald-400" />
-                <span>إدارة تشفير الاتصالات والربط السيادي (Sovereign Encryption Node)</span>
+              <h3 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <Wifi className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+                <span>{o.admEncTitle}</span>
               </h3>
             </div>
 
@@ -216,34 +220,34 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
                 onClick={handleToggleEncryption}
                 className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition shadow-lg cursor-pointer ${
                   isEncryptionActive
-                    ? 'bg-emerald-500 text-slate-950 hover:bg-emerald-400'
+                    ? 'bg-[#7030A0] text-white hover:bg-[#5E2888] dark:hover:bg-[#823CB8]'
                     : 'bg-rose-600 text-white hover:bg-rose-500'
                 }`}
               >
                 <ShieldCheck className="w-4 h-4" />
-                <span>{isEncryptionActive ? 'التشفير نشط (انقر للتعطيل)' : 'تفعيل التشفير المتقدم'}</span>
+                <span>{isEncryptionActive ? o.admEncDisableBtn : o.admEncEnableBtn}</span>
               </button>
               <HelpTooltip id="cqm-admin-encryption-btn" helpKey="adminEncryption" lang={lang} accent="emerald" />
             </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-2">
-              <div className="text-xs font-bold text-slate-400">بروتوكول القناة</div>
-              <div className="text-sm font-black text-emerald-400 font-mono">TLS 1.3 / AES-256-GCM</div>
-              <p className="text-[11px] text-slate-500">تشفير تام بين الطرفين (E2EE) لكل تبادلات البيانات.</p>
+            <div className="bg-[#FAF8F4] dark:bg-slate-950 p-4 rounded-xl border border-stone-200 dark:border-slate-800 space-y-2">
+              <div className="text-xs font-bold text-slate-600 dark:text-slate-400">{o.admEncProtoLabel}</div>
+              <div className="text-sm font-black text-emerald-700 dark:text-emerald-400 font-mono">TLS 1.3 / AES-256-GCM</div>
+              <p className="text-[11px] text-slate-500 dark:text-slate-500">{o.admEncProtoDesc}</p>
             </div>
 
-            <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-2">
-              <div className="text-xs font-bold text-slate-400">حالة التوقيع الرقمي</div>
-              <div className="text-sm font-black text-sky-400 font-mono">VERIFIED (SOVEREIGN CERT)</div>
-              <p className="text-[11px] text-slate-500">ملاحظة مصادقة المفاتيح السيادية.</p>
+            <div className="bg-[#FAF8F4] dark:bg-slate-950 p-4 rounded-xl border border-stone-200 dark:border-slate-800 space-y-2">
+              <div className="text-xs font-bold text-slate-600 dark:text-slate-400">{o.admEncSigLabel}</div>
+              <div className="text-sm font-black text-sky-700 dark:text-sky-400 font-mono">VERIFIED (SOVEREIGN CERT)</div>
+              <p className="text-[11px] text-slate-500 dark:text-slate-500">{o.admEncSigDesc}</p>
             </div>
 
-            <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-2">
-              <div className="text-xs font-bold text-slate-400">درع الحماية الكوانتية</div>
-              <div className="text-sm font-black text-indigo-400 font-mono">QUANTUM SHIELD v1.0</div>
-              <p className="text-[11px] text-slate-500">بروتوكول حماية ضد أساليب فك التشفير المستقبلي.</p>
+            <div className="bg-[#FAF8F4] dark:bg-slate-950 p-4 rounded-xl border border-stone-200 dark:border-slate-800 space-y-2">
+              <div className="text-xs font-bold text-slate-600 dark:text-slate-400">{o.admEncQuantumLabel}</div>
+              <div className="text-sm font-black text-indigo-700 dark:text-indigo-400 font-mono">QUANTUM SHIELD v1.0</div>
+              <p className="text-[11px] text-slate-500 dark:text-slate-500">{o.admEncQuantumDesc}</p>
             </div>
           </div>
         </div>
@@ -253,7 +257,7 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
         <VerificationQueueTab
           verificationQueue={verificationQueue}
           publishers={publishers}
-          lang={lang === 'ar' ? 'ar' : 'en'}
+          lang={lang}
           onApproveVerification={handleApproveVerification}
           onRejectVerification={handleRejectVerification}
           onRequestInfoVerification={handleRequestInfoVerification}

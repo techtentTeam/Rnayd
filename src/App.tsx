@@ -53,6 +53,8 @@ export default function App() {
     setRole,
     isReadingMode,
     setIsReadingMode,
+    isDarkMode,
+    setIsDarkMode,
     isGhostMode,
     setIsGhostMode,
     currentTab,
@@ -385,9 +387,18 @@ export default function App() {
     [setLang]
   );
 
+  const handleToggleDarkMode = React.useCallback((next?: boolean) => {
+    setIsDarkMode((prev) => (typeof next === 'boolean' ? next : !prev));
+  }, [setIsDarkMode]);
+
   return (
     <LanguageProvider lang={lang}>
-      <div className="min-h-[100dvh] w-full bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-emerald-500/30 selection:text-emerald-200 overflow-x-clip">
+      <div className="min-h-[100dvh] w-full bg-[#FAF8F4] dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col font-sans selection:bg-emerald-200/70 dark:selection:bg-emerald-500/30 selection:text-emerald-950 dark:selection:text-emerald-200 overflow-x-clip relative">
+        {/* Warm Sunlit Horizon Aura (Light Mode Only) */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-x-0 top-0 h-[420px] bg-[radial-gradient(ellipse_at_top,_rgba(251,191,36,0.16),_rgba(16,185,129,0.08)_45%,_transparent_75%)] dark:opacity-0 transition-opacity duration-500 z-0"
+        />
       {/* Platform Header */}
       <Header
         currentTab={currentTab}
@@ -400,13 +411,15 @@ export default function App() {
         onOpenAiAssistant={handleOpenAiAssistant}
         onOpenFocusMode={handleOpenFocusMode}
         supportedChannelsCount={isContentSupporterOpened ? supportedChannelIds.length : 0}
+        isDarkMode={isDarkMode}
+        onToggleDarkMode={handleToggleDarkMode}
       />
 
       {/* Main App Content Viewport (Zero-Wasted-Pixel Edge-to-Edge) */}
-      <main className="flex-1 w-full max-w-[1680px] mx-auto px-1.5 sm:px-3 lg:px-4 px-safe-edge py-1.5 sm:py-2.5 lg:py-3 pb-20 md:pb-4">
+      <main className="relative z-10 flex-1 w-full max-w-[1680px] mx-auto px-1.5 sm:px-3 lg:px-4 px-safe-edge py-1.5 sm:py-2.5 lg:py-3 pb-20 md:pb-4">
         {currentTab === 'home' && (
           <SectorErrorBoundary moduleName="HomeScreenView" fallbackTitleAr="تعثر مؤقت في عرض الشاشة الرئيسية">
-            <React.Suspense fallback={<div className="flex h-[40vh] items-center justify-center text-slate-400 font-medium animate-pulse border border-slate-800/50 rounded-2xl bg-slate-900/20 mt-4">جاري تحميل مكونات القطاع السيادي...</div>}>
+            <React.Suspense fallback={<div className="flex h-[40vh] items-center justify-center text-slate-600 dark:text-slate-400 font-medium animate-pulse border border-stone-200 dark:border-slate-800/50 rounded-2xl bg-white/80 dark:bg-slate-900/20 mt-4">جاري تحميل مكونات القطاع السيادي...</div>}>
               <HomeScreenView
                 lang={lang}
                 onNavigateTab={handleTabChange}
@@ -423,7 +436,7 @@ export default function App() {
 
         {currentTab === 'core' && (
           <SectorErrorBoundary moduleName="CorePlatformView" fallbackTitleAr="تعثر مؤقت في مفاعل التكافؤ النمو">
-            <React.Suspense fallback={<div className="flex h-[40vh] items-center justify-center text-slate-400 font-medium animate-pulse border border-slate-800/50 rounded-2xl bg-slate-900/20 mt-4">جاري تحميل مكونات القطاع السيادي...</div>}>
+            <React.Suspense fallback={<div className="flex h-[40vh] items-center justify-center text-slate-600 dark:text-slate-400 font-medium animate-pulse border border-stone-200 dark:border-slate-800/50 rounded-2xl bg-white/80 dark:bg-slate-900/20 mt-4">جاري تحميل مكونات القطاع السيادي...</div>}>
               <CorePlatformView
                 publishers={publishers}
                 setPublishers={setPublishers}
@@ -442,7 +455,7 @@ export default function App() {
 
         {currentTab === 'jasmine' && (
           <SectorErrorBoundary moduleName="JasmineSectorView" fallbackTitleAr="تعثر مؤقت في قطاع الياسمين">
-            <React.Suspense fallback={<div className="flex h-[40vh] items-center justify-center text-slate-400 font-medium animate-pulse border border-slate-800/50 rounded-2xl bg-slate-900/20 mt-4">جاري تحميل مكونات القطاع السيادي...</div>}>
+            <React.Suspense fallback={<div className="flex h-[40vh] items-center justify-center text-slate-600 dark:text-slate-400 font-medium animate-pulse border border-stone-200 dark:border-slate-800/50 rounded-2xl bg-white/80 dark:bg-slate-900/20 mt-4">جاري تحميل مكونات القطاع السيادي...</div>}>
               <JasmineSectorView
                 celebrities={celebrities}
                 lang={lang}
@@ -455,7 +468,7 @@ export default function App() {
 
         {currentTab === 'dalal' && (
           <SectorErrorBoundary moduleName="DalalSectorView" fallbackTitleAr="تعثر مؤقت في قطاع دلال">
-            <React.Suspense fallback={<div className="flex h-[40vh] items-center justify-center text-slate-400 font-medium animate-pulse border border-slate-800/50 rounded-2xl bg-slate-900/20 mt-4">جاري التحميل...</div>}>
+            <React.Suspense fallback={<div className="flex h-[40vh] items-center justify-center text-slate-600 dark:text-slate-400 font-medium animate-pulse border border-stone-200 dark:border-slate-800/50 rounded-2xl bg-white/80 dark:bg-slate-900/20 mt-4">جاري التحميل...</div>}>
               <DalalSectorView
                 channels={dalalChannels}
                 lang={lang}
@@ -470,7 +483,7 @@ export default function App() {
 
         {currentTab === 'raeda' && (
           <SectorErrorBoundary moduleName="RaedaSectorView" fallbackTitleAr="تعثر مؤقت في قطاع رائدة">
-            <React.Suspense fallback={<div className="flex h-[40vh] items-center justify-center text-slate-400 font-medium animate-pulse border border-slate-800/50 rounded-2xl bg-slate-900/20 mt-4">جاري التحميل...</div>}>
+            <React.Suspense fallback={<div className="flex h-[40vh] items-center justify-center text-slate-600 dark:text-slate-400 font-medium animate-pulse border border-stone-200 dark:border-slate-800/50 rounded-2xl bg-white/80 dark:bg-slate-900/20 mt-4">جاري التحميل...</div>}>
               <RaedaSectorView
                 archiveList={raedaArchive}
                 lang={lang}
@@ -485,7 +498,7 @@ export default function App() {
 
         {currentTab === 'publisher' && (
           <SectorErrorBoundary moduleName="PublisherPortalView" fallbackTitleAr="تعثر مؤقت في بوابة الناشرين">
-            <React.Suspense fallback={<div className="flex h-[40vh] items-center justify-center text-slate-400 font-medium animate-pulse border border-slate-800/50 rounded-2xl bg-slate-900/20 mt-4">جاري التحميل...</div>}>
+            <React.Suspense fallback={<div className="flex h-[40vh] items-center justify-center text-slate-600 dark:text-slate-400 font-medium animate-pulse border border-stone-200 dark:border-slate-800/50 rounded-2xl bg-white/80 dark:bg-slate-900/20 mt-4">جاري التحميل...</div>}>
               <PublisherPortalView
                 publishers={publishers}
                 setPublishers={setPublishers}
@@ -502,7 +515,7 @@ export default function App() {
 
         {currentTab === 'supporter' && (
           <SectorErrorBoundary moduleName="SupporterPortalView" fallbackTitleAr="تعثر مؤقت في جناح الكفالة والداعمين">
-            <React.Suspense fallback={<div className="flex h-[40vh] items-center justify-center text-slate-400 font-medium animate-pulse border border-slate-800/50 rounded-2xl bg-slate-900/20 mt-4">جاري التحميل...</div>}>
+            <React.Suspense fallback={<div className="flex h-[40vh] items-center justify-center text-slate-600 dark:text-slate-400 font-medium animate-pulse border border-stone-200 dark:border-slate-800/50 rounded-2xl bg-white/80 dark:bg-slate-900/20 mt-4">جاري التحميل...</div>}>
               <SupporterPortalView
                 supporterActions={supporterActions}
                 publishers={publishers}
@@ -521,7 +534,7 @@ export default function App() {
 
         {(currentTab === 'celebrityCovenant' || currentTab === 'celebrity') && (
           <SectorErrorBoundary moduleName="SovereignCelebrityCovenant" fallbackTitleAr="تعثر مؤقت في ميثاق قطاع المتبني والكفيل">
-            <React.Suspense fallback={<div className="flex h-[40vh] items-center justify-center text-slate-400 font-medium animate-pulse border border-slate-800/50 rounded-2xl bg-slate-900/20 mt-4">جاري تحميل ميثاق الكفيل والمتبني السيادي...</div>}>
+            <React.Suspense fallback={<div className="flex h-[40vh] items-center justify-center text-slate-600 dark:text-slate-400 font-medium animate-pulse border border-stone-200 dark:border-slate-800/50 rounded-2xl bg-white/80 dark:bg-slate-900/20 mt-4">جاري تحميل ميثاق الكفيل والمتبني السيادي...</div>}>
               <SovereignCelebrityCovenant
                 lang={lang}
                 onAcceptCovenant={handleAcceptCelebrityCovenant}
@@ -534,7 +547,7 @@ export default function App() {
 
         {currentTab === 'impact' && (
           <SectorErrorBoundary moduleName="HybridImpactView" fallbackTitleAr="تعثر مؤقت في شاشة الأثر">
-            <React.Suspense fallback={<div className="flex h-[40vh] items-center justify-center text-slate-400 font-medium animate-pulse border border-slate-800/50 rounded-2xl bg-slate-900/20 mt-4">جاري التحميل...</div>}>
+            <React.Suspense fallback={<div className="flex h-[40vh] items-center justify-center text-slate-600 dark:text-slate-400 font-medium animate-pulse border border-stone-200 dark:border-slate-800/50 rounded-2xl bg-white/80 dark:bg-slate-900/20 mt-4">جاري التحميل...</div>}>
               <HybridImpactView
                 publishers={publishers}
                 supporterActions={supporterActions}
@@ -550,7 +563,7 @@ export default function App() {
 
         {currentTab === 'analytics' && (
           <SectorErrorBoundary moduleName="AnalyticsView" fallbackTitleAr="تعثر مؤقت في شاشة التحليلات">
-            <React.Suspense fallback={<div className="flex h-[40vh] items-center justify-center text-slate-400 font-medium animate-pulse border border-slate-800/50 rounded-2xl bg-slate-900/20 mt-4">جاري التحميل...</div>}>
+            <React.Suspense fallback={<div className="flex h-[40vh] items-center justify-center text-slate-600 dark:text-slate-400 font-medium animate-pulse border border-stone-200 dark:border-slate-800/50 rounded-2xl bg-white/80 dark:bg-slate-900/20 mt-4">جاري التحميل...</div>}>
               <AnalyticsView publishers={publishers} lang={lang} />
             </React.Suspense>
           </SectorErrorBoundary>
@@ -558,7 +571,7 @@ export default function App() {
 
         {currentTab === 'errors' && canAccessTab('errors', role) && (
           <SectorErrorBoundary moduleName="ErrorDictionaryExplorer" fallbackTitleAr="تعثر مؤقت في معجم الأخطاء">
-            <React.Suspense fallback={<div className="flex h-[40vh] items-center justify-center text-slate-400 font-medium animate-pulse border border-slate-800/50 rounded-2xl bg-slate-900/20 mt-4">جاري التحميل...</div>}>
+            <React.Suspense fallback={<div className="flex h-[40vh] items-center justify-center text-slate-600 dark:text-slate-400 font-medium animate-pulse border border-stone-200 dark:border-slate-800/50 rounded-2xl bg-white/80 dark:bg-slate-900/20 mt-4">جاري التحميل...</div>}>
               <ErrorDictionaryExplorer lang={lang} onOpenAssistant={handleOpenErrorAssistant} />
             </React.Suspense>
           </SectorErrorBoundary>
@@ -566,7 +579,7 @@ export default function App() {
 
         {currentTab === 'contentSupporterRegister' && (
           <SectorErrorBoundary moduleName="ContentSupporterRegistrationView" fallbackTitleAr="تعثر مؤقت">
-            <React.Suspense fallback={<div className="flex h-[40vh] items-center justify-center text-slate-400 font-medium animate-pulse border border-slate-800/50 rounded-2xl bg-slate-900/20 mt-4">جاري التحميل...</div>}>
+            <React.Suspense fallback={<div className="flex h-[40vh] items-center justify-center text-slate-600 dark:text-slate-400 font-medium animate-pulse border border-stone-200 dark:border-slate-800/50 rounded-2xl bg-white/80 dark:bg-slate-900/20 mt-4">جاري التحميل...</div>}>
               <ContentSupporterRegistrationView
                 lang={lang}
                 publishers={publishers}
@@ -582,7 +595,7 @@ export default function App() {
 
         {currentTab === 'contentSupporter' && (
           <SectorErrorBoundary moduleName="ContentSupporterPortalView" fallbackTitleAr="تعثر مؤقت">
-            <React.Suspense fallback={<div className="flex h-[40vh] items-center justify-center text-slate-400 font-medium animate-pulse border border-slate-800/50 rounded-2xl bg-slate-900/20 mt-4">جاري التحميل...</div>}>
+            <React.Suspense fallback={<div className="flex h-[40vh] items-center justify-center text-slate-600 dark:text-slate-400 font-medium animate-pulse border border-stone-200 dark:border-slate-800/50 rounded-2xl bg-white/80 dark:bg-slate-900/20 mt-4">جاري التحميل...</div>}>
               <ContentSupporterPortalView
                 lang={lang}
                 publishers={publishers}
@@ -602,7 +615,7 @@ export default function App() {
 
         {currentTab === 'admin' && canAccessTab('admin', role) && (
           <SectorErrorBoundary moduleName="AdminPortalView" fallbackTitleAr="تعثر مؤقت في غرفة العمليات والتحكم">
-            <React.Suspense fallback={<div className="flex h-[40vh] items-center justify-center text-slate-400 font-medium animate-pulse border border-slate-800/50 rounded-2xl bg-slate-900/20 mt-4">جاري التحميل...</div>}>
+            <React.Suspense fallback={<div className="flex h-[40vh] items-center justify-center text-slate-600 dark:text-slate-400 font-medium animate-pulse border border-stone-200 dark:border-slate-800/50 rounded-2xl bg-white/80 dark:bg-slate-900/20 mt-4">جاري التحميل...</div>}>
               <AdminPortalView
                 weights={fairEngineWeights}
                 setWeights={setFairEngineWeights}
@@ -685,6 +698,8 @@ export default function App() {
         onClose={handleCloseSettings}
         isReadingMode={isReadingMode}
         onToggleReadingMode={setIsReadingMode}
+        isDarkMode={isDarkMode}
+        onToggleDarkMode={handleToggleDarkMode}
         lang={lang}
         setLang={handleSelectSettingsLanguage}
         role={role}

@@ -158,49 +158,49 @@ export const HumanitarianTaxonomySelector: React.FC<HumanitarianTaxonomySelector
   return (
     <div className="space-y-6" dir="rtl">
       {/* Top Selector Navigation Tabs */}
-      <div className="flex flex-wrap items-center justify-between gap-3 p-2 bg-slate-900/90 border border-slate-800 rounded-2xl">
-        <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-3 p-2 bg-white dark:bg-slate-900/90 border border-stone-200 dark:border-slate-800 rounded-2xl shadow-sm dark:shadow-none">
+        <div className="flex items-center gap-2 flex-wrap">
           <button
             type="button"
             onClick={() => onTabChange('NATURAL_PARSER')}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all ${
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
               activeTab === 'NATURAL_PARSER'
-                ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-lg shadow-emerald-950/40'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+                ? 'bg-[#7030A0] text-white shadow-lg shadow-[#7030A0]/25'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-[#F4EFE6] dark:hover:bg-slate-800/60'
             }`}
           >
-            <Sparkles className="w-4 h-4 text-amber-300" />
+            <Sparkles className={`w-4 h-4 ${activeTab === 'NATURAL_PARSER' ? 'text-amber-200' : 'text-amber-500 dark:text-amber-300'}`} />
             <span>المحلل الذكي للوصف البشري (NLP)</span>
           </button>
 
           <button
             type="button"
             onClick={() => onTabChange('MANUAL_MATRIX')}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all ${
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
               activeTab === 'MANUAL_MATRIX'
-                ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-lg shadow-emerald-950/40'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+                ? 'bg-[#7030A0] text-white shadow-lg shadow-[#7030A0]/25'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-[#F4EFE6] dark:hover:bg-slate-800/60'
             }`}
           >
-            <Layers className="w-4 h-4 text-emerald-400" />
+            <Layers className={`w-4 h-4 ${activeTab === 'MANUAL_MATRIX' ? 'text-white' : 'text-emerald-600 dark:text-emerald-400'}`} />
             <span>المصفوفة الخماسية + طبقة المحتوى</span>
           </button>
 
           <button
             type="button"
             onClick={() => onTabChange('TAXONOMY_EXPLORER')}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all ${
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
               activeTab === 'TAXONOMY_EXPLORER'
-                ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-lg shadow-emerald-950/40'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+                ? 'bg-[#7030A0] text-white shadow-lg shadow-[#7030A0]/25'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-[#F4EFE6] dark:hover:bg-slate-800/60'
             }`}
           >
-            <BookOpen className="w-4 h-4 text-cyan-400" />
+            <BookOpen className={`w-4 h-4 ${activeTab === 'TAXONOMY_EXPLORER' ? 'text-white' : 'text-cyan-600 dark:text-cyan-400'}`} />
             <span>دليل الأمهات الـ 18 والمعايير الدولية</span>
           </button>
         </div>
 
-        <div className="flex items-center gap-2 px-3 py-1 bg-slate-950/80 rounded-lg border border-slate-800/80 text-[11px] text-slate-400">
+        <div className="flex items-center gap-2 px-3 py-1 bg-[#FAF8F4] dark:bg-slate-950/80 rounded-lg border border-stone-200 dark:border-slate-800/80 text-[11px] text-slate-600 dark:text-slate-400">
           <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
           <span>معايير WHO & UN Cluster System</span>
         </div>

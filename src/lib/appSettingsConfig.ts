@@ -131,7 +131,8 @@ export function resolveLivePublisherSummary(
     return { hasSession: false };
   }
   try {
-    const isLoggedIn = window.sessionStorage?.getItem(PUB_LOGGED_IN_KEY) === 'true';
+    const hasToken = Boolean(governanceAuthService.getAuthToken('PUBLISHER'));
+    const isLoggedIn = hasToken && window.sessionStorage?.getItem(PUB_LOGGED_IN_KEY) === 'true';
     if (!isLoggedIn) {
       return { hasSession: false };
     }

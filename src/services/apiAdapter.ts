@@ -1,4 +1,4 @@
-import { AuditLog, VerificationQueueItem, FairEngineWeights, PlatformType, UserRole } from '../types';
+import { AuditLog, VerificationQueueItem, FairEngineWeights, Language, PlatformType, UserRole } from '../types';
 import { cronSterilizationService } from './cronSterilizationService';
 import { sanitizeAndVerifyOutboundUrl } from '../lib/outboundSecurity';
 import { governanceAuthService } from './governanceAuthService';
@@ -42,7 +42,7 @@ export interface SubmitReportResponse {
 
 export interface AiAssistantPayload {
   prompt: string;
-  language?: 'ar' | 'en';
+  language?: Language;
   contextSector?: string;
 }
 
@@ -346,10 +346,14 @@ export class SovereignServiceAdapter {
    * Query AI Humanitarian Assistant (AI Governance Sector)
    */
   public async queryAiAssistant(payload: AiAssistantPayload): Promise<AiAssistantResponse> {
+    const normalizedPayload = {
+      ...payload,
+      language: payload.language === 'ar' ? ('ar' as const) : ('en' as const),
+    };
     return postJson<AiAssistantResponse>(
       '/api/ai-assistant',
-      payload,
-      { success: false, error: 'تعذر الاتصال بالمساعد الذكي حالياً، يرجى المحاولة لاحقاً.' }
+      normalizedPayload,
+      { success: false, error: 'AI_ASSISTANT_UNAVAILABLE' }
     );
   }
 
@@ -358,12 +362,15 @@ export class SovereignServiceAdapter {
    */
   public async syncAuditLog(log: AuditLog): Promise<{ success: boolean; logId: string }> {
     const existing = getStoredJson<AuditLog[]>(STORAGE_KEYS.AUDIT_LOGS, []);
-    const rotated = [log, ...existing].slice(0, 500);
+    const rotated = [log, ...existing.filter((item) => item.id !== log.id)].slice(0, 200);
     setStoredJson(STORAGE_KEYS.AUDIT_LOGS, rotated);
 
-    const authHeaders = getGovernanceAuthHeader();
-    if (authHeaders.Authorization) {
-      postJson('/api/audit-log', log, null, authHeaders).catch((err) => {
+    const privilegedToken =
+      governanceAuthService.getAuthToken('ADMIN') || governanceAuthService.getAuthToken('AUDITOR');
+    if (privilegedToken) {
+      postJson('/api/audit-log', log, null, {
+        Authorization: `Bearer ${privilegedToken}`,
+      }).catch((err) => {
         console.error('Error in Noor Al-Amani Module: Audit Log Background Sync Failed', err);
       });
     }

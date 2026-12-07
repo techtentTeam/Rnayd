@@ -21,8 +21,6 @@ export const SovereignCelebrityCovenant: React.FC<SovereignCelebrityCovenantProp
   onBackToSupporterPortal,
   onBackToHome,
 }) => {
-  const isAr = lang === 'ar';
-
   const {
     acceptedArticles,
     sponsorType,
@@ -42,28 +40,24 @@ export const SovereignCelebrityCovenant: React.FC<SovereignCelebrityCovenantProp
     handleToggleSpecialty,
     handleSealCovenant,
     dismissCompletion,
-  } = useCelebrityCovenant({ isAr, onAcceptCovenant });
+  } = useCelebrityCovenant({ lang, onAcceptCovenant });
 
   return (
-    <div className="w-full max-w-5xl mx-auto px-2 sm:px-4 py-4 md:py-8 space-y-6 animate-fade-in text-slate-100">
-      {/* 👑 Sovereign Crest & Separation Header */}
+    <div className="w-full max-w-5xl mx-auto px-2 sm:px-4 py-4 md:py-8 space-y-6 animate-fade-in text-slate-900 dark:text-slate-100">
       <CovenantHeader
-        isAr={isAr}
         lang={lang}
         onBackToSupporterPortal={onBackToSupporterPortal}
         onBackToHome={onBackToHome}
       />
 
-      {/* 📜 The Six Sovereign Covenant Articles */}
       <CovenantArticlesList
-        isAr={isAr}
+        lang={lang}
         acceptedArticles={acceptedArticles}
         onToggleArticle={toggleArticle}
       />
 
-      {/* ✍️ Sponsor Declaration & Identity Form */}
       <CovenantForm
-        isAr={isAr}
+        lang={lang}
         sponsorType={sponsorType}
         onSelectSponsorType={setSponsorType}
         sponsorName={sponsorName}
@@ -79,10 +73,9 @@ export const SovereignCelebrityCovenant: React.FC<SovereignCelebrityCovenantProp
         onSubmit={handleSealCovenant}
       />
 
-      {/* 🛡️ Completion Modal */}
       {isCompleted && (
         <CovenantCompletionModal
-          isAr={isAr}
+          lang={lang}
           signatureHash={signatureHash}
           sponsorType={sponsorType}
           onClose={dismissCompletion}

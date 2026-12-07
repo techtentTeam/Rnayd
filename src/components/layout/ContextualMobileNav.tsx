@@ -28,7 +28,6 @@ export const ContextualMobileNav: React.FC<ContextualMobileNavProps> = React.mem
   role = 'SUPPORTER',
 }) => {
   const t = translations[lang];
-  const isAr = lang === 'ar';
   const canViewAdmin = canAccessTab('admin', role);
 
   const [isPortalsSheetOpen, setIsPortalsSheetOpen] = useState(false);
@@ -138,25 +137,25 @@ export const ContextualMobileNav: React.FC<ContextualMobileNavProps> = React.mem
       */}
       {isPortalsSheetOpen && (
         <div
-          className="md:hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex flex-col justify-end p-0 animate-fade-in"
+          className="md:hidden fixed inset-0 z-50 bg-slate-900/45 dark:bg-slate-950/80 backdrop-blur-md flex flex-col justify-end p-0 animate-fade-in"
           onClick={() => setIsPortalsSheetOpen(false)}
         >
           <div
-            className="bg-slate-900 border-t border-indigo-500/30 rounded-t-3xl p-5 space-y-4 max-h-[85dvh] overflow-y-auto pb-safe shadow-2xl animate-in slide-in-from-bottom duration-300"
+            className="bg-white dark:bg-slate-900 border-t border-indigo-200 dark:border-indigo-500/30 rounded-t-3xl p-5 space-y-4 max-h-[85dvh] overflow-y-auto pb-safe shadow-2xl animate-in slide-in-from-bottom duration-300"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+            <div className="flex items-center justify-between border-b border-stone-200 dark:border-slate-800 pb-3">
               <div className="flex items-center gap-2">
-                <Compass className="w-5 h-5 text-indigo-400" />
-                <h3 className="text-sm font-extrabold text-white">
-                  {isAr ? 'قائمة القطاعات والبوابات السياقية' : 'Contextual Portals & Sectors'}
+                <Compass className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+                <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">
+                  {t.mobileNavPortalSheetTitle}
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setIsPortalsSheetOpen(false)}
-                aria-label={isAr ? 'إغلاق القائمة' : 'Close menu'}
-                className="text-slate-400 hover:text-white p-2 min-h-[44px] min-w-[44px] flex items-center justify-center font-bold text-lg cursor-pointer touch-manipulation active:scale-95"
+                aria-label={t.mobileNavCloseAria}
+                className="rounded-xl bg-[#70AD47] hover:bg-[#5E9639] dark:hover:bg-[#7FBC56] border border-[#5E9639]/60 dark:border-[#7FBC56]/50 text-slate-950 p-2 min-h-[44px] min-w-[44px] flex items-center justify-center font-bold text-lg cursor-pointer touch-manipulation active:scale-95 transition"
               >
                 ✕
               </button>
@@ -167,9 +166,7 @@ export const ContextualMobileNav: React.FC<ContextualMobileNavProps> = React.mem
                 const ItemIcon = item.icon;
                 const theme = COLOR_THEMES[item.color];
                 const isActive = currentTab === item.tab;
-                const label =
-                  (item.labelKey && t[item.labelKey]) ||
-                  (isAr ? item.labelAr : item.labelEn);
+                const label = item.labelKey ? t[item.labelKey] : item.labelEn;
 
                 return (
                   <button
@@ -177,13 +174,13 @@ export const ContextualMobileNav: React.FC<ContextualMobileNavProps> = React.mem
                     type="button"
                     aria-current={isActive ? 'page' : undefined}
                     onClick={() => handleNavigatePortal(item.tab)}
-                    className={`p-3.5 rounded-xl border text-right flex items-center gap-2.5 transition min-h-[44px] touch-manipulation active:scale-95 ${
+                    className={`p-3.5 rounded-xl border text-start flex items-center gap-2.5 transition min-h-[44px] touch-manipulation active:scale-95 ${
                       isActive
                         ? `${theme.bg} ${theme.text} ${theme.border} font-bold`
-                        : 'bg-slate-950 border-slate-800 text-slate-300 hover:border-slate-700'
+                        : 'bg-[#70AD47] hover:bg-[#5E9639] dark:hover:bg-[#7FBC56] border-[#5E9639]/60 dark:border-[#7FBC56]/50 text-slate-950 font-bold'
                     }`}
                   >
-                    <ItemIcon className={`w-4 h-4 shrink-0 ${theme.iconColor}`} />
+                    <ItemIcon className={`w-4 h-4 shrink-0 ${isActive ? theme.iconColor : 'text-slate-950'}`} />
                     <span className="truncate">{label}</span>
                   </button>
                 );

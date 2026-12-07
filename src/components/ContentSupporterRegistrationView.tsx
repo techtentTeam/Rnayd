@@ -135,7 +135,7 @@ export const ContentSupporterRegistrationView: React.FC<ContentSupporterRegistra
       <motion.div
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
-        className="bg-slate-900 border border-slate-800 rounded-3xl p-4 sm:p-6 shadow-2xl relative overflow-hidden"
+        className="bg-white dark:bg-slate-900 border border-stone-200 dark:border-slate-800 rounded-3xl p-4 sm:p-6 shadow-xl dark:shadow-2xl relative overflow-hidden"
       >
         <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute top-4 end-4 z-20">
@@ -143,13 +143,13 @@ export const ContentSupporterRegistrationView: React.FC<ContentSupporterRegistra
         </div>
 
         <div className="flex flex-col items-center text-center mb-4 relative z-10">
-          <div className="w-12 h-12 bg-emerald-500/20 rounded-2xl flex items-center justify-center mb-2.5 border border-emerald-500/30 text-emerald-400">
+          <div className="w-12 h-12 bg-emerald-100 dark:bg-emerald-500/20 rounded-2xl flex items-center justify-center mb-2.5 border border-emerald-300 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-400">
             {isLoginMode ? <LogIn className="w-6 h-6" /> : <UserPlus className="w-6 h-6" />}
           </div>
-          <h2 className="text-xl sm:text-2xl font-bold text-white mb-1">
+          <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white mb-1">
             {isLoginMode ? t.csAuthLoginTitle : t.csAuthCreateTitle}
           </h2>
-          <p className="text-xs text-slate-400 leading-relaxed max-w-xs">
+          <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed max-w-xs">
             {t.csAuthSubtitle}
           </p>
         </div>
@@ -158,7 +158,7 @@ export const ContentSupporterRegistrationView: React.FC<ContentSupporterRegistra
         <div
           role="tablist"
           aria-label={t.csAuthCreateTab}
-          className="grid grid-cols-2 gap-1.5 bg-slate-950 border border-slate-800 rounded-xl p-1 mb-4 relative z-10"
+          className="grid grid-cols-2 gap-1.5 bg-[#F4EFE6] dark:bg-slate-950 border border-stone-200 dark:border-slate-800 rounded-xl p-1 mb-4 relative z-10"
         >
           <button
             type="button"
@@ -167,8 +167,8 @@ export const ContentSupporterRegistrationView: React.FC<ContentSupporterRegistra
             onClick={() => setMode(false)}
             className={`min-h-[40px] rounded-lg text-xs font-bold transition-all cursor-pointer ${
               !isLoginMode
-                ? 'bg-emerald-600 text-white shadow'
-                : 'text-slate-400 hover:text-white'
+                ? 'bg-[#7030A0] text-white shadow'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
             {t.csAuthCreateTab}
@@ -180,8 +180,8 @@ export const ContentSupporterRegistrationView: React.FC<ContentSupporterRegistra
             onClick={() => setMode(true)}
             className={`min-h-[40px] rounded-lg text-xs font-bold transition-all cursor-pointer ${
               isLoginMode
-                ? 'bg-emerald-600 text-white shadow'
-                : 'text-slate-400 hover:text-white'
+                ? 'bg-[#7030A0] text-white shadow'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
             {t.csAuthLoginTab}
@@ -190,16 +190,16 @@ export const ContentSupporterRegistrationView: React.FC<ContentSupporterRegistra
 
         {/* Pending Selected Channel Banner from Core Platform */}
         {pendingPublisher && (
-          <div className="mb-3.5 bg-emerald-950/50 border border-emerald-500/40 rounded-2xl p-3 text-xs space-y-1 relative z-10">
-            <div className="font-bold text-emerald-300 flex items-center gap-1.5">
-              <Sparkles className="w-4 h-4 text-emerald-400 shrink-0" />
+          <div className="mb-3.5 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-500/40 rounded-2xl p-3 text-xs space-y-1 relative z-10">
+            <div className="font-bold text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5">
+              <Sparkles className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
               <span>{t.csAuthPendingBannerPrefix}</span>
-              <span className="text-white font-black truncate">{pendingPublisher.name}</span>
+              <span className="text-slate-900 dark:text-white font-black truncate">{pendingPublisher.name}</span>
               {pendingPublisher.platform && (
-                <span className="text-[10px] text-emerald-200/80 shrink-0">({pendingPublisher.platform})</span>
+                <span className="text-[10px] text-emerald-700 dark:text-emerald-200/80 shrink-0">({pendingPublisher.platform})</span>
               )}
             </div>
-            <p className="text-[11px] text-emerald-200/80 leading-relaxed">
+            <p className="text-[11px] text-emerald-700 dark:text-emerald-200/80 leading-relaxed">
               {t.csAuthPendingBannerHint}
             </p>
           </div>
@@ -214,11 +214,11 @@ export const ContentSupporterRegistrationView: React.FC<ContentSupporterRegistra
                 exit={{ opacity: 0, height: 0 }}
                 className="space-y-1"
               >
-                <label htmlFor="cs-auth-name" className="text-xs font-bold text-slate-300 ms-1 block">
+                <label htmlFor="cs-auth-name" className="text-xs font-bold text-slate-700 dark:text-slate-300 ms-1 block">
                   {t.csAuthFullNameLabel}
                 </label>
                 <div className="relative">
-                  <User className="absolute top-1/2 -translate-y-1/2 start-3 w-5 h-5 text-slate-500 pointer-events-none" />
+                  <User className="absolute top-1/2 -translate-y-1/2 start-3 w-5 h-5 text-slate-400 dark:text-slate-500 pointer-events-none" />
                   <input
                     id="cs-auth-name"
                     name="name"
@@ -228,25 +228,25 @@ export const ContentSupporterRegistrationView: React.FC<ContentSupporterRegistra
                     onChange={(e) => updateField('name', e.target.value)}
                     aria-invalid={Boolean(fieldErrors.name)}
                     aria-describedby={fieldErrors.name ? 'cs-auth-name-err' : undefined}
-                    className={`w-full bg-slate-950 border rounded-xl ps-10 pe-4 py-2.5 text-sm text-white focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all outline-none min-h-[44px] ${
-                      fieldErrors.name ? 'border-rose-500/70' : 'border-slate-800'
+                    className={`w-full bg-[#FAF8F4] dark:bg-slate-950 border rounded-xl ps-10 pe-4 py-2.5 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all outline-none min-h-[44px] ${
+                      fieldErrors.name ? 'border-rose-500/70' : 'border-stone-300 dark:border-slate-800'
                     }`}
                     placeholder={t.csAuthFullNamePlaceholder}
                   />
                 </div>
                 {fieldErrors.name && (
-                  <p id="cs-auth-name-err" className="text-[11px] text-rose-400 font-semibold ms-1">{fieldErrors.name}</p>
+                  <p id="cs-auth-name-err" className="text-[11px] text-rose-600 dark:text-rose-400 font-semibold ms-1">{fieldErrors.name}</p>
                 )}
               </motion.div>
             )}
           </AnimatePresence>
 
           <div className="space-y-1">
-            <label htmlFor="cs-auth-email" className="text-xs font-bold text-slate-300 ms-1 block">
+            <label htmlFor="cs-auth-email" className="text-xs font-bold text-slate-700 dark:text-slate-300 ms-1 block">
               {t.csAuthEmailLabel}
             </label>
             <div className="relative">
-              <Mail className="absolute top-1/2 -translate-y-1/2 start-3 w-5 h-5 text-slate-500 pointer-events-none" />
+              <Mail className="absolute top-1/2 -translate-y-1/2 start-3 w-5 h-5 text-slate-400 dark:text-slate-500 pointer-events-none" />
               <input
                 id="cs-auth-email"
                 name="email"
@@ -256,8 +256,8 @@ export const ContentSupporterRegistrationView: React.FC<ContentSupporterRegistra
                 onChange={(e) => updateField('email', e.target.value)}
                 aria-invalid={Boolean(fieldErrors.email)}
                 aria-describedby={fieldErrors.email ? 'cs-auth-email-err' : undefined}
-                className={`w-full bg-slate-950 border rounded-xl ps-10 pe-4 py-2.5 text-sm text-white focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all outline-none min-h-[44px] ${
-                  fieldErrors.email ? 'border-rose-500/70' : 'border-slate-800'
+                className={`w-full bg-[#FAF8F4] dark:bg-slate-950 border rounded-xl ps-10 pe-4 py-2.5 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all outline-none min-h-[44px] ${
+                  fieldErrors.email ? 'border-rose-500/70' : 'border-stone-300 dark:border-slate-800'
                 }`}
                 placeholder="email@example.com"
                 dir="ltr"
@@ -265,12 +265,12 @@ export const ContentSupporterRegistrationView: React.FC<ContentSupporterRegistra
             </div>
             {fieldErrors.email && (
               <div className="space-y-1 ms-1">
-                <p id="cs-auth-email-err" className="text-[11px] text-rose-400 font-semibold">{fieldErrors.email}</p>
+                <p id="cs-auth-email-err" className="text-[11px] text-rose-600 dark:text-rose-400 font-semibold">{fieldErrors.email}</p>
                 {!isLoginMode && fieldErrors.email === t.csAuthErrDuplicateEmail && (
                   <button
                     type="button"
                     onClick={() => setMode(true)}
-                    className="text-[11px] font-bold text-emerald-400 hover:text-emerald-300 underline underline-offset-2 cursor-pointer"
+                    className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 hover:text-emerald-600 dark:hover:text-emerald-300 underline underline-offset-2 cursor-pointer"
                   >
                     {t.csAuthLoginTab}
                   </button>
@@ -280,11 +280,11 @@ export const ContentSupporterRegistrationView: React.FC<ContentSupporterRegistra
           </div>
 
           <div className="space-y-1">
-            <label htmlFor="cs-auth-password" className="text-xs font-bold text-slate-300 ms-1 block">
+            <label htmlFor="cs-auth-password" className="text-xs font-bold text-slate-700 dark:text-slate-300 ms-1 block">
               {t.csAuthPasswordLabel}
             </label>
             <div className="relative">
-              <Lock className="absolute top-1/2 -translate-y-1/2 start-3 w-5 h-5 text-slate-500 pointer-events-none" />
+              <Lock className="absolute top-1/2 -translate-y-1/2 start-3 w-5 h-5 text-slate-400 dark:text-slate-500 pointer-events-none" />
               <input
                 id="cs-auth-password"
                 name="password"
@@ -294,8 +294,8 @@ export const ContentSupporterRegistrationView: React.FC<ContentSupporterRegistra
                 onChange={(e) => updateField('password', e.target.value)}
                 aria-invalid={Boolean(fieldErrors.password)}
                 aria-describedby={fieldErrors.password ? 'cs-auth-password-err' : undefined}
-                className={`w-full bg-slate-950 border rounded-xl ps-10 pe-11 py-2.5 text-sm text-white focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all outline-none min-h-[44px] ${
-                  fieldErrors.password ? 'border-rose-500/70' : 'border-slate-800'
+                className={`w-full bg-[#FAF8F4] dark:bg-slate-950 border rounded-xl ps-10 pe-11 py-2.5 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all outline-none min-h-[44px] ${
+                  fieldErrors.password ? 'border-rose-500/70' : 'border-stone-300 dark:border-slate-800'
                 }`}
                 placeholder="********"
                 dir="ltr"
@@ -304,20 +304,20 @@ export const ContentSupporterRegistrationView: React.FC<ContentSupporterRegistra
                 type="button"
                 onClick={toggleShowPassword}
                 aria-label={showPassword ? t.csAuthHidePassword : t.csAuthShowPassword}
-                className="absolute top-1/2 -translate-y-1/2 end-1 min-h-[44px] min-w-[44px] flex items-center justify-center text-slate-400 hover:text-emerald-400 transition-colors cursor-pointer"
+                className="absolute top-1/2 -translate-y-1/2 end-1 min-h-[44px] min-w-[44px] flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors cursor-pointer"
               >
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
             </div>
             {fieldErrors.password && (
-              <p id="cs-auth-password-err" className="text-[11px] text-rose-400 font-semibold ms-1">{fieldErrors.password}</p>
+              <p id="cs-auth-password-err" className="text-[11px] text-rose-600 dark:text-rose-400 font-semibold ms-1">{fieldErrors.password}</p>
             )}
             {isLoginMode && (
               <div className="flex justify-end pt-0.5">
                 <button
                   type="button"
                   onClick={() => emailAuth.openForgotPassword(formData.email)}
-                  className="text-[11px] font-bold text-blue-400 hover:text-blue-300 transition-colors cursor-pointer"
+                  className="text-[11px] font-bold text-blue-600 dark:text-blue-400 hover:text-blue-500 dark:hover:text-blue-300 transition-colors cursor-pointer"
                 >
                   {t.authForgotPasswordLink}
                 </button>
@@ -326,18 +326,18 @@ export const ContentSupporterRegistrationView: React.FC<ContentSupporterRegistra
           </div>
 
           {formError && !fieldErrors.name && !fieldErrors.email && !fieldErrors.password && !fieldErrors.covenant && (
-            <div role="alert" className="text-xs text-rose-400 font-semibold bg-rose-950/40 border border-rose-500/30 rounded-xl p-2.5">
+            <div role="alert" className="text-xs text-rose-700 dark:text-rose-400 font-semibold bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-500/30 rounded-xl p-2.5">
               {formError}
             </div>
           )}
 
           {/* Noor Al-Amani Humanitarian Covenant */}
-          <div className={`bg-slate-950/70 border rounded-xl p-3 text-[11px] space-y-1.5 text-slate-300 ${fieldErrors.covenant ? 'border-rose-500/70' : 'border-emerald-500/20'}`}>
-            <div className="font-bold text-emerald-400 flex items-center gap-1.5">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+          <div className={`bg-[#FAF8F4] dark:bg-slate-950/70 border rounded-xl p-3 text-[11px] space-y-1.5 text-slate-700 dark:text-slate-300 ${fieldErrors.covenant ? 'border-rose-500/70' : 'border-emerald-200 dark:border-emerald-500/20'}`}>
+            <div className="font-bold text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
               <span>{t.csAuthCovenantTitle}</span>
             </div>
-            <p className="text-slate-400 leading-relaxed">{t.csAuthCovenantDesc}</p>
+            <p className="text-slate-600 dark:text-slate-400 leading-relaxed">{t.csAuthCovenantDesc}</p>
             {!isLoginMode && (
               <label htmlFor="cs-auth-covenant" className="flex items-start gap-2 pt-1 cursor-pointer select-none">
                 <input
@@ -347,15 +347,15 @@ export const ContentSupporterRegistrationView: React.FC<ContentSupporterRegistra
                   onChange={toggleCovenant}
                   aria-invalid={Boolean(fieldErrors.covenant)}
                   aria-describedby={fieldErrors.covenant ? 'cs-auth-covenant-err' : undefined}
-                  className="mt-0.5 h-4 w-4 rounded border-slate-700 bg-slate-900 text-emerald-500 focus:ring-emerald-500 cursor-pointer shrink-0"
+                  className="mt-0.5 h-4 w-4 rounded border-stone-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-emerald-600 focus:ring-emerald-500 cursor-pointer shrink-0"
                 />
-                <span className="text-[11px] font-semibold text-slate-200 leading-snug">
+                <span className="text-[11px] font-semibold text-slate-800 dark:text-slate-200 leading-snug">
                   {t.csAuthCovenantCheckboxLabel}
                 </span>
               </label>
             )}
             {fieldErrors.covenant && (
-              <p id="cs-auth-covenant-err" className="text-[11px] text-rose-400 font-semibold">
+              <p id="cs-auth-covenant-err" className="text-[11px] text-rose-600 dark:text-rose-400 font-semibold">
                 {fieldErrors.covenant}
               </p>
             )}
@@ -365,7 +365,7 @@ export const ContentSupporterRegistrationView: React.FC<ContentSupporterRegistra
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full min-h-[44px] bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white font-bold py-2.5 rounded-xl shadow-lg transition-all flex items-center justify-center gap-2 group cursor-pointer"
+              className="w-full min-h-[44px] bg-[#7030A0] hover:bg-[#5E2888] dark:hover:bg-[#823CB8] disabled:opacity-60 text-white font-bold py-2.5 rounded-xl shadow-lg transition-all flex items-center justify-center gap-2 group cursor-pointer"
             >
               <span>{isLoginMode ? t.csAuthSubmitLogin : t.csAuthSubmitCreate}</span>
               <ArrowIcon className="w-5 h-5 transition-transform" />
@@ -376,7 +376,7 @@ export const ContentSupporterRegistrationView: React.FC<ContentSupporterRegistra
             <button
               type="button"
               onClick={toggleMode}
-              className="text-xs font-bold text-emerald-400 hover:text-emerald-300 transition-colors cursor-pointer min-h-[36px]"
+              className="text-xs font-bold text-emerald-700 dark:text-emerald-400 hover:text-emerald-600 dark:hover:text-emerald-300 transition-colors cursor-pointer min-h-[36px]"
             >
               {isLoginMode ? t.csAuthSwitchToCreate : t.csAuthSwitchToLogin}
             </button>
@@ -385,9 +385,9 @@ export const ContentSupporterRegistrationView: React.FC<ContentSupporterRegistra
               <button
                 type="button"
                 onClick={handleBrowseDirectory}
-                className="inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-slate-300 hover:text-white transition-colors cursor-pointer min-h-[36px]"
+                className="inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer min-h-[36px]"
               >
-                <Compass className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                <Compass className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                 <span>{t.csAuthBrowseCoreBtn}</span>
               </button>
             )}
@@ -395,7 +395,7 @@ export const ContentSupporterRegistrationView: React.FC<ContentSupporterRegistra
           </div>
 
           <p className="text-[11px] text-slate-500 text-center mt-1 flex items-center justify-center gap-1">
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
             <span>{t.csAuthUnifiedFooter}</span>
           </p>
         </form>

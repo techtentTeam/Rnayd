@@ -25,7 +25,7 @@ export const PLATFORMS_REGISTRY: PlatformDefinition[] = [
     colorHex: '#EF4444',
     badgeBg: 'bg-red-500/10',
     badgeBorder: 'border-red-500/30',
-    badgeText: 'text-red-400',
+    badgeText: 'text-red-700 dark:text-red-400',
   },
   {
     type: 'TikTok',
@@ -42,7 +42,7 @@ export const PLATFORMS_REGISTRY: PlatformDefinition[] = [
     colorHex: '#14B8A6',
     badgeBg: 'bg-teal-500/10',
     badgeBorder: 'border-teal-500/30',
-    badgeText: 'text-teal-400',
+    badgeText: 'text-teal-700 dark:text-teal-400',
   },
   {
     type: 'Telegram',
@@ -59,7 +59,7 @@ export const PLATFORMS_REGISTRY: PlatformDefinition[] = [
     colorHex: '#38BDF8',
     badgeBg: 'bg-sky-500/10',
     badgeBorder: 'border-sky-500/30',
-    badgeText: 'text-sky-400',
+    badgeText: 'text-sky-700 dark:text-sky-400',
   },
   {
     type: 'X',
@@ -76,7 +76,7 @@ export const PLATFORMS_REGISTRY: PlatformDefinition[] = [
     colorHex: '#E2E8F0',
     badgeBg: 'bg-slate-500/10',
     badgeBorder: 'border-slate-500/30',
-    badgeText: 'text-slate-200',
+    badgeText: 'text-slate-800 dark:text-slate-200',
   },
   {
     type: 'Instagram',
@@ -93,7 +93,7 @@ export const PLATFORMS_REGISTRY: PlatformDefinition[] = [
     colorHex: '#EC4899',
     badgeBg: 'bg-pink-500/10',
     badgeBorder: 'border-pink-500/30',
-    badgeText: 'text-pink-400',
+    badgeText: 'text-pink-700 dark:text-pink-400',
   },
   {
     type: 'Facebook',
@@ -110,7 +110,7 @@ export const PLATFORMS_REGISTRY: PlatformDefinition[] = [
     colorHex: '#3B82F6',
     badgeBg: 'bg-blue-500/10',
     badgeBorder: 'border-blue-500/30',
-    badgeText: 'text-blue-400',
+    badgeText: 'text-blue-700 dark:text-blue-400',
   },
   {
     type: 'Rumble',
@@ -127,7 +127,7 @@ export const PLATFORMS_REGISTRY: PlatformDefinition[] = [
     colorHex: '#84CC16',
     badgeBg: 'bg-lime-500/10',
     badgeBorder: 'border-lime-500/30',
-    badgeText: 'text-lime-400',
+    badgeText: 'text-lime-700 dark:text-lime-400',
   },
   {
     type: 'Twitch',
@@ -144,7 +144,7 @@ export const PLATFORMS_REGISTRY: PlatformDefinition[] = [
     colorHex: '#A855F7',
     badgeBg: 'bg-purple-500/10',
     badgeBorder: 'border-purple-500/30',
-    badgeText: 'text-purple-400',
+    badgeText: 'text-purple-700 dark:text-purple-400',
   },
   {
     type: 'Kick',
@@ -161,7 +161,7 @@ export const PLATFORMS_REGISTRY: PlatformDefinition[] = [
     colorHex: '#22C55E',
     badgeBg: 'bg-green-500/10',
     badgeBorder: 'border-green-500/30',
-    badgeText: 'text-green-400',
+    badgeText: 'text-green-700 dark:text-green-400',
   },
   {
     type: 'Substack',
@@ -178,7 +178,7 @@ export const PLATFORMS_REGISTRY: PlatformDefinition[] = [
     colorHex: '#F97316',
     badgeBg: 'bg-orange-500/10',
     badgeBorder: 'border-orange-500/30',
-    badgeText: 'text-orange-400',
+    badgeText: 'text-orange-700 dark:text-orange-400',
   },
   {
     type: 'Vimeo',
@@ -195,7 +195,7 @@ export const PLATFORMS_REGISTRY: PlatformDefinition[] = [
     colorHex: '#06B6D4',
     badgeBg: 'bg-cyan-500/10',
     badgeBorder: 'border-cyan-500/30',
-    badgeText: 'text-cyan-400',
+    badgeText: 'text-cyan-700 dark:text-cyan-400',
   },
   {
     type: 'WhatsApp',
@@ -212,7 +212,7 @@ export const PLATFORMS_REGISTRY: PlatformDefinition[] = [
     colorHex: '#25D366',
     badgeBg: 'bg-emerald-500/10',
     badgeBorder: 'border-emerald-500/30',
-    badgeText: 'text-emerald-400',
+    badgeText: 'text-emerald-700 dark:text-emerald-400',
   },
 
   // ==========================================
@@ -233,7 +233,7 @@ export const PLATFORMS_REGISTRY: PlatformDefinition[] = [
     colorHex: '#0284C7',
     badgeBg: 'bg-sky-500/10',
     badgeBorder: 'border-sky-500/30',
-    badgeText: 'text-sky-400',
+    badgeText: 'text-sky-700 dark:text-sky-400',
   },
   {
     type: 'WeChat',
@@ -250,7 +250,7 @@ export const PLATFORMS_REGISTRY: PlatformDefinition[] = [
     colorHex: '#07C160',
     badgeBg: 'bg-emerald-500/10',
     badgeBorder: 'border-emerald-500/30',
-    badgeText: 'text-emerald-400',
+    badgeText: 'text-emerald-700 dark:text-emerald-400',
   },
   {
     type: 'Kuaishou',
@@ -267,7 +267,7 @@ export const PLATFORMS_REGISTRY: PlatformDefinition[] = [
     colorHex: '#FF7700',
     badgeBg: 'bg-amber-500/10',
     badgeBorder: 'border-amber-500/30',
-    badgeText: 'text-amber-400',
+    badgeText: 'text-amber-700 dark:text-amber-400',
   },
   {
     type: 'LINEVOOM',
@@ -284,7 +284,7 @@ export const PLATFORMS_REGISTRY: PlatformDefinition[] = [
     colorHex: '#06C755',
     badgeBg: 'bg-green-500/10',
     badgeBorder: 'border-green-500/30',
-    badgeText: 'text-green-400',
+    badgeText: 'text-green-700 dark:text-green-400',
   },
   {
     type: 'Aparat',
@@ -301,7 +301,7 @@ export const PLATFORMS_REGISTRY: PlatformDefinition[] = [
     colorHex: '#E91E63',
     badgeBg: 'bg-rose-500/10',
     badgeBorder: 'border-rose-500/30',
-    badgeText: 'text-rose-400',
+    badgeText: 'text-rose-700 dark:text-rose-400',
   },
   {
     type: 'ShareChat',
@@ -318,7 +318,7 @@ export const PLATFORMS_REGISTRY: PlatformDefinition[] = [
     colorHex: '#3B82F6',
     badgeBg: 'bg-indigo-500/10',
     badgeBorder: 'border-indigo-500/30',
-    badgeText: 'text-indigo-400',
+    badgeText: 'text-indigo-700 dark:text-indigo-400',
   },
   {
     type: 'Niconico',
@@ -335,7 +335,7 @@ export const PLATFORMS_REGISTRY: PlatformDefinition[] = [
     colorHex: '#252525',
     badgeBg: 'bg-slate-600/10',
     badgeBorder: 'border-slate-500/30',
-    badgeText: 'text-slate-300',
+    badgeText: 'text-slate-700 dark:text-slate-300',
   },
 
   // ==========================================
@@ -356,7 +356,7 @@ export const PLATFORMS_REGISTRY: PlatformDefinition[] = [
     colorHex: '#0066DC',
     badgeBg: 'bg-blue-600/10',
     badgeBorder: 'border-blue-500/30',
-    badgeText: 'text-blue-400',
+    badgeText: 'text-blue-700 dark:text-blue-400',
   },
   {
     type: 'PeerTube',
@@ -373,7 +373,7 @@ export const PLATFORMS_REGISTRY: PlatformDefinition[] = [
     colorHex: '#F1680D',
     badgeBg: 'bg-amber-600/10',
     badgeBorder: 'border-amber-500/30',
-    badgeText: 'text-amber-400',
+    badgeText: 'text-amber-700 dark:text-amber-400',
   },
   {
     type: 'Odysee',
@@ -390,7 +390,7 @@ export const PLATFORMS_REGISTRY: PlatformDefinition[] = [
     colorHex: '#E03131',
     badgeBg: 'bg-red-600/10',
     badgeBorder: 'border-red-500/30',
-    badgeText: 'text-red-400',
+    badgeText: 'text-red-700 dark:text-red-400',
   },
 
   // ==========================================
@@ -411,7 +411,7 @@ export const PLATFORMS_REGISTRY: PlatformDefinition[] = [
     colorHex: '#0077FF',
     badgeBg: 'bg-sky-600/10',
     badgeBorder: 'border-sky-500/30',
-    badgeText: 'text-sky-400',
+    badgeText: 'text-sky-700 dark:text-sky-400',
   },
   {
     type: 'Rutube',
@@ -428,7 +428,7 @@ export const PLATFORMS_REGISTRY: PlatformDefinition[] = [
     colorHex: '#00A1E7',
     badgeBg: 'bg-cyan-600/10',
     badgeBorder: 'border-cyan-500/30',
-    badgeText: 'text-cyan-400',
+    badgeText: 'text-cyan-700 dark:text-cyan-400',
   },
   {
     type: 'OKru',
@@ -445,7 +445,7 @@ export const PLATFORMS_REGISTRY: PlatformDefinition[] = [
     colorHex: '#EE8208',
     badgeBg: 'bg-orange-600/10',
     badgeBorder: 'border-orange-500/30',
-    badgeText: 'text-orange-400',
+    badgeText: 'text-orange-700 dark:text-orange-400',
   },
   {
     type: 'Dzen',
@@ -462,7 +462,7 @@ export const PLATFORMS_REGISTRY: PlatformDefinition[] = [
     colorHex: '#000000',
     badgeBg: 'bg-slate-700/10',
     badgeBorder: 'border-slate-600/30',
-    badgeText: 'text-slate-300',
+    badgeText: 'text-slate-700 dark:text-slate-300',
   },
 
   // ==========================================
@@ -483,7 +483,7 @@ export const PLATFORMS_REGISTRY: PlatformDefinition[] = [
     colorHex: '#FFCC00',
     badgeBg: 'bg-yellow-500/10',
     badgeBorder: 'border-yellow-500/30',
-    badgeText: 'text-yellow-400',
+    badgeText: 'text-yellow-700 dark:text-yellow-400',
   },
   {
     type: 'Boomplay',
@@ -500,7 +500,7 @@ export const PLATFORMS_REGISTRY: PlatformDefinition[] = [
     colorHex: '#00D1C1',
     badgeBg: 'bg-teal-500/10',
     badgeBorder: 'border-teal-500/30',
-    badgeText: 'text-teal-300',
+    badgeText: 'text-teal-800 dark:text-teal-300',
   },
 
   // ==========================================
@@ -521,7 +521,7 @@ export const PLATFORMS_REGISTRY: PlatformDefinition[] = [
     colorHex: '#FF5000',
     badgeBg: 'bg-orange-500/10',
     badgeBorder: 'border-orange-500/30',
-    badgeText: 'text-orange-400',
+    badgeText: 'text-orange-700 dark:text-orange-400',
   },
   {
     type: 'Globoplay',
@@ -538,7 +538,7 @@ export const PLATFORMS_REGISTRY: PlatformDefinition[] = [
     colorHex: '#FF0055',
     badgeBg: 'bg-rose-500/10',
     badgeBorder: 'border-rose-500/30',
-    badgeText: 'text-rose-400',
+    badgeText: 'text-rose-700 dark:text-rose-400',
   },
 
   // ==========================================
@@ -559,7 +559,7 @@ export const PLATFORMS_REGISTRY: PlatformDefinition[] = [
     colorHex: '#10B981',
     badgeBg: 'bg-emerald-500/10',
     badgeBorder: 'border-emerald-500/30',
-    badgeText: 'text-emerald-400',
+    badgeText: 'text-emerald-700 dark:text-emerald-400',
   },
 ];
 
@@ -743,7 +743,7 @@ export function getPlatformDefinition(platform: PlatformType): PlatformDefinitio
       colorHex: '#10B981',
       badgeBg: 'bg-emerald-500/10',
       badgeBorder: 'border-emerald-500/30',
-      badgeText: 'text-emerald-400',
+      badgeText: 'text-emerald-700 dark:text-emerald-400',
     }
   );
 }

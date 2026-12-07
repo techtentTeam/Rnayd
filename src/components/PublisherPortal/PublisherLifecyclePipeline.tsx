@@ -46,14 +46,14 @@ export const PublisherLifecyclePipeline: React.FC<PublisherLifecyclePipelineProp
   return (
     <div
       id="publisher-lifecycle-pipeline"
-      className="bg-slate-900/95 border border-slate-800 rounded-2xl p-5 sm:p-6 space-y-4 shadow-xl relative overflow-hidden"
+      className="bg-white dark:bg-slate-900/95 border border-stone-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 space-y-4 shadow-md dark:shadow-xl relative overflow-hidden"
     >
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-b border-slate-800 pb-3">
-        <h3 className="text-sm font-black text-white flex items-center gap-2">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-b border-stone-200 dark:border-slate-800 pb-3">
+        <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
           {isInitiative ? (
-            <Users className="w-4 h-4 text-amber-400" />
+            <Users className="w-4 h-4 text-amber-600 dark:text-amber-400" />
           ) : (
-            <Milestone className="w-4 h-4 text-emerald-400" />
+            <Milestone className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
           )}
           <span>
             {lifecycleTitle ||
@@ -65,13 +65,13 @@ export const PublisherLifecyclePipeline: React.FC<PublisherLifecyclePipelineProp
             <span
               className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border shadow-sm ${
                 isInitiative
-                  ? 'bg-amber-950/80 text-amber-300 border-amber-500/40'
-                  : 'bg-emerald-950/80 text-emerald-300 border-emerald-500/40'
+                  ? 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/80 dark:text-amber-300 dark:border-amber-500/40'
+                  : 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/80 dark:text-emerald-300 dark:border-emerald-500/40'
               }`}
             >
               <Sparkles
                 className={`w-3.5 h-3.5 ${
-                  isInitiative ? 'text-amber-400' : 'text-emerald-400'
+                  isInitiative ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'
                 }`}
               />
               <span>{`${t.stageProgressLabel} ${activeStep}/5`}</span>
@@ -93,8 +93,8 @@ export const PublisherLifecyclePipeline: React.FC<PublisherLifecyclePipelineProp
         ))}
       </div>
 
-      <p className="text-[11px] text-slate-400/90 leading-relaxed pt-2 border-t border-slate-800/80">
-        <span className={`font-bold ${isInitiative ? 'text-amber-400' : 'text-emerald-400'}`}>
+      <p className="text-[11px] text-slate-600 dark:text-slate-400/90 leading-relaxed pt-2 border-t border-stone-200 dark:border-slate-800/80">
+        <span className={`font-bold ${isInitiative ? 'text-amber-700 dark:text-amber-400' : 'text-emerald-700 dark:text-emerald-400'}`}>
           {t.governancePurposeTitle}{' '}
         </span>
         {isInitiative ? t.governancePurposeInitiative : t.governancePurposeCreator}

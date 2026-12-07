@@ -11,6 +11,7 @@ import { PublisherCredentialsSection } from '../../components/PublisherPortal/Pu
 import { v1ApiClient } from '../../services/v1ApiClient';
 import { governanceAuthService } from '../../services/governanceAuthService';
 import { supervisorLinksService } from '../../services/supervisorLinksService';
+import { apiAdapter } from '../../services/apiAdapter';
 
 describe('Publisher Portal Hooks Wave 2 (V1 SSOT Wiring & Governance Sync)', () => {
   const basePublisher: Publisher = {
@@ -128,6 +129,11 @@ describe('Publisher Portal Hooks Wave 2 (V1 SSOT Wiring & Governance Sync)', () 
         emailVerified: true,
         isGuest: false,
       },
+    });
+    vi.spyOn(governanceAuthService, 'getAuthToken').mockReturnValue('SOV-HMAC-v1.pub');
+    vi.spyOn(governanceAuthService, 'verifyActiveSessionOnServer').mockResolvedValue({
+      authenticated: true,
+      unreachable: true,
     });
     const fetchMineSpy = vi.spyOn(v1ApiClient, 'fetchMyPublishersV1').mockResolvedValue({
       success: true,
@@ -348,11 +354,45 @@ describe('Publisher Portal Hooks Wave 2 (V1 SSOT Wiring & Governance Sync)', () 
         result.current.portal.setLoginIdentifier(badIdentifier);
         result.current.portal.setLoginAccessCode('WrongPass!123');
       });
-      await act(async () => {
-        await result.current.portal.handleLoginSubmit(ev);
-      });
+      await act(async () => { await result.current.portal.handleLoginSubmit(ev); });
       expect(result.current.portal.loginError).toContain('البريد الإلكتروني المعتمد');
     }
     expect(loginSpy).not.toHaveBeenCalled();
+  });
+
+  it('rejects forged publisher sessionStorage without auth token and fails closed on edit/withdraw fallback without audit flooding', async () => {
+    window.sessionStorage.setItem('noor_publisher_logged_in', 'true');
+    window.sessionStorage.setItem('noor_publisher_session_profile', JSON.stringify(basePublisher));
+    window.sessionStorage.setItem('noor_publisher_active_channel_id', basePublisher.id);
+    const { result: forged } = renderHook(() => {
+      const [publishers, setPublishers] = useState<Publisher[]>([basePublisher]);
+      return usePublisherPortalLogic({ publishers, setPublishers, lang: 'ar' });
+    });
+    expect(forged.current.isPublisherLoggedIn).toBe(false);
+    expect(forged.current.loggedInPublisher).toBeNull();
+
+    vi.spyOn(v1ApiClient, 'fetchChannelProposalsV1').mockResolvedValue({ success: true, proposals: [] });
+    vi.spyOn(v1ApiClient, 'submitChannelProposalV1').mockResolvedValue({ success: false, error: 'NETWORK_FALLBACK' });
+    vi.spyOn(v1ApiClient, 'withdrawChannelProposalV1').mockResolvedValue({ success: false, error: 'NO_SESSION_TOKEN' });
+    const syncAuditSpy = vi.spyOn(apiAdapter, 'syncAuditLog');
+    const { result } = renderHook(() => {
+      const [publishers, setPublishers] = useState<Publisher[]>([basePublisher]);
+      const [sessionPub, setSessionPub] = useState<Publisher>(basePublisher);
+      const edit = usePublisherChannelEdit({ activeChannel: sessionPub, publishers, setPublishers, onSyncSessionPublisher: setSessionPub, isAr: true });
+      return { edit, publishers };
+    });
+
+    act(() => {
+      result.current.edit.openEditModal();
+      result.current.edit.updateDraftField('description', 'وصف ميداني محدث أطول من ثلاثين حرفاً للتحقق.');
+    });
+    let saved = true;
+    await act(async () => { saved = await result.current.edit.submitChannelEdit(); });
+    expect(saved).toBe(false);
+    expect(result.current.edit.isEditModalOpen).toBe(true);
+    expect(result.current.publishers[0].description).toBe(basePublisher.description);
+    await act(async () => { await result.current.edit.withdrawPendingProposal('cup-local-1'); });
+    expect(result.current.edit.formError).toBeTruthy();
+    expect(syncAuditSpy).not.toHaveBeenCalled();
   });
 });

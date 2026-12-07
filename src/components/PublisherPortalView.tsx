@@ -204,9 +204,9 @@ export const PublisherPortalView: React.FC<PublisherPortalViewProps> = ({
       {loginSuccessMsg && authMode !== 'LOGIN' && (
         <div
           role="status"
-          className="rounded-xl p-3.5 border border-emerald-500/40 bg-emerald-950/60 text-emerald-200 text-xs font-bold flex items-center gap-2 animate-fade-in"
+          className="rounded-xl p-3.5 border border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-500/40 dark:bg-emerald-950/60 dark:text-emerald-200 text-xs font-bold flex items-center gap-2 animate-fade-in"
         >
-          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+          <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
           <span>{loginSuccessMsg}</span>
         </div>
       )}
@@ -229,23 +229,23 @@ export const PublisherPortalView: React.FC<PublisherPortalViewProps> = ({
             <div
               className={`rounded-xl p-3.5 border text-xs flex items-center justify-between gap-3 ${
                 feedbackBanner.type === 'SUCCESS'
-                  ? 'bg-emerald-950/60 border-emerald-500/40 text-emerald-200'
-                  : 'bg-amber-950/50 border-amber-500/40 text-amber-200'
+                  ? 'bg-emerald-50 border-emerald-200 text-emerald-800 dark:bg-emerald-950/60 dark:border-emerald-500/40 dark:text-emerald-200'
+                  : 'bg-amber-50 border-amber-200 text-amber-800 dark:bg-amber-950/50 dark:border-amber-500/40 dark:text-amber-200'
               }`}
               role="status"
             >
               <div className="flex items-center gap-2">
                 {feedbackBanner.type === 'SUCCESS' ? (
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                 ) : (
-                  <Clock className="w-4 h-4 text-amber-400 shrink-0" />
+                  <Clock className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
                 )}
                 <span>{feedbackBanner.message}</span>
               </div>
               <button
                 type="button"
                 onClick={dismissFeedbackBanner}
-                className="text-slate-400 hover:text-white cursor-pointer"
+                className="text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white cursor-pointer"
                 aria-label={pDict.dismissAria}
               >
                 <X className="w-4 h-4" />
@@ -257,8 +257,8 @@ export const PublisherPortalView: React.FC<PublisherPortalViewProps> = ({
             <div
               className={`rounded-xl p-3 border text-xs flex items-center justify-between gap-2 ${
                 latestProposal.status === 'APPROVED'
-                  ? 'bg-emerald-950/40 border-emerald-500/30 text-emerald-200'
-                  : 'bg-rose-950/40 border-rose-500/30 text-rose-200'
+                  ? 'bg-emerald-50 border-emerald-200 text-emerald-800 dark:bg-emerald-950/40 dark:border-emerald-500/30 dark:text-emerald-200'
+                  : 'bg-rose-50 border-rose-200 text-rose-800 dark:bg-rose-950/40 dark:border-rose-500/30 dark:text-rose-200'
               }`}
             >
               <span>
@@ -274,12 +274,12 @@ export const PublisherPortalView: React.FC<PublisherPortalViewProps> = ({
 
           <div className="space-y-2">
             <div className="flex items-center justify-between px-1">
-              <h3 className="text-xs font-bold text-slate-300 flex items-center gap-2">
-                <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+              <h3 className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-2">
+                <Sparkles className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
                 <span>{t.liveCardPreviewTitle || pDict.livePreviewTitleFallback}</span>
               </h3>
               <div className="flex items-center gap-2">
-                <span className="text-[11px] text-emerald-400 font-mono font-bold">
+                <span className="text-[11px] text-emerald-700 dark:text-emerald-400 font-mono font-bold">
                   {t.realtimeSsotBadge || pDict.realtimeSsotFallback}
                 </span>
                 <HelpTooltip id="cqm-pub-preview-btn" helpKey="pubPreview" lang={lang} accent="amber" />

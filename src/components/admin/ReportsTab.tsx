@@ -16,10 +16,10 @@ export const ReportsTab: React.FC<ReportsTabProps> = React.memo(({
   onResolveReport,
 }) => {
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4 shadow-xl">
-      <div className="flex items-center justify-between gap-2 border-b border-slate-800 pb-3">
-        <h3 className="text-base font-bold text-white flex items-center gap-2">
-          <AlertTriangle className="w-5 h-5 text-rose-400" />
+    <div className="bg-white dark:bg-slate-900 border border-stone-200 dark:border-slate-800 rounded-2xl p-6 space-y-4 shadow-xl">
+      <div className="flex items-center justify-between gap-2 border-b border-stone-200 dark:border-slate-800 pb-3">
+        <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+          <AlertTriangle className="w-5 h-5 text-rose-600 dark:text-rose-400" />
           <span>{t?.reportQueueTitle || 'طابور معالجة البلاغات وشكاوى المحتوى'}</span>
         </h3>
         <HelpTooltip id="cqm-admin-reports-btn" helpKey="adminReports" accent="amber" />
@@ -27,18 +27,18 @@ export const ReportsTab: React.FC<ReportsTabProps> = React.memo(({
 
       <div className="space-y-3">
         {reports.map((report) => (
-          <div key={report.id} className="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-3">
+          <div key={report.id} className="bg-[#FAF8F4] dark:bg-slate-950 p-4 rounded-xl border border-stone-200 dark:border-slate-800 space-y-3">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-bold text-rose-400">بلاغ رقم #{report.id}</span>
+              <span className="font-bold text-rose-700 dark:text-rose-400">بلاغ رقم #{report.id}</span>
               <span
                 className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                  report.status === 'RESOLVED' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-amber-500/20 text-amber-300'
+                  report.status === 'RESOLVED' ? 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-400' : 'bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300'
                 }`}
               >
                 {report.status}
               </span>
             </div>
-            <p className="text-xs text-slate-300">{report.evidenceDetails || (report as any).details}</p>
+            <p className="text-xs text-slate-700 dark:text-slate-300">{report.evidenceDetails || (report as any).details}</p>
 
             {report.status !== 'RESOLVED' && (
               <button

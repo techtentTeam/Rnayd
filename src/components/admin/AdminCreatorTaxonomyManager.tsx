@@ -162,11 +162,11 @@ export const AdminCreatorTaxonomyManager: React.FC = () => {
   return (
     <div id="admin-creator-taxonomy-view" className="space-y-6" dir="rtl">
       {/* 1. الترويسة وبطاقات الإحصاءات */}
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl space-y-4">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
+      <div className="bg-white dark:bg-slate-900 border border-stone-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl space-y-4">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-stone-200 dark:border-slate-800 pb-4">
           <div className="space-y-1">
-            <h3 className="text-lg font-black text-white flex items-center gap-2">
-              <Compass className="w-5 h-5 text-emerald-400" />
+            <h3 className="text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
+              <Compass className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
               <span>إدارة شجرة التصنيف الفئوي لصناع المحتوى الأفراد</span>
             </h3>
           </div>
@@ -176,7 +176,7 @@ export const AdminCreatorTaxonomyManager: React.FC = () => {
               type="button"
               id="btn-admin-add-taxonomy"
               onClick={() => handleOpenAddModal(1)}
-              className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5 transition-colors shadow-lg cursor-pointer"
+              className="bg-[#7030A0] hover:bg-[#5E2888] dark:hover:bg-[#823CB8] text-white text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5 transition-colors shadow-lg cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>إضافة تصنيف جديد</span>
@@ -190,7 +190,7 @@ export const AdminCreatorTaxonomyManager: React.FC = () => {
                   resetToDefault();
                 }
               }}
-              className="bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs px-3 py-2 rounded-xl flex items-center gap-1 transition-colors border border-slate-700 cursor-pointer"
+              className="bg-[#70AD47] hover:bg-[#5E9639] dark:hover:bg-[#7FBC56] text-slate-950 font-bold text-xs px-3 py-2 rounded-xl flex items-center gap-1 transition-colors border border-[#5E9639]/60 dark:border-[#7FBC56]/50 cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>استعادة الافتراضي</span>
@@ -202,48 +202,48 @@ export const AdminCreatorTaxonomyManager: React.FC = () => {
 
         {/* بطاقات الإحصاءات */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-          <div className="bg-slate-950 p-3 rounded-xl border border-slate-800">
-            <div className="text-[11px] text-slate-400">إجمالي التصنيفات</div>
-            <div className="text-xl font-black text-emerald-400 font-mono mt-1">{stats.total}</div>
+          <div className="bg-[#FAF8F4] dark:bg-slate-950 p-3 rounded-xl border border-stone-200 dark:border-slate-800">
+            <div className="text-[11px] text-slate-600 dark:text-slate-400">إجمالي التصنيفات</div>
+            <div className="text-xl font-black text-emerald-700 dark:text-emerald-400 font-mono mt-1">{stats.total}</div>
           </div>
-          <div className="bg-slate-950 p-3 rounded-xl border border-slate-800">
-            <div className="text-[11px] text-slate-400">الأمهات (مستوى 1)</div>
-            <div className="text-xl font-black text-indigo-400 font-mono mt-1">{stats.roots}</div>
+          <div className="bg-[#FAF8F4] dark:bg-slate-950 p-3 rounded-xl border border-stone-200 dark:border-slate-800">
+            <div className="text-[11px] text-slate-600 dark:text-slate-400">الأمهات (مستوى 1)</div>
+            <div className="text-xl font-black text-indigo-700 dark:text-indigo-400 font-mono mt-1">{stats.roots}</div>
           </div>
-          <div className="bg-slate-950 p-3 rounded-xl border border-slate-800">
-            <div className="text-[11px] text-slate-400">الفئات (مستوى 2)</div>
-            <div className="text-xl font-black text-cyan-400 font-mono mt-1">{stats.subs}</div>
+          <div className="bg-[#FAF8F4] dark:bg-slate-950 p-3 rounded-xl border border-stone-200 dark:border-slate-800">
+            <div className="text-[11px] text-slate-600 dark:text-slate-400">الفئات (مستوى 2)</div>
+            <div className="text-xl font-black text-cyan-700 dark:text-cyan-400 font-mono mt-1">{stats.subs}</div>
           </div>
-          <div className="bg-slate-950 p-3 rounded-xl border border-slate-800">
-            <div className="text-[11px] text-slate-400">التخصصات (مستوى 3)</div>
-            <div className="text-xl font-black text-purple-400 font-mono mt-1">{stats.specs}</div>
+          <div className="bg-[#FAF8F4] dark:bg-slate-950 p-3 rounded-xl border border-stone-200 dark:border-slate-800">
+            <div className="text-[11px] text-slate-600 dark:text-slate-400">التخصصات (مستوى 3)</div>
+            <div className="text-xl font-black text-purple-700 dark:text-purple-400 font-mono mt-1">{stats.specs}</div>
           </div>
-          <div className="bg-slate-950 p-3 rounded-xl border border-slate-800">
-            <div className="text-[11px] text-slate-400">التصنيفات النشطة</div>
-            <div className="text-xl font-black text-emerald-300 font-mono mt-1">{stats.active}</div>
+          <div className="bg-[#FAF8F4] dark:bg-slate-950 p-3 rounded-xl border border-stone-200 dark:border-slate-800">
+            <div className="text-[11px] text-slate-600 dark:text-slate-400">التصنيفات النشطة</div>
+            <div className="text-xl font-black text-emerald-600 dark:text-emerald-300 font-mono mt-1">{stats.active}</div>
           </div>
-          <div className="bg-slate-950 p-3 rounded-xl border border-slate-800">
-            <div className="text-[11px] text-slate-400">مرات الاستخدام</div>
-            <div className="text-xl font-black text-amber-400 font-mono mt-1">{stats.totalUsage}</div>
+          <div className="bg-[#FAF8F4] dark:bg-slate-950 p-3 rounded-xl border border-stone-200 dark:border-slate-800">
+            <div className="text-[11px] text-slate-600 dark:text-slate-400">مرات الاستخدام</div>
+            <div className="text-xl font-black text-amber-700 dark:text-amber-400 font-mono mt-1">{stats.totalUsage}</div>
           </div>
         </div>
       </div>
 
       {/* 2. شريط البحث والتصفية الإداري */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-slate-900 border border-slate-800 p-3.5 rounded-xl">
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white dark:bg-slate-900 border border-stone-200 dark:border-slate-800 p-3.5 rounded-xl">
         <div className="relative w-full sm:w-80">
-          <Search className="w-4 h-4 text-slate-400 absolute right-3 top-3 pointer-events-none" />
+          <Search className="w-4 h-4 text-slate-500 dark:text-slate-400 absolute right-3 top-3 pointer-events-none" />
           <input
             type="text"
             value={adminSearch}
             onChange={(e) => setAdminSearch(e.target.value)}
             placeholder="بحث بالاسم أو الكلمات المفتاحية..."
-            className="w-full bg-slate-950 border border-slate-700 rounded-xl pr-9 pl-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
+            className="w-full bg-[#FAF8F4] dark:bg-slate-950 border border-stone-300 dark:border-slate-700 rounded-xl pr-9 pl-3 py-2 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-emerald-500"
           />
         </div>
 
         <div className="flex items-center gap-1.5 overflow-x-auto w-full sm:w-auto text-xs">
-          <span className="text-slate-400 text-xs ml-1 flex items-center gap-1">
+          <span className="text-slate-600 dark:text-slate-400 text-xs ml-1 flex items-center gap-1">
             <Filter className="w-3 h-3" />
             <span>المستوى:</span>
           </span>
@@ -252,10 +252,10 @@ export const AdminCreatorTaxonomyManager: React.FC = () => {
               key={lvl}
               type="button"
               onClick={() => setLevelFilter(lvl)}
-              className={`px-3 py-1.5 rounded-lg font-medium transition cursor-pointer ${
+              className={`px-3 py-1.5 rounded-lg font-bold transition cursor-pointer ${
                 levelFilter === lvl
-                  ? 'bg-emerald-500 text-slate-950 font-bold'
-                  : 'bg-slate-950 text-slate-400 hover:text-white border border-slate-800'
+                  ? 'bg-[#7030A0] text-white'
+                  : 'bg-[#70AD47] hover:bg-[#5E9639] dark:hover:bg-[#7FBC56] text-slate-950 border border-[#5E9639]/60 dark:border-[#7FBC56]/50'
               }`}
             >
               {lvl === 'ALL'
@@ -271,10 +271,10 @@ export const AdminCreatorTaxonomyManager: React.FC = () => {
       </div>
 
       {/* 3. جدول عناصر الشجرة */}
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
+      <div className="bg-white dark:bg-slate-900 border border-stone-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-xl">
         <div className="overflow-x-auto">
-          <table className="w-full text-right text-xs text-slate-300">
-            <thead className="bg-slate-950 text-slate-400 uppercase font-mono border-b border-slate-800 text-[11px]">
+          <table className="w-full text-right text-xs text-slate-700 dark:text-slate-300">
+            <thead className="bg-[#F4EFE6] dark:bg-slate-950 text-slate-600 dark:text-slate-400 uppercase font-mono border-b border-stone-200 dark:border-slate-800 text-[11px]">
               <tr>
                 <th className="p-3">الاسم العربي</th>
                 <th className="p-3">الاسم الإنجليزي والرمز</th>
@@ -286,7 +286,7 @@ export const AdminCreatorTaxonomyManager: React.FC = () => {
                 <th className="p-3 text-left">الإجراءات</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/60">
+            <tbody className="divide-y divide-stone-200 dark:divide-slate-800/60">
               {filteredItems.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="p-8 text-center text-slate-500">
@@ -302,21 +302,21 @@ export const AdminCreatorTaxonomyManager: React.FC = () => {
                   return (
                     <tr
                       key={item.id}
-                      className="hover:bg-slate-800/40 transition-colors"
+                      className="hover:bg-[#FAF8F4] dark:hover:bg-slate-800/40 transition-colors"
                     >
-                      <td className="p-3 font-bold text-white">
+                      <td className="p-3 font-bold text-slate-900 dark:text-white">
                         <div className="flex items-center gap-2">
-                          <span className="w-2 h-2 rounded-full bg-emerald-400" />
+                          <span className="w-2 h-2 rounded-full bg-emerald-500 dark:bg-emerald-400" />
                           <span>{item.nameAr}</span>
                         </div>
                         {item.descriptionAr && (
-                          <div className="text-[10px] text-slate-400 font-normal truncate max-w-xs mt-0.5">
+                          <div className="text-[10px] text-slate-600 dark:text-slate-400 font-normal truncate max-w-xs mt-0.5">
                             {item.descriptionAr}
                           </div>
                         )}
                       </td>
 
-                      <td className="p-3 font-mono text-slate-400">
+                      <td className="p-3 font-mono text-slate-600 dark:text-slate-400">
                         <div>{item.nameEn}</div>
                         <div className="text-[10px] text-slate-500">{item.slug}</div>
                       </td>
@@ -325,19 +325,19 @@ export const AdminCreatorTaxonomyManager: React.FC = () => {
                         <span
                           className={`inline-block px-2 py-0.5 rounded text-[10px] font-mono font-bold ${
                             item.level === 1
-                              ? 'bg-indigo-950 text-indigo-300 border border-indigo-500/30'
+                              ? 'bg-indigo-100 dark:bg-indigo-950 text-indigo-800 dark:text-indigo-300 border border-indigo-300 dark:border-indigo-500/30'
                               : item.level === 2
-                              ? 'bg-cyan-950 text-cyan-300 border border-cyan-500/30'
-                              : 'bg-purple-950 text-purple-300 border border-purple-500/30'
+                              ? 'bg-cyan-100 dark:bg-cyan-950 text-cyan-800 dark:text-cyan-300 border border-cyan-300 dark:border-cyan-500/30'
+                              : 'bg-purple-100 dark:bg-purple-950 text-purple-800 dark:text-purple-300 border border-purple-300 dark:border-purple-500/30'
                           }`}
                         >
                           مستوى {item.level}
                         </span>
                       </td>
 
-                      <td className="p-3 text-slate-400">
+                      <td className="p-3 text-slate-600 dark:text-slate-400">
                         {parentItem ? (
-                          <span className="text-emerald-400 font-mono">
+                          <span className="text-emerald-700 dark:text-emerald-400 font-mono">
                             {parentItem.nameAr}
                           </span>
                         ) : (
@@ -350,7 +350,7 @@ export const AdminCreatorTaxonomyManager: React.FC = () => {
                           {(item.keywords || []).slice(0, 3).map((kw, i) => (
                             <span
                               key={i}
-                              className="bg-slate-950 text-slate-400 text-[10px] px-1.5 py-0.5 rounded border border-slate-800"
+                              className="bg-[#FAF8F4] dark:bg-slate-950 text-slate-600 dark:text-slate-400 text-[10px] px-1.5 py-0.5 rounded border border-stone-200 dark:border-slate-800"
                             >
                               {kw}
                             </span>
@@ -363,7 +363,7 @@ export const AdminCreatorTaxonomyManager: React.FC = () => {
                         </div>
                       </td>
 
-                      <td className="p-3 font-mono font-bold text-amber-400">
+                      <td className="p-3 font-mono font-bold text-amber-700 dark:text-amber-400">
                         {item.usageCount || 0}
                       </td>
 
@@ -373,8 +373,8 @@ export const AdminCreatorTaxonomyManager: React.FC = () => {
                           onClick={() => toggleCategoryActive(item.id)}
                           className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold cursor-pointer ${
                             item.isActive
-                              ? 'bg-emerald-950 text-emerald-300 border border-emerald-500/30'
-                              : 'bg-rose-950 text-rose-300 border border-rose-500/30'
+                              ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-500/30'
+                              : 'bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-300 border border-rose-300 dark:border-rose-500/30'
                           }`}
                         >
                           {item.isActive ? (
@@ -396,7 +396,7 @@ export const AdminCreatorTaxonomyManager: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => handleOpenEditModal(item)}
-                            className="p-1 text-slate-400 hover:text-emerald-400 hover:bg-slate-800 rounded transition cursor-pointer"
+                            className="p-1 text-slate-500 dark:text-slate-400 hover:text-emerald-700 dark:hover:text-emerald-400 hover:bg-[#F4EFE6] dark:hover:bg-slate-800 rounded transition cursor-pointer"
                             title="تعديل التصنيف"
                           >
                             <Edit2 className="w-3.5 h-3.5" />
@@ -414,17 +414,17 @@ export const AdminCreatorTaxonomyManager: React.FC = () => {
 
       {/* 4. نافذة الإضافة / التعديل */}
       {isAddingNew && (
-        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-lg p-6 space-y-4 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <h4 className="text-base font-bold text-white flex items-center gap-2">
-                <Compass className="w-5 h-5 text-emerald-400" />
+        <div className="fixed inset-0 z-50 bg-slate-900/50 dark:bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-900 border border-stone-200 dark:border-slate-800 rounded-2xl w-full max-w-lg p-6 space-y-4 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-stone-200 dark:border-slate-800 pb-3">
+              <h4 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <Compass className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
                 <span>{editingItem ? 'تعديل تصنيف صانع محتوى' : 'إضافة تصنيف جديد'}</span>
               </h4>
               <button
                 type="button"
                 onClick={() => setIsAddingNew(false)}
-                className="text-slate-400 hover:text-white"
+                className="text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer"
               >
                 ✕
               </button>
@@ -432,31 +432,31 @@ export const AdminCreatorTaxonomyManager: React.FC = () => {
 
             <form onSubmit={handleSaveCategory} className="space-y-3.5 text-xs">
               <div>
-                <label className="block text-slate-400 mb-1">الاسم بالعربية *</label>
+                <label className="block text-slate-600 dark:text-slate-400 mb-1">الاسم بالعربية *</label>
                 <input
                   type="text"
                   required
                   value={formData.nameAr}
                   onChange={(e) => setFormData({ ...formData, nameAr: e.target.value })}
                   placeholder="مثال: صانع الطهي والمطبخ"
-                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-emerald-500"
+                  className="w-full bg-[#FAF8F4] dark:bg-slate-950 border border-stone-300 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
                 />
               </div>
 
               <div>
-                <label className="block text-slate-400 mb-1">الاسم بالإنجليزية</label>
+                <label className="block text-slate-600 dark:text-slate-400 mb-1">الاسم بالإنجليزية</label>
                 <input
                   type="text"
                   value={formData.nameEn}
                   onChange={(e) => setFormData({ ...formData, nameEn: e.target.value })}
                   placeholder="مثال: Culinary & Gastronomy Creator"
-                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-emerald-500"
+                  className="w-full bg-[#FAF8F4] dark:bg-slate-950 border border-stone-300 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-slate-400 mb-1">المستوى الهرمي</label>
+                  <label className="block text-slate-600 dark:text-slate-400 mb-1">المستوى الهرمي</label>
                   <select
                     value={formData.level}
                     onChange={(e) =>
@@ -466,40 +466,40 @@ export const AdminCreatorTaxonomyManager: React.FC = () => {
                         parentId: '',
                       })
                     }
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-emerald-500"
+                    className="w-full bg-[#FAF8F4] dark:bg-slate-950 border border-stone-300 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
                   >
-                    <option value={1}>المستوى 1 (أم تصنيفية)</option>
-                    <option value={2}>المستوى 2 (فئة فرعية)</option>
-                    <option value={3}>المستوى 3 (تخصص دقيق)</option>
+                    <option value={1} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">المستوى 1 (أم تصنيفية)</option>
+                    <option value={2} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">المستوى 2 (فئة فرعية)</option>
+                    <option value={3} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">المستوى 3 (تخصص دقيق)</option>
                   </select>
                 </div>
 
                 <div>
-                  <label className="block text-slate-400 mb-1">الرمز المعرّف (Slug)</label>
+                  <label className="block text-slate-600 dark:text-slate-400 mb-1">الرمز المعرّف (Slug)</label>
                   <input
                     type="text"
                     value={formData.slug}
                     onChange={(e) => setFormData({ ...formData, slug: e.target.value })}
                     placeholder="culinary-art"
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white font-mono focus:outline-none focus:border-emerald-500"
+                    className="w-full bg-[#FAF8F4] dark:bg-slate-950 border border-stone-300 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white font-mono focus:outline-none focus:border-emerald-500"
                   />
                 </div>
               </div>
 
               {formData.level > 1 && (
                 <div>
-                  <label className="block text-slate-400 mb-1">
+                  <label className="block text-slate-600 dark:text-slate-400 mb-1">
                     الأب التصنيفي (Parent Category) *
                   </label>
                   <select
                     required
                     value={formData.parentId}
                     onChange={(e) => setFormData({ ...formData, parentId: e.target.value })}
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-emerald-500"
+                    className="w-full bg-[#FAF8F4] dark:bg-slate-950 border border-stone-300 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
                   >
-                    <option value="">-- اختر الأب التصنيفي --</option>
+                    <option value="" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">-- اختر الأب التصنيفي --</option>
                     {potentialParents.map((p) => (
-                      <option key={p.id} value={p.id}>
+                      <option key={p.id} value={p.id} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">
                         {p.nameAr} ({p.nameEn})
                       </option>
                     ))}
@@ -508,18 +508,18 @@ export const AdminCreatorTaxonomyManager: React.FC = () => {
               )}
 
               <div>
-                <label className="block text-slate-400 mb-1">الوصف المختصر</label>
+                <label className="block text-slate-600 dark:text-slate-400 mb-1">الوصف المختصر</label>
                 <textarea
                   rows={2}
                   value={formData.descriptionAr}
                   onChange={(e) => setFormData({ ...formData, descriptionAr: e.target.value })}
                   placeholder="وصف طبيعة صانع المحتوى في هذا المجال..."
-                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-emerald-500"
+                  className="w-full bg-[#FAF8F4] dark:bg-slate-950 border border-stone-300 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
                 />
               </div>
 
               <div>
-                <label className="block text-slate-400 mb-1">
+                <label className="block text-slate-600 dark:text-slate-400 mb-1">
                   الكلمات المفتاحية (مفصولة بفاصلة)
                 </label>
                 <input
@@ -527,12 +527,12 @@ export const AdminCreatorTaxonomyManager: React.FC = () => {
                   value={formData.keywordsInput}
                   onChange={(e) => setFormData({ ...formData, keywordsInput: e.target.value })}
                   placeholder="طبخ، وصفات، شيف، مطاعم، حلويات"
-                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-emerald-500"
+                  className="w-full bg-[#FAF8F4] dark:bg-slate-950 border border-stone-300 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
                 />
               </div>
 
               <div>
-                <label className="block text-slate-400 mb-1">
+                <label className="block text-slate-600 dark:text-slate-400 mb-1">
                   الألقاب والمرادفات الشائعة (مفصولة بفاصلة)
                 </label>
                 <input
@@ -540,21 +540,21 @@ export const AdminCreatorTaxonomyManager: React.FC = () => {
                   value={formData.aliasesInput}
                   onChange={(e) => setFormData({ ...formData, aliasesInput: e.target.value })}
                   placeholder="طاهي، اكلاتي، مذاق، فود بلوجر"
-                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-emerald-500"
+                  className="w-full bg-[#FAF8F4] dark:bg-slate-950 border border-stone-300 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-800">
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-stone-200 dark:border-slate-800">
                 <button
                   type="button"
                   onClick={() => setIsAddingNew(false)}
-                  className="px-4 py-2 rounded-xl text-slate-400 hover:text-white bg-slate-800 cursor-pointer"
+                  className="px-4 py-2 rounded-xl text-slate-950 font-bold bg-[#70AD47] hover:bg-[#5E9639] dark:hover:bg-[#7FBC56] border border-[#5E9639]/60 dark:border-[#7FBC56]/50 transition cursor-pointer"
                 >
                   إلغاء
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-[#7030A0] hover:bg-[#5E2888] dark:hover:bg-[#823CB8] text-white font-bold cursor-pointer"
                 >
                   {editingItem ? 'حفظ التعديلات' : 'إضافة التصنيف'}
                 </button>

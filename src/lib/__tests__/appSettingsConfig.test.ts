@@ -101,7 +101,9 @@ describe('appSettingsConfig & Hybrid Header Settings (CMD-2026-1121-HEADER-SETTI
     const sample = initialPublishers[0];
     sessionStorage.setItem(PUB_LOGGED_IN_KEY, 'true');
     sessionStorage.setItem(PUB_ACTIVE_CHANNEL_KEY, JSON.stringify(sample.id));
+    expect(resolveLivePublisherSummary(initialPublishers)).toEqual({ hasSession: false });
 
+    vi.spyOn(governanceAuthService, 'getAuthToken').mockReturnValue('SOV-HMAC-v1.pub');
     const summary = resolveLivePublisherSummary(initialPublishers);
     expect(summary.hasSession).toBe(true);
     expect(summary.channelName).toBe(sample.name);

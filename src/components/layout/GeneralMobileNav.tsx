@@ -2,6 +2,7 @@ import React from 'react';
 import { BookOpen, Compass, Home, Radio, Sparkles } from 'lucide-react';
 
 import { Language, UserRole } from '../../types';
+import { translations } from '../../lib/i18n';
 import { isGeneralMobileMoreTabActive } from '../../lib/headerNavigationUtils';
 
 export interface GeneralMobileNavProps {
@@ -19,13 +20,13 @@ export const GeneralMobileNav: React.FC<GeneralMobileNavProps> = React.memo(({
   lang,
   role = 'SUPPORTER',
 }) => {
-  const isAr = lang === 'ar';
+  const t = translations[lang];
   const isMoreActive = isGeneralMobileMoreTabActive(currentTab, role);
 
   return (
     <nav
-      aria-label={isAr ? 'شريط التنقل العام للمنصة' : 'General Platform Mobile Navigation'}
-      className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-slate-950/95 border-t border-slate-800/90 backdrop-blur-2xl px-2 py-1 pb-safe flex items-center justify-around shadow-2xl text-[10px] font-bold text-slate-400 select-none"
+      aria-label={t.mobileNavGeneralAria}
+      className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-white/95 dark:bg-slate-950/95 border-t border-stone-200 dark:border-slate-800/90 backdrop-blur-2xl px-2 py-1 pb-safe flex items-center justify-around shadow-xl dark:shadow-2xl text-[10px] font-bold text-slate-600 dark:text-slate-400 select-none"
     >
       <button
         type="button"
@@ -33,12 +34,12 @@ export const GeneralMobileNav: React.FC<GeneralMobileNavProps> = React.memo(({
         onClick={() => setCurrentTab('home')}
         className={`flex-1 flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-xl transition-all duration-200 min-h-[44px] min-w-[44px] touch-manipulation active:scale-95 ${
           currentTab === 'home'
-            ? 'text-emerald-400 font-extrabold bg-emerald-500/10 border border-emerald-500/30'
-            : 'hover:text-slate-200'
+            ? 'text-emerald-700 dark:text-emerald-400 font-extrabold bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30'
+            : 'hover:text-slate-900 dark:hover:text-slate-200'
         }`}
       >
-        <Home className={`w-4 h-4 ${currentTab === 'home' ? 'text-emerald-400 scale-110' : ''}`} />
-        <span>{isAr ? 'الرئيسية' : 'Home'}</span>
+        <Home className={`w-4 h-4 ${currentTab === 'home' ? 'text-emerald-600 dark:text-emerald-400 scale-110' : ''}`} />
+        <span>{t.mobileNavHome}</span>
       </button>
 
       <button
@@ -47,12 +48,12 @@ export const GeneralMobileNav: React.FC<GeneralMobileNavProps> = React.memo(({
         onClick={() => setCurrentTab('core')}
         className={`flex-1 flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-xl transition-all duration-200 min-h-[44px] min-w-[44px] touch-manipulation active:scale-95 ${
           currentTab === 'core'
-            ? 'text-emerald-400 font-extrabold bg-emerald-500/10 border border-emerald-500/30'
-            : 'hover:text-slate-200'
+            ? 'text-emerald-700 dark:text-emerald-400 font-extrabold bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30'
+            : 'hover:text-slate-900 dark:hover:text-slate-200'
         }`}
       >
-        <Radio className={`w-4 h-4 ${currentTab === 'core' ? 'text-emerald-400 scale-110' : ''}`} />
-        <span>{isAr ? 'المنصة' : 'Core'}</span>
+        <Radio className={`w-4 h-4 ${currentTab === 'core' ? 'text-emerald-600 dark:text-emerald-400 scale-110' : ''}`} />
+        <span>{t.mobileNavCore}</span>
       </button>
 
       <button
@@ -61,12 +62,12 @@ export const GeneralMobileNav: React.FC<GeneralMobileNavProps> = React.memo(({
         onClick={() => setCurrentTab('jasmine')}
         className={`flex-1 flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-xl transition-all duration-200 min-h-[44px] min-w-[44px] touch-manipulation active:scale-95 ${
           currentTab === 'jasmine'
-            ? 'text-amber-400 font-extrabold bg-amber-500/10 border border-amber-500/30'
-            : 'hover:text-slate-200'
+            ? 'text-amber-800 dark:text-amber-400 font-extrabold bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30'
+            : 'hover:text-slate-900 dark:hover:text-slate-200'
         }`}
       >
-        <Sparkles className={`w-4 h-4 ${currentTab === 'jasmine' ? 'text-amber-400 scale-110' : ''}`} />
-        <span>{isAr ? 'الياسمين' : 'Jasmine'}</span>
+        <Sparkles className={`w-4 h-4 ${currentTab === 'jasmine' ? 'text-amber-600 dark:text-amber-400 scale-110' : ''}`} />
+        <span>{t.mobileNavJasmine}</span>
       </button>
 
       <button
@@ -75,25 +76,25 @@ export const GeneralMobileNav: React.FC<GeneralMobileNavProps> = React.memo(({
         onClick={() => setCurrentTab('dalal')}
         className={`flex-1 flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-xl transition-all duration-200 min-h-[44px] min-w-[44px] touch-manipulation active:scale-95 ${
           currentTab === 'dalal'
-            ? 'text-teal-400 font-extrabold bg-teal-500/10 border border-teal-500/30'
-            : 'hover:text-slate-200'
+            ? 'text-teal-800 dark:text-teal-400 font-extrabold bg-teal-50 dark:bg-teal-500/10 border border-teal-200 dark:border-teal-500/30'
+            : 'hover:text-slate-900 dark:hover:text-slate-200'
         }`}
       >
-        <BookOpen className={`w-4 h-4 ${currentTab === 'dalal' ? 'text-teal-400 scale-110' : ''}`} />
-        <span>{isAr ? 'دلال' : 'Dalal'}</span>
+        <BookOpen className={`w-4 h-4 ${currentTab === 'dalal' ? 'text-teal-600 dark:text-teal-400 scale-110' : ''}`} />
+        <span>{t.mobileNavDalal}</span>
       </button>
 
       <button
         type="button"
         onClick={onOpenPortalsSheet}
-        className={`flex-1 flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-xl transition-all duration-200 min-h-[44px] min-w-[44px] touch-manipulation active:scale-95 border border-indigo-500/20 bg-indigo-950/30 ${
+        className={`flex-1 flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-xl transition-all duration-200 min-h-[44px] min-w-[44px] touch-manipulation active:scale-95 border border-indigo-200 dark:border-indigo-500/20 bg-indigo-50/70 dark:bg-indigo-950/30 ${
           isMoreActive
-            ? 'text-indigo-400 font-extrabold border-indigo-500/50'
-            : 'text-indigo-400 hover:text-indigo-300'
+            ? 'text-indigo-700 dark:text-indigo-400 font-extrabold border-indigo-400 dark:border-indigo-500/50'
+            : 'text-indigo-700 dark:text-indigo-400 hover:text-indigo-900 dark:hover:text-indigo-300'
         }`}
       >
-        <Compass className="w-4 h-4 text-indigo-400" />
-        <span>{isAr ? 'المزيد' : 'More'}</span>
+        <Compass className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+        <span>{t.mobileNavMore}</span>
       </button>
     </nav>
   );

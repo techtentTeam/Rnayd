@@ -1,8 +1,9 @@
 import React, { useState, useCallback, useMemo } from 'react';
 import { Award } from 'lucide-react';
-import { RaedaSuccessArchive, Language, Publisher } from '../types';
+import { RaedaSuccessArchive, Language, Publisher, CategoryType } from '../types';
 import { sectorInterconnector } from '../services/sectorInterconnector';
 import { translations, isRTL } from '../lib/i18n';
+import { getBundle3cCore } from '../lib/i18n/bundles/bundle3c/coreResolvers';
 import { OutboundNoticeModal } from './common/OutboundNoticeModal';
 import { UnifiedPublisherCard } from './UnifiedPublisherCard';
 import { CognitiveHelpButton } from './common/CognitiveHelpButton';
@@ -25,8 +26,8 @@ export const RaedaSectorView: React.FC<RaedaSectorViewProps> = ({
   supportedChannelIds = [],
   onToggleSupport,
 }) => {
-  const t = translations[lang] || translations.ar;
-  const isAr = lang === 'ar';
+  const t = translations[lang] || translations.en;
+  const c = getBundle3cCore(lang);
   const rtl = isRTL(lang);
   const [activeOutboundPublisher, setActiveOutboundPublisher] = useState<Publisher | null>(null);
   const supportedSet = useMemo(
@@ -51,10 +52,10 @@ export const RaedaSectorView: React.FC<RaedaSectorViewProps> = ({
       name: item.publisherName,
       platform: item.platform || 'YouTube',
       externalUrl: item.externalUrl,
-      category: 'قصة نجاح وتمكين' as any,
+      category: c.rdSuccessCategory as unknown as CategoryType,
       subscribersCount: String(item.totalOutboundVisitsAchieved),
       avatar: item.avatar,
-      location: item.location || 'فلسطين',
+      location: item.location || c.rdDefaultLocation,
       description: item.successStorySummary,
       verificationLevel: 'PLATINUM',
       status: 'VERIFIED',
@@ -68,7 +69,7 @@ export const RaedaSectorView: React.FC<RaedaSectorViewProps> = ({
       isGazaPilot: true,
     };
     setActiveOutboundPublisher(pub);
-  }, []);
+  }, [c.rdSuccessCategory, c.rdDefaultLocation]);
 
   const handleCloseOutboundModal = useCallback(() => {
     setActiveOutboundPublisher(null);
@@ -86,12 +87,11 @@ export const RaedaSectorView: React.FC<RaedaSectorViewProps> = ({
   }, [activeOutboundPublisher, onOpenPublisherLink]);
 
   return (
-    <div dir={rtl ? 'rtl' : 'ltr'} className={`space-y-8 ${rtl ? 'text-right' : 'text-left'}`}>
-      {/* Header Banner */}
-      <div className="bg-gradient-to-r from-indigo-950/80 via-slate-900 to-indigo-950/50 border border-indigo-500/30 rounded-2xl p-6 shadow-xl relative overflow-hidden">
+    <div dir={rtl ? 'rtl' : 'ltr'} className="space-y-8 text-start">
+      <div className="bg-gradient-to-r from-indigo-50 via-white to-sky-50/70 dark:from-indigo-950/80 dark:via-slate-900 dark:to-indigo-950/50 border border-indigo-200 dark:border-indigo-500/30 rounded-2xl p-6 shadow-md relative overflow-hidden">
         <div className="space-y-2">
           <div className="flex items-center gap-2 flex-wrap">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 text-indigo-400 text-xs font-semibold border border-indigo-500/20">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-100 dark:bg-indigo-500/10 text-indigo-800 dark:text-indigo-400 text-xs font-semibold border border-indigo-200 dark:border-indigo-500/20">
               <Award className="w-3.5 h-3.5" />
               <span>{t.raedaTitle}</span>
             </div>
@@ -106,13 +106,12 @@ export const RaedaSectorView: React.FC<RaedaSectorViewProps> = ({
               labels={cqmLabels}
             />
           </div>
-          <h2 className="text-xl md:text-2xl font-bold text-white tracking-wide">
-            {lang === 'ar' ? 'أرشيف قصص النجاح المكتفية' : 'Raeda Success Stories Archive'}
+          <h2 className="text-xl md:text-2xl font-bold text-slate-900 dark:text-white tracking-wide">
+            {c.rdArchiveTitle}
           </h2>
         </div>
       </div>
 
-      {/* Archive Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {archiveList.map((item) => {
           const pub: Publisher = {
@@ -120,10 +119,10 @@ export const RaedaSectorView: React.FC<RaedaSectorViewProps> = ({
             name: item.publisherName,
             platform: item.platform || 'YouTube',
             externalUrl: item.externalUrl,
-            category: 'قصة نجاح وتمكين' as any,
+            category: c.rdSuccessCategory as unknown as CategoryType,
             subscribersCount: String(item.totalOutboundVisitsAchieved),
             avatar: item.avatar,
-            location: item.location || 'فلسطين',
+            location: item.location || c.rdDefaultLocation,
             description: item.successStorySummary,
             verificationLevel: 'PLATINUM',
             status: 'VERIFIED',
@@ -146,7 +145,6 @@ export const RaedaSectorView: React.FC<RaedaSectorViewProps> = ({
               variant="raeda-archive"
               raedaArchiveItem={item}
               lang={lang}
-              isAr={isAr}
               showCognitiveHelp
               isSupported={supportedSet.has(canonicalId)}
               onSupportChannel={onToggleSupport ? () => onToggleSupport(canonicalId) : undefined}
@@ -171,21 +169,16 @@ export const RaedaSectorView: React.FC<RaedaSectorViewProps> = ({
         })}
       </div>
 
-      {/* Outbound Notice Modal for Sovereign Compliance */}
       {activeOutboundPublisher && (
         <OutboundNoticeModal
           publisher={activeOutboundPublisher}
           onClose={handleCloseOutboundModal}
           onConfirm={handleConfirmOutbound}
-          isAr={isAr}
-          title={isAr ? 'سياسة زيارة قنوات قصص النجاح في قطاع رائدة' : 'Outbound Policy for Raeda Success Stories'}
-          desc={
-            isAr
-              ? 'أنت الآن تتجه لزيارة إحدى القنوات التي حققت الاستقرار الذاتي وأفسحت المجال لصناع محتوى جدد. المنصة دليل معلوماتي ومسؤوليتها تنتهي عند فهرسة الروابط وتوجيه الزيارات.'
-              : 'You are now visiting an autonomous channel that graduated from priority queues. Noor Al-Amani Platform is a directory mediator whose role ends at outbound routing.'
-          }
-          confirmText={isAr ? 'متابعة إلى المنصة الأصلية' : 'Proceed to Platform'}
-          cancelText={isAr ? 'إلغاء' : 'Cancel'}
+          lang={lang}
+          title={c.rdOutboundTitle}
+          desc={c.rdOutboundDesc}
+          confirmText={c.rdProceedBtn}
+          cancelText={c.rdCancelBtn}
         />
       )}
     </div>

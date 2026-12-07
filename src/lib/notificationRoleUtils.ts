@@ -262,12 +262,12 @@ export function buildNotificationNavigationContext(
 }
 
 const ROLE_HEADER_META: Record<UserRole, RoleHeaderMeta> = {
-  PUBLISHER: { badgeAr: 'حساب الناشر وصانع المحتوى', badgeEn: 'Publisher Account Portal', color: 'border-teal-500/30 text-teal-400 bg-teal-500/10' },
-  CELEBRITY: { badgeAr: 'حساب الكفيل ومسار دلال', badgeEn: 'Sponsor & Dalal Account', color: 'border-purple-500/30 text-purple-400 bg-purple-500/10' },
-  AUDITOR: { badgeAr: 'حساب مدقق النزاهة والحوكمة', badgeEn: 'Integrity Auditor Portal', color: 'border-cyan-500/30 text-cyan-400 bg-cyan-500/10' },
-  ADMIN: { badgeAr: 'حساب الإشراف والمتابعة', badgeEn: 'Governance Admin Account', color: 'border-amber-500/30 text-amber-400 bg-amber-500/10' },
-  CONTENT_SUPPORTER: { badgeAr: 'حساب مسند المحتوى', badgeEn: 'Content Supporter Account', color: 'border-blue-500/30 text-blue-400 bg-blue-500/10' },
-  SUPPORTER: { badgeAr: 'حساب الداعم الإنساني', badgeEn: 'Humanitarian Supporter Account', color: 'border-emerald-500/30 text-emerald-400 bg-emerald-500/10' },
+  PUBLISHER: { badgeAr: 'حساب الناشر وصانع المحتوى', badgeEn: 'Publisher Account Portal', color: 'border-teal-200 text-teal-800 bg-teal-50 dark:border-teal-500/30 dark:text-teal-400 dark:bg-teal-500/10' },
+  CELEBRITY: { badgeAr: 'حساب الكفيل ومسار دلال', badgeEn: 'Sponsor & Dalal Account', color: 'border-purple-200 text-purple-800 bg-purple-50 dark:border-purple-500/30 dark:text-purple-400 dark:bg-purple-500/10' },
+  AUDITOR: { badgeAr: 'حساب مدقق النزاهة والحوكمة', badgeEn: 'Integrity Auditor Portal', color: 'border-cyan-200 text-cyan-800 bg-cyan-50 dark:border-cyan-500/30 dark:text-cyan-400 dark:bg-cyan-500/10' },
+  ADMIN: { badgeAr: 'حساب الإشراف والمتابعة', badgeEn: 'Governance Admin Account', color: 'border-amber-200 text-amber-800 bg-amber-50 dark:border-amber-500/30 dark:text-amber-400 dark:bg-amber-500/10' },
+  CONTENT_SUPPORTER: { badgeAr: 'حساب مسند المحتوى', badgeEn: 'Content Supporter Account', color: 'border-blue-200 text-blue-800 bg-blue-50 dark:border-blue-500/30 dark:text-blue-400 dark:bg-blue-500/10' },
+  SUPPORTER: { badgeAr: 'حساب الداعم الإنساني', badgeEn: 'Humanitarian Supporter Account', color: 'border-emerald-200 text-emerald-800 bg-emerald-50 dark:border-emerald-500/30 dark:text-emerald-400 dark:bg-emerald-500/10' },
 };
 
 export function getRoleHeaderInfo(
@@ -278,7 +278,7 @@ export function getRoleHeaderInfo(
     return {
       badgeAr: 'تصفح زائر (بث عام)',
       badgeEn: 'Guest Visitor (Public)',
-      color: 'border-slate-600/70 text-slate-300 bg-slate-800/80',
+      color: 'border-stone-300 text-slate-700 bg-stone-100 dark:border-slate-600/70 dark:text-slate-300 dark:bg-slate-800/80',
     };
   }
   return ROLE_HEADER_META[role] || ROLE_HEADER_META.SUPPORTER;

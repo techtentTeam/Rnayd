@@ -90,40 +90,40 @@ export const PublisherChannelEditModal: React.FC<PublisherChannelEditModalProps>
 
   const hasSensitive = changedSensitiveFields.length > 0;
   const fieldClass = (key: string) =>
-    `w-full bg-slate-950 border rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none transition min-h-[44px] ${
-      fieldErrors[key] ? 'border-rose-500 focus:border-rose-400' : 'border-slate-800 focus:border-emerald-500'
+    `w-full bg-[#FAF8F4] dark:bg-slate-950 border rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white focus:outline-none transition min-h-[44px] ${
+      fieldErrors[key] ? 'border-rose-500 focus:border-rose-500 dark:focus:border-rose-400' : 'border-stone-200 dark:border-slate-800 focus:border-emerald-500'
     }`;
 
   const renderError = (key: string) =>
     fieldErrors[key] ? (
-      <p id={`pub-edit-err-${key}`} className="text-[11px] font-bold text-rose-400 mt-1" role="alert">
+      <p id={`pub-edit-err-${key}`} className="text-[11px] font-bold text-rose-600 dark:text-rose-400 mt-1" role="alert">
         {fieldErrors[key]}
       </p>
     ) : null;
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 overflow-y-auto"
+      className="fixed inset-0 z-50 bg-slate-900/50 dark:bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-labelledby="pub-channel-edit-title"
     >
-      <div className="bg-slate-900 border border-emerald-500/40 rounded-2xl w-full max-w-3xl max-h-[92vh] overflow-y-auto shadow-2xl">
+      <div className="bg-white dark:bg-slate-900 border border-emerald-300 dark:border-emerald-500/40 rounded-2xl w-full max-w-3xl max-h-[92vh] overflow-y-auto shadow-2xl">
         {/* Sticky Header */}
-        <div className="sticky top-0 z-10 bg-slate-900/95 backdrop-blur border-b border-slate-800 px-5 py-4 flex items-center justify-between gap-3">
+        <div className="sticky top-0 z-10 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-stone-200 dark:border-slate-800 px-5 py-4 flex items-center justify-between gap-3">
           <div>
-            <h3 id="pub-channel-edit-title" className="text-base font-black text-white flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-emerald-400" />
+            <h3 id="pub-channel-edit-title" className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
               <span>{pDict.editModalTitlePrefix} {channel.name}</span>
             </h3>
-            <p className="text-[11px] text-slate-400 mt-0.5">{pDict.editModalSubtitle}</p>
+            <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">{pDict.editModalSubtitle}</p>
           </div>
           <button
             type="button"
             disabled={isSubmitting}
             onClick={onClose}
             aria-label={pDict.closeBtnLabel}
-            className="min-w-[44px] min-h-[44px] rounded-xl bg-slate-950 border border-slate-800 text-slate-400 hover:text-white flex items-center justify-center cursor-pointer disabled:opacity-50"
+            className="min-w-[44px] min-h-[44px] rounded-xl bg-[#FAF8F4] dark:bg-slate-950 border border-stone-200 dark:border-slate-800 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white flex items-center justify-center cursor-pointer disabled:opacity-50"
           >
             <X className="w-4 h-4" />
           </button>
@@ -131,13 +131,13 @@ export const PublisherChannelEditModal: React.FC<PublisherChannelEditModalProps>
 
         <form onSubmit={onSubmit} className="p-5 space-y-5">
           {pendingProposal && (
-            <div className="bg-amber-950/40 border border-amber-500/40 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+            <div className="bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-500/40 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
               <div className="space-y-1">
-                <div className="font-bold text-amber-300 flex items-center gap-1.5">
+                <div className="font-bold text-amber-800 dark:text-amber-300 flex items-center gap-1.5">
                   <Clock className="w-4 h-4 shrink-0" />
                   <span>{pDict.pendingProposalNotice}</span>
                 </div>
-                <p className="text-[11px] text-amber-200/80">
+                <p className="text-[11px] text-amber-700 dark:text-amber-200/80">
                   {pDict.pendingFieldsLabel}{' '}
                   {pendingProposal.changedFields
                     .map((f) => sensitiveFieldLabelMap[f])
@@ -148,7 +148,7 @@ export const PublisherChannelEditModal: React.FC<PublisherChannelEditModalProps>
                 type="button"
                 disabled={isSubmitting}
                 onClick={() => onWithdrawProposal(pendingProposal.id)}
-                className="px-3 py-2 min-h-[38px] rounded-lg bg-slate-950 border border-amber-500/40 text-amber-300 hover:text-white text-[11px] font-bold cursor-pointer shrink-0 disabled:opacity-50"
+                className="px-3 py-2 min-h-[38px] rounded-lg bg-white dark:bg-slate-950 border border-amber-300 dark:border-amber-500/40 text-amber-800 hover:text-slate-900 dark:text-amber-300 dark:hover:text-white text-[11px] font-bold cursor-pointer shrink-0 disabled:opacity-50"
               >
                 {pDict.withdrawProposalBtn}
               </button>
@@ -157,30 +157,30 @@ export const PublisherChannelEditModal: React.FC<PublisherChannelEditModalProps>
 
           {formError && (
             <div
-              className="bg-rose-950/80 border border-rose-500/50 text-rose-200 p-3.5 rounded-xl text-xs flex items-center gap-2.5"
+              className="bg-rose-50 dark:bg-rose-950/80 border border-rose-200 dark:border-rose-500/50 text-rose-800 dark:text-rose-200 p-3.5 rounded-xl text-xs flex items-center gap-2.5"
               role="alert"
               aria-live="assertive"
             >
-              <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+              <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
               <span>{formError}</span>
             </div>
           )}
 
           {/* Section 1: Safe Instant Fields */}
-          <section className="bg-slate-950/60 border border-emerald-500/25 rounded-xl p-4 space-y-3.5">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-              <h4 className="text-xs font-black text-emerald-400 flex items-center gap-1.5">
+          <section className="bg-[#FAF8F4] dark:bg-slate-950/60 border border-emerald-200 dark:border-emerald-500/25 rounded-xl p-4 space-y-3.5">
+            <div className="flex items-center justify-between border-b border-stone-200 dark:border-slate-800 pb-2">
+              <h4 className="text-xs font-black text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
                 <CheckCircle2 className="w-4 h-4" />
                 <span>{pDict.safeSectionTitle}</span>
               </h4>
-              <span className="text-[10px] bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-md font-bold">
+              <span className="text-[10px] bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30 px-2 py-0.5 rounded-md font-bold">
                 {pDict.liveBadge}
               </span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <div>
-                <label htmlFor="edit-continent" className="block text-[11px] text-slate-400 mb-1">
+                <label htmlFor="edit-continent" className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">
                   {pDict.continentLabel}
                 </label>
                 <select
@@ -200,7 +200,7 @@ export const PublisherChannelEditModal: React.FC<PublisherChannelEditModalProps>
                   className={fieldClass('continent')}
                 >
                   {continents.map((c) => (
-                    <option key={c.code} value={c.code}>
+                    <option key={c.code} value={c.code} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">
                       {c.icon} {getLocalizedContinentLabel(c.code, effectiveLang)}
                     </option>
                   ))}
@@ -208,7 +208,7 @@ export const PublisherChannelEditModal: React.FC<PublisherChannelEditModalProps>
               </div>
 
               <div>
-                <label htmlFor="edit-region" className="block text-[11px] text-slate-400 mb-1">
+                <label htmlFor="edit-region" className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">
                   {pDict.regionLabel}
                 </label>
                 <select
@@ -225,7 +225,7 @@ export const PublisherChannelEditModal: React.FC<PublisherChannelEditModalProps>
                   className={fieldClass('geopoliticalRegion')}
                 >
                   {availableRegions.map((r) => (
-                    <option key={r.code} value={r.code}>
+                    <option key={r.code} value={r.code} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">
                       {getLocalizedRegionLabel(r.code, effectiveLang)}
                     </option>
                   ))}
@@ -233,7 +233,7 @@ export const PublisherChannelEditModal: React.FC<PublisherChannelEditModalProps>
               </div>
 
               <div>
-                <label htmlFor="edit-country" className="block text-[11px] text-slate-400 mb-1">
+                <label htmlFor="edit-country" className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">
                   {pDict.countryLabel}
                 </label>
                 <select
@@ -243,7 +243,7 @@ export const PublisherChannelEditModal: React.FC<PublisherChannelEditModalProps>
                   className={fieldClass('countryName')}
                 >
                   {availableCountries.map((c) => (
-                    <option key={c} value={c}>
+                    <option key={c} value={c} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">
                       {getLocalizedCountryLabel(c, effectiveLang)}
                     </option>
                   ))}
@@ -251,7 +251,7 @@ export const PublisherChannelEditModal: React.FC<PublisherChannelEditModalProps>
               </div>
 
               <div>
-                <label htmlFor="edit-crisis" className="block text-[11px] text-slate-400 mb-1">
+                <label htmlFor="edit-crisis" className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">
                   {pDict.crisisNatureLabel}
                 </label>
                 <select
@@ -264,9 +264,10 @@ export const PublisherChannelEditModal: React.FC<PublisherChannelEditModalProps>
                     <optgroup
                       key={grp.group}
                       label={`${grp.icon} ${getLocalizedCrisisGroupLabel(grp.group, effectiveLang)}`}
+                      className="bg-[#F4EFE6] dark:bg-slate-900 text-slate-800 dark:text-slate-300 font-bold"
                     >
                       {grp.items.map((item) => (
-                        <option key={item.code} value={item.code}>
+                        <option key={item.code} value={item.code} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-normal">
                           {getLocalizedCrisisNatureLabel(item.code, effectiveLang)}
                         </option>
                       ))}
@@ -277,7 +278,7 @@ export const PublisherChannelEditModal: React.FC<PublisherChannelEditModalProps>
             </div>
 
             <div>
-              <label htmlFor="edit-location" className="block text-[11px] text-slate-300 font-bold mb-1">
+              <label htmlFor="edit-location" className="block text-[11px] text-slate-700 dark:text-slate-300 font-bold mb-1">
                 {pDict.editLocationLabel}
               </label>
               <input
@@ -293,7 +294,7 @@ export const PublisherChannelEditModal: React.FC<PublisherChannelEditModalProps>
             </div>
 
             <div>
-              <label htmlFor="edit-description" className="block text-[11px] text-slate-300 font-bold mb-1">
+              <label htmlFor="edit-description" className="block text-[11px] text-slate-700 dark:text-slate-300 font-bold mb-1">
                 {pDict.editDescLabel}
               </label>
               <textarea
@@ -303,8 +304,8 @@ export const PublisherChannelEditModal: React.FC<PublisherChannelEditModalProps>
                 aria-invalid={Boolean(fieldErrors.description)}
                 aria-describedby={fieldErrors.description ? 'pub-edit-err-description' : undefined}
                 onChange={(e) => onUpdateField('description', e.target.value)}
-                className={`w-full bg-slate-950 border rounded-xl p-3 text-xs text-white focus:outline-none ${
-                  fieldErrors.description ? 'border-rose-500' : 'border-slate-800 focus:border-emerald-500'
+                className={`w-full bg-white dark:bg-slate-950 border rounded-xl p-3 text-xs text-slate-900 dark:text-white focus:outline-none ${
+                  fieldErrors.description ? 'border-rose-500' : 'border-stone-200 dark:border-slate-800 focus:border-emerald-500'
                 }`}
               />
               {renderError('description')}
@@ -312,7 +313,7 @@ export const PublisherChannelEditModal: React.FC<PublisherChannelEditModalProps>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label htmlFor="edit-evidence-notes" className="block text-[11px] text-slate-400 mb-1">
+                <label htmlFor="edit-evidence-notes" className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">
                   {pDict.editCoverageNotesLabel}
                 </label>
                 <input
@@ -324,7 +325,7 @@ export const PublisherChannelEditModal: React.FC<PublisherChannelEditModalProps>
                 />
               </div>
               <div>
-                <label htmlFor="edit-monetization-note" className="block text-[11px] text-slate-400 mb-1">
+                <label htmlFor="edit-monetization-note" className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">
                   {pDict.editMonetizationNoteLabel}
                 </label>
                 <input
@@ -348,19 +349,19 @@ export const PublisherChannelEditModal: React.FC<PublisherChannelEditModalProps>
             onUpdateField={onUpdateField}
           />
 
-          <div className="flex flex-wrap items-center justify-end gap-2.5 pt-2 border-t border-slate-800">
+          <div className="flex flex-wrap items-center justify-end gap-2.5 pt-2 border-t border-stone-200 dark:border-slate-800">
             <button
               type="button"
               disabled={isSubmitting}
               onClick={onClose}
-              className="px-4 py-2.5 min-h-[44px] rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 cursor-pointer disabled:opacity-50"
+              className="px-4 py-2.5 min-h-[44px] rounded-xl text-xs font-bold bg-[#70AD47] hover:bg-[#5E9639] dark:hover:bg-[#7FBC56] text-slate-950 border border-[#5E9639]/60 dark:border-[#7FBC56]/50 transition cursor-pointer disabled:opacity-50"
             >
               {pDict.cancelBtnLabel}
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-5 py-2.5 min-h-[44px] rounded-xl text-xs font-black bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-lg flex items-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-wait"
+              className="px-5 py-2.5 min-h-[44px] rounded-xl text-xs font-black bg-[#7030A0] hover:bg-[#5E2888] dark:hover:bg-[#823CB8] text-white shadow-lg flex items-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-wait"
             >
               {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
               <span>

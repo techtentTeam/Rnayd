@@ -4,6 +4,11 @@ import { Sparkles } from 'lucide-react';
 import { ContinentCode, GeopoliticalRegionCode, CrisisNatureType, Language } from '../../types';
 import { PROMINENT_HOTSPOTS } from '../../lib/geoData';
 import { isRTL, translations } from '../../lib/i18n';
+import {
+  formatI18nTemplate,
+  getLocalizedHotspotTag,
+  getLocalizedHotspotTitle,
+} from '../../lib/i18n/bundles/bundle3a/domainGeoLabels';
 import { CognitiveHelpButton } from '../common/CognitiveHelpButton';
 
 interface ProminentHotspotsBarProps {
@@ -23,7 +28,7 @@ interface ProminentHotspotsBarProps {
   totalPublishersCount: number;
 }
 
-export const ProminentHotspotsBar: React.FC<ProminentHotspotsBarProps> = ({
+export const ProminentHotspotsBar: React.FC<ProminentHotspotsBarProps> = React.memo(({
   lang,
   selectedContinent,
   selectedGeopoliticalRegion,
@@ -34,29 +39,28 @@ export const ProminentHotspotsBar: React.FC<ProminentHotspotsBarProps> = ({
   publisherCount,
   totalPublishersCount,
 }) => {
-  const isAr = lang === 'ar';
   const t = translations[lang] || translations.ar;
   const rtl = isRTL(lang);
 
   return (
-    <div className="pt-2.5 border-t border-slate-800/60 space-y-2">
+    <div className="pt-2.5 border-t border-stone-200 dark:border-slate-800/60 space-y-2">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div className="flex items-center gap-2 flex-wrap">
-          <span className="text-[11px] font-bold text-slate-300 flex items-center gap-1.5">
-            <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-            <span>{isAr ? 'بؤر إنسانية عاجلة معتمدة أممياً:' : 'Urgent UN Hotspots:'}</span>
+          <span className="text-[11px] font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+            <Sparkles className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400" />
+            <span>{t.hotspotsBarTitle}</span>
           </span>
 
           {onOpenUnBriefModal && (
             <button
               id="un-radar-hotspots-header-btn"
               onClick={onOpenUnBriefModal}
-              title={isAr ? 'فتح رادار القرارات والتقارير الإنسانية للأمم المتحدة' : 'Open UN Humanitarian Intelligence Radar'}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-blue-950/80 hover:bg-blue-900 text-blue-300 hover:text-white text-[11px] font-bold transition border border-blue-500/40 shadow-sm active:scale-95 group"
+              title={t.hotspotsRadarTooltip}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 border-sky-200 dark:bg-blue-950/80 dark:hover:bg-blue-900 dark:text-blue-300 dark:hover:text-white text-[11px] font-bold transition border dark:border-blue-500/40 shadow-xs active:scale-95 group"
             >
               <span>🇺🇳</span>
-              <span>{isAr ? 'رادار القرارات الأممية' : 'UN Agency Radar'}</span>
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse group-hover:scale-110 transition" />
+              <span>{t.hotspotsRadarBtn}</span>
+              <span className="w-2 h-2 rounded-full bg-emerald-500 dark:bg-emerald-400 animate-pulse group-hover:scale-110 transition" />
             </button>
           )}
 
@@ -78,10 +82,11 @@ export const ProminentHotspotsBar: React.FC<ProminentHotspotsBarProps> = ({
           />
         </div>
 
-        <span className="text-[10px] text-slate-400">
-          {isAr
-            ? `عرض ${publisherCount} من أصل ${totalPublishersCount} ناشر ومبادرة`
-            : `Showing ${publisherCount} of ${totalPublishersCount} initiatives`}
+        <span className="text-[10px] text-slate-500 dark:text-slate-400">
+          {formatI18nTemplate(t.hotspotsShowingSummary, {
+            shown: publisherCount,
+            total: totalPublishersCount,
+          })}
         </span>
       </div>
 
@@ -92,11 +97,13 @@ export const ProminentHotspotsBar: React.FC<ProminentHotspotsBarProps> = ({
             selectedGeopoliticalRegion === hotspot.region &&
             (selectedCountry === hotspot.country || selectedCountry === 'ALL');
 
+          const active = isMatch && selectedCountry === hotspot.country;
+
           return (
             <button
               key={idx}
               onClick={() => {
-                if (isMatch && selectedCountry === hotspot.country) {
+                if (active) {
                   onReset();
                 } else {
                   onSelectHotspot({
@@ -108,15 +115,21 @@ export const ProminentHotspotsBar: React.FC<ProminentHotspotsBarProps> = ({
                 }
               }}
               className={`shrink-0 flex items-center gap-2 px-3 py-1.5 rounded-xl text-[11px] font-medium transition border ${
-                isMatch && selectedCountry === hotspot.country
-                  ? 'bg-emerald-500 text-slate-950 border-emerald-400 font-bold shadow-[0_0_12px_rgba(16,185,129,0.3)]'
-                  : 'bg-slate-950/80 hover:bg-slate-800 text-slate-300 hover:text-white border-slate-800 hover:border-slate-700'
+                active
+                  ? 'bg-emerald-600 text-white border-emerald-500 dark:bg-emerald-500 dark:text-slate-950 dark:border-emerald-400 font-bold shadow-sm'
+                  : 'bg-white hover:bg-stone-50 text-slate-700 hover:text-slate-900 border-stone-200 hover:border-stone-300 dark:bg-slate-950/80 dark:hover:bg-slate-800 dark:text-slate-300 dark:hover:text-white dark:border-slate-800 dark:hover:border-slate-700'
               }`}
             >
               <span>{hotspot.icon}</span>
-              <span>{isAr ? hotspot.titleAr : hotspot.titleEn}</span>
-              <span className="text-[9px] bg-slate-900/80 px-1.5 py-0.5 rounded text-slate-400 border border-slate-700/50">
-                {hotspot.unTag}
+              <span>{getLocalizedHotspotTitle(hotspot.country, lang)}</span>
+              <span
+                className={`text-[9px] px-1.5 py-0.5 rounded border ${
+                  active
+                    ? 'bg-emerald-700/40 text-white border-emerald-400/50 dark:bg-slate-900/80 dark:text-emerald-200 dark:border-emerald-700/50'
+                    : 'bg-stone-100 text-slate-600 border-stone-200 dark:bg-slate-900/80 dark:text-slate-400 dark:border-slate-700/50'
+                }`}
+              >
+                {getLocalizedHotspotTag(hotspot.unTag, lang)}
               </span>
             </button>
           );
@@ -124,4 +137,6 @@ export const ProminentHotspotsBar: React.FC<ProminentHotspotsBarProps> = ({
       </div>
     </div>
   );
-};
+});
+
+ProminentHotspotsBar.displayName = 'ProminentHotspotsBar';

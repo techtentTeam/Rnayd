@@ -24,7 +24,7 @@ export const Button: React.FC<ButtonProps> = ({
   ...props
 }) => {
   const baseStyles =
-    'inline-flex items-center justify-center font-bold transition-all duration-200 select-none whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-emerald-500/50 disabled:opacity-50 disabled:cursor-not-allowed';
+    'inline-flex items-center justify-center font-bold transition-all duration-200 select-none whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-[#7030A0]/50 disabled:opacity-50 disabled:cursor-not-allowed';
 
   const sizeStyles = {
     sm: 'text-xs px-3 py-1.5 min-h-[36px] rounded-lg gap-1.5',
@@ -34,13 +34,13 @@ export const Button: React.FC<ButtonProps> = ({
 
   const variantStyles = {
     primary:
-      'bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white shadow-md hover:shadow-emerald-950/40 active:scale-[0.99]',
+      'bg-[#7030A0] hover:bg-[#5E2888] dark:hover:bg-[#823CB8] text-white shadow-sm hover:shadow-[#7030A0]/25 active:scale-[0.99]',
     secondary:
-      'bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 active:scale-[0.99]',
+      'bg-[#70AD47] hover:bg-[#5E9639] dark:hover:bg-[#7FBC56] text-slate-950 border border-[#5E9639]/60 dark:border-[#7FBC56]/50 shadow-sm active:scale-[0.99]',
     danger:
-      'bg-gradient-to-r from-rose-600 to-red-700 hover:from-rose-500 hover:to-red-600 text-white shadow-md hover:shadow-rose-950/40 active:scale-[0.99]',
+      'bg-gradient-to-r from-rose-600 to-red-700 hover:from-rose-500 hover:to-red-600 text-white shadow-sm hover:shadow-rose-500/20 dark:hover:shadow-rose-950/40 active:scale-[0.99]',
     outline:
-      'bg-slate-950/60 hover:bg-slate-800/80 text-slate-300 border border-slate-800 hover:border-slate-700 active:scale-[0.99]',
+      'bg-white hover:bg-stone-50 text-slate-700 border border-stone-300 hover:border-stone-400 dark:bg-slate-950/60 dark:hover:bg-slate-800/80 dark:text-slate-300 dark:border-slate-800 dark:hover:border-slate-700 active:scale-[0.99]',
   };
 
   return (

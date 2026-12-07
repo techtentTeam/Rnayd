@@ -1,8 +1,12 @@
 import React from 'react';
 import { motion } from 'motion/react';
+import { Language } from '../../types';
+import { resolveUiLang } from '../../lib/i18n/bundles/bundle3a';
+import { getBundle3cCore } from '../../lib/i18n/bundles/bundle3c/coreResolvers';
 
 interface StopwatchDurationSelectorProps {
-  isAr: boolean;
+  lang?: Language;
+  isAr?: boolean;
   showPostSessionPrompt: boolean;
   isRunning: boolean;
   selectedMinutes: number;
@@ -12,6 +16,7 @@ interface StopwatchDurationSelectorProps {
 }
 
 export const StopwatchDurationSelector: React.FC<StopwatchDurationSelectorProps> = React.memo(({
+  lang,
   isAr,
   showPostSessionPrompt,
   isRunning,
@@ -20,20 +25,21 @@ export const StopwatchDurationSelector: React.FC<StopwatchDurationSelectorProps>
   onRegisterClick,
   onDismissPostPrompt,
 }) => {
+  const resolvedLang = resolveUiLang(lang, isAr);
+  const c = getBundle3cCore(resolvedLang);
+
   if (showPostSessionPrompt) {
     return (
       <motion.div
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
-        className="mt-4 p-4 rounded-2xl bg-emerald-900/40 border border-emerald-500/30 text-center flex flex-col items-center"
+        className="mt-4 p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-900/40 border border-emerald-200 dark:border-emerald-500/30 text-center flex flex-col items-center"
       >
-        <h3 className="text-sm font-bold text-emerald-400 mb-2">
-          {isAr ? 'شكراً لدعمك الإنساني!' : 'Thank you for your support!'}
+        <h3 className="text-sm font-bold text-emerald-700 dark:text-emerald-400 mb-2">
+          {c.swThanksTitle}
         </h3>
-        <p className="text-[11px] text-slate-300 mb-4 max-w-sm">
-          {isAr
-            ? 'هل ترغب بفتح حساب "داعم محتوى" لتتبع أثرك واستقبال ترشيحات مستمرة؟ (حساب مجاني تماماً)'
-            : 'Do you want to create a "Content Supporter" account to track your impact?'}
+        <p className="text-[11px] text-slate-700 dark:text-slate-300 mb-4 max-w-sm">
+          {c.swThanksDesc}
         </p>
         <div className="flex gap-2 w-full max-w-xs">
           <button
@@ -42,16 +48,16 @@ export const StopwatchDurationSelector: React.FC<StopwatchDurationSelectorProps>
               onDismissPostPrompt();
               if (onRegisterClick) onRegisterClick();
             }}
-            className="flex-1 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition cursor-pointer"
+            className="flex-1 py-2 rounded-xl bg-[#7030A0] hover:bg-[#5E2888] dark:hover:bg-[#823CB8] text-white font-bold text-xs transition cursor-pointer"
           >
-            {isAr ? 'نعم، أنشئ حساب' : 'Yes, Create'}
+            {c.swCreateAccountBtn}
           </button>
           <button
             type="button"
             onClick={onDismissPostPrompt}
-            className="flex-1 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs transition cursor-pointer"
+            className="flex-1 py-2 rounded-xl bg-[#70AD47] hover:bg-[#5E9639] dark:hover:bg-[#7FBC56] text-slate-950 border border-[#5E9639]/60 dark:border-[#7FBC56]/50 font-bold text-xs transition cursor-pointer"
           >
-            {isAr ? 'لاحقاً' : 'Later'}
+            {c.swLaterBtn}
           </button>
         </div>
       </motion.div>
@@ -60,8 +66,8 @@ export const StopwatchDurationSelector: React.FC<StopwatchDurationSelectorProps>
 
   return (
     <div className="pt-1 flex flex-col justify-center">
-      <div className="text-[11px] text-slate-400 font-semibold mb-1.5">
-        {isAr ? 'مدة جلسة التبرع بالوقت:' : 'Session Duration:'}
+      <div className="text-[11px] text-slate-600 dark:text-slate-400 font-semibold mb-1.5">
+        {c.swDurationLabel}
       </div>
       <motion.div
         initial={{ opacity: 0 }}
@@ -76,11 +82,11 @@ export const StopwatchDurationSelector: React.FC<StopwatchDurationSelectorProps>
             disabled={isRunning}
             className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer min-h-[36px] ${
               selectedMinutes === mins && !isRunning
-                ? 'bg-emerald-500 text-slate-950 font-black shadow-md'
-                : 'bg-slate-950 text-slate-300 hover:bg-slate-800 border border-slate-800'
+                ? 'bg-[#7030A0] text-white font-black shadow-md'
+                : 'bg-white dark:bg-slate-950 text-slate-700 dark:text-slate-300 hover:bg-[#F4EFE6] dark:hover:bg-slate-800 border border-stone-300 dark:border-slate-800'
             } ${isRunning ? 'opacity-60 cursor-not-allowed' : ''}`}
           >
-            {mins} {isAr ? 'دقائق' : 'Mins'}
+            {mins} {c.swMinsUnit}
           </button>
         ))}
       </motion.div>

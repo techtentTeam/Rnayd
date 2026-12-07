@@ -70,13 +70,13 @@ export const PublisherOpportunityCard: React.FC<PublisherOpportunityCardProps> =
   return (
     <div
       id={`publisher-opportunity-card-${publisher.id}`}
-      className={`h-full bg-slate-900 border ${
+      className={`h-full bg-white dark:bg-slate-900 border ${
         isFocused
-          ? 'border-emerald-400 ring-2 ring-emerald-400/80 shadow-[0_0_30px_rgba(16,185,129,0.35)]'
+          ? 'border-emerald-500 ring-2 ring-emerald-400/80 shadow-[0_0_24px_rgba(16,185,129,0.2)]'
           : isCollective
-          ? 'border-amber-500/40 hover:border-amber-400/70 shadow-[0_0_20px_rgba(245,158,11,0.08)]'
-          : 'border-slate-800 hover:border-slate-700 shadow-lg'
-      } rounded-xl sm:rounded-2xl p-3 sm:p-3.5 flex flex-col justify-between space-y-2.5 hover:shadow-2xl transition duration-300 group relative overflow-hidden`}
+          ? 'border-amber-300 hover:border-amber-400 dark:border-amber-500/40 dark:hover:border-amber-400/70 shadow-sm dark:shadow-[0_0_20px_rgba(245,158,11,0.08)]'
+          : 'border-stone-200 hover:border-stone-300 dark:border-slate-800 dark:hover:border-slate-700 shadow-sm dark:shadow-lg'
+      } rounded-xl sm:rounded-2xl p-3 sm:p-3.5 flex flex-col justify-between space-y-2.5 hover:shadow-xl transition duration-300 group relative overflow-hidden`}
     >
       {/* Top Accent Line */}
       <div
@@ -89,19 +89,19 @@ export const PublisherOpportunityCard: React.FC<PublisherOpportunityCardProps> =
             ? 'bg-gradient-to-r from-indigo-500 via-sky-400 to-emerald-400'
             : publisher.verificationLevel === 'GOLD'
             ? 'bg-gradient-to-r from-amber-400 to-emerald-500'
-            : 'bg-slate-700'
+            : 'bg-stone-300 dark:bg-slate-700'
         }`}
       />
 
       <div className="flex-1 flex flex-col space-y-2">
         {/* Focused Artery Indicator Banner */}
         {isFocused && (
-          <div className="flex items-center justify-between bg-emerald-950/90 border border-emerald-500/60 text-emerald-200 text-xs px-3 py-1.5 rounded-xl font-bold animate-pulse">
+          <div className="flex items-center justify-between bg-emerald-50 border-emerald-300 text-emerald-800 dark:bg-emerald-950/90 border dark:border-emerald-500/60 dark:text-emerald-200 text-xs px-3 py-1.5 rounded-xl font-bold animate-pulse">
             <span className="flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-emerald-400" />
+              <span className="w-2 h-2 rounded-full bg-emerald-500 dark:bg-emerald-400" />
               {tooltips.directSpotlightTooltip}
             </span>
-            <span className="text-[10px] text-emerald-400 font-mono bg-emerald-900/80 px-2 py-0.5 rounded-md border border-emerald-600/40">
+            <span className="text-[10px] text-emerald-700 bg-emerald-100 border-emerald-300 dark:text-emerald-400 font-mono dark:bg-emerald-900/80 px-2 py-0.5 rounded-md border dark:border-emerald-600/40">
               #FOCUS
             </span>
           </div>
@@ -121,10 +121,10 @@ export const PublisherOpportunityCard: React.FC<PublisherOpportunityCardProps> =
             <img
               src={publisher.avatar}
               alt={cardTexts.name}
-              className="w-12 h-12 rounded-xl object-cover border border-slate-700 shadow-md group-hover:scale-105 transition shrink-0"
+              className="w-12 h-12 rounded-xl object-cover border border-stone-200 dark:border-slate-700 shadow-sm dark:shadow-md group-hover:scale-105 transition shrink-0"
             />
             <div>
-              <h3 className="text-sm font-bold text-white flex items-center gap-1.5 flex-wrap">
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5 flex-wrap">
                 <span>{cardTexts.name}</span>
                 <TrustBadge
                   score={publisher.fairScore || 50}
@@ -135,17 +135,17 @@ export const PublisherOpportunityCard: React.FC<PublisherOpportunityCardProps> =
                 />
                 {publisher.verificationLevel === 'PLATINUM' && (
                   <span title={tooltips.verificationTooltip}>
-                    <ShieldCheck className="w-4 h-4 text-sky-400" />
+                    <ShieldCheck className="w-4 h-4 text-sky-600 dark:text-sky-400" />
                   </span>
                 )}
                 {publisher.verificationLevel === 'GOLD' && (
                   <span title={tooltips.verificationTooltip}>
-                    <CheckCircle2 className="w-4 h-4 text-amber-400" />
+                    <CheckCircle2 className="w-4 h-4 text-amber-500 dark:text-amber-400" />
                   </span>
                 )}
               </h3>
-              <p className="text-[11px] text-slate-400 flex items-center gap-1 mt-0.5">
-                <MapPin className="w-3 h-3 text-emerald-400 shrink-0" />
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1 mt-0.5">
+                <MapPin className="w-3 h-3 text-emerald-600 dark:text-emerald-400 shrink-0" />
                 <span>
                   {continentIcon} {cardTexts.location}
                 </span>
@@ -182,14 +182,14 @@ export const PublisherOpportunityCard: React.FC<PublisherOpportunityCardProps> =
             <span>{getCategoryLabel(publisher.category, lang)}</span>
           </span>
           <span
-            className="bg-slate-800 text-slate-300 px-2 py-0.5 rounded border border-slate-700"
+            className="bg-stone-100 text-slate-700 border-stone-200 dark:bg-slate-800 dark:text-slate-300 px-2 py-0.5 rounded border dark:border-slate-700"
             title={tooltips.lifecycleTooltip}
           >
             {getLifecycleLabel(publisher.lifecycleStage, lang)}
           </span>
           {publisher.subscribersCount && (
             <span
-              className="text-slate-400 bg-slate-950 px-2 py-0.5 rounded border border-slate-800/80 font-medium tracking-tight"
+              className="text-slate-600 bg-[#FAF8F4] border-stone-200 dark:text-slate-400 dark:bg-slate-950 px-2 py-0.5 rounded border dark:border-slate-800/80 font-medium tracking-tight"
               title={tooltips.audienceTooltip}
             >
               {cardTexts.subscribersCount || formatAudienceCount(publisher.subscribersCount, lang)}
@@ -202,7 +202,7 @@ export const PublisherOpportunityCard: React.FC<PublisherOpportunityCardProps> =
 
         {/* Description */}
         <div className="space-y-1">
-          <p className="text-xs text-slate-300 leading-relaxed line-clamp-2">
+          <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed line-clamp-2">
             {cardTexts.description}
           </p>
         </div>

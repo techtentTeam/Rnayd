@@ -81,17 +81,17 @@ export const SettingsRoleWingsPanel: React.FC<SettingsRoleWingsPanelProps> = Rea
     const portalTarget = role === 'CONTENT_SUPPORTER' ? 'contentSupporter' : 'supporter';
     return (
       <div className="space-y-4">
-        <div className="p-4 rounded-xl bg-emerald-950/20 border border-emerald-500/30 space-y-3">
-          <div className="flex items-center gap-2 text-emerald-300">
-            <Heart className="w-4 h-4 fill-emerald-400/20" />
+        <div className="p-4 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-500/30 space-y-3">
+          <div className="flex items-center gap-2 text-emerald-800 dark:text-emerald-300">
+            <Heart className="w-4 h-4 fill-emerald-500/20 text-emerald-600 dark:text-emerald-400" />
             <h3 className="text-xs font-bold">{labels.supporterHeader}</h3>
           </div>
-          <p className="text-xs text-slate-300 leading-relaxed">{labels.supporterIntro}</p>
+          <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">{labels.supporterIntro}</p>
 
-          <div className="p-3 rounded-lg bg-slate-950/60 border border-slate-800 flex items-center justify-between gap-2">
+          <div className="p-3 rounded-lg bg-white dark:bg-slate-950/60 border border-stone-200 dark:border-slate-800 flex items-center justify-between gap-2">
             <div>
-              <h4 className="text-xs font-bold text-white">{labels.supporterNotifyTitle}</h4>
-              <p className="text-[11px] text-slate-400">{labels.supporterNotifyDesc}</p>
+              <h4 className="text-xs font-bold text-slate-900 dark:text-white">{labels.supporterNotifyTitle}</h4>
+              <p className="text-[11px] text-slate-600 dark:text-slate-400">{labels.supporterNotifyDesc}</p>
             </div>
             <button
               type="button"
@@ -100,7 +100,7 @@ export const SettingsRoleWingsPanel: React.FC<SettingsRoleWingsPanelProps> = Rea
               aria-label={labels.supporterNotifyTitle}
               onClick={() => onToggleSupporterNotify(!supporterNotifyMinReached)}
               className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ${
-                supporterNotifyMinReached ? 'bg-emerald-500' : 'bg-slate-800'
+                supporterNotifyMinReached ? 'bg-[#7030A0]' : 'bg-stone-300 dark:bg-slate-800'
               }`}
             >
               <span
@@ -111,12 +111,12 @@ export const SettingsRoleWingsPanel: React.FC<SettingsRoleWingsPanelProps> = Rea
             </button>
           </div>
 
-          <div className="p-3 rounded-lg bg-slate-950/60 border border-slate-800 flex items-center justify-between gap-2">
+          <div className="p-3 rounded-lg bg-white dark:bg-slate-950/60 border border-stone-200 dark:border-slate-800 flex items-center justify-between gap-2">
             <div>
-              <h4 className="text-xs font-bold text-white">{labels.outboundSecurityTitle}</h4>
-              <p className="text-[11px] text-slate-400">{labels.outboundSecurityDesc}</p>
+              <h4 className="text-xs font-bold text-slate-900 dark:text-white">{labels.outboundSecurityTitle}</h4>
+              <p className="text-[11px] text-slate-600 dark:text-slate-400">{labels.outboundSecurityDesc}</p>
             </div>
-            <span className="text-[10px] font-mono text-emerald-400 font-bold bg-emerald-950 px-2 py-0.5 rounded border border-emerald-800 shrink-0">
+            <span className="text-[10px] font-mono text-emerald-700 dark:text-emerald-400 font-bold bg-emerald-50 dark:bg-emerald-950 px-2 py-0.5 rounded border border-emerald-200 dark:border-emerald-800 shrink-0">
               {labels.enforcedBadge}
             </span>
           </div>
@@ -124,7 +124,7 @@ export const SettingsRoleWingsPanel: React.FC<SettingsRoleWingsPanelProps> = Rea
           <button
             type="button"
             onClick={() => onNavigateFromSettings(portalTarget)}
-            className="w-full py-2.5 px-3 min-h-[44px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+            className="w-full py-2.5 px-3 min-h-[44px] rounded-xl bg-[#7030A0] hover:bg-[#5E2888] dark:hover:bg-[#823CB8] text-white font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <ExternalLink className="w-3.5 h-3.5" />
             <span>{labels.openSupporterPortalBtn}</span>
@@ -137,17 +137,17 @@ export const SettingsRoleWingsPanel: React.FC<SettingsRoleWingsPanelProps> = Rea
   if (activeTab === 'PUBLISHER') {
     return (
       <div className="space-y-4">
-        <div className="p-4 rounded-xl bg-teal-950/20 border border-teal-500/30 space-y-3">
-          <div className="flex items-center gap-2 text-teal-300">
-            <Radio className="w-4 h-4 text-teal-400" />
+        <div className="p-4 rounded-xl bg-teal-50/70 dark:bg-teal-950/20 border border-teal-200 dark:border-teal-500/30 space-y-3">
+          <div className="flex items-center gap-2 text-teal-800 dark:text-teal-300">
+            <Radio className="w-4 h-4 text-teal-600 dark:text-teal-400" />
             <h3 className="text-xs font-bold">{labels.publisherHeader}</h3>
           </div>
-          <p className="text-xs text-slate-300 leading-relaxed">{labels.publisherIntro}</p>
+          <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">{labels.publisherIntro}</p>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-            <div className="p-3 rounded-lg bg-slate-950/60 border border-slate-800">
-              <span className="text-[10px] text-slate-400 block">{labels.publisherVerifLabel}</span>
-              <span className="text-xs font-bold text-emerald-400 flex items-center gap-1 mt-0.5">
+            <div className="p-3 rounded-lg bg-white dark:bg-slate-950/60 border border-stone-200 dark:border-slate-800">
+              <span className="text-[10px] text-slate-500 dark:text-slate-400 block">{labels.publisherVerifLabel}</span>
+              <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400 flex items-center gap-1 mt-0.5">
                 <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
                 <span>
                   {publisherSummary.hasSession
@@ -156,9 +156,9 @@ export const SettingsRoleWingsPanel: React.FC<SettingsRoleWingsPanelProps> = Rea
                 </span>
               </span>
             </div>
-            <div className="p-3 rounded-lg bg-slate-950/60 border border-slate-800">
-              <span className="text-[10px] text-slate-400 block">{labels.publisherFairScoreLabel}</span>
-              <span className="text-xs font-bold text-teal-300 font-mono mt-0.5 block">
+            <div className="p-3 rounded-lg bg-white dark:bg-slate-950/60 border border-stone-200 dark:border-slate-800">
+              <span className="text-[10px] text-slate-500 dark:text-slate-400 block">{labels.publisherFairScoreLabel}</span>
+              <span className="text-xs font-bold text-teal-700 dark:text-teal-300 font-mono mt-0.5 block">
                 {publisherSummary.hasSession && typeof publisherSummary.fairScore === 'number'
                   ? `${publisherSummary.fairScore}%`
                   : labels.publisherScoreUnavailable}
@@ -169,7 +169,7 @@ export const SettingsRoleWingsPanel: React.FC<SettingsRoleWingsPanelProps> = Rea
           <button
             type="button"
             onClick={() => onNavigateFromSettings('publisher')}
-            className="w-full py-2.5 px-3 min-h-[44px] rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+            className="w-full py-2.5 px-3 min-h-[44px] rounded-xl bg-[#7030A0] hover:bg-[#5E2888] dark:hover:bg-[#823CB8] text-white font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <ExternalLink className="w-3.5 h-3.5" />
             <span>{labels.openPublisherPortalBtn}</span>
@@ -182,17 +182,17 @@ export const SettingsRoleWingsPanel: React.FC<SettingsRoleWingsPanelProps> = Rea
   if (activeTab === 'SPONSOR') {
     return (
       <div className="space-y-4">
-        <div className="p-4 rounded-xl bg-purple-950/20 border border-purple-500/30 space-y-3">
-          <div className="flex items-center gap-2 text-purple-300">
-            <Shield className="w-4 h-4 text-purple-400" />
+        <div className="p-4 rounded-xl bg-purple-50/70 dark:bg-purple-950/20 border border-purple-200 dark:border-purple-500/30 space-y-3">
+          <div className="flex items-center gap-2 text-purple-800 dark:text-purple-300">
+            <Shield className="w-4 h-4 text-purple-600 dark:text-purple-400" />
             <h3 className="text-xs font-bold">{labels.sponsorHeader}</h3>
           </div>
-          <p className="text-xs text-slate-300 leading-relaxed">{labels.sponsorIntro}</p>
+          <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">{labels.sponsorIntro}</p>
 
-          <div className="p-3 rounded-lg bg-slate-950/60 border border-slate-800 flex items-center justify-between gap-2">
+          <div className="p-3 rounded-lg bg-white dark:bg-slate-950/60 border border-stone-200 dark:border-slate-800 flex items-center justify-between gap-2">
             <div>
-              <h4 className="text-xs font-bold text-white">{labels.ghostModeTitle}</h4>
-              <p className="text-[11px] text-slate-400">{labels.ghostModeDesc}</p>
+              <h4 className="text-xs font-bold text-slate-900 dark:text-white">{labels.ghostModeTitle}</h4>
+              <p className="text-[11px] text-slate-600 dark:text-slate-400">{labels.ghostModeDesc}</p>
             </div>
             <button
               type="button"
@@ -201,7 +201,7 @@ export const SettingsRoleWingsPanel: React.FC<SettingsRoleWingsPanelProps> = Rea
               aria-label={labels.ghostModeTitle}
               onClick={() => onToggleGhostMode(!silentGhostMode)}
               className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ${
-                silentGhostMode ? 'bg-purple-500' : 'bg-slate-800'
+                silentGhostMode ? 'bg-purple-600 dark:bg-purple-500' : 'bg-stone-300 dark:bg-slate-800'
               }`}
             >
               <span
@@ -228,20 +228,20 @@ export const SettingsRoleWingsPanel: React.FC<SettingsRoleWingsPanelProps> = Rea
   if (activeTab === 'AUDITOR') {
     return (
       <div className="space-y-4">
-        <div className="p-4 rounded-xl bg-slate-950/80 border border-teal-500/30 space-y-3">
-          <div className="flex items-center gap-2 text-teal-300">
-            <ShieldCheck className="w-4 h-4 text-teal-400" />
+        <div className="p-4 rounded-xl bg-[#FAF8F4] dark:bg-slate-950/80 border border-teal-200 dark:border-teal-500/30 space-y-3">
+          <div className="flex items-center gap-2 text-teal-800 dark:text-teal-300">
+            <ShieldCheck className="w-4 h-4 text-teal-600 dark:text-teal-400" />
             <h3 className="text-xs font-bold">{labels.auditorHeader}</h3>
           </div>
-          <p className="text-xs text-slate-300 leading-relaxed">{labels.auditorIntro}</p>
+          <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">{labels.auditorIntro}</p>
 
-          <div className="p-3 rounded-lg bg-slate-900/70 border border-slate-800 flex items-center justify-between gap-2">
-            <span className="text-xs text-slate-300">{labels.auditorSessionStatusLabel}</span>
+          <div className="p-3 rounded-lg bg-white dark:bg-slate-900/70 border border-stone-200 dark:border-slate-800 flex items-center justify-between gap-2">
+            <span className="text-xs text-slate-700 dark:text-slate-300">{labels.auditorSessionStatusLabel}</span>
             <span
               className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${
                 isGovernanceVerified
-                  ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
-                  : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                  ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/30'
+                  : 'bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-500/30'
               }`}
             >
               {isGovernanceVerified ? labels.auditorSessionVerified : labels.auditorSessionPending}
@@ -270,7 +270,7 @@ export const SettingsRoleWingsPanel: React.FC<SettingsRoleWingsPanelProps> = Rea
             <button
               type="button"
               onClick={() => onNavigateFromSettings('errors')}
-              className="py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-teal-300 font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+              className="py-2 px-3 rounded-xl bg-[#70AD47] hover:bg-[#5E9639] dark:hover:bg-[#7FBC56] border border-[#5E9639]/60 dark:border-[#7FBC56]/50 text-slate-950 font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <BookAlert className="w-3.5 h-3.5" />
               <span>{labels.openErrorsBtn}</span>
@@ -278,7 +278,7 @@ export const SettingsRoleWingsPanel: React.FC<SettingsRoleWingsPanelProps> = Rea
             <button
               type="button"
               onClick={() => onNavigateFromSettings('analytics')}
-              className="py-2 px-3 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+              className="py-2 px-3 rounded-xl bg-[#7030A0] hover:bg-[#5E2888] dark:hover:bg-[#823CB8] text-white font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <BarChart3 className="w-3.5 h-3.5" />
               <span>{labels.openAnalyticsBtn}</span>
@@ -302,12 +302,12 @@ export const SettingsRoleWingsPanel: React.FC<SettingsRoleWingsPanelProps> = Rea
 
   return (
     <div className="space-y-4">
-      <div className="p-4 rounded-xl bg-slate-950/80 border border-purple-500/30 space-y-3">
-        <div className="flex items-center gap-2 text-purple-300">
-          <Wrench className="w-4 h-4 text-purple-400" />
+      <div className="p-4 rounded-xl bg-[#FAF8F4] dark:bg-slate-950/80 border border-purple-200 dark:border-purple-500/30 space-y-3">
+        <div className="flex items-center gap-2 text-purple-800 dark:text-purple-300">
+          <Wrench className="w-4 h-4 text-purple-600 dark:text-purple-400" />
           <h3 className="text-xs font-bold">{labels.devHeader}</h3>
         </div>
-        <p className="text-xs text-slate-400">{labels.devDesc}</p>
+        <p className="text-xs text-slate-600 dark:text-slate-400">{labels.devDesc}</p>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
           {sandboxRoles.map((targetRole) => {
@@ -319,12 +319,12 @@ export const SettingsRoleWingsPanel: React.FC<SettingsRoleWingsPanelProps> = Rea
                 onClick={() => onSelectSandboxRole(targetRole)}
                 className={`px-3 py-2 rounded-xl text-xs font-bold transition flex items-center justify-between border cursor-pointer ${
                   isSelected
-                    ? 'bg-purple-500/20 text-purple-300 border-purple-500/40 shadow-sm'
-                    : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-white'
+                    ? 'bg-purple-50 dark:bg-purple-500/20 text-purple-800 dark:text-purple-300 border-purple-300 dark:border-purple-500/40 shadow-sm'
+                    : 'bg-[#70AD47] hover:bg-[#5E9639] dark:hover:bg-[#7FBC56] text-slate-950 border-[#5E9639]/60 dark:border-[#7FBC56]/50'
                 }`}
               >
                 <span className="truncate">{labels.roleLabels[targetRole]}</span>
-                {isSelected && <ShieldCheck className="w-3.5 h-3.5 text-purple-400 shrink-0" />}
+                {isSelected && <ShieldCheck className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400 shrink-0" />}
               </button>
             );
           })}
@@ -332,23 +332,23 @@ export const SettingsRoleWingsPanel: React.FC<SettingsRoleWingsPanelProps> = Rea
       </div>
 
       {role === 'ADMIN' && (
-        <div className="p-3.5 rounded-xl bg-slate-950/80 border border-emerald-500/30 space-y-2">
+        <div className="p-3.5 rounded-xl bg-[#FAF8F4] dark:bg-slate-950/80 border border-emerald-200 dark:border-emerald-500/30 space-y-2">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <h4 className="text-xs font-bold text-white">{labels.sweeperTitle}</h4>
-              <p className="text-[11px] text-slate-400">{labels.sweeperDesc}</p>
+              <h4 className="text-xs font-bold text-slate-900 dark:text-white">{labels.sweeperTitle}</h4>
+              <p className="text-[11px] text-slate-600 dark:text-slate-400">{labels.sweeperDesc}</p>
             </div>
             <button
               type="button"
               onClick={onRunServerSweeper}
-              className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition flex items-center gap-1.5 cursor-pointer shrink-0"
+              className="px-3 py-1.5 rounded-lg bg-[#7030A0] hover:bg-[#5E2888] dark:hover:bg-[#823CB8] text-white font-bold text-xs transition flex items-center gap-1.5 cursor-pointer shrink-0"
             >
               <Sparkles className="w-3.5 h-3.5" />
               <span>{labels.sweeperBtn}</span>
             </button>
           </div>
           {serverSweeperResult && (
-            <p className="text-[11px] text-emerald-400 font-bold">{serverSweeperResult}</p>
+            <p className="text-[11px] text-emerald-700 dark:text-emerald-400 font-bold">{serverSweeperResult}</p>
           )}
         </div>
       )}

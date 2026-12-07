@@ -1,11 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { AlertCircle, CheckCircle2, FileCheck, Globe, Lock, Radio, ShieldCheck, Video } from 'lucide-react';
 import { SupporterProfileData } from './supporterMockData';
-import { SupporterAction } from '../../types';
+import { Language, SupporterAction } from '../../types';
 import { HelpTooltip } from '../common/HelpTooltip';
+import { getBundle3bSupporter, getSupporterMediaSelectOptions } from '../../lib/i18n/bundles/bundle3b';
+import { formatI18nTemplate, resolveUiLang } from '../../lib/i18n/bundles/bundle3a';
 
 interface SupporterMediaTabProps {
   isAr: boolean;
+  lang?: Language;
   supporterProfile: SupporterProfileData;
   setSupporterProfile: React.Dispatch<React.SetStateAction<SupporterProfileData>>;
   onSaveMediaProfile?: (draft: SupporterProfileData) => {
@@ -21,6 +24,7 @@ interface SupporterMediaTabProps {
 
 export const SupporterMediaTab: React.FC<SupporterMediaTabProps> = ({
   isAr,
+  lang,
   supporterProfile,
   setSupporterProfile,
   onSaveMediaProfile,
@@ -31,6 +35,12 @@ export const SupporterMediaTab: React.FC<SupporterMediaTabProps> = ({
   setVaultNoticeModal,
 }) => {
   const [draft, setDraft] = useState<SupporterProfileData>(supporterProfile);
+  const resolvedLang = resolveUiLang(lang, isAr);
+  const s = getBundle3bSupporter(resolvedLang);
+  const selectOptions = React.useMemo(
+    () => getSupporterMediaSelectOptions(resolvedLang, s),
+    [resolvedLang, s]
+  );
 
   useEffect(() => {
     setDraft(supporterProfile);
@@ -83,79 +93,73 @@ export const SupporterMediaTab: React.FC<SupporterMediaTabProps> = ({
     }
 
     setVaultNoticeModal({
-      title: isAr ? 'تم تحديث وتوثيق كافة البيانات بنجاح' : 'Sovereign Credentials Updated',
-      message: isAr
-        ? `تم حفظ وتوثيق كافة حقول الملف الشخصي لـ (${savedProfile.name})، والقناة (${savedProfile.publicChannelName || 'غير مسبوقة'})، والنطاق الميداني (${savedProfile.targetTerritory}) بنجاح.`
-        : `Updated and persisted all supporter/creator credentials for ${savedProfile.name} successfully.`,
+      title: s.mdNoticeTitle,
+      message: formatI18nTemplate(s.mdNoticeMsgTpl, {
+        name: savedProfile.name,
+        channel: savedProfile.publicChannelName || s.mdUnnamedChannel,
+        territory: savedProfile.targetTerritory,
+      }),
       sealHash: `NA-SCHEMA-${Date.now().toString(36).toUpperCase()}`,
       type: 'archive',
     });
   };
 
   const fieldClass = (key: string, extra = '') =>
-    `w-full bg-slate-900 text-white text-base md:text-xs rounded-xl px-3 py-2.5 border focus:border-amber-500 outline-none min-h-[44px] touch-manipulation ${
-      fieldErrors[key] ? 'border-rose-500' : 'border-slate-800'
+    `w-full bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder-slate-400 text-base md:text-xs rounded-xl px-3 py-2.5 border focus:border-amber-500 outline-none min-h-[44px] touch-manipulation ${
+      fieldErrors[key] ? 'border-rose-500' : 'border-stone-300 dark:border-slate-800'
     } ${extra}`;
 
   const renderFieldError = (key: string, id: string) =>
     fieldErrors[key] ? (
-      <p id={id} className="text-[11px] text-rose-400 font-bold mt-1">
+      <p id={id} className="text-[11px] text-rose-600 dark:text-rose-400 font-bold mt-1">
         {fieldErrors[key]}
       </p>
     ) : null;
 
   return (
-    <section className="bg-slate-900/95 border border-slate-800 rounded-xl sm:rounded-2xl p-3.5 sm:p-4 lg:p-5 space-y-4 shadow-xl">
-      <div className="flex items-start justify-between gap-3 border-b border-slate-800 pb-3.5">
+    <section className="bg-white dark:bg-slate-900/95 border border-stone-200 dark:border-slate-800 rounded-xl sm:rounded-2xl p-3.5 sm:p-4 lg:p-5 space-y-4 shadow-sm dark:shadow-xl">
+      <div className="flex items-start justify-between gap-3 border-b border-stone-200 dark:border-slate-800 pb-3.5">
         <div className="flex items-start gap-2.5 min-w-0">
-          <div className="w-9 h-9 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0 mt-0.5">
-            <Video className="w-4 h-4 text-amber-400" />
+          <div className="w-9 h-9 rounded-xl bg-amber-100 dark:bg-amber-500/10 border border-amber-300 dark:border-amber-500/30 flex items-center justify-center text-amber-700 dark:text-amber-400 shrink-0 mt-0.5">
+            <Video className="w-4 h-4 text-amber-700 dark:text-amber-400" />
           </div>
           <div className="min-w-0">
-            <div className="flex items-center gap-1.5 text-[11px] font-bold text-amber-400">
+            <div className="flex items-center gap-1.5 text-[11px] font-bold text-amber-700 dark:text-amber-400">
               <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
-              <span>
-                {isAr
-                  ? 'بيانات هويّة المنتسب وتوصيف صانع المحتوى [أمر سيادي 062]'
-                  : 'Supporter Credentials & Creator Meta [Order 062]'}
-              </span>
+              <span>{s.mdEyebrow}</span>
             </div>
-            <h2 className="text-base sm:text-lg font-black text-white leading-tight mt-0.5">
-              {isAr
-                ? 'إدارة بيانات الإشهار والتوثيق لصنّاع المحتوى والداعمين'
-                : 'Sponsor & Creator Onboarding Data Schema'}
+            <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white leading-tight mt-0.5">
+              {s.mdTitle}
             </h2>
-            <p className="text-[11px] sm:text-xs text-slate-400 mt-0.5">
-              {isAr
-                ? 'حدّث حقول الهوية الشخصية، بيانات المنبر الإعلامي، والنطاق الجغرافي المستهدف بالكفالة.'
-                : 'Maintain official identity fields, channel metadata, and target humanitarian territory.'}
+            <p className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+              {s.mdDesc}
             </p>
           </div>
         </div>
-        <HelpTooltip id="cqm-sup-media-schema-btn" helpKey="supMediaSchema" accent="amber" />
+        <HelpTooltip id="cqm-sup-media-schema-btn" helpKey="supMediaSchema" lang={resolvedLang} accent="amber" />
       </div>
 
       {formError && (
         <div
           role="alert"
-          className="p-3 rounded-xl bg-rose-950/60 border border-rose-500/50 text-rose-200 text-xs font-bold flex items-center gap-2"
+          className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-500/50 text-rose-700 dark:text-rose-200 text-xs font-bold flex items-center gap-2"
         >
-          <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+          <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
           <span>{formError}</span>
         </div>
       )}
 
       <form onSubmit={handleSubmit} noValidate className="grid grid-cols-1 lg:grid-cols-3 gap-3.5 sm:gap-4">
         {/* Column 1: Supporter Credentials & Auth */}
-        <div className="space-y-3.5 bg-slate-950/80 p-3.5 sm:p-4 rounded-xl border border-slate-800">
-          <div className="flex items-center gap-2 border-b border-slate-800/80 pb-2 text-amber-400 font-bold text-xs">
+        <div className="space-y-3.5 bg-[#FAF8F4] dark:bg-slate-950/80 p-3.5 sm:p-4 rounded-xl border border-stone-200 dark:border-slate-800">
+          <div className="flex items-center gap-2 border-b border-stone-200 dark:border-slate-800/80 pb-2 text-amber-700 dark:text-amber-400 font-bold text-xs">
             <Lock className="w-4 h-4 shrink-0" />
-            <span>{isAr ? '1. الهوية والاعتماد الشخصي' : '1. Personal Credentials'}</span>
+            <span>{s.mdCol1Title}</span>
           </div>
 
           <div>
-            <label htmlFor="sup-media-name" className="block text-xs font-bold text-slate-300 mb-1">
-              {isAr ? 'الاسم الكامل / الكيان المؤسسي:' : 'Full Name / Entity Name:'}
+            <label htmlFor="sup-media-name" className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+              {s.mdNameLabel}
             </label>
             <input
               id="sup-media-name"
@@ -171,12 +175,13 @@ export const SupporterMediaTab: React.FC<SupporterMediaTabProps> = ({
           </div>
 
           <div>
-            <label htmlFor="sup-media-email" className="block text-xs font-bold text-slate-300 mb-1">
-              {isAr ? 'البريد الإلكتروني الرسمي:' : 'Official Email Address:'}
+            <label htmlFor="sup-media-email" className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+              {s.mdEmailLabel}
             </label>
             <input
               id="sup-media-email"
               type="email"
+              dir="ltr"
               value={draft.email || ''}
               onChange={(e) => updateField('email', e.target.value)}
               placeholder="sponsor@sovereign-humanitarian.org"
@@ -189,8 +194,8 @@ export const SupporterMediaTab: React.FC<SupporterMediaTabProps> = ({
           </div>
 
           <div>
-            <label htmlFor="sup-media-title" className="block text-xs font-bold text-slate-300 mb-1">
-              {isAr ? 'الصفة / المسمى الاعتباري:' : 'Title / Identity Role:'}
+            <label htmlFor="sup-media-title" className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+              {s.mdTitleRoleLabel}
             </label>
             <input
               id="sup-media-title"
@@ -205,35 +210,33 @@ export const SupporterMediaTab: React.FC<SupporterMediaTabProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-300 mb-1">
-              {isAr ? 'حالة التوثيق الرقمي:' : 'Verification Status:'}
+            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+              {s.mdVerifLabel}
             </label>
-            <div className="bg-slate-900 px-3 py-2.5 rounded-xl border border-slate-800 text-xs font-bold text-emerald-400 flex items-center justify-between">
-              <span>
-                {draft.verifiedTier || (isAr ? 'كفيل معتمد - المستوى الماسي' : 'Platinum Verified Sponsor')}
-              </span>
-              <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+            <div className="bg-emerald-50 dark:bg-slate-900 px-3 py-2.5 rounded-xl border border-emerald-200 dark:border-slate-800 text-xs font-bold text-emerald-700 dark:text-emerald-400 flex items-center justify-between">
+              <span>{draft.verifiedTier || s.mdDefaultTier}</span>
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
             </div>
           </div>
         </div>
 
         {/* Column 2: Creator & Channel Meta */}
-        <div className="space-y-3.5 bg-slate-950/80 p-3.5 sm:p-4 rounded-xl border border-slate-800">
-          <div className="flex items-center gap-2 border-b border-slate-800/80 pb-2 text-amber-400 font-bold text-xs">
+        <div className="space-y-3.5 bg-[#FAF8F4] dark:bg-slate-950/80 p-3.5 sm:p-4 rounded-xl border border-stone-200 dark:border-slate-800">
+          <div className="flex items-center gap-2 border-b border-stone-200 dark:border-slate-800/80 pb-2 text-amber-700 dark:text-amber-400 font-bold text-xs">
             <Radio className="w-4 h-4 shrink-0" />
-            <span>{isAr ? '2. بيانات صانع المحتوى والقناة' : '2. Creator & Channel Meta'}</span>
+            <span>{s.mdCol2Title}</span>
           </div>
 
           <div>
-            <label htmlFor="sup-media-channel" className="block text-xs font-bold text-slate-300 mb-1">
-              {isAr ? 'اسم القناة / المنبر الرسمي:' : 'Public Channel Name:'}
+            <label htmlFor="sup-media-channel" className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+              {s.mdChannelLabel}
             </label>
             <input
               id="sup-media-channel"
               type="text"
               value={draft.publicChannelName || ''}
               onChange={(e) => updateField('publicChannelName', e.target.value)}
-              placeholder={isAr ? 'مثال: منبر الكفالة الميدانية' : 'e.g. Field Voice'}
+              placeholder={s.mdChannelPlaceholder}
               aria-invalid={Boolean(fieldErrors.publicChannelName)}
               aria-describedby={fieldErrors.publicChannelName ? 'sup-media-channel-err' : undefined}
               className={fieldClass('publicChannelName')}
@@ -242,8 +245,8 @@ export const SupporterMediaTab: React.FC<SupporterMediaTabProps> = ({
           </div>
 
           <div>
-            <label htmlFor="sup-media-platform" className="block text-xs font-bold text-slate-300 mb-1">
-              {isAr ? 'المنصة التشغيلية الأساسية:' : 'Primary Platform:'}
+            <label htmlFor="sup-media-platform" className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+              {s.mdPlatformLabel}
             </label>
             <select
               id="sup-media-platform"
@@ -251,18 +254,17 @@ export const SupporterMediaTab: React.FC<SupporterMediaTabProps> = ({
               onChange={(e) => updateField('platform', e.target.value)}
               className={fieldClass('platform', 'cursor-pointer')}
             >
-              <option value="YouTube">YouTube (يوتيوب)</option>
-              <option value="TikTok">TikTok (تيك توك)</option>
-              <option value="X">𝕏 X / Twitter (إكس)</option>
-              <option value="Telegram">Telegram (تلغرام)</option>
-              <option value="Instagram">Instagram (إنستغرام)</option>
-              <option value="Facebook">Facebook (فيسبوك)</option>
+              {selectOptions.platforms.map((opt) => (
+                <option key={opt.value} value={opt.value} className="bg-white text-slate-900 dark:bg-slate-950 dark:text-white">
+                  {opt.label}
+                </option>
+              ))}
             </select>
           </div>
 
           <div>
-            <label htmlFor="sup-media-category" className="block text-xs font-bold text-slate-300 mb-1">
-              {isAr ? 'تصنيف المحتوى السائد:' : 'Content Category:'}
+            <label htmlFor="sup-media-category" className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+              {s.mdCategoryLabel}
             </label>
             <select
               id="sup-media-category"
@@ -270,28 +272,22 @@ export const SupporterMediaTab: React.FC<SupporterMediaTabProps> = ({
               onChange={(e) => updateField('contentCategory', e.target.value)}
               className={fieldClass('contentCategory', 'cursor-pointer')}
             >
-              <option value="محتوى إنساني وإغاثي">
-                {isAr ? '❤️ محتوى إنساني وإغاثي' : 'Humanitarian & Relief'}
-              </option>
-              <option value="صحفي ميداني">
-                {isAr ? '🎥 صحفي ميداني وثائقي' : 'Field Reporting'}
-              </option>
-              <option value="تفاعلي وتوعوي">
-                {isAr ? '📢 تفاعلي وتوعوي' : 'Interactive & Educational'}
-              </option>
-              <option value="ثقافي ومجتمعي">
-                {isAr ? '🌱 ثقافي ومجتمعي' : 'Cultural & Community'}
-              </option>
+              {selectOptions.contentCategories.map((opt) => (
+                <option key={opt.value} value={opt.value} className="bg-white text-slate-900 dark:bg-slate-950 dark:text-white">
+                  {opt.label}
+                </option>
+              ))}
             </select>
           </div>
 
           <div>
-            <label htmlFor="sup-media-video" className="block text-xs font-bold text-slate-300 mb-1">
-              {isAr ? 'رابط المقطع التعريفي المعتمد (Intro Video URL):' : 'Intro Video URL:'}
+            <label htmlFor="sup-media-video" className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+              {s.mdVideoLabel}
             </label>
             <input
               id="sup-media-video"
               type="url"
+              dir="ltr"
               value={draft.introVideoUrl || draft.videoUrl || ''}
               onChange={(e) => updateField('introVideoUrl', e.target.value)}
               placeholder="https://youtube.com/watch?v=..."
@@ -304,18 +300,16 @@ export const SupporterMediaTab: React.FC<SupporterMediaTabProps> = ({
         </div>
 
         {/* Column 3: Regional Scope & Statement */}
-        <div className="space-y-3.5 bg-slate-950/80 p-3.5 sm:p-4 rounded-xl border border-slate-800 flex flex-col justify-between">
+        <div className="space-y-3.5 bg-[#FAF8F4] dark:bg-slate-950/80 p-3.5 sm:p-4 rounded-xl border border-stone-200 dark:border-slate-800 flex flex-col justify-between">
           <div className="space-y-3.5">
-            <div className="flex items-center gap-2 border-b border-slate-800/80 pb-2 text-amber-400 font-bold text-xs">
+            <div className="flex items-center gap-2 border-b border-stone-200 dark:border-slate-800/80 pb-2 text-amber-700 dark:text-amber-400 font-bold text-xs">
               <Globe className="w-4 h-4 shrink-0" />
-              <span>
-                {isAr ? '3. الانتماء الإقليمي والنطاق المستهدف' : '3. Regional & Territory Affiliation'}
-              </span>
+              <span>{s.mdCol3Title}</span>
             </div>
 
             <div>
-              <label htmlFor="sup-media-region" className="block text-xs font-bold text-slate-300 mb-1">
-                {isAr ? 'الإقليم الجغرافي الرئيسي:' : 'Main Geographic Region:'}
+              <label htmlFor="sup-media-region" className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                {s.mdRegionLabel}
               </label>
               <select
                 id="sup-media-region"
@@ -323,18 +317,17 @@ export const SupporterMediaTab: React.FC<SupporterMediaTabProps> = ({
                 onChange={(e) => updateField('mainRegion', e.target.value)}
                 className={fieldClass('mainRegion', 'cursor-pointer')}
               >
-                <option value="الشرق الأوسط">{isAr ? '🌍 الشرق الأوسط' : 'Middle East'}</option>
-                <option value="شمال إفريقيا">{isAr ? '🌍 شمال إفريقيا' : 'North Africa'}</option>
-                <option value="جنوب شرق آسيا">{isAr ? '🌏 جنوب شرق آسيا' : 'South East Asia'}</option>
-                <option value="أوروبا">{isAr ? '🌍 أوروبا' : 'Europe'}</option>
-                <option value="أمريكا الشمالية">{isAr ? '🌎 أمريكا الشمالية' : 'North America'}</option>
-                <option value="إقليم مفتوح">{isAr ? '🌐 إقليم إنساني مفتوح' : 'Global Open'}</option>
+                {selectOptions.regions.map((opt) => (
+                  <option key={opt.value} value={opt.value} className="bg-white text-slate-900 dark:bg-slate-950 dark:text-white">
+                    {opt.label}
+                  </option>
+                ))}
               </select>
             </div>
 
             <div>
-              <label htmlFor="sup-media-territory" className="block text-xs font-bold text-slate-300 mb-1">
-                {isAr ? 'النطاق الجغرافي المستهدف بالكفالة:' : 'Target Territory Scope:'}
+              <label htmlFor="sup-media-territory" className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                {s.mdTerritoryLabel}
               </label>
               <select
                 id="sup-media-territory"
@@ -342,21 +335,17 @@ export const SupporterMediaTab: React.FC<SupporterMediaTabProps> = ({
                 onChange={(e) => updateField('targetTerritory', e.target.value)}
                 className={fieldClass('targetTerritory', 'cursor-pointer')}
               >
-                <option value="قطاع غزة والقدس الشريف">
-                  {isAr ? '🇵🇸 قطاع غزة والقدس الشريف' : 'Gaza Strip & Al-Quds'}
-                </option>
-                <option value="الضفة الغربية">{isAr ? '🇵🇸 الضفة الغربية' : 'West Bank'}</option>
-                <option value="السودان">{isAr ? '🇸🇩 السودان' : 'Sudan'}</option>
-                <option value="اليمن">{isAr ? '🇾🇪 اليمن' : 'Yemen'}</option>
-                <option value="نطاق ميداني مفتوح">
-                  {isAr ? '🏳️ نطاق إنساني ميداني مفتوح' : 'Open Field Territory'}
-                </option>
+                {selectOptions.territories.map((opt) => (
+                  <option key={opt.value} value={opt.value} className="bg-white text-slate-900 dark:bg-slate-950 dark:text-white">
+                    {opt.label}
+                  </option>
+                ))}
               </select>
             </div>
 
             <div>
-              <label htmlFor="sup-media-statement" className="block text-xs font-bold text-slate-300 mb-1">
-                {isAr ? 'بيان الكفالة والإشهار الإنساني:' : 'Humanitarian Statement:'}
+              <label htmlFor="sup-media-statement" className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                {s.mdStatementLabel}
               </label>
               <textarea
                 id="sup-media-statement"
@@ -371,13 +360,13 @@ export const SupporterMediaTab: React.FC<SupporterMediaTabProps> = ({
             </div>
           </div>
 
-          <div className="pt-3 border-t border-slate-800">
+          <div className="pt-3 border-t border-stone-200 dark:border-slate-800">
             <button
               type="submit"
-              className="w-full bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 hover:from-amber-400 hover:to-amber-300 text-slate-950 font-extrabold text-xs sm:text-sm py-3 px-4 rounded-xl shadow-lg hover:shadow-amber-500/20 active:scale-95 transition flex items-center justify-center gap-2 cursor-pointer min-h-[44px] whitespace-nowrap touch-manipulation border border-amber-300/50"
+              className="w-full bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 hover:from-amber-400 hover:to-amber-300 text-white dark:text-slate-950 font-extrabold text-xs sm:text-sm py-3 px-4 rounded-xl shadow-lg hover:shadow-amber-500/20 active:scale-95 transition flex items-center justify-center gap-2 cursor-pointer min-h-[44px] whitespace-nowrap touch-manipulation border border-amber-400 dark:border-amber-300/50"
             >
               <FileCheck className="w-4 h-4 shrink-0" />
-              <span>{isAr ? 'حفظ وتوثيق البيانات السيادية' : 'Save Sovereign Credentials'}</span>
+              <span>{s.mdSaveBtn}</span>
             </button>
           </div>
         </div>

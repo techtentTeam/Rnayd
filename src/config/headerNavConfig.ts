@@ -31,12 +31,12 @@ export interface RoleConfigItem {
 }
 
 export const SOVEREIGN_ROLES: RoleConfigItem[] = [
-  { role: 'SUPPORTER', labelAr: 'كفيل ومتبني إنساني', labelEn: 'Sovereign Supporter', shortAr: 'كفيل', shortEn: 'Supporter', descAr: 'تبني ومتابعة كفالات صناع المحتوى وتقارير الرادار', descEn: 'Sponsor channels and follow humanitarian radars', icon: ShieldCheck, targetTab: 'supporter', colorClass: 'text-emerald-400', badgeBg: 'bg-emerald-500/15 text-emerald-300', borderClass: 'border-emerald-500/40' },
-  { role: 'CONTENT_SUPPORTER', labelAr: 'داعم محتوى ومسند المشاهدات', labelEn: 'Content Supporter', shortAr: 'داعم محتوى', shortEn: 'Content', descAr: 'قمرة إسناد المشاهدات والاشتراكات في المنصات الأصلية', descEn: 'Support views and subscriptions on original platforms', icon: Sparkles, targetTab: 'contentSupporter', colorClass: 'text-indigo-400', badgeBg: 'bg-indigo-500/15 text-indigo-300', borderClass: 'border-indigo-500/40' },
-  { role: 'PUBLISHER', labelAr: 'صانع محتوى / ناشر ميداني', labelEn: 'Publisher & Creator', shortAr: 'ناشر', shortEn: 'Publisher', descAr: 'تسجيل القناة، تحديث الوثائق، وتفعيل شريان التسييل', descEn: 'Register channel, documentation & monetization artery', icon: FileText, targetTab: 'publisher', colorClass: 'text-purple-400', badgeBg: 'bg-purple-500/15 text-purple-300', borderClass: 'border-purple-500/40' },
-  { role: 'CELEBRITY', labelAr: 'سفير مؤثر (ميثاق المشاهير)', labelEn: 'Celebrity Ambassador', shortAr: 'سفير مؤثر', shortEn: 'Celebrity', descAr: 'التبني المعنوي الخالص والالتزام بعدم استغلال المحتوى', descEn: 'Moral adoption and non-commercial pledge', icon: Award, targetTab: 'celebrityCovenant', colorClass: 'text-amber-400', badgeBg: 'bg-amber-500/15 text-amber-300', borderClass: 'border-amber-500/40' },
-  { role: 'AUDITOR', labelAr: 'مدقق نزاهة ورصد حوكمة', labelEn: 'Integrity Auditor', shortAr: 'مدقق', shortEn: 'Auditor', descAr: 'التفتيش الجنائي، سجل الحركات، ورصد مؤشرات العدالة', descEn: 'Audit trails, forensic logs & fair score index', icon: BarChart3, targetTab: 'analytics', colorClass: 'text-cyan-400', badgeBg: 'bg-cyan-500/15 text-cyan-300', borderClass: 'border-cyan-500/40' },
-  { role: 'ADMIN', labelAr: 'مدير المنظومة والرقابة', labelEn: 'System Administrator', shortAr: 'إدارة', shortEn: 'Admin', descAr: 'غرفة العمليات المركزية وإدارة طابور التوثيق والمكنسة', descEn: 'Command center, verification queue & sterilization', icon: ShieldAlert, targetTab: 'admin', colorClass: 'text-rose-400', badgeBg: 'bg-rose-500/15 text-rose-300', borderClass: 'border-rose-500/40' },
+  { role: 'SUPPORTER', labelAr: 'كفيل ومتبني إنساني', labelEn: 'Sovereign Supporter', shortAr: 'كفيل', shortEn: 'Supporter', descAr: 'تبني ومتابعة كفالات صناع المحتوى وتقارير الرادار', descEn: 'Sponsor channels and follow humanitarian radars', icon: ShieldCheck, targetTab: 'supporter', colorClass: 'text-emerald-700 dark:text-emerald-400', badgeBg: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300', borderClass: 'border-emerald-200 dark:border-emerald-500/40' },
+  { role: 'CONTENT_SUPPORTER', labelAr: 'داعم محتوى ومسند المشاهدات', labelEn: 'Content Supporter', shortAr: 'داعم محتوى', shortEn: 'Content', descAr: 'قمرة إسناد المشاهدات والاشتراكات في المنصات الأصلية', descEn: 'Support views and subscriptions on original platforms', icon: Sparkles, targetTab: 'contentSupporter', colorClass: 'text-indigo-700 dark:text-indigo-400', badgeBg: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300', borderClass: 'border-indigo-200 dark:border-indigo-500/40' },
+  { role: 'PUBLISHER', labelAr: 'صانع محتوى / ناشر ميداني', labelEn: 'Publisher & Creator', shortAr: 'ناشر', shortEn: 'Publisher', descAr: 'تسجيل القناة، تحديث الوثائق، وتفعيل شريان التسييل', descEn: 'Register channel, documentation & monetization artery', icon: FileText, targetTab: 'publisher', colorClass: 'text-purple-700 dark:text-purple-400', badgeBg: 'bg-purple-50 text-purple-700 dark:bg-purple-500/15 dark:text-purple-300', borderClass: 'border-purple-200 dark:border-purple-500/40' },
+  { role: 'CELEBRITY', labelAr: 'سفير مؤثر (ميثاق المشاهير)', labelEn: 'Celebrity Ambassador', shortAr: 'سفير مؤثر', shortEn: 'Celebrity', descAr: 'التبني المعنوي الخالص والالتزام بعدم استغلال المحتوى', descEn: 'Moral adoption and non-commercial pledge', icon: Award, targetTab: 'celebrityCovenant', colorClass: 'text-amber-700 dark:text-amber-400', badgeBg: 'bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300', borderClass: 'border-amber-200 dark:border-amber-500/40' },
+  { role: 'AUDITOR', labelAr: 'مدقق نزاهة ورصد حوكمة', labelEn: 'Integrity Auditor', shortAr: 'مدقق', shortEn: 'Auditor', descAr: 'التفتيش الجنائي، سجل الحركات، ورصد مؤشرات العدالة', descEn: 'Audit trails, forensic logs & fair score index', icon: BarChart3, targetTab: 'analytics', colorClass: 'text-cyan-700 dark:text-cyan-400', badgeBg: 'bg-cyan-50 text-cyan-800 dark:bg-cyan-500/15 dark:text-cyan-300', borderClass: 'border-cyan-200 dark:border-cyan-500/40' },
+  { role: 'ADMIN', labelAr: 'مدير المنظومة والرقابة', labelEn: 'System Administrator', shortAr: 'إدارة', shortEn: 'Admin', descAr: 'غرفة العمليات المركزية وإدارة طابور التوثيق والمكنسة', descEn: 'Command center, verification queue & sterilization', icon: ShieldAlert, targetTab: 'admin', colorClass: 'text-rose-700 dark:text-rose-400', badgeBg: 'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300', borderClass: 'border-rose-200 dark:border-rose-500/40' },
 ];
 
 export interface NavTabConfig {
@@ -62,6 +62,7 @@ export interface SecondarySectorMeta {
   labelAr: string;
   labelEn: string;
   parentTab: 'home' | 'core';
+  parentLabelKey: 'navHome' | 'navCore';
   parentLabelAr: string;
   parentLabelEn: string;
   icon: React.ComponentType<{ className?: string }>;
@@ -78,12 +79,12 @@ export interface MobileExtraPortalTab {
 }
 
 export const COLOR_THEMES = {
-  emerald: { bg: 'bg-emerald-500/20', text: 'text-emerald-300', border: 'border-emerald-500/50 ring-1 ring-emerald-400/40', shadow: 'shadow-[0_0_12px_rgba(16,185,129,0.25)]', iconColor: 'text-emerald-400' },
-  blue: { bg: 'bg-gradient-to-r from-blue-500/25 via-indigo-500/20 to-cyan-500/15', text: 'text-blue-300', border: 'border-blue-500/50 ring-1 ring-blue-400/40', shadow: 'shadow-[0_0_12px_rgba(59,130,246,0.25)]', iconColor: 'text-blue-400' },
-  amber: { bg: 'bg-gradient-to-r from-amber-500/25 via-emerald-500/20 to-teal-500/15', text: 'text-amber-300', border: 'border-amber-500/50 ring-1 ring-amber-400/40', shadow: 'shadow-[0_0_12px_rgba(245,158,11,0.25)]', iconColor: 'text-amber-400' },
-  purple: { bg: 'bg-purple-500/20', text: 'text-purple-300', border: 'border-purple-500/40', shadow: 'shadow-sm', iconColor: 'text-purple-400' },
-  cyan: { bg: 'bg-cyan-500/20', text: 'text-cyan-300', border: 'border-cyan-500/40', shadow: 'shadow-sm', iconColor: 'text-cyan-400' },
-  rose: { bg: 'bg-rose-500/20', text: 'text-rose-300', border: 'border-rose-500/40', shadow: 'shadow-sm', iconColor: 'text-rose-400' },
+  emerald: { bg: 'bg-emerald-50 dark:bg-emerald-500/20', text: 'text-emerald-800 dark:text-emerald-300', border: 'border-emerald-300 dark:border-emerald-500/50 ring-1 ring-emerald-500/20 dark:ring-emerald-400/40', shadow: 'shadow-sm dark:shadow-[0_0_12px_rgba(16,185,129,0.25)]', iconColor: 'text-emerald-600 dark:text-emerald-400' },
+  blue: { bg: 'bg-gradient-to-r from-sky-50 via-blue-50 to-indigo-50 dark:from-blue-500/25 dark:via-indigo-500/20 dark:to-cyan-500/15', text: 'text-sky-800 dark:text-blue-300', border: 'border-sky-300 dark:border-blue-500/50 ring-1 ring-sky-500/20 dark:ring-blue-400/40', shadow: 'shadow-sm dark:shadow-[0_0_12px_rgba(59,130,246,0.25)]', iconColor: 'text-sky-600 dark:text-blue-400' },
+  amber: { bg: 'bg-gradient-to-r from-amber-50 via-orange-50/70 to-emerald-50 dark:from-amber-500/25 dark:via-emerald-500/20 dark:to-teal-500/15', text: 'text-amber-900 dark:text-amber-300', border: 'border-amber-300 dark:border-amber-500/50 ring-1 ring-amber-500/25 dark:ring-amber-400/40', shadow: 'shadow-sm dark:shadow-[0_0_12px_rgba(245,158,11,0.25)]', iconColor: 'text-amber-600 dark:text-amber-400' },
+  purple: { bg: 'bg-purple-50 dark:bg-purple-500/20', text: 'text-purple-800 dark:text-purple-300', border: 'border-purple-300 dark:border-purple-500/40', shadow: 'shadow-sm', iconColor: 'text-purple-600 dark:text-purple-400' },
+  cyan: { bg: 'bg-cyan-50 dark:bg-cyan-500/20', text: 'text-cyan-800 dark:text-cyan-300', border: 'border-cyan-300 dark:border-cyan-500/40', shadow: 'shadow-sm', iconColor: 'text-cyan-600 dark:text-cyan-400' },
+  rose: { bg: 'bg-rose-50 dark:bg-rose-500/20', text: 'text-rose-800 dark:text-rose-300', border: 'border-rose-300 dark:border-rose-500/40', shadow: 'shadow-sm', iconColor: 'text-rose-600 dark:text-rose-400' },
 };
 
 export const SECONDARY_SECTOR_META: Readonly<Record<string, SecondarySectorMeta>> = {
@@ -93,6 +94,7 @@ export const SECONDARY_SECTOR_META: Readonly<Record<string, SecondarySectorMeta>
     labelAr: 'قطاع الياسمين',
     labelEn: 'Jasmine Sector',
     parentTab: 'home',
+    parentLabelKey: 'navHome',
     parentLabelAr: 'الرئيسية',
     parentLabelEn: 'Home',
     icon: Sparkles,
@@ -104,6 +106,7 @@ export const SECONDARY_SECTOR_META: Readonly<Record<string, SecondarySectorMeta>
     labelAr: 'قطاع دلال',
     labelEn: 'Dalal Sector',
     parentTab: 'core',
+    parentLabelKey: 'navCore',
     parentLabelAr: 'المنصة الأساسية',
     parentLabelEn: 'Core Platform',
     icon: BookOpen,
@@ -115,6 +118,7 @@ export const SECONDARY_SECTOR_META: Readonly<Record<string, SecondarySectorMeta>
     labelAr: 'قطاع رائدة',
     labelEn: 'Raeda Sector',
     parentTab: 'core',
+    parentLabelKey: 'navCore',
     parentLabelAr: 'المنصة الأساسية',
     parentLabelEn: 'Core Platform',
     icon: Award,
@@ -126,6 +130,7 @@ export const SECONDARY_SECTOR_META: Readonly<Record<string, SecondarySectorMeta>
     labelAr: 'الأثر الهجين',
     labelEn: 'Hybrid Impact',
     parentTab: 'home',
+    parentLabelKey: 'navHome',
     parentLabelAr: 'الرئيسية',
     parentLabelEn: 'Home',
     icon: Radio,
@@ -137,6 +142,7 @@ export const SECONDARY_SECTOR_META: Readonly<Record<string, SecondarySectorMeta>
     labelAr: 'مؤشرات الأثر والعدالة',
     labelEn: 'Impact Analytics',
     parentTab: 'home',
+    parentLabelKey: 'navHome',
     parentLabelAr: 'الرئيسية',
     parentLabelEn: 'Home',
     icon: BarChart3,
@@ -160,6 +166,7 @@ export const RESTRICTED_ADMIN_SECTOR_TABS: readonly NavTabConfig[] = [
 export const MOBILE_EXTRA_PORTAL_TABS: readonly MobileExtraPortalTab[] = [
   {
     tab: 'contentSupporterRegister',
+    labelKey: 'navPortalExtraRegister',
     labelAr: 'دخول / فتح حساب داعم',
     labelEn: 'Supporter Login / Register',
     icon: LogIn,
@@ -167,6 +174,7 @@ export const MOBILE_EXTRA_PORTAL_TABS: readonly MobileExtraPortalTab[] = [
   },
   {
     tab: 'celebrityCovenant',
+    labelKey: 'navPortalExtraCovenant',
     labelAr: 'ميثاق الكفيل والمتبني',
     labelEn: 'Sovereign Covenant',
     icon: Crown,

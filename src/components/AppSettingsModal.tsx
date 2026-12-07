@@ -21,6 +21,8 @@ import { SettingsRoleWingsPanel } from './header/SettingsRoleWingsPanel';
 interface AppSettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
+  isDarkMode?: boolean;
+  onToggleDarkMode?: () => void;
   isReadingMode: boolean;
   onToggleReadingMode: (active: boolean) => void;
   lang: Language;
@@ -42,6 +44,8 @@ interface AppSettingsModalProps {
 export const AppSettingsModal: React.FC<AppSettingsModalProps> = React.memo(({
   isOpen,
   onClose,
+  isDarkMode = false,
+  onToggleDarkMode,
   isReadingMode,
   onToggleReadingMode,
   lang,
@@ -88,23 +92,23 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = React.memo(({
   return (
     <div
       dir={labels.isRtl ? 'rtl' : 'ltr'}
-      className="fixed inset-0 z-50 flex items-center justify-center p-1 sm:p-3 bg-slate-950/85 backdrop-blur-md animate-fade-in"
+      className="fixed inset-0 z-50 flex items-center justify-center p-1 sm:p-3 bg-slate-900/45 dark:bg-slate-950/85 backdrop-blur-md animate-fade-in"
     >
-      <div className="bg-slate-900 border border-slate-800 w-full max-w-2xl rounded-xl sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[96dvh] sm:max-h-[92dvh] pb-safe">
+      <div className="bg-white dark:bg-slate-900 border border-stone-200 dark:border-slate-800 w-full max-w-2xl rounded-xl sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[96dvh] sm:max-h-[92dvh] pb-safe">
         {/* Modal Header */}
-        <div className="bg-slate-950 px-3 sm:px-5 py-2.5 sm:py-3.5 border-b border-slate-800 flex items-center justify-between gap-2">
+        <div className="bg-[#FAF8F4] dark:bg-slate-950 px-3 sm:px-5 py-2.5 sm:py-3.5 border-b border-stone-200 dark:border-slate-800 flex items-center justify-between gap-2">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20 flex items-center justify-center text-emerald-700 dark:text-emerald-400 shrink-0">
               <Settings className="w-5 h-5 animate-spin-slow" />
             </div>
             <div className="min-w-0">
-              <h2 className="text-base font-bold text-white flex items-center gap-2 flex-wrap">
+              <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2 flex-wrap">
                 <span>{labels.modalTitle}</span>
-                <span className="text-[10px] px-2 py-0.5 rounded-full font-mono font-bold bg-slate-800 text-emerald-400 border border-slate-700">
+                <span className="text-[10px] px-2 py-0.5 rounded-full font-mono font-bold bg-emerald-50 dark:bg-slate-800 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-slate-700">
                   {role}
                 </span>
               </h2>
-              <p className="text-[11px] text-slate-400 font-medium truncate">
+              <p className="text-[11px] text-slate-600 dark:text-slate-400 font-medium truncate">
                 {labels.modalSubtitle}
               </p>
             </div>
@@ -114,7 +118,7 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = React.memo(({
             onClick={onClose}
             aria-label={labels.closeAria}
             title={labels.closeAria}
-            className="p-2 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl bg-slate-900 text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer shrink-0"
+            className="p-2 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl bg-[#70AD47] hover:bg-[#5E9639] dark:hover:bg-[#7FBC56] border border-[#5E9639]/60 dark:border-[#7FBC56]/50 text-slate-950 transition cursor-pointer shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
@@ -124,7 +128,7 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = React.memo(({
         <div
           role="tablist"
           aria-label={labels.modalTitle}
-          className="bg-slate-950/90 border-b border-slate-800 px-4 py-2 flex items-center gap-1.5 overflow-x-auto custom-scrollbar text-xs"
+          className="bg-[#F4EFE6] dark:bg-slate-950/90 border-b border-stone-200 dark:border-slate-800 px-4 py-2 flex items-center gap-1.5 overflow-x-auto custom-scrollbar text-xs"
         >
           {tabMeta.map((tab) => {
             const Icon = tab.icon;
@@ -138,11 +142,11 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = React.memo(({
                 onClick={() => setActiveTab(tab.id)}
                 className={`px-3 py-1.5 min-h-[36px] rounded-xl font-bold transition flex items-center gap-1.5 shrink-0 cursor-pointer ${
                   isActive
-                    ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shadow-sm'
-                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900'
+                    ? 'bg-white dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-500/40 shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-white/60 dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-900'
                 }`}
               >
-                <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-emerald-400' : 'text-slate-400'}`} />
+                <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500 dark:text-slate-400'}`} />
                 <span>{tab.label}</span>
               </button>
             );
@@ -150,12 +154,12 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = React.memo(({
         </div>
 
         {/* Modal Body */}
-        <div className="p-5 space-y-4 overflow-y-auto custom-scrollbar flex-1">
+        <div className="p-5 space-y-4 overflow-y-auto custom-scrollbar flex-1 bg-white dark:bg-slate-900">
           {/* Sandbox Simulation Restore Banner (prevents operator lockout) */}
           {settings.sandboxOriginRole && settings.sandboxOriginRole !== role && (
-            <div className="p-3 rounded-xl bg-purple-950/35 border border-purple-500/40 flex items-center justify-between gap-2">
-              <span className="text-xs font-bold text-purple-200">
-                {labels.sandboxActiveBadge} <code className="text-purple-300">{settings.sandboxOriginRole}</code>
+            <div className="p-3 rounded-xl bg-purple-50 dark:bg-purple-950/35 border border-purple-200 dark:border-purple-500/40 flex items-center justify-between gap-2">
+              <span className="text-xs font-bold text-purple-900 dark:text-purple-200">
+                {labels.sandboxActiveBadge} <code className="text-purple-700 dark:text-purple-300">{settings.sandboxOriginRole}</code>
               </span>
               <button
                 type="button"
@@ -170,21 +174,21 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = React.memo(({
 
           {/* Single Unified Account Profile Edit Bar (SSOT — zero duplication across tabs) */}
           {settings.profileEditTarget.supported && (
-            <div className="p-3.5 rounded-xl bg-gradient-to-r from-emerald-950/35 via-slate-950/90 to-slate-950 border border-emerald-500/35 flex items-center justify-between gap-3">
+            <div className="p-3.5 rounded-xl bg-gradient-to-r from-emerald-50 via-teal-50/70 to-amber-50/40 dark:from-emerald-950/35 dark:via-slate-950/90 dark:to-slate-950 border border-emerald-200 dark:border-emerald-500/35 flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shrink-0">
+                <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-emerald-100 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30 shrink-0">
                   <UserCog className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
-                  <h3 className="text-xs font-bold text-white">{labels.editProfileTitle}</h3>
-                  <p className="text-[11px] text-slate-400 truncate">{labels.editProfileDesc}</p>
+                  <h3 className="text-xs font-bold text-slate-900 dark:text-white">{labels.editProfileTitle}</h3>
+                  <p className="text-[11px] text-slate-600 dark:text-slate-400 truncate">{labels.editProfileDesc}</p>
                 </div>
               </div>
               <button
                 id="settings-edit-profile-btn"
                 type="button"
                 onClick={settings.handleEditMyProfile}
-                className="px-3 py-2 min-h-[40px] rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs transition shadow-sm flex items-center gap-1.5 cursor-pointer shrink-0"
+                className="px-3 py-2 min-h-[40px] rounded-xl bg-[#7030A0] hover:bg-[#5E2888] dark:hover:bg-[#823CB8] text-white font-black text-xs transition shadow-sm flex items-center gap-1.5 cursor-pointer shrink-0"
               >
                 <UserCog className="w-3.5 h-3.5 shrink-0" />
                 <span>{labels.editProfileBtn}</span>
@@ -198,6 +202,8 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = React.memo(({
               lang={lang}
               hasLangSetter={Boolean(setLang)}
               onLanguageChange={settings.handleLanguageChange}
+              isDarkMode={isDarkMode}
+              onToggleDarkMode={onToggleDarkMode}
               isReadingMode={isReadingMode}
               onToggleReadingMode={onToggleReadingMode}
               dataSaver={settings.dataSaver}
@@ -246,12 +252,12 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = React.memo(({
         </div>
 
         {/* Modal Footer */}
-        <div className="bg-slate-950 px-5 py-3 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
+        <div className="bg-[#FAF8F4] dark:bg-slate-950 px-5 py-3 border-t border-stone-200 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
           <span className="font-mono text-[10px]">NA-SETTINGS-SOV-2026-v3.0</span>
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-bold hover:bg-emerald-400 transition shadow-md shadow-emerald-950/40 flex items-center gap-1.5 cursor-pointer"
+            className="px-4 py-2 rounded-xl bg-[#7030A0] text-white hover:bg-[#5E2888] dark:hover:bg-[#823CB8] font-bold transition shadow-sm dark:shadow-md dark:shadow-[#7030A0]/30 flex items-center gap-1.5 cursor-pointer"
           >
             <Check className="w-3.5 h-3.5" />
             <span>{labels.saveCloseBtn}</span>

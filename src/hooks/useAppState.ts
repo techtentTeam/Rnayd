@@ -42,6 +42,20 @@ import {
   writeGhostModeStorage,
 } from '../lib/supporterStorageSync';
 
+const MAX_LOCAL_AUDIT_LOGS = 200;
+
+function normalizeBoundedAuditLogs(logs: AuditLog[]): AuditLog[] {
+  const seen = new Set<string>();
+  const bounded: AuditLog[] = [];
+  for (const entry of logs) {
+    if (!entry || !entry.id || seen.has(entry.id)) continue;
+    seen.add(entry.id);
+    bounded.push(entry);
+    if (bounded.length >= MAX_LOCAL_AUDIT_LOGS) break;
+  }
+  return bounded;
+}
+
 /**
  * Sovereign Valid Tabs Whitelist - Anti-Route Spoofing Shield
  * Ensures untrusted or corrupted tab strings fail gracefully back to 'home'
@@ -103,6 +117,16 @@ export function useAppState() {
       return localStorage.getItem('noor_reading_mode') === 'true';
     } catch (error) {
       console.error("Error in Noor Al-Amani Module:", error);
+      return false;
+    }
+  });
+
+  // 3.5 Sunlit Hope Light-First Theme Mode (defaults to bright daylight; 'dark' optional)
+  const [isDarkMode, setIsDarkMode] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('noor_theme') === 'dark';
+    } catch (error) {
+      console.error("Error reading theme preference:", error);
       return false;
     }
   });
@@ -318,20 +342,28 @@ export function useAppState() {
     }
   });
 
-  const [auditLogs, setAuditLogs] = useState<AuditLog[]>(() => {
+  const [auditLogs, setAuditLogsRaw] = useState<AuditLog[]>(() => {
     try {
       const saved = localStorage.getItem('noor_audit_logs');
-      if (!saved) return initialAuditLogs;
+      if (!saved) return normalizeBoundedAuditLogs(initialAuditLogs);
       const parsed: AuditLog[] = JSON.parse(saved);
-      if (!Array.isArray(parsed)) return initialAuditLogs;
+      if (!Array.isArray(parsed)) return normalizeBoundedAuditLogs(initialAuditLogs);
       const existingIds = new Set(parsed.map((log) => log.id));
       const newSeedLogs = initialAuditLogs.filter((log) => !existingIds.has(log.id));
-      return newSeedLogs.length > 0 ? [...newSeedLogs, ...parsed] : parsed;
+      return normalizeBoundedAuditLogs(
+        newSeedLogs.length > 0 ? [...newSeedLogs, ...parsed] : parsed
+      );
     } catch (error) {
       console.error("Error in Noor Al-Amani Module:", error);
-      return initialAuditLogs;
+      return normalizeBoundedAuditLogs(initialAuditLogs);
     }
   });
+
+  const setAuditLogs: React.Dispatch<React.SetStateAction<AuditLog[]>> = useCallback((action) => {
+    setAuditLogsRaw((prev) =>
+      normalizeBoundedAuditLogs(typeof action === 'function' ? action(prev) : action)
+    );
+  }, []);
 
   const [supporterActions, setSupporterActions] = useState<SupporterAction[]>(() => {
     try {
@@ -445,6 +477,20 @@ export function useAppState() {
       document.documentElement.classList.remove('reading-mode-active');
     }
   }, [isReadingMode]);
+
+  // Dual-Theme Root Sync (Light Sunlit Hope default + optional Night Mode)
+  useEffect(() => {
+    try {
+      localStorage.setItem('noor_theme', isDarkMode ? 'dark' : 'light');
+    } catch (e) {
+      console.error("Error saving theme preference:", e);
+    }
+    document.documentElement.classList.toggle('dark', isDarkMode);
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute('content', isDarkMode ? '#090d16' : '#FAF8F4');
+    }
+  }, [isDarkMode]);
 
   // Sovereign Rule: PWA Prompt triggers on Home Screen if not installed and not dismissed in this session
   useEffect(() => {
@@ -770,6 +816,8 @@ export function useAppState() {
     setRole,
     isReadingMode,
     setIsReadingMode,
+    isDarkMode,
+    setIsDarkMode,
     isGhostMode,
     setIsGhostMode: updateGhostMode,
     currentTab,

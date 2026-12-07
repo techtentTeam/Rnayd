@@ -63,21 +63,33 @@ export function usePublisherSessionPortfolio({
   const [isPublisherLoggedIn, setIsPublisherLoggedIn] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
     try {
-      return window.sessionStorage.getItem(PUB_LOGGED_IN_KEY) === 'true';
+      const hasToken = Boolean(governanceAuthService.getAuthToken('PUBLISHER'));
+      return hasToken && window.sessionStorage.getItem(PUB_LOGGED_IN_KEY) === 'true';
     } catch {
       return false;
     }
   });
 
-  const [loggedInPublisher, setLoggedInPublisher] = useState<Publisher | null>(() =>
-    typeof window !== 'undefined'
-      ? readStorageJson<Publisher | null>(window.sessionStorage, PUB_PROFILE_SESSION_KEY, null)
-      : null
-  );
+  const [loggedInPublisher, setLoggedInPublisher] = useState<Publisher | null>(() => {
+    if (typeof window === 'undefined') return null;
+    try {
+      const hasToken = Boolean(governanceAuthService.getAuthToken('PUBLISHER'));
+      if (!hasToken || window.sessionStorage.getItem(PUB_LOGGED_IN_KEY) !== 'true') {
+        return null;
+      }
+      return readStorageJson<Publisher | null>(window.sessionStorage, PUB_PROFILE_SESSION_KEY, null);
+    } catch {
+      return null;
+    }
+  });
 
   const [activeChannelId, setActiveChannelId] = useState<string | null>(() => {
     if (typeof window === 'undefined') return null;
     try {
+      const hasToken = Boolean(governanceAuthService.getAuthToken('PUBLISHER'));
+      if (!hasToken || window.sessionStorage.getItem(PUB_LOGGED_IN_KEY) !== 'true') {
+        return null;
+      }
       return window.sessionStorage.getItem(PUB_ACTIVE_CHANNEL_KEY);
     } catch {
       return null;
@@ -164,9 +176,7 @@ export function usePublisherSessionPortfolio({
     let active = true;
     const token = governanceAuthService.getAuthToken('PUBLISHER');
     if (!token) {
-      if (!isOwnerDevPortalEnabled() && import.meta.env.MODE !== 'test') {
-        clearPublisherSessionKeys();
-      }
+      clearPublisherSessionKeys();
       return;
     }
 

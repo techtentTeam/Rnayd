@@ -1,9 +1,11 @@
 import { useState, useEffect, useCallback } from 'react';
 import {
+  buildSupporterDiskPatch,
   getInitialSupporterProfile,
+  SUPPORTER_TRACKED_DISK_FIELDS,
   SupporterProfileData,
 } from '../components/SupporterPortal/supporterMockData';
-import { AccountTabType } from '../types';
+import { AccountTabType, Language } from '../types';
 import { eventBus } from '../services/eventBus';
 import {
   mergeSupporterProfileOnDisk,
@@ -16,6 +18,8 @@ import { validateSupporterMediaProfile } from '../lib/profileSchemas';
 import { v1ApiClient } from '../services/v1ApiClient';
 import { governanceAuthService } from '../services/governanceAuthService';
 import { parseAuthIntentFromUrl } from './useSovereignEmailAuth';
+import { getBundle3bSupporter } from '../lib/i18n/bundles/bundle3b';
+import { resolveUiLang } from '../lib/i18n/bundles/bundle3a';
 
 const SUPPORTER_LOGGED_IN_KEY = 'noor_supporter_logged_in';
 const SUPPORTER_ACCOUNT_TAB_KEY = 'noor_supporter_account_tab';
@@ -31,9 +35,12 @@ const VALID_ACCOUNT_TABS: readonly AccountTabType[] = [
 
 export interface UseSupporterProfileStateParams {
   isAr: boolean;
+  lang?: Language;
 }
 
-export function useSupporterProfileState({ isAr }: UseSupporterProfileStateParams) {
+export function useSupporterProfileState({ isAr, lang }: UseSupporterProfileStateParams) {
+  const resolvedLang = resolveUiLang(lang, isAr);
+
   // Supporter Account / Auth State (persisted per session across tab switches)
   const [isLoggedIn, setIsLoggedIn] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
@@ -115,7 +122,7 @@ export function useSupporterProfileState({ isAr }: UseSupporterProfileStateParam
 
   // Supporter Personal Profile State
   const [supporterProfile, setSupporterProfile] = useState<SupporterProfileData>(() => {
-    let initial = getInitialSupporterProfile(isAr);
+    let initial = getInitialSupporterProfile(resolvedLang);
     const parsed = readSupporterProfileFromDisk();
     if (Object.keys(parsed).length > 0) {
       if (parsed.role === 'CONTENT_SUPPORTER') {
@@ -138,23 +145,7 @@ export function useSupporterProfileState({ isAr }: UseSupporterProfileStateParam
     const timer = setTimeout(() => {
       try {
         const currentDisk = readSupporterProfileFromDisk();
-        const trackedFields: Array<keyof SupporterProfileData> = [
-          'name',
-          'email',
-          'titleRole',
-          'avatar',
-          'publicChannelName',
-          'platform',
-          'contentCategory',
-          'introVideoUrl',
-          'videoUrl',
-          'mainRegion',
-          'targetTerritory',
-          'statement',
-          'country',
-          'supporterCategory',
-        ];
-        const scalarChanged = trackedFields.some(
+        const scalarChanged = SUPPORTER_TRACKED_DISK_FIELDS.some(
           (key) => (currentDisk[key] ?? '') !== (supporterProfile[key] ?? '')
         );
         const channelsChanged =
@@ -165,21 +156,7 @@ export function useSupporterProfileState({ isAr }: UseSupporterProfileStateParam
           mergeSupporterProfileOnDisk(
             {
               role: isLoggedIn ? 'CELEBRITY' : 'SUPPORTER',
-              name: supporterProfile.name,
-              email: supporterProfile.email,
-              titleRole: supporterProfile.titleRole,
-              avatar: supporterProfile.avatar,
-              publicChannelName: supporterProfile.publicChannelName,
-              platform: supporterProfile.platform,
-              contentCategory: supporterProfile.contentCategory,
-              introVideoUrl: supporterProfile.introVideoUrl,
-              videoUrl: supporterProfile.videoUrl,
-              mainRegion: supporterProfile.mainRegion,
-              targetTerritory: supporterProfile.targetTerritory,
-              statement: supporterProfile.statement,
-              country: supporterProfile.country,
-              supporterCategory: supporterProfile.supporterCategory,
-              sponsoredPublisherIds: supporterProfile.sponsoredPublisherIds,
+              ...buildSupporterDiskPatch(supporterProfile),
             },
             { silent: true }
           );
@@ -189,7 +166,7 @@ export function useSupporterProfileState({ isAr }: UseSupporterProfileStateParam
       }
     }, 350);
     return () => clearTimeout(timer);
-  }, [supporterProfile]);
+  }, [supporterProfile, isLoggedIn]);
 
   // Cross-sector synchronization for channels, profile updates, cache reset & ghost mode
   useEffect(() => {
@@ -256,7 +233,7 @@ export function useSupporterProfileState({ isAr }: UseSupporterProfileStateParam
     let active = true;
     const roleScope = isLoggedIn ? 'CELEBRITY' : 'SUPPORTER';
     void v1ApiClient
-      .fetchProfileV1(roleScope, { lang: isAr ? 'ar' : 'en' })
+      .fetchProfileV1(roleScope, { lang: resolvedLang })
       .then((res) => {
         if (!active || !res.success || !res.profile) return;
         const srv = res.profile as Record<string, unknown>;
@@ -268,27 +245,27 @@ export function useSupporterProfileState({ isAr }: UseSupporterProfileStateParam
     return () => {
       active = false;
     };
-  }, [isLoggedIn, isAr]);
+  }, [isLoggedIn, resolvedLang]);
+
+  const [mediaFieldErrors, setMediaFieldErrors] = useState<Record<string, string>>({});
+  const [mediaFormError, setMediaFormError] = useState<string | null>(null);
 
   // Handle Ghost Mode Toggle (syncs both local SSOT & server redaction state with ETag reconciliation)
   const handleToggleGhostMode = useCallback(() => {
     const roleScope = isLoggedIn ? 'CELEBRITY' : 'SUPPORTER';
+    const s = getBundle3bSupporter(resolvedLang);
     setIsGhostMode((prev) => {
       const nextVal = !prev;
       writeGhostModeStorage(nextVal);
       void v1ApiClient.toggleGhostModeV1(roleScope, nextVal).then((res) => {
         if (res.conflict) {
-          setMediaFormError(
-            isAr
-              ? 'تعارض إصدار (ETag 412): تم تحديث وضع الشبح من جلسة أخرى، جاري المزامنة.'
-              : 'Version conflict (ETag 412): Ghost Mode updated elsewhere, syncing.'
-          );
-          void v1ApiClient.fetchProfileV1(roleScope, { lang: isAr ? 'ar' : 'en' });
+          setMediaFormError(s.hkEtagGhost);
+          void v1ApiClient.fetchProfileV1(roleScope, { lang: resolvedLang });
         }
       });
       return nextVal;
     });
-  }, [isAr, isLoggedIn]);
+  }, [resolvedLang, isLoggedIn]);
 
   const handleToggleLogin = useCallback(() => {
     setIsLoggedIn((prev) => {
@@ -316,9 +293,6 @@ export function useSupporterProfileState({ isAr }: UseSupporterProfileStateParam
     governanceAuthService.clearGovernanceSession('CELEBRITY');
   }, []);
 
-  const [mediaFieldErrors, setMediaFieldErrors] = useState<Record<string, string>>({});
-  const [mediaFormError, setMediaFormError] = useState<string | null>(null);
-
   const clearMediaValidationErrors = useCallback(() => {
     setMediaFieldErrors({});
     setMediaFormError(null);
@@ -326,16 +300,14 @@ export function useSupporterProfileState({ isAr }: UseSupporterProfileStateParam
 
   const saveSupporterMediaProfile = useCallback(
     (draft: SupporterProfileData): { success: boolean; profile?: SupporterProfileData } => {
+      const s = getBundle3bSupporter(resolvedLang);
       const validation = validateSupporterMediaProfile(
         draft as unknown as Record<string, unknown>,
-        isAr
+        resolvedLang === 'ar'
       );
       if (!validation.success || !validation.data) {
         setMediaFieldErrors(validation.fieldErrors);
-        setMediaFormError(
-          validation.firstError ||
-            (isAr ? 'يرجى التحقق من الحقول المدخلة قبل الحفظ.' : 'Please check the highlighted fields.')
-        );
+        setMediaFormError(validation.firstError || s.hkMediaValidationFallback);
         return { success: false };
       }
 
@@ -360,21 +332,7 @@ export function useSupporterProfileState({ isAr }: UseSupporterProfileStateParam
 
       setSupporterProfile(nextProfile);
       mergeSupporterProfileOnDisk({
-        name: nextProfile.name,
-        email: nextProfile.email,
-        titleRole: nextProfile.titleRole,
-        avatar: nextProfile.avatar,
-        publicChannelName: nextProfile.publicChannelName,
-        platform: nextProfile.platform,
-        contentCategory: nextProfile.contentCategory,
-        introVideoUrl: nextProfile.introVideoUrl,
-        videoUrl: nextProfile.videoUrl,
-        mainRegion: nextProfile.mainRegion,
-        targetTerritory: nextProfile.targetTerritory,
-        statement: nextProfile.statement,
-        country: nextProfile.country,
-        supporterCategory: nextProfile.supporterCategory,
-        sponsoredPublisherIds: nextProfile.sponsoredPublisherIds,
+        ...buildSupporterDiskPatch(nextProfile),
         updatedAt: new Date().toISOString(),
       });
 
@@ -383,16 +341,12 @@ export function useSupporterProfileState({ isAr }: UseSupporterProfileStateParam
         .syncProfileV1(roleScope, nextProfile as unknown as Record<string, unknown>, {
           mode: 'full_media',
           isGhostMode,
-          lang: isAr ? 'ar' : 'en',
+          lang: resolvedLang,
         })
         .then((res) => {
           if (res.conflict) {
-            setMediaFormError(
-              isAr
-                ? 'تعارض إصدار (ETag 412): تم تعديل الملف من جلسة أخرى. يرجى إعادة المراجعة والحفظ.'
-                : 'Version conflict (ETag 412): profile modified elsewhere. Refreshing latest version.'
-            );
-            void v1ApiClient.fetchProfileV1(roleScope, { lang: isAr ? 'ar' : 'en' });
+            setMediaFormError(s.hkEtagMedia);
+            void v1ApiClient.fetchProfileV1(roleScope, { lang: resolvedLang });
           } else if (
             !res.success &&
             res.error &&
@@ -405,7 +359,7 @@ export function useSupporterProfileState({ isAr }: UseSupporterProfileStateParam
 
       return { success: true, profile: nextProfile };
     },
-    [isAr, isGhostMode, isLoggedIn, supporterProfile]
+    [resolvedLang, isGhostMode, isLoggedIn, supporterProfile]
   );
 
   return {

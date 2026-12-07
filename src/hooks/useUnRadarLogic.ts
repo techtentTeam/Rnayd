@@ -6,14 +6,17 @@ import {
   CrisisNatureType,
   UNAgencyCode,
   HumanitarianClusterType,
+  Language,
 } from '../types';
+import { resolveUiLang } from '../lib/i18n/bundles/bundle3a';
 import { formatIntelligenceBriefText } from '../services/unCrisisIntelligenceService';
 
 interface UseUnRadarLogicProps {
   alerts: UNAgencyAlert[];
   selectedCountry: string;
   selectedGeopoliticalRegion?: GeopoliticalRegionCode | 'ALL';
-  isAr: boolean;
+  lang?: Language;
+  isAr?: boolean;
   onApplyHotspotFilter: (params: {
     continent: ContinentCode;
     region: GeopoliticalRegionCode;
@@ -27,17 +30,18 @@ export const useUnRadarLogic = ({
   alerts,
   selectedCountry,
   selectedGeopoliticalRegion,
+  lang,
   isAr,
   onApplyHotspotFilter,
   onClose,
 }: UseUnRadarLogicProps) => {
+  const effectiveLang = resolveUiLang(lang, isAr);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedAgencyFilter, setSelectedAgencyFilter] = useState<UNAgencyCode | 'ALL'>('ALL');
   const [selectedClusterFilter, setSelectedClusterFilter] = useState<HumanitarianClusterType | 'ALL'>('ALL');
   const [copiedRefId, setCopiedRefId] = useState<string | null>(null);
   const [isCopiedAllReport, setIsCopiedAllReport] = useState(false);
 
-  // Agency Alert Counts calculation - Protocol 88
   const agencyCounts = useMemo(() => {
     const counts: Record<string, number> = {};
     alerts.forEach((alert) => {
@@ -46,7 +50,6 @@ export const useUnRadarLogic = ({
     return counts;
   }, [alerts]);
 
-  // Cluster Alert Counts calculation - Protocol 88
   const clusterCounts = useMemo(() => {
     const counts: Record<string, number> = {};
     alerts.forEach((alert) => {
@@ -57,11 +60,9 @@ export const useUnRadarLogic = ({
     return counts;
   }, [alerts]);
 
-  // Contextually sorted & filtered alerts with full-text search - Protocol 88
   const processedAlerts = useMemo(() => {
     let result = [...alerts];
 
-    // 1. Text Search query filter
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase().trim();
       result = result.filter(
@@ -77,17 +78,14 @@ export const useUnRadarLogic = ({
       );
     }
 
-    // 2. Filter by Agency
     if (selectedAgencyFilter !== 'ALL') {
       result = result.filter((a) => a.agency === selectedAgencyFilter);
     }
 
-    // 3. Filter by Cluster
     if (selectedClusterFilter !== 'ALL') {
       result = result.filter((a) => a.humanitarianCluster === selectedClusterFilter);
     }
 
-    // 4. Contextual Geographic Sorting: prioritize current selected country / region / continent
     result.sort((a, b) => {
       const aMatchesCountry = selectedCountry && selectedCountry !== 'ALL' && a.countryName.includes(selectedCountry);
       const bMatchesCountry = selectedCountry && selectedCountry !== 'ALL' && b.countryName.includes(selectedCountry);
@@ -105,7 +103,6 @@ export const useUnRadarLogic = ({
       if (aMatchesRegion && !bMatchesRegion) return -1;
       if (!aMatchesRegion && bMatchesRegion) return 1;
 
-      // Otherwise sort by urgency boost
       return (b.aiUrgencyWeightBoost || 1) - (a.aiUrgencyWeightBoost || 1);
     });
 
@@ -147,13 +144,13 @@ export const useUnRadarLogic = ({
   );
 
   const handleCopyFullReport = useCallback(() => {
-    const fullText = formatIntelligenceBriefText(processedAlerts, isAr);
+    const fullText = formatIntelligenceBriefText(processedAlerts, effectiveLang);
     navigator.clipboard.writeText(fullText);
     setIsCopiedAllReport(true);
     setTimeout(() => {
       setIsCopiedAllReport(false);
     }, 2500);
-  }, [isAr, processedAlerts]);
+  }, [effectiveLang, processedAlerts]);
 
   const handleResetFilters = useCallback(() => {
     setSearchQuery('');

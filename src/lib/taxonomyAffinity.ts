@@ -120,14 +120,14 @@ export function getAffinityBadgeData(affinity: TaxonomyEntityAffinity): {
       return {
         labelAr: 'صانع فردي',
         labelEn: 'Creator Solo',
-        badgeClass: 'bg-sky-950/80 text-sky-300 border-sky-600/40',
+        badgeClass: 'bg-sky-50 text-sky-800 border-sky-200 dark:bg-sky-950/80 dark:text-sky-300 dark:border-sky-600/40',
         iconName: 'User',
       };
     case 'COLLECTIVE_ONLY':
       return {
         labelAr: 'مبادرة جماعية',
         labelEn: 'Collective Initiative',
-        badgeClass: 'bg-emerald-950/80 text-emerald-300 border-emerald-600/40',
+        badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/80 dark:text-emerald-300 dark:border-emerald-600/40',
         iconName: 'Users',
       };
     case 'HYBRID_COMMON':
@@ -135,7 +135,7 @@ export function getAffinityBadgeData(affinity: TaxonomyEntityAffinity): {
       return {
         labelAr: 'مشترك (أفراد ومبادرات)',
         labelEn: 'Hybrid Common',
-        badgeClass: 'bg-purple-950/80 text-purple-300 border-purple-600/40',
+        badgeClass: 'bg-purple-50 text-purple-800 border-purple-200 dark:bg-purple-950/80 dark:text-purple-300 dark:border-purple-600/40',
         iconName: 'Sparkles',
       };
   }

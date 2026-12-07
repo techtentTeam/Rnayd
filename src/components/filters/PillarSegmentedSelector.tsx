@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react'
 import { Globe, HeartHandshake, HelpCircle, User, X } from 'lucide-react';
 
 import { PublisherEntityType, VolunteerWorkDomain, IndividualContentDomain, Language } from '../../types';
+import { isRTL, translations } from '../../lib/i18n';
 
 interface PillarSegmentedSelectorProps {
   lang: Language;
@@ -24,11 +25,11 @@ export const PillarSegmentedSelector: React.FC<PillarSegmentedSelectorProps> = R
   selectedContentDomain = 'ALL',
   onSelectContentDomain,
 }) => {
-  const isAr = lang === 'ar';
+  const t = translations[lang] || translations.ar;
+  const rtl = isRTL(lang);
   const [activeHelp, setActiveHelp] = useState<ActiveExplanation>(null);
   const helpRef = useRef<HTMLDivElement>(null);
 
-  // Close popup when clicking outside
   useEffect(() => {
     if (!activeHelp) return;
     const handleClickOutside = (event: MouseEvent) => {
@@ -72,45 +73,38 @@ export const PillarSegmentedSelector: React.FC<PillarSegmentedSelectorProps> = R
     { title: string; desc: string; icon: React.ReactNode; colorClass: string }
   >>(() => ({
     ALL: {
-      title: isAr ? 'كافة القطاعات (الشقّان معاً)' : 'All Sectors (Both Pillars)',
-      desc: isAr
-        ? 'استعراض شامل لجميع الأفراد الميدانيين وصناع المحتوى والمبادرات الجماعية التطوعية.'
-        : 'Comprehensive view of all individual creators and collective volunteer teams.',
-      icon: <Globe className="w-4 h-4 text-emerald-400" />,
-      colorClass: 'border-emerald-500/40 text-emerald-300',
+      title: t.pillarAllTitle,
+      desc: t.pillarAllDesc,
+      icon: <Globe className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />,
+      colorClass: 'border-emerald-300 text-emerald-800 dark:border-emerald-500/40 dark:text-emerald-300',
     },
     INDIVIDUAL_CREATOR: {
-      title: isAr ? 'الشق 1: الأفراد وصنّاع المحتوى' : 'Pillar 1: Individual Creators',
-      desc: isAr
-        ? 'دعم محتوى الأفراد (يوميات، ترفيه، تثقيف، ألعاب، فنون ورسم، تقنية، طبخ، رياضة، بودكاست).'
-        : 'Support individual creators (vlogs, entertainment, education, gaming, arts, tech, cooking, sports, podcast).',
-      icon: <User className="w-4 h-4 text-sky-400" />,
-      colorClass: 'border-sky-500/40 text-sky-300',
+      title: t.pillarIndTitle,
+      desc: t.pillarIndDesc,
+      icon: <User className="w-4 h-4 text-sky-600 dark:text-sky-400" />,
+      colorClass: 'border-sky-300 text-sky-800 dark:border-sky-500/40 dark:text-sky-300',
     },
     COLLECTIVE_VOLUNTEER_INITIATIVE: {
-      title: isAr ? 'الشق 2: المبادرات الجماعية (غير ربحية)' : 'Pillar 2: Collective Initiatives',
-      desc: isAr
-        ? 'فرق ومطابخ تكافلية وحفر آبار ومراكز إسعاف وإيواء لتبني المشاهير والداعمين وخدمة الإنسانية.'
-        : 'Non-profit volunteer teams for celebrity/supporter adoption in kitchens, wells, rescue, shelter.',
-      icon: <HeartHandshake className="w-4 h-4 text-amber-400" />,
-      colorClass: 'border-amber-500/40 text-amber-300',
+      title: t.pillarColTitle,
+      desc: t.pillarColDesc,
+      icon: <HeartHandshake className="w-4 h-4 text-amber-600 dark:text-amber-400" />,
+      colorClass: 'border-amber-300 text-amber-800 dark:border-amber-500/40 dark:text-amber-300',
     },
-  }), [isAr]);
+  }), [t]);
 
   return (
     <div
       id="pillar-segmented-selector-container"
-      className="relative bg-slate-950/95 border border-slate-800/90 p-1 sm:p-1.5 rounded-xl sm:rounded-2xl shadow-inner transition-all duration-200 w-full"
+      className="relative bg-[#F4EFE6] dark:bg-slate-950/95 border border-stone-200 dark:border-slate-800/90 p-1 sm:p-1.5 rounded-xl sm:rounded-2xl shadow-inner transition-all duration-200 w-full"
       ref={helpRef}
     >
-      {/* 3 Buttons in a Single Row (Horizontal Alignment on Mobile and Desktop) */}
       <div className="grid grid-cols-3 gap-1 sm:gap-1.5 w-full">
         {/* Option 1: ALL */}
         <div
           className={`relative px-1.5 sm:px-2 py-1 sm:py-1.5 rounded-lg sm:rounded-xl border transition-all duration-200 flex items-center justify-between gap-1 min-h-[44px] ${
             selectedEntityType === 'ALL'
-              ? 'bg-gradient-to-br from-emerald-950/90 via-slate-900 to-slate-900/90 border-emerald-500 shadow-[0_0_16px_rgba(16,185,129,0.25)] text-white'
-              : 'bg-slate-900/70 border-slate-800/90 text-slate-300 hover:text-white hover:bg-slate-800/80 hover:border-slate-700'
+              ? 'bg-white border-emerald-500 text-slate-900 shadow-sm dark:bg-gradient-to-br dark:from-emerald-950/90 dark:via-slate-900 dark:to-slate-900/90 dark:border-emerald-500 dark:text-white'
+              : 'bg-white/60 border-stone-200 text-slate-600 hover:text-slate-900 hover:bg-white hover:border-stone-300 dark:bg-slate-900/70 dark:border-slate-800/90 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-800/80 dark:hover:border-slate-700'
           }`}
         >
           <button
@@ -121,30 +115,29 @@ export const PillarSegmentedSelector: React.FC<PillarSegmentedSelectorProps> = R
           >
             <Globe
               className={`w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 transition-colors ${
-                selectedEntityType === 'ALL' ? 'text-emerald-400' : 'text-slate-400'
+                selectedEntityType === 'ALL' ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500 dark:text-slate-400'
               }`}
             />
             <span
               className={`text-[11px] sm:text-xs md:text-sm font-bold truncate ${
-                selectedEntityType === 'ALL' ? 'text-emerald-300 font-extrabold' : 'text-slate-200'
+                selectedEntityType === 'ALL' ? 'text-emerald-800 dark:text-emerald-300 font-extrabold' : 'text-slate-700 dark:text-slate-200'
               }`}
             >
-              {isAr ? 'كافة القطاعات' : 'All Sectors'}
+              {t.pillarAllShort}
             </span>
           </button>
 
-          {/* Help Question Mark Button */}
           <button
             type="button"
-            aria-label={isAr ? 'شرح خيار كافة القطاعات' : 'Explain All Sectors'}
+            aria-label={t.pillarAllHelpAria}
             aria-expanded={activeHelp === 'ALL'}
             onClick={(e) => handleToggleHelp('ALL', e)}
             className={`p-0.5 sm:p-1 rounded-full border shrink-0 transition-colors cursor-pointer focus:outline-none ${
               activeHelp === 'ALL'
-                ? 'bg-emerald-500 text-slate-950 border-emerald-400 shadow-[0_0_8px_rgba(16,185,129,0.5)]'
-                : 'bg-slate-800/80 border-slate-700/80 text-slate-400 hover:text-emerald-300 hover:border-emerald-500/50'
+                ? 'bg-[#7030A0] text-white border-[#7030A0] dark:border-[#8A44BE] shadow-sm'
+                : 'bg-[#70AD47] border-[#5E9639]/60 text-slate-950 hover:bg-[#5E9639] dark:border-[#7FBC56]/50 dark:hover:bg-[#7FBC56]'
             }`}
-            title={isAr ? 'انقر لعرض الشرح' : 'Click to explain'}
+            title={t.pillarExplainTooltip}
           >
             <HelpCircle className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
           </button>
@@ -154,8 +147,8 @@ export const PillarSegmentedSelector: React.FC<PillarSegmentedSelectorProps> = R
         <div
           className={`relative px-1.5 sm:px-2 py-1 sm:py-1.5 rounded-lg sm:rounded-xl border transition-all duration-200 flex items-center justify-between gap-1 min-h-[44px] ${
             selectedEntityType === 'INDIVIDUAL_CREATOR'
-              ? 'bg-gradient-to-br from-sky-950/90 via-slate-900 to-slate-900/90 border-sky-500 shadow-[0_0_16px_rgba(14,165,233,0.28)] text-white'
-              : 'bg-slate-900/70 border-slate-800/90 text-slate-300 hover:text-white hover:bg-slate-800/80 hover:border-slate-700'
+              ? 'bg-white border-sky-500 text-slate-900 shadow-sm dark:bg-gradient-to-br dark:from-sky-950/90 dark:via-slate-900 dark:to-slate-900/90 dark:border-sky-500 dark:text-white'
+              : 'bg-white/60 border-stone-200 text-slate-600 hover:text-slate-900 hover:bg-white hover:border-stone-300 dark:bg-slate-900/70 dark:border-slate-800/90 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-800/80 dark:hover:border-slate-700'
           }`}
         >
           <button
@@ -166,30 +159,29 @@ export const PillarSegmentedSelector: React.FC<PillarSegmentedSelectorProps> = R
           >
             <User
               className={`w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 transition-colors ${
-                selectedEntityType === 'INDIVIDUAL_CREATOR' ? 'text-sky-400' : 'text-slate-400'
+                selectedEntityType === 'INDIVIDUAL_CREATOR' ? 'text-sky-600 dark:text-sky-400' : 'text-slate-500 dark:text-slate-400'
               }`}
             />
             <span
               className={`text-[11px] sm:text-xs md:text-sm font-bold truncate ${
-                selectedEntityType === 'INDIVIDUAL_CREATOR' ? 'text-sky-300 font-extrabold' : 'text-slate-200'
+                selectedEntityType === 'INDIVIDUAL_CREATOR' ? 'text-sky-800 dark:text-sky-300 font-extrabold' : 'text-slate-700 dark:text-slate-200'
               }`}
             >
-              {isAr ? 'صنّاع المحتوى' : 'Creators'}
+              {t.pillarIndShort}
             </span>
           </button>
 
-          {/* Help Question Mark Button */}
           <button
             type="button"
-            aria-label={isAr ? 'شرح شق صناع المحتوى والأفراد' : 'Explain Individual Creators'}
+            aria-label={t.pillarIndHelpAria}
             aria-expanded={activeHelp === 'INDIVIDUAL_CREATOR'}
             onClick={(e) => handleToggleHelp('INDIVIDUAL_CREATOR', e)}
             className={`p-0.5 sm:p-1 rounded-full border shrink-0 transition-colors cursor-pointer focus:outline-none ${
               activeHelp === 'INDIVIDUAL_CREATOR'
-                ? 'bg-sky-500 text-slate-950 border-sky-400 shadow-[0_0_8px_rgba(14,165,233,0.5)]'
-                : 'bg-slate-800/80 border-slate-700/80 text-slate-400 hover:text-sky-300 hover:border-sky-500/50'
+                ? 'bg-sky-600 text-white border-sky-500 dark:bg-sky-500 dark:text-slate-950 dark:border-sky-400 shadow-sm'
+                : 'bg-[#70AD47] border-[#5E9639]/60 text-slate-950 hover:bg-[#5E9639] dark:border-[#7FBC56]/50 dark:hover:bg-[#7FBC56]'
             }`}
-            title={isAr ? 'انقر لعرض الشرح' : 'Click to explain'}
+            title={t.pillarExplainTooltip}
           >
             <HelpCircle className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
           </button>
@@ -199,8 +191,8 @@ export const PillarSegmentedSelector: React.FC<PillarSegmentedSelectorProps> = R
         <div
           className={`relative px-1.5 sm:px-2 py-1 sm:py-1.5 rounded-lg sm:rounded-xl border transition-all duration-200 flex items-center justify-between gap-1 min-h-[44px] ${
             selectedEntityType === 'COLLECTIVE_VOLUNTEER_INITIATIVE'
-              ? 'bg-gradient-to-br from-amber-950/90 via-slate-900 to-slate-900/90 border-amber-500 shadow-[0_0_16px_rgba(245,158,11,0.28)] text-white'
-              : 'bg-slate-900/70 border-slate-800/90 text-slate-300 hover:text-white hover:bg-slate-800/80 hover:border-slate-700'
+              ? 'bg-white border-amber-500 text-slate-900 shadow-sm dark:bg-gradient-to-br dark:from-amber-950/90 dark:via-slate-900 dark:to-slate-900/90 dark:border-amber-500 dark:text-white'
+              : 'bg-white/60 border-stone-200 text-slate-600 hover:text-slate-900 hover:bg-white hover:border-stone-300 dark:bg-slate-900/70 dark:border-slate-800/90 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-800/80 dark:hover:border-slate-700'
           }`}
         >
           <button
@@ -211,32 +203,31 @@ export const PillarSegmentedSelector: React.FC<PillarSegmentedSelectorProps> = R
           >
             <HeartHandshake
               className={`w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 transition-colors ${
-                selectedEntityType === 'COLLECTIVE_VOLUNTEER_INITIATIVE' ? 'text-amber-400' : 'text-slate-400'
+                selectedEntityType === 'COLLECTIVE_VOLUNTEER_INITIATIVE' ? 'text-amber-600 dark:text-amber-400' : 'text-slate-500 dark:text-slate-400'
               }`}
             />
             <span
               className={`text-[11px] sm:text-xs md:text-sm font-bold truncate ${
                 selectedEntityType === 'COLLECTIVE_VOLUNTEER_INITIATIVE'
-                  ? 'text-amber-300 font-extrabold'
-                  : 'text-slate-200'
+                  ? 'text-amber-800 dark:text-amber-300 font-extrabold'
+                  : 'text-slate-700 dark:text-slate-200'
               }`}
             >
-              {isAr ? 'المبادرات والفرق' : 'Initiatives'}
+              {t.pillarColShort}
             </span>
           </button>
 
-          {/* Help Question Mark Button */}
           <button
             type="button"
-            aria-label={isAr ? 'شرح شق المبادرات الجماعية' : 'Explain Collective Initiatives'}
+            aria-label={t.pillarColHelpAria}
             aria-expanded={activeHelp === 'COLLECTIVE_VOLUNTEER_INITIATIVE'}
             onClick={(e) => handleToggleHelp('COLLECTIVE_VOLUNTEER_INITIATIVE', e)}
             className={`p-0.5 sm:p-1 rounded-full border shrink-0 transition-colors cursor-pointer focus:outline-none ${
               activeHelp === 'COLLECTIVE_VOLUNTEER_INITIATIVE'
-                ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-[0_0_8px_rgba(245,158,11,0.5)]'
-                : 'bg-slate-800/80 border-slate-700/80 text-slate-400 hover:text-amber-300 hover:border-amber-500/50'
+                ? 'bg-amber-600 text-white border-amber-500 dark:bg-amber-500 dark:text-slate-950 dark:border-amber-400 shadow-sm'
+                : 'bg-[#70AD47] border-[#5E9639]/60 text-slate-950 hover:bg-[#5E9639] dark:border-[#7FBC56]/50 dark:hover:bg-[#7FBC56]'
             }`}
-            title={isAr ? 'انقر لعرض الشرح' : 'Click to explain'}
+            title={t.pillarExplainTooltip}
           >
             <HelpCircle className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
           </button>
@@ -247,9 +238,11 @@ export const PillarSegmentedSelector: React.FC<PillarSegmentedSelectorProps> = R
       {activeHelp && (
         <div
           id="pillar-explanation-popover"
-          className="mt-2 p-3 rounded-xl bg-slate-900 border border-slate-700/80 shadow-2xl backdrop-blur-xl animate-fadeIn text-right"
+          className={`mt-2 p-3 rounded-xl bg-white dark:bg-slate-900 border border-stone-200 dark:border-slate-700/80 shadow-xl dark:shadow-2xl backdrop-blur-xl animate-fadeIn ${
+            rtl ? 'text-right' : 'text-left'
+          }`}
         >
-          <div className="flex items-center justify-between gap-2 pb-1.5 mb-1.5 border-b border-slate-800">
+          <div className="flex items-center justify-between gap-2 pb-1.5 mb-1.5 border-b border-stone-200 dark:border-slate-800">
             <div className="flex items-center gap-1.5 text-xs font-bold">
               {explanations[activeHelp].icon}
               <span className={explanations[activeHelp].colorClass}>
@@ -259,13 +252,13 @@ export const PillarSegmentedSelector: React.FC<PillarSegmentedSelectorProps> = R
             <button
               type="button"
               onClick={handleCloseHelp}
-              className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors focus:outline-none"
-              aria-label={isAr ? 'إغلاق الشرح' : 'Close explanation'}
+              className="p-1 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-stone-100 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800 transition-colors focus:outline-none"
+              aria-label={t.pillarCloseExplainAria}
             >
               <X className="w-3.5 h-3.5" />
             </button>
           </div>
-          <p className="text-slate-300 text-xs leading-relaxed font-normal">
+          <p className="text-slate-600 dark:text-slate-300 text-xs leading-relaxed font-normal">
             {explanations[activeHelp].desc}
           </p>
         </div>

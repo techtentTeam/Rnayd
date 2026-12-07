@@ -1,5 +1,10 @@
-import { useState, useCallback } from 'react';
-import { COVENANT_ARTICLES } from '../components/covenant/covenantData';
+import { useState, useCallback, useMemo } from 'react';
+import type { Language } from '../types';
+import { resolveUiLang } from '../lib/i18n/bundles/bundle3a';
+import {
+  getBundle3cOps,
+  getLocalizedCovenantArticles,
+} from '../lib/i18n/bundles/bundle3c/opsResolvers';
 
 export interface CelebrityCovenantData {
   sponsorName: string;
@@ -13,11 +18,20 @@ export interface CelebrityCovenantData {
 }
 
 interface UseCelebrityCovenantOptions {
-  isAr: boolean;
+  lang?: Language;
+  isAr?: boolean;
   onAcceptCovenant?: (data: CelebrityCovenantData) => void;
 }
 
-export function useCelebrityCovenant({ isAr, onAcceptCovenant }: UseCelebrityCovenantOptions) {
+export function useCelebrityCovenant({
+  lang,
+  isAr,
+  onAcceptCovenant,
+}: UseCelebrityCovenantOptions) {
+  const effectiveLang = resolveUiLang(lang, isAr);
+  const o = useMemo(() => getBundle3cOps(effectiveLang), [effectiveLang]);
+  const articles = useMemo(() => getLocalizedCovenantArticles(effectiveLang), [effectiveLang]);
+
   const [acceptedArticles, setAcceptedArticles] = useState<Record<string, boolean>>({
     'art-1': true,
     'art-2': true,
@@ -29,7 +43,7 @@ export function useCelebrityCovenant({ isAr, onAcceptCovenant }: UseCelebrityCov
 
   const [sponsorType, setSponsorType] = useState<'PUBLIC_CELEBRITY' | 'PHANTOM_SOVEREIGN'>('PUBLIC_CELEBRITY');
   const [sponsorName, setSponsorName] = useState('');
-  const [pseudonym, setPseudonym] = useState('كفيل سيادي مجهول');
+  const [pseudonym, setPseudonym] = useState(() => getBundle3cOps(effectiveLang).covDefaultPseudonym);
   const [organization, setOrganization] = useState('');
   const [selectedSpecialties, setSelectedSpecialties] = useState<string[]>([
     'إغاثة وأزمات حادة',
@@ -40,7 +54,10 @@ export function useCelebrityCovenant({ isAr, onAcceptCovenant }: UseCelebrityCov
   const [isCompleted, setIsCompleted] = useState(false);
   const [signatureHash, setSignatureHash] = useState('');
 
-  const allArticlesAccepted = COVENANT_ARTICLES.every((art) => acceptedArticles[art.id]);
+  const allArticlesAccepted = useMemo(
+    () => articles.every((art) => acceptedArticles[art.id]),
+    [articles, acceptedArticles]
+  );
 
   const toggleArticle = useCallback((id: string) => {
     setAcceptedArticles((prev) => ({
@@ -64,10 +81,14 @@ export function useCelebrityCovenant({ isAr, onAcceptCovenant }: UseCelebrityCov
       const generatedHash = `SOV-COV-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).substring(2, 7).toUpperCase()}`;
       setSignatureHash(generatedHash);
 
+      const resolvedPseudonym = pseudonym || o.covDefaultPseudonym;
       const covenantPayload: CelebrityCovenantData = {
-        sponsorName: sponsorType === 'PUBLIC_CELEBRITY' ? (sponsorName || (isAr ? 'كفيل مؤثر' : 'Celebrity Sponsor')) : pseudonym,
+        sponsorName:
+          sponsorType === 'PUBLIC_CELEBRITY'
+            ? sponsorName || o.covDefaultSponsorName
+            : resolvedPseudonym,
         sponsorType,
-        pseudonym: sponsorType === 'PHANTOM_SOVEREIGN' ? pseudonym : undefined,
+        pseudonym: sponsorType === 'PHANTOM_SOVEREIGN' ? resolvedPseudonym : undefined,
         organization: organization || undefined,
         specialties: selectedSpecialties,
         articlesAccepted: acceptedArticles,
@@ -95,7 +116,8 @@ export function useCelebrityCovenant({ isAr, onAcceptCovenant }: UseCelebrityCov
       allArticlesAccepted,
       sponsorType,
       sponsorName,
-      isAr,
+      o.covDefaultSponsorName,
+      o.covDefaultPseudonym,
       pseudonym,
       organization,
       selectedSpecialties,

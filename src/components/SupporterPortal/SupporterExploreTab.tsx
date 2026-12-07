@@ -12,6 +12,8 @@ import {
 import { SupporterProfileData } from './supporterMockData';
 import { SupporterExploreFilterPanel } from './SupporterExploreFilterPanel';
 import { UnifiedPublisherCard } from '../UnifiedPublisherCard';
+import { getBundle3bSupporter } from '../../lib/i18n/bundles/bundle3b';
+import { formatI18nTemplate, getTimeLocaleForLang, resolveUiLang } from '../../lib/i18n/bundles/bundle3a';
 
 interface SupporterExploreTabProps {
   isAr: boolean;
@@ -86,6 +88,10 @@ export const SupporterExploreTab: React.FC<SupporterExploreTabProps> = React.mem
     resetFilters,
   } = filterState;
 
+  const resolvedLang = resolveUiLang(lang, isAr);
+  const s = getBundle3bSupporter(resolvedLang);
+  const numLocale = getTimeLocaleForLang(resolvedLang);
+
   const handleReset = React.useCallback(() => {
     if (resetFilters) {
       resetFilters();
@@ -125,8 +131,8 @@ export const SupporterExploreTab: React.FC<SupporterExploreTabProps> = React.mem
     <div className="space-y-3 sm:space-y-4" id="supporter-explore-tab-container">
       {/* 1. Dedicated Search & Multi-Axis Filtering Cockpit */}
       <SupporterExploreFilterPanel
-        isAr={isAr}
-        lang={lang}
+        isAr={resolvedLang === 'ar'}
+        lang={resolvedLang}
         searchQuery={searchQuery}
         setSearchQuery={setSearchQuery}
         selectedCategory={selectedCategory}
@@ -157,19 +163,17 @@ export const SupporterExploreTab: React.FC<SupporterExploreTabProps> = React.mem
       {/* 2. Section Heading Strip */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 px-0.5 pt-0.5">
         <div>
-          <h3 className="text-sm sm:text-base font-black text-white">
-            {isAr ? 'دليل القنوات الميدانية المتاحة للتبني' : 'Field Channels Directory for Adoption'}
+          <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
+            {s.exTitle}
           </h3>
-          <p className="text-[11px] sm:text-xs text-slate-400">
-            {isAr
-              ? 'تصفح القنوات المصنفة وفق معيار العدالة وحدد خيارات الكفالة أو التوجيه المباشر.'
-              : 'Browse ranked field channels and select channels for sponsorship or outbound support.'}
+          <p className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-400">
+            {s.exDesc}
           </p>
         </div>
-        <span className="text-xs font-bold text-slate-300 font-mono tabular-nums shrink-0">
-          {isAr
-            ? `${processedPublishers.length.toLocaleString()} قناة مطابقة`
-            : `${processedPublishers.length.toLocaleString()} matching channels`}
+        <span className="text-xs font-bold text-slate-700 dark:text-slate-300 font-mono tabular-nums shrink-0">
+          {formatI18nTemplate(s.exMatchingTpl, {
+            count: processedPublishers.length.toLocaleString(numLocale),
+          })}
         </span>
       </div>
 
@@ -183,8 +187,8 @@ export const SupporterExploreTab: React.FC<SupporterExploreTabProps> = React.mem
               key={publisher.id}
               publisher={publisher}
               variant="supporter-explore"
-              isAr={isAr}
-              lang={lang}
+              isAr={resolvedLang === 'ar'}
+              lang={resolvedLang}
               isAdopted={isAdopted}
               onToggleSponsorship={onToggleSponsorship}
               onSelectOutboundPublisher={onSelectOutboundPublisher}

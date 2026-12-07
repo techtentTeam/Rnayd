@@ -113,17 +113,17 @@ export const AuditSectorCharts: React.FC<AuditSectorChartsProps> = React.memo(({
   }, [timeRangeFilteredLogs, publishers]);
 
   return (
-    <div className="bg-slate-950/80 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4 shadow-inner">
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-b border-slate-800/80 pb-3">
+    <div className="bg-[#FAF8F4] dark:bg-slate-950/80 border border-stone-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4 shadow-inner">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-b border-stone-200 dark:border-slate-800/80 pb-3">
         <div className="space-y-0.5">
-          <h4 className="text-sm font-bold text-white flex items-center gap-2">
-            <BarChart2 className="w-4 h-4 text-amber-400" />
+          <h4 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <BarChart2 className="w-4 h-4 text-amber-600 dark:text-amber-400" />
             <span>توزيع سجلات وأنشطة القطاعات السيادية (Recharts Sector Analytics)</span>
-            <span className="text-[10px] bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 px-2 py-0.5 rounded-full font-mono">
+            <span className="text-[10px] bg-indigo-100 dark:bg-indigo-500/20 text-indigo-800 dark:text-indigo-300 border border-indigo-300 dark:border-indigo-500/30 px-2 py-0.5 rounded-full font-mono">
               {auditTimeRange === 'ALL' ? 'كافة الأوقات' : auditTimeRange === 'TODAY' ? 'آخر 24 ساعة' : auditTimeRange === 'WEEK' ? 'آخر 7 أيام' : 'آخر 30 يوماً'}
             </span>
           </h4>
-          <p className="text-[11px] text-slate-400">
+          <p className="text-[11px] text-slate-600 dark:text-slate-400">
             رسم بياني مباشر برصد توزيع السجلات التكافلية لقطاعات (الياسمين 🌸، دلال 🌱، رائدة 🚀) خلال الفترة الزمنية المحددة.
           </p>
         </div>
@@ -131,7 +131,7 @@ export const AuditSectorCharts: React.FC<AuditSectorChartsProps> = React.memo(({
         <button
           type="button"
           onClick={() => setShowSectorChart(!showSectorChart)}
-          className="text-xs text-amber-400 hover:text-amber-300 flex items-center gap-1 bg-amber-500/10 px-2.5 py-1 rounded-lg border border-amber-500/20 transition font-bold shrink-0 cursor-pointer"
+          className="text-xs text-amber-800 dark:text-amber-400 hover:text-amber-900 dark:hover:text-amber-300 flex items-center gap-1 bg-amber-100 dark:bg-amber-500/10 px-2.5 py-1 rounded-lg border border-amber-300 dark:border-amber-500/20 transition font-bold shrink-0 cursor-pointer"
         >
           <TrendingUp className="w-3.5 h-3.5" />
           <span>{showSectorChart ? 'إخفاء الرسم البياني' : 'إظهار الرسم البياني'}</span>
@@ -140,10 +140,10 @@ export const AuditSectorCharts: React.FC<AuditSectorChartsProps> = React.memo(({
 
       {showSectorChart && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 pt-1">
-          <div className="bg-slate-900/90 p-4 rounded-xl border border-slate-800/90 space-y-3">
-            <div className="flex items-center justify-between text-xs font-bold text-slate-300 border-b border-slate-800/60 pb-2">
+          <div className="bg-white dark:bg-slate-900/90 p-4 rounded-xl border border-stone-200 dark:border-slate-800/90 space-y-3">
+            <div className="flex items-center justify-between text-xs font-bold text-slate-700 dark:text-slate-300 border-b border-stone-200 dark:border-slate-800/60 pb-2">
               <span className="flex items-center gap-1.5">
-                <BarChart2 className="w-3.5 h-3.5 text-indigo-400" />
+                <BarChart2 className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
                 <span>نشاط القطاعات حسب التسلسل الزمني</span>
               </span>
               <span className="text-[10px] text-slate-500 font-mono">سجلات الحوكمة</span>
@@ -152,18 +152,18 @@ export const AuditSectorCharts: React.FC<AuditSectorChartsProps> = React.memo(({
             <div className="h-52 w-full pt-2">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={timeSeriesBarData} margin={{ top: 10, right: 10, left: -25, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#334155" opacity={0.3} />
-                  <XAxis dataKey="date" stroke="#94a3b8" fontSize={10} tickLine={false} />
-                  <YAxis stroke="#94a3b8" fontSize={10} tickLine={false} allowDecimals={false} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(148, 163, 184, 0.25)" />
+                  <XAxis dataKey="date" stroke="#64748b" fontSize={10} tickLine={false} />
+                  <YAxis stroke="#64748b" fontSize={10} tickLine={false} allowDecimals={false} />
                   <Tooltip
                     contentStyle={{
-                      backgroundColor: '#0f172a',
-                      borderColor: '#334155',
+                      backgroundColor: 'var(--noor-surface)',
+                      borderColor: 'var(--noor-border)',
                       borderRadius: '0.75rem',
-                      color: '#f8fafc',
+                      color: 'var(--noor-text)',
                       fontSize: '11px',
                       direction: 'rtl',
-                      boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.5)',
+                      boxShadow: '0 10px 15px -3px rgba(15, 23, 42, 0.12)',
                     }}
                   />
                   <Legend wrapperStyle={{ fontSize: '10px', paddingTop: '6px' }} />
@@ -175,13 +175,13 @@ export const AuditSectorCharts: React.FC<AuditSectorChartsProps> = React.memo(({
             </div>
           </div>
 
-          <div className="bg-slate-900/90 p-4 rounded-xl border border-slate-800/90 space-y-3 flex flex-col justify-between">
-            <div className="flex items-center justify-between text-xs font-bold text-slate-300 border-b border-slate-800/60 pb-2">
+          <div className="bg-white dark:bg-slate-900/90 p-4 rounded-xl border border-stone-200 dark:border-slate-800/90 space-y-3 flex flex-col justify-between">
+            <div className="flex items-center justify-between text-xs font-bold text-slate-700 dark:text-slate-300 border-b border-stone-200 dark:border-slate-800/60 pb-2">
               <span className="flex items-center gap-1.5">
-                <PieChartIcon className="w-3.5 h-3.5 text-emerald-400" />
+                <PieChartIcon className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                 <span>نسبة توزيع السجلات بين القطاعات الثلاثة</span>
               </span>
-              <span className="text-[10px] text-emerald-400 font-mono">إجمالي: {totalSectorRecords} سجل</span>
+              <span className="text-[10px] text-emerald-700 dark:text-emerald-400 font-mono">إجمالي: {totalSectorRecords} سجل</span>
             </div>
 
             <div className="h-40 w-full flex items-center justify-center">
@@ -203,12 +203,13 @@ export const AuditSectorCharts: React.FC<AuditSectorChartsProps> = React.memo(({
                   </Pie>
                   <Tooltip
                     contentStyle={{
-                      backgroundColor: '#0f172a',
-                      borderColor: '#334155',
+                      backgroundColor: 'var(--noor-surface)',
+                      borderColor: 'var(--noor-border)',
                       borderRadius: '0.75rem',
-                      color: '#f8fafc',
+                      color: 'var(--noor-text)',
                       fontSize: '11px',
                       direction: 'rtl',
+                      boxShadow: '0 10px 15px -3px rgba(15, 23, 42, 0.12)',
                     }}
                   />
                 </PieChart>
@@ -217,8 +218,8 @@ export const AuditSectorCharts: React.FC<AuditSectorChartsProps> = React.memo(({
 
             <div className="grid grid-cols-3 gap-2 pt-1">
               {sectorPieData.map((s) => (
-                <div key={s.name} className="bg-slate-950 p-2 rounded-lg border border-slate-800/80 text-center space-y-0.5">
-                  <div className="text-[10px] font-bold text-slate-300 truncate" title={s.name}>
+                <div key={s.name} className="bg-[#FAF8F4] dark:bg-slate-950 p-2 rounded-lg border border-stone-200 dark:border-slate-800/80 text-center space-y-0.5">
+                  <div className="text-[10px] font-bold text-slate-700 dark:text-slate-300 truncate" title={s.name}>
                     {s.name}
                   </div>
                   <div className="text-xs font-black font-mono" style={{ color: s.color }}>

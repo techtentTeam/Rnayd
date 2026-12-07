@@ -1,24 +1,37 @@
 import { useMemo } from 'react';
+import { Language } from '../types';
+import { getBundle3cCore } from '../lib/i18n/bundles/bundle3c/coreResolvers';
 
-export function useSupporterBadges(totalDonatedMinutes: number, completedSessions: number, supportedChannelsCount: number, isAr: boolean) {
+export function useSupporterBadges(
+  totalDonatedMinutes: number,
+  completedSessions: number,
+  supportedChannelsCount: number,
+  langOrIsAr: Language | boolean = true
+) {
   return useMemo(() => {
-    const calculatedViews = totalDonatedMinutes * 12 + completedSessions * 30 + supportedChannelsCount * 15;
-    
-    let badgeTitle = isAr ? 'مستوى الإسهام: مستمر' : 'Time Impact: Active';
-    let badgeIcon = '⏱️';
-    
+    const resolvedLang: Language =
+      typeof langOrIsAr === 'boolean' ? (langOrIsAr ? 'ar' : 'en') : langOrIsAr;
+    const c = getBundle3cCore(resolvedLang);
+
+    const calculatedViews =
+      totalDonatedMinutes * 12 + completedSessions * 30 + supportedChannelsCount * 15;
+
+    let badgeTitle = c.swBadgeActive;
+    const badgeIcon = '⏱️';
+
     if (calculatedViews >= 10000) {
-      badgeTitle = isAr ? 'مستوى الإسهام: رائد تكافلي' : 'Time Impact: Pioneer';
-      badgeIcon = '⏱️';
+      badgeTitle = c.swBadgePioneer;
     } else if (calculatedViews >= 1000) {
-      badgeTitle = isAr ? 'مستوى الإسهام: قيادي' : 'Time Impact: Sustained';
-      badgeIcon = '⏱️';
+      badgeTitle = c.swBadgeSustained;
     } else if (calculatedViews >= 100) {
-      badgeTitle = isAr ? 'مستوى الإسهام: متقدم' : 'Time Impact: Advanced';
-      badgeIcon = '⏱️';
+      badgeTitle = c.swBadgeAdvanced;
     }
-    
-    const progressToNextBadge = Math.min(100, (calculatedViews / (calculatedViews >= 1000 ? 10000 : calculatedViews >= 100 ? 1000 : 100)) * 100);
+
+    const progressToNextBadge = Math.min(
+      100,
+      (calculatedViews / (calculatedViews >= 1000 ? 10000 : calculatedViews >= 100 ? 1000 : 100)) *
+        100
+    );
 
     return {
       calculatedViews,
@@ -26,5 +39,5 @@ export function useSupporterBadges(totalDonatedMinutes: number, completedSession
       badgeIcon,
       progressToNextBadge,
     };
-  }, [totalDonatedMinutes, completedSessions, supportedChannelsCount, isAr]);
+  }, [totalDonatedMinutes, completedSessions, supportedChannelsCount, langOrIsAr]);
 }

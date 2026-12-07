@@ -3,6 +3,8 @@ import { AlertTriangle, ChevronDown, Clock } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
 import { Language, Publisher } from '../types';
+import { isRTL } from '../lib/i18n';
+import { getBundle3cCore } from '../lib/i18n/bundles/bundle3c/coreResolvers';
 import { useSupportStopwatch } from '../hooks/useSupportStopwatch';
 import { useSupporterBadges } from '../hooks/useSupporterBadges';
 import { StopwatchGlobalAffinityBar } from './stopwatch/StopwatchGlobalAffinityBar';
@@ -34,7 +36,8 @@ export const SupportStopwatchWidget: React.FC<SupportStopwatchWidgetProps> = Rea
   onOpenPublisherLink,
   defaultOpen = false,
 }) => {
-  const isAr = lang === 'ar';
+  const rtl = isRTL(lang);
+  const c = getBundle3cCore(lang);
   const [isOpen, setIsOpen] = useState(defaultOpen);
   const toggleAccordion = useCallback(() => {
     setIsOpen((prev) => !prev);
@@ -60,7 +63,7 @@ export const SupportStopwatchWidget: React.FC<SupportStopwatchWidgetProps> = Rea
     totalDonatedMinutes,
     completedSessions,
     supportedChannelsCount,
-    isAr
+    lang
   );
 
   const [showPostSessionPrompt, setShowPostSessionPrompt] = useState(false);
@@ -98,7 +101,6 @@ export const SupportStopwatchWidget: React.FC<SupportStopwatchWidgetProps> = Rea
     }
   }, [restrictToSupportedOnly, selectedPublisher, supportedPublishers, handleSelectPublisher]);
 
-  // Affinity Filtered Pool (Respects User's Continent & Affinity)
   const affinityChannels = useMemo(() => {
     let pool = availableChannels;
     if (selectedContinent !== 'ALL') {
@@ -166,10 +168,10 @@ export const SupportStopwatchWidget: React.FC<SupportStopwatchWidgetProps> = Rea
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4 }}
-      className="bg-gradient-to-br from-slate-900 via-slate-920 to-slate-950 border border-emerald-500/30 hover:border-emerald-500/50 rounded-3xl shadow-2xl relative overflow-hidden text-right transition-all duration-300"
-      dir={isAr ? 'rtl' : 'ltr'}
+      className="bg-gradient-to-br from-white via-[#FAF8F4] to-emerald-50/50 dark:from-slate-900 dark:via-slate-900 dark:to-slate-950 border border-emerald-200 dark:border-emerald-500/30 hover:border-emerald-400 dark:hover:border-emerald-500/50 rounded-3xl shadow-md dark:shadow-2xl relative overflow-hidden text-start transition-all duration-300"
+      dir={rtl ? 'rtl' : 'ltr'}
     >
-      <div className="absolute top-0 right-0 w-64 h-64 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute top-0 end-0 w-64 h-64 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
 
       {/* Accordion Interactive Header */}
       <div
@@ -183,31 +185,29 @@ export const SupportStopwatchWidget: React.FC<SupportStopwatchWidgetProps> = Rea
             toggleAccordion();
           }
         }}
-        className="p-5 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 cursor-pointer hover:bg-slate-800/30 transition select-none relative z-10"
+        className="p-5 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 cursor-pointer hover:bg-emerald-50/40 dark:hover:bg-slate-800/30 transition select-none relative z-10"
       >
         <div className="flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0 shadow-inner">
-            <Clock className="w-5 h-5 text-emerald-400" />
+          <div className="w-11 h-11 rounded-2xl bg-emerald-100 dark:bg-emerald-500/15 border border-emerald-300 dark:border-emerald-500/30 flex items-center justify-center text-emerald-700 dark:text-emerald-400 shrink-0 shadow-inner">
+            <Clock className="w-5 h-5 text-emerald-700 dark:text-emerald-400" />
           </div>
           <div>
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 text-[11px] font-bold border border-emerald-500/30">
-                <Clock className="w-3.5 h-3.5 text-emerald-400" />
-                <span>{isAr ? 'مفهوم التبرع بالوقت بدل المال' : 'Donate Time Instead of Money'}</span>
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold border border-emerald-200 dark:border-emerald-500/30">
+                <Clock className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                <span>{c.swTagDonateTime}</span>
               </span>
               {isRunning && (
-                <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 animate-pulse">
+                <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-400/40 animate-pulse">
                   {formatTime(secondsLeft)}
                 </span>
               )}
             </div>
-            <h2 className="text-lg sm:text-xl font-black text-white tracking-tight pt-1">
-              {isAr ? 'مؤقت الدعم التكافلي (Donate Your Time)' : 'Humanitarian Support Stopwatch'}
+            <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white tracking-tight pt-1">
+              {c.swTitle}
             </h2>
-            <p className="text-xs text-slate-400 font-medium mt-0.5 line-clamp-1 max-w-2xl">
-              {isAr
-                ? 'تطوع بدقائق معدودة من وقتك لدعم صناع المحتوى الإنساني وتحويل المشاهدة إلى استقلالية وكرامة دون أي تبرع نقدي.'
-                : 'Pledge a few minutes of your screen time to watch and empower humanitarian creators without monetary donations.'}
+            <p className="text-xs text-slate-600 dark:text-slate-400 font-medium mt-0.5 line-clamp-1 max-w-2xl">
+              {c.swSubtitle}
             </p>
           </div>
         </div>
@@ -217,11 +217,11 @@ export const SupportStopwatchWidget: React.FC<SupportStopwatchWidgetProps> = Rea
           <button
             type="button"
             onClick={toggleAccordion}
-            aria-label={isOpen ? (isAr ? 'طي مؤقت الدعم' : 'Collapse Stopwatch') : (isAr ? 'توسيع مؤقت الدعم' : 'Expand Stopwatch')}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-950/90 border border-slate-800 text-emerald-300 hover:text-white hover:border-emerald-500/50 hover:bg-slate-900 transition text-xs font-bold min-h-[42px] cursor-pointer touch-manipulation active:scale-95 shadow-md"
+            aria-label={isOpen ? c.swCollapseAria : c.swExpandAria}
+            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#70AD47] hover:bg-[#5E9639] dark:hover:bg-[#7FBC56] border border-[#5E9639]/60 dark:border-[#7FBC56]/50 text-slate-950 transition text-xs font-bold min-h-[42px] cursor-pointer touch-manipulation active:scale-95 shadow-sm dark:shadow-md"
           >
-            <span>{isOpen ? (isAr ? 'طي المؤقت' : 'Collapse') : (isAr ? 'فتح المؤقت' : 'Open Timer')}</span>
-            <ChevronDown className={`w-4 h-4 text-emerald-400 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} />
+            <span>{isOpen ? c.swCollapseBtn : c.swOpenBtn}</span>
+            <ChevronDown className={`w-4 h-4 text-slate-950 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} />
           </button>
         </div>
       </div>
@@ -235,20 +235,18 @@ export const SupportStopwatchWidget: React.FC<SupportStopwatchWidgetProps> = Rea
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
             transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-            className="overflow-hidden border-t border-slate-800/80 bg-slate-950/30 relative z-10"
+            className="overflow-hidden border-t border-stone-200 dark:border-slate-800/80 bg-[#FAF8F4]/70 dark:bg-slate-950/30 relative z-10"
           >
             <div className="p-5 sm:p-6 md:p-8 flex flex-col lg:flex-row items-stretch justify-between gap-6">
-              {/* Left / Main Section: Description, Affinity Bar, Target Channel, Durations */}
-              <div className="space-y-4 flex-1 text-center lg:text-right flex flex-col justify-between">
-                <p className="text-xs md:text-sm text-slate-300 leading-relaxed font-medium max-w-xl">
-                  {isAr
-                    ? 'تطوع بدقائق معدودة من وقتك اليوم لمشاهدة ودعم صناع المحتوى الإنساني في محيطك الجغرافي أو أي قارة تختارها حول العالم. دعمك المباشر يحول عوائد المنصات العالمية إلى استقلالية وكرامة لأصحابها دون دفع أي تبرع نقدي.'
-                    : 'Pledge a few minutes of your screen time to watch and empower humanitarian creators in your region or anywhere globally, converting platform monetization into dignifying self-reliance without monetary donations.'}
+              {/* Main Section: Description, Affinity Bar, Target Channel, Durations */}
+              <div className="space-y-4 flex-1 text-center lg:text-start flex flex-col justify-between">
+                <p className="text-xs md:text-sm text-slate-700 dark:text-slate-300 leading-relaxed font-medium max-w-xl">
+                  {c.swBodyDesc}
                 </p>
 
                 {/* 1. Global Affinity Selector Bar */}
                 <StopwatchGlobalAffinityBar
-                  isAr={isAr}
+                  lang={lang}
                   selectedContinent={selectedContinent}
                   onSelectContinent={setSelectedContinent}
                   onSmartAutoMatch={handleSmartAutoMatch}
@@ -259,29 +257,25 @@ export const SupportStopwatchWidget: React.FC<SupportStopwatchWidgetProps> = Rea
                   <motion.div
                     initial={{ opacity: 0, scale: 0.96 }}
                     animate={{ opacity: 1, scale: 1 }}
-                    className="p-3.5 rounded-2xl bg-amber-950/80 border-2 border-amber-500/80 text-amber-200 text-xs flex items-center justify-between gap-3 shadow-lg"
+                    className="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/80 border-2 border-amber-400 dark:border-amber-500/80 text-amber-900 dark:text-amber-200 text-xs flex items-center justify-between gap-3 shadow-sm dark:shadow-lg"
                   >
                     <div className="flex items-center gap-2 font-bold">
-                      <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0 animate-bounce" />
-                      <span>
-                        {isAr
-                          ? '⚠️ تنبيه إلزامي: يجب اختيار قناة مستهدفة لتخصيص جلسة الدعم لها قبل بدء المؤقت!'
-                          : '⚠️ Required: Please select a target channel to dedicate this session to before starting!'}
-                      </span>
+                      <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 animate-bounce" />
+                      <span>{c.swReqErr}</span>
                     </div>
                     <button
                       type="button"
                       onClick={() => setIsChannelPickerOpen(true)}
-                      className="px-3 py-1 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-[11px] rounded-lg shrink-0 cursor-pointer shadow"
+                      className="px-3 py-1 bg-amber-500 hover:bg-amber-400 text-white dark:text-slate-950 font-black text-[11px] rounded-lg shrink-0 cursor-pointer shadow"
                     >
-                      {isAr ? 'اختر الآن' : 'Choose Now'}
+                      {c.swChooseNow}
                     </button>
                   </motion.div>
                 )}
 
                 {/* 3. Target Channel Card */}
                 <StopwatchTargetChannelCard
-                  isAr={isAr}
+                  lang={lang}
                   restrictToSupportedOnly={restrictToSupportedOnly}
                   selectedPublisher={selectedPublisher}
                   isRunning={isRunning}
@@ -295,7 +289,7 @@ export const SupportStopwatchWidget: React.FC<SupportStopwatchWidgetProps> = Rea
 
                 {/* 4. Duration Selector / Post-Session Registration Prompt */}
                 <StopwatchDurationSelector
-                  isAr={isAr}
+                  lang={lang}
                   showPostSessionPrompt={showPostSessionPrompt}
                   isRunning={isRunning}
                   selectedMinutes={selectedMinutes}
@@ -305,9 +299,9 @@ export const SupportStopwatchWidget: React.FC<SupportStopwatchWidgetProps> = Rea
                 />
               </div>
 
-              {/* Right / Live Counter & Progress Card Component */}
+              {/* Live Counter & Progress Card Component */}
               <StopwatchLiveCounterCard
-                isAr={isAr}
+                lang={lang}
                 selectedPublisher={selectedPublisher}
                 isRunning={isRunning}
                 formattedTime={formatTime(secondsLeft)}
@@ -326,7 +320,7 @@ export const SupportStopwatchWidget: React.FC<SupportStopwatchWidgetProps> = Rea
       {/* Modal / Channel Picker Component */}
       <SupportChannelPickerModal
         isOpen={isChannelPickerOpen}
-        isAr={isAr}
+        lang={lang}
         restrictToSupportedOnly={restrictToSupportedOnly}
         availableChannelsCount={availableChannels.length}
         filteredChannels={filteredChannels}

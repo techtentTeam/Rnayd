@@ -15,6 +15,8 @@ import { eventBus } from '../services/eventBus';
 import { sectorInterconnector } from '../services/sectorInterconnector';
 import { getPlatformIcon } from '../lib/platformIcons';
 import { normalizeChannelId, syncSupportedChannelsStorage } from '../lib/supporterStorageSync';
+import { getBundle3bSupporter } from '../lib/i18n/bundles/bundle3b';
+import { formatI18nTemplate } from '../lib/i18n/bundles/bundle3a';
 
 export interface UseSupporterPortalParams {
   supporterActions: SupporterAction[];
@@ -36,6 +38,7 @@ export function useSupporterPortal({
   onAddReport,
 }: UseSupporterPortalParams) {
   const isAr = lang === 'ar';
+  const s = getBundle3bSupporter(lang);
 
   // 1. Profile, Auth, and Tab State Management (Protocol 43 Loose Coupling)
   const {
@@ -55,7 +58,7 @@ export function useSupporterPortal({
     mediaFormError,
     clearMediaValidationErrors,
     saveSupporterMediaProfile,
-  } = useSupporterProfileState({ isAr });
+  } = useSupporterProfileState({ isAr, lang });
 
   // 2. Guidance & Jasmine Sector State
   const [guidanceTargetChannelId, setGuidanceTargetChannelId] = useState<string>('pub-001');
@@ -103,6 +106,7 @@ export function useSupporterPortal({
     handleExportVaultArchive,
   } = useSupporterVault({
     isAr,
+    lang,
     isGhostMode,
     supporterName: supporterProfile.name,
     sponsoredPublisherIds: supporterProfile.sponsoredPublisherIds,
@@ -133,16 +137,14 @@ export function useSupporterPortal({
       const sealHash = `NA-SPONSOR-2026-${publisherId.toUpperCase().slice(0, 6)}`;
       setTimeout(() => {
         setVaultNoticeModal({
-          title: isAr ? 'بطاقة التوثيق التأكيدية للكفالة السيادية' : 'Sovereign Sponsorship Confirmation Card',
-          message: isAr
-            ? `تم تأكيد كفالة القناة الميدانية (${targetPub.name}) بنجاح.\nانضمت القناة رسمياً لكبسولة كفالاتك غير المالية وتأكيد شارة النقاء الرقمي.`
-            : `Channel (${targetPub.name}) successfully adopted under non-monetary sovereign sponsorship.`,
+          title: s.hkSponsorNoticeTitle,
+          message: formatI18nTemplate(s.hkSponsorNoticeMsgTpl, { name: targetPub.name }),
           sealHash,
           type: 'report',
         });
       }, 20);
     }
-  }, [publishers, supporterProfile.sponsoredPublisherIds, isAr, setSupporterProfile, setVaultNoticeModal]);
+  }, [publishers, supporterProfile.sponsoredPublisherIds, s, setSupporterProfile, setVaultNoticeModal]);
 
   // 8. Outbound Visit Confirmation Handler with 5-Second Cooldown Shield (Law 99)
   const handleConfirmOutbound = useCallback(() => {

@@ -45,25 +45,25 @@ export const DigitalHarmonyAgreement: React.FC<DigitalHarmonyAgreementProps> = (
   const charterClauses = [
     {
       id: 'transparency',
-      icon: <Eye className="w-3.5 h-3.5 text-emerald-400 shrink-0" />,
+      icon: <Eye className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />,
       title: pDict.charterClause1Title,
       body: pDict.charterClause1Body,
     },
     {
       id: 'mediator',
-      icon: <Scale className="w-3.5 h-3.5 text-teal-400 shrink-0" />,
+      icon: <Scale className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400 shrink-0" />,
       title: pDict.charterClause2Title,
       body: pDict.charterClause2Body,
     },
     {
       id: 'quota',
-      icon: <ShieldAlert className="w-3.5 h-3.5 text-amber-400 shrink-0" />,
+      icon: <ShieldAlert className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />,
       title: pDict.charterClause3Title,
       body: pDict.charterClause3Body,
     },
     {
       id: 'audit',
-      icon: <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />,
+      icon: <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />,
       title: pDict.charterClause4Title,
       body: pDict.charterClause4Body,
     },
@@ -74,10 +74,10 @@ export const DigitalHarmonyAgreement: React.FC<DigitalHarmonyAgreementProps> = (
     .replace('{name}', cleanName ? ` (${cleanName})` : '');
 
   const containerBorder = accepted
-    ? 'border-emerald-500/60 bg-emerald-950/20'
+    ? 'border-emerald-300 bg-emerald-50/60 dark:border-emerald-500/60 dark:bg-emerald-950/20'
     : hasError
-    ? 'border-rose-500/60 bg-rose-950/20'
-    : 'border-slate-800 bg-slate-950/90';
+    ? 'border-rose-300 bg-rose-50/60 dark:border-rose-500/60 dark:bg-rose-950/20'
+    : 'border-stone-200 bg-[#FAF8F4] dark:border-slate-800 dark:bg-slate-950/90';
 
   return (
     <section
@@ -86,10 +86,10 @@ export const DigitalHarmonyAgreement: React.FC<DigitalHarmonyAgreementProps> = (
       className={`rounded-xl border p-3.5 space-y-3 transition-colors ${containerBorder}`}
     >
       {/* Header & Live Signature Status */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 pb-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 dark:border-slate-800/80 pb-2">
         <div className="flex items-center gap-2">
-          <FileSignature className="w-4 h-4 text-emerald-400 shrink-0" />
-          <h4 id="digital-harmony-title" className="text-xs font-bold text-white">
+          <FileSignature className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+          <h4 id="digital-harmony-title" className="text-xs font-bold text-slate-900 dark:text-white">
             {pDict.charterTitle}
           </h4>
         </div>
@@ -97,15 +97,15 @@ export const DigitalHarmonyAgreement: React.FC<DigitalHarmonyAgreementProps> = (
         <span
           className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold border ${
             accepted
-              ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+              ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/20 dark:text-emerald-300 dark:border-emerald-500/40'
               : hasError
-              ? 'bg-rose-500/20 text-rose-300 border-rose-500/40'
-              : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+              ? 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/20 dark:text-rose-300 dark:border-rose-500/40'
+              : 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30'
           }`}
         >
           {accepted ? (
             <>
-              <CheckCircle2 className="w-3 h-3 text-emerald-400" />
+              <CheckCircle2 className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
               <span>{pDict.charterSignedBadge}</span>
             </>
           ) : (
@@ -119,13 +119,13 @@ export const DigitalHarmonyAgreement: React.FC<DigitalHarmonyAgreementProps> = (
         {charterClauses.map((clause) => (
           <div
             key={clause.id}
-            className="bg-slate-900/90 border border-slate-800/90 rounded-lg p-2.5 space-y-1"
+            className="bg-white dark:bg-slate-900/90 border border-stone-200 dark:border-slate-800/90 rounded-lg p-2.5 space-y-1"
           >
-            <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-200">
+            <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-800 dark:text-slate-200">
               {clause.icon}
               <span>{clause.title}</span>
             </div>
-            <p className="text-[11px] leading-relaxed text-slate-400">
+            <p className="text-[11px] leading-relaxed text-slate-600 dark:text-slate-400">
               {clause.body}
             </p>
           </div>
@@ -137,12 +137,12 @@ export const DigitalHarmonyAgreement: React.FC<DigitalHarmonyAgreementProps> = (
         htmlFor="digital-harmony-checkbox"
         className={`flex items-start gap-2.5 rounded-lg border p-2.5 text-xs transition ${
           disabled
-            ? 'opacity-50 cursor-not-allowed border-slate-800 bg-slate-900/50'
+            ? 'opacity-50 cursor-not-allowed border-stone-200 bg-[#F4EFE6] dark:border-slate-800 dark:bg-slate-900/50'
             : accepted
-            ? 'cursor-pointer border-emerald-500/50 bg-emerald-950/35 text-emerald-100'
+            ? 'cursor-pointer border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-500/50 dark:bg-emerald-950/35 dark:text-emerald-100'
             : hasError
-            ? 'cursor-pointer border-rose-500/60 bg-rose-950/30 text-rose-100'
-            : 'cursor-pointer border-slate-700/80 bg-slate-900/80 hover:border-emerald-500/40 text-slate-200'
+            ? 'cursor-pointer border-rose-300 bg-rose-50 text-rose-900 dark:border-rose-500/60 dark:bg-rose-950/30 dark:text-rose-100'
+            : 'cursor-pointer border-stone-300 bg-white hover:border-emerald-400 text-slate-800 dark:border-slate-700/80 dark:bg-slate-900/80 dark:hover:border-emerald-500/40 dark:text-slate-200'
         }`}
       >
         <input
@@ -152,11 +152,11 @@ export const DigitalHarmonyAgreement: React.FC<DigitalHarmonyAgreementProps> = (
           disabled={disabled}
           aria-required="true"
           onChange={(e) => onToggleAccepted(e.target.checked)}
-          className="mt-0.5 h-4 w-4 rounded border-slate-600 bg-slate-950 text-emerald-500 focus:ring-2 focus:ring-emerald-500/40 shrink-0 cursor-pointer disabled:cursor-not-allowed"
+          className="mt-0.5 h-4 w-4 rounded border-stone-300 dark:border-slate-600 bg-white dark:bg-slate-950 text-emerald-600 dark:text-emerald-500 focus:ring-2 focus:ring-emerald-500/40 shrink-0 cursor-pointer disabled:cursor-not-allowed"
         />
         <div className="space-y-1 leading-relaxed">
           <span className="font-bold block">{pledgeText}</span>
-          <span className="block text-[10px] text-slate-400">
+          <span className="block text-[10px] text-slate-600 dark:text-slate-400">
             {accepted ? pDict.charterSignedTimestampNote : pDict.charterLockedNote}
           </span>
         </div>

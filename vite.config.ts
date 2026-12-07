@@ -114,11 +114,15 @@ export default defineConfig(() => {
       rollupOptions: {
         output: {
           manualChunks(id) {
-            if (id.includes('src/lib/i18n/locales/') || id.includes('src\\lib\\i18n\\locales\\')) {
-              const match = id.match(/locales[/\\]([^/.]+)/);
-              if (match && match[1] !== 'index') {
-                return `i18n-${match[1]}`;
-              }
+            const normalizedId = id.replace(/\\/g, '/');
+            const localeMatch = normalizedId.match(
+              /src\/lib\/i18n\/(?:locales|bundles\/bundle3[abc](?:\/[a-zA-Z0-9_-]+)?)\/([a-z]{2})\.ts$/
+            );
+            if (localeMatch && localeMatch[1] !== 'index') {
+              return `i18n-${localeMatch[1]}`;
+            }
+            if (normalizedId.includes('src/lib/i18n/bundles/')) {
+              return 'i18n-bundles-shared';
             }
             if (id.includes('node_modules')) {
               if (id.includes('recharts') || id.includes('d3')) {

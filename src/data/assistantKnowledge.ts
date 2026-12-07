@@ -1010,6 +1010,21 @@ export const NOOR_ASSISTANT_KNOWLEDGE_BASE: AssistantFaqItem[] = [
       'resolvePublisherLoginEmail',
     ],
   },
+  {
+    id: 'faq-publisher-session-edit-audit-hardening',
+    question: 'كيف تمنع المنصة التلاعب المحلي بجلسة الناشر أو تمرير تعديلات قنوات دون موافقة الخادم أو إغراق سجل التدقيق؟',
+    answer:
+      'تشترط بوابة الناشر وإعدادات الهيدر وجود رمز مصادقة فعلي لدور PUBLISHER قبل اعتماد أي حالة محفوظة في sessionStorage، وتمسح تلقائياً أي مفاتيح مزورة تفتقر للرمز. كما تخضع تعديلات القنوات وسحب المقترحات المعلقة لمبدأ الفشل المغلق، فلا يُحدَّث الدليل المحلي ولا يُسحب المقترح إلا بعد استجابة نجاح حقيقية من الخادم، بينما يوثّق الخادم سجل التدقيق رسمياً وتقتصر المزامنة عبر /api/audit-log على رموز ADMIN وAUDITOR مع تحديد السجل المحلي بـ 200 قيد ومنع التكرار.',
+    keywords: [
+      'sessionStorage',
+      'الفشل المغلق',
+      'تعديل القناة',
+      'سحب المقترح',
+      'سجل التدقيق',
+      'syncAuditLog',
+      '200 سجل',
+    ],
+  },
 ];
 
 const VISION_FAQ_TITLES: Record<Language, string> = {

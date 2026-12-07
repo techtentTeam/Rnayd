@@ -8,7 +8,7 @@ import { HeaderBrandIdentity } from './header/HeaderBrandIdentity';
 import { useHeaderDropdown } from '../hooks/useHeaderDropdown';
 import { useNotifications } from '../hooks/useNotifications';
 import { NotificationBellStateProps } from './NotificationBell';
-import { getNotificationCenterLabels } from '../lib/notificationRoleUtils';
+import { getLocalizedNotificationCenterLabels } from '../lib/i18n/bundles/bundle3a/headerNavLabels';
 
 interface HeaderProps {
   currentTab: string;
@@ -21,6 +21,8 @@ interface HeaderProps {
   onOpenAiAssistant?: () => void;
   onOpenFocusMode?: () => void;
   supportedChannelsCount?: number;
+  isDarkMode?: boolean;
+  onToggleDarkMode?: () => void;
 }
 
 /**
@@ -41,10 +43,11 @@ export const Header: React.FC<HeaderProps> = React.memo(({
   onOpenAiAssistant,
   onOpenFocusMode,
   supportedChannelsCount = 0,
+  isDarkMode = false,
+  onToggleDarkMode,
 }) => {
   const t = translations[lang];
-  const isAr = lang === 'ar';
-  const labels = useMemo(() => getNotificationCenterLabels(lang), [lang]);
+  const labels = useMemo(() => getLocalizedNotificationCenterLabels(lang), [lang]);
 
   const { isOnline, handleLanguageSelect, dispatchHeaderNavigation } = useHeaderDropdown();
   const notificationsHook = useNotifications(role, currentTab);
@@ -107,15 +110,15 @@ export const Header: React.FC<HeaderProps> = React.memo(({
   );
 
   return (
-    <header className="sticky top-0 z-40 pt-safe-edge bg-slate-950/95 backdrop-blur-xl border-b border-slate-800/90 shadow-2xl">
+    <header className="sticky top-0 z-40 pt-safe-edge bg-white/95 dark:bg-slate-950/95 backdrop-blur-xl border-b border-stone-200/90 dark:border-slate-800/90 shadow-sm dark:shadow-2xl">
       {/* 1️⃣ TIER 1: TOP IDENTITY & SOVEREIGN CONTROL LAYER */}
-      <div className="bg-slate-950 px-1.5 sm:px-3 lg:px-4 px-safe-edge py-1.5 sm:py-2 border-b border-slate-800/80 w-full max-w-full">
+      <div className="bg-white/95 dark:bg-slate-950 px-1.5 sm:px-3 lg:px-4 px-safe-edge py-1.5 sm:py-2 border-b border-stone-200/80 dark:border-slate-800/80 w-full max-w-full">
         <div className="max-w-[1680px] mx-auto flex items-center justify-between gap-2 sm:gap-3 w-full min-w-0">
           {/* Brand Identity */}
           <div className="flex items-center justify-between w-full md:w-auto gap-2 sm:gap-3 min-w-0">
             <HeaderBrandIdentity
               platformName={t.platformName}
-              isAr={isAr}
+              lang={lang}
               onNavigateHome={handleNavigateHome}
             />
 
@@ -131,6 +134,8 @@ export const Header: React.FC<HeaderProps> = React.memo(({
                 onOpenAiAssistant={onOpenAiAssistant}
                 onOpenFocusMode={onOpenFocusMode}
                 notificationState={notificationState}
+                isDarkMode={isDarkMode}
+                onToggleDarkMode={onToggleDarkMode}
                 isMobile
               />
             </div>
@@ -140,13 +145,13 @@ export const Header: React.FC<HeaderProps> = React.memo(({
           <div className="hidden md:flex items-center justify-end gap-2 lg:gap-2.5 shrink-0">
             {/* Sovereign Immunity Status Pill */}
             <div
-              className="hidden xl:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-900/80 border border-slate-800 text-[11px] font-bold whitespace-nowrap"
-              title={t.headerImmunityTitle || (isAr ? 'المناعة السيادية: 100% معقم ضد عدم المزامنة' : 'Immunity Evaluation: 100% Desync-Free')}
+              className="hidden xl:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-50/90 dark:bg-slate-900/80 border border-emerald-200 dark:border-slate-800 text-[11px] font-bold whitespace-nowrap"
+              title={t.headerImmunityTitle}
             >
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-              <span className="text-emerald-300">{t.headerImmunity || (isAr ? 'المناعة السيادية 100%' : 'Immunity 100%')}</span>
-              <span className="text-slate-700">|</span>
-              <span className={isOnline ? 'text-emerald-400' : 'text-amber-400'}>
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+              <span className="text-emerald-800 dark:text-emerald-300">{t.headerImmunity}</span>
+              <span className="text-stone-300 dark:text-slate-700">|</span>
+              <span className={isOnline ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'}>
                 {isOnline ? labels.onlineLabel : labels.offlineLabel}
               </span>
             </div>
@@ -161,6 +166,8 @@ export const Header: React.FC<HeaderProps> = React.memo(({
               onOpenAiAssistant={onOpenAiAssistant}
               onOpenFocusMode={onOpenFocusMode}
               notificationState={notificationState}
+              isDarkMode={isDarkMode}
+              onToggleDarkMode={onToggleDarkMode}
             />
           </div>
         </div>

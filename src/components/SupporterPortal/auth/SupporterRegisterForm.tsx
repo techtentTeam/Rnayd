@@ -2,6 +2,7 @@ import React from 'react';
 import { Award, Crown, Eye, EyeOff, Globe, Lock, Mail, Save, ShieldCheck, User } from 'lucide-react';
 import { Language } from '../../../types';
 import { translations } from '../../../lib/i18n';
+import { resolveUiLang } from '../../../lib/i18n/bundles/bundle3a';
 
 import { SupporterRegistrationFormData } from '../../../hooks/useSupporterRegistration';
 import { JasmineClassifiersGroup } from './JasmineClassifiersGroup';
@@ -32,21 +33,21 @@ export const SupporterRegisterForm: React.FC<SupporterRegisterFormProps> = ({
   onSaveDraft,
   onSubmit,
 }) => {
-  const effectiveLang: Language = lang || (isAr ? 'ar' : 'en');
+  const effectiveLang: Language = resolveUiLang(lang, isAr);
   const t = translations[effectiveLang] || translations.en;
   return (
     <form onSubmit={onSubmit} className="space-y-6">
       {/* SECTION 1: BASIC ACCOUNT CREDENTIALS */}
       <div className="space-y-3">
-        <h4 className="text-xs font-black text-amber-300 border-b border-slate-800 pb-2">
+        <h4 className="text-xs font-black text-amber-800 dark:text-amber-300 border-b border-stone-200 dark:border-slate-800 pb-2">
           {t.supRegSection1}
         </h4>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {/* Field 1: Name / Title */}
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
-              <User className="w-3.5 h-3.5 text-amber-400" />
+            <label className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+              <User className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
               <span>{t.supRegNameLabel}</span>
             </label>
             <input
@@ -55,14 +56,14 @@ export const SupporterRegisterForm: React.FC<SupporterRegisterFormProps> = ({
               value={formData.fullName}
               onChange={(e) => onUpdateField('fullName', e.target.value)}
               placeholder={t.supRegNamePlaceholder}
-              className="w-full bg-slate-950 border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-400 transition min-h-[44px]"
+              className="w-full bg-[#FAF8F4] dark:bg-slate-950 border border-stone-300 dark:border-slate-700/80 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-amber-500 transition min-h-[44px]"
             />
           </div>
 
           {/* Field 2: Email */}
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
-              <Mail className="w-3.5 h-3.5 text-amber-400" />
+            <label className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+              <Mail className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
               <span>{t.supRegEmailLabel}</span>
             </label>
             <input
@@ -71,15 +72,15 @@ export const SupporterRegisterForm: React.FC<SupporterRegisterFormProps> = ({
               value={formData.email}
               onChange={(e) => onUpdateField('email', e.target.value)}
               placeholder="supporter@sovereign.org"
-              className="w-full bg-slate-950 border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-400 transition min-h-[44px]"
+              className="w-full bg-[#FAF8F4] dark:bg-slate-950 border border-stone-300 dark:border-slate-700/80 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-amber-500 transition min-h-[44px]"
               dir="ltr"
             />
           </div>
 
           {/* Field 2b: Password (min 8 chars) */}
           <div className="space-y-1.5 md:col-span-2">
-            <label className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
-              <Lock className="w-3.5 h-3.5 text-amber-400" />
+            <label className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+              <Lock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
               <span>{t.supRegPasswordLabel}</span>
             </label>
             <div className="relative">
@@ -90,7 +91,7 @@ export const SupporterRegisterForm: React.FC<SupporterRegisterFormProps> = ({
                 value={formData.password}
                 onChange={(e) => onUpdateField('password', e.target.value)}
                 placeholder="********"
-                className="w-full bg-slate-950 border border-slate-700/80 rounded-xl ps-3.5 pe-11 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-400 transition min-h-[44px]"
+                className="w-full bg-[#FAF8F4] dark:bg-slate-950 border border-stone-300 dark:border-slate-700/80 rounded-xl ps-3.5 pe-11 py-2.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-amber-500 transition min-h-[44px]"
                 dir="ltr"
               />
               {onToggleShowPassword && (
@@ -98,7 +99,7 @@ export const SupporterRegisterForm: React.FC<SupporterRegisterFormProps> = ({
                   type="button"
                   onClick={onToggleShowPassword}
                   aria-label={showPassword ? t.csAuthHidePassword : t.csAuthShowPassword}
-                  className="absolute top-1/2 -translate-y-1/2 end-1 min-h-[44px] min-w-[44px] flex items-center justify-center text-slate-400 hover:text-amber-300 cursor-pointer"
+                  className="absolute top-1/2 -translate-y-1/2 end-1 min-h-[44px] min-w-[44px] flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-amber-600 dark:hover:text-amber-300 cursor-pointer"
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
@@ -108,8 +109,8 @@ export const SupporterRegisterForm: React.FC<SupporterRegisterFormProps> = ({
 
           {/* Field 3: Title / Role */}
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
-              <Award className="w-3.5 h-3.5 text-amber-400" />
+            <label className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+              <Award className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
               <span>{t.supRegTitleLabel}</span>
             </label>
             <input
@@ -117,14 +118,14 @@ export const SupporterRegisterForm: React.FC<SupporterRegisterFormProps> = ({
               value={formData.titleRole}
               onChange={(e) => onUpdateField('titleRole', e.target.value)}
               placeholder={t.supRegTitlePlaceholder}
-              className="w-full bg-slate-950 border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-400 transition min-h-[44px]"
+              className="w-full bg-[#FAF8F4] dark:bg-slate-950 border border-stone-300 dark:border-slate-700/80 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-amber-500 transition min-h-[44px]"
             />
           </div>
 
           {/* Field 4: Public Channel Name */}
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
-              <Globe className="w-3.5 h-3.5 text-amber-400" />
+            <label className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+              <Globe className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
               <span>{t.supRegChannelLabel}</span>
             </label>
             <input
@@ -132,7 +133,7 @@ export const SupporterRegisterForm: React.FC<SupporterRegisterFormProps> = ({
               value={formData.publicChannelName}
               onChange={(e) => onUpdateField('publicChannelName', e.target.value)}
               placeholder={t.supRegChannelPlaceholder}
-              className="w-full bg-slate-950 border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-400 transition min-h-[44px]"
+              className="w-full bg-[#FAF8F4] dark:bg-slate-950 border border-stone-300 dark:border-slate-700/80 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-amber-500 transition min-h-[44px]"
             />
           </div>
         </div>
@@ -141,6 +142,7 @@ export const SupporterRegisterForm: React.FC<SupporterRegisterFormProps> = ({
       {/* SECTION 2: FOUR ESSENTIAL CLASSIFIERS (Jasmine Classifiers) */}
       <JasmineClassifiersGroup
         isAr={isAr}
+        lang={effectiveLang}
         country={formData.country}
         supporterCategory={formData.supporterCategory}
         contentCategory={formData.contentCategory}
@@ -152,9 +154,9 @@ export const SupporterRegisterForm: React.FC<SupporterRegisterFormProps> = ({
       />
 
       {/* SECTION 3: MANDATES & AGREEMENTS CHECKBOXES */}
-      <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-3">
-        <h4 className="text-xs font-black text-amber-300 flex items-center gap-1.5">
-          <ShieldCheck className="w-4 h-4 text-amber-400" />
+      <div className="p-4 rounded-xl bg-[#FAF8F4] dark:bg-slate-950 border border-stone-200 dark:border-slate-800 space-y-3">
+        <h4 className="text-xs font-black text-amber-800 dark:text-amber-300 flex items-center gap-1.5">
+          <ShieldCheck className="w-4 h-4 text-amber-600 dark:text-amber-400" />
           <span>{t.supRegSection3}</span>
         </h4>
 
@@ -166,8 +168,8 @@ export const SupporterRegisterForm: React.FC<SupporterRegisterFormProps> = ({
             onChange={(e) => onUpdateField('agreedToTwoChannelsSponsorship', e.target.checked)}
             className="mt-0.5 accent-amber-500 w-4 h-4 rounded cursor-pointer"
           />
-          <span className="text-xs text-slate-300 group-hover:text-white transition leading-relaxed">
-            <strong className="text-amber-400">{t.supRegReq1Bold} </strong>
+          <span className="text-xs text-slate-700 dark:text-slate-300 group-hover:text-slate-950 dark:group-hover:text-white transition leading-relaxed">
+            <strong className="text-amber-700 dark:text-amber-400">{t.supRegReq1Bold} </strong>
             {t.supRegReq1Desc}
           </span>
         </label>
@@ -180,8 +182,8 @@ export const SupporterRegisterForm: React.FC<SupporterRegisterFormProps> = ({
             onChange={(e) => onUpdateField('agreedToNonMonetaryCharter', e.target.checked)}
             className="mt-0.5 accent-amber-500 w-4 h-4 rounded cursor-pointer"
           />
-          <span className="text-xs text-slate-300 group-hover:text-white transition leading-relaxed">
-            <strong className="text-amber-400">{t.supRegReq2Bold} </strong>
+          <span className="text-xs text-slate-700 dark:text-slate-300 group-hover:text-slate-950 dark:group-hover:text-white transition leading-relaxed">
+            <strong className="text-amber-700 dark:text-amber-400">{t.supRegReq2Bold} </strong>
             {t.supRegReq2Desc}
           </span>
         </label>
@@ -194,8 +196,8 @@ export const SupporterRegisterForm: React.FC<SupporterRegisterFormProps> = ({
             onChange={(e) => onUpdateField('isGhostMode', e.target.checked)}
             className="mt-0.5 accent-amber-500 w-4 h-4 rounded cursor-pointer"
           />
-          <span className="text-xs text-slate-300 group-hover:text-white transition leading-relaxed">
-            <strong className="text-amber-400">{t.supRegGhostBold} </strong>
+          <span className="text-xs text-slate-700 dark:text-slate-300 group-hover:text-slate-950 dark:group-hover:text-white transition leading-relaxed">
+            <strong className="text-amber-700 dark:text-amber-400">{t.supRegGhostBold} </strong>
             {t.supRegGhostDesc}
           </span>
         </label>
@@ -206,19 +208,19 @@ export const SupporterRegisterForm: React.FC<SupporterRegisterFormProps> = ({
         <button
           type="button"
           onClick={onSaveDraft}
-          className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer min-h-[44px]"
+          className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-[#70AD47] hover:bg-[#5E9639] dark:hover:bg-[#7FBC56] text-slate-950 border border-[#5E9639]/60 dark:border-[#7FBC56]/50 text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer min-h-[44px]"
         >
-          <Save className="w-4 h-4 text-amber-400" />
+          <Save className="w-4 h-4 text-slate-950" />
           <span>{t.supRegSaveDraftBtn}</span>
         </button>
 
         <button
           type="submit"
           disabled={isSubmitting}
-          className="w-full sm:w-auto px-6 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-cyan-500/50 hover:border-cyan-400 font-black text-xs transition flex items-center justify-center gap-2 cursor-pointer shadow-[0_0_10px_rgba(34,211,238,0.3)] min-h-[44px]"
+          className="w-full sm:w-auto px-6 py-3 rounded-xl bg-[#7030A0] hover:bg-[#5E2888] dark:hover:bg-[#823CB8] border border-[#7030A0] dark:border-[#8A44BE] font-black text-xs transition flex items-center justify-center gap-2 cursor-pointer shadow-lg dark:shadow-[0_0_12px_rgba(112,48,160,0.4)] min-h-[44px]"
         >
-          <Crown className="w-4 h-4 text-cyan-400 animate-pulse drop-shadow-[0_0_5px_rgba(34,211,238,0.5)]" />
-          <span className="text-yellow-400 drop-shadow-[0_0_5px_rgba(250,204,21,0.5)]">
+          <Crown className="w-4 h-4 text-amber-200 animate-pulse" />
+          <span className="text-white">
             {isSubmitting ? t.supRegSubmittingBtn : t.supRegSubmitBtn}
           </span>
         </button>

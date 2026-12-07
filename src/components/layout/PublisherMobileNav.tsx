@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Compass, Home, PlusCircle, Radio, ShieldCheck } from 'lucide-react';
 
 import { Language } from '../../types';
+import { translations } from '../../lib/i18n';
 
 export interface PublisherMobileNavProps {
   activeTab?: string;
@@ -18,7 +19,7 @@ export const PublisherMobileNav: React.FC<PublisherMobileNavProps> = React.memo(
   onOpenPortalsSheet,
   lang,
 }) => {
-  const isAr = lang === 'ar';
+  const t = translations[lang];
   const [currentActive, setCurrentActive] = useState(activeTab);
 
   useEffect(() => {
@@ -46,41 +47,20 @@ export const PublisherMobileNav: React.FC<PublisherMobileNavProps> = React.memo(
     }
   };
 
-  const navItems = [
-    {
-      id: 'home',
-      targetRoute: 'home',
-      labelAr: 'الرئيسية',
-      labelEn: 'Home',
-      icon: Home,
-    },
-    {
-      id: 'core',
-      targetRoute: 'core',
-      labelAr: 'الدليل',
-      labelEn: 'Directory',
-      icon: Radio,
-    },
-    {
-      id: 'register',
-      elementId: 'publisher-register-form',
-      labelAr: 'تسجيل قناة',
-      labelEn: 'Register',
-      icon: PlusCircle,
-    },
-    {
-      id: 'stages',
-      elementId: 'publisher-lifecycle-pipeline',
-      labelAr: 'التوثيق',
-      labelEn: 'Pipeline',
-      icon: ShieldCheck,
-    },
-  ];
+  const navItems = useMemo(
+    () => [
+      { id: 'home', targetRoute: 'home', label: t.mobileNavPublisherHome, icon: Home },
+      { id: 'core', targetRoute: 'core', label: t.mobileNavPublisherDirectory, icon: Radio },
+      { id: 'register', elementId: 'publisher-register-form', label: t.mobileNavPublisherRegister, icon: PlusCircle },
+      { id: 'stages', elementId: 'publisher-lifecycle-pipeline', label: t.mobileNavPublisherPipeline, icon: ShieldCheck },
+    ],
+    [t]
+  );
 
   return (
     <nav
-      aria-label={isAr ? 'شريط تنقل بوابة الناشر وصناع المحتوى' : 'Publisher & Creators Portal Navigation'}
-      className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-slate-950/95 border-t border-purple-500/30 backdrop-blur-2xl px-1.5 py-1 pb-safe flex items-center justify-between shadow-2xl text-[10px] font-bold text-slate-400 select-none"
+      aria-label={t.mobileNavPublisherAria}
+      className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-white/95 dark:bg-slate-950/95 border-t border-purple-200 dark:border-purple-500/30 backdrop-blur-2xl px-1.5 py-1 pb-safe flex items-center justify-between shadow-xl dark:shadow-2xl text-[10px] font-bold text-slate-600 dark:text-slate-400 select-none"
     >
       {navItems.map((item) => {
         const Icon = item.icon;
@@ -93,28 +73,23 @@ export const PublisherMobileNav: React.FC<PublisherMobileNavProps> = React.memo(
             onClick={() => handleItemClick(item.id, item.targetRoute, item.elementId)}
             className={`flex-1 flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-xl transition-all duration-200 min-h-[44px] min-w-[44px] touch-manipulation active:scale-95 ${
               isActive
-                ? 'text-purple-300 font-black bg-purple-500/10 border border-purple-500/30 shadow-sm'
-                : 'text-slate-400 hover:text-slate-200'
+                ? 'text-purple-800 dark:text-purple-300 font-black bg-purple-50 dark:bg-purple-500/10 border border-purple-200 dark:border-purple-500/30 shadow-sm'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
             }`}
           >
-            <Icon className={`w-4 h-4 transition-transform ${isActive ? 'scale-110 text-purple-400' : ''}`} />
-            <span className="truncate max-w-[62px]">
-              {isAr ? item.labelAr : item.labelEn}
-            </span>
+            <Icon className={`w-4 h-4 transition-transform ${isActive ? 'scale-110 text-purple-600 dark:text-purple-400' : ''}`} />
+            <span className="truncate max-w-[62px]">{item.label}</span>
           </button>
         );
       })}
 
-      {/* Portals Switcher Button */}
       <button
         type="button"
         onClick={onOpenPortalsSheet}
-        className="flex-1 flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-xl text-indigo-400 hover:text-indigo-300 transition-all duration-200 min-h-[44px] min-w-[44px] touch-manipulation active:scale-95 border border-indigo-500/20 bg-indigo-950/30"
+        className="flex-1 flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-xl text-indigo-700 dark:text-indigo-400 hover:text-indigo-900 dark:hover:text-indigo-300 transition-all duration-200 min-h-[44px] min-w-[44px] touch-manipulation active:scale-95 border border-indigo-200 dark:border-indigo-500/20 bg-indigo-50/70 dark:bg-indigo-950/30"
       >
-        <Compass className="w-4 h-4 text-indigo-400" />
-        <span className="truncate max-w-[60px] font-bold">
-          {isAr ? 'القطاعات' : 'Sectors'}
-        </span>
+        <Compass className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+        <span className="truncate max-w-[60px] font-bold">{t.mobileNavSectors}</span>
       </button>
     </nav>
   );

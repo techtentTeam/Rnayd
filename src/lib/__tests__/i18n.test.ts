@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import {
   translations,
   isRTL,
@@ -17,11 +17,11 @@ import { Language, CategoryType, LifecycleStage } from '../../types';
 
 describe('i18n Sovereign Internationalization Suite', () => {
   describe('Locale Consistency & Completeness', () => {
-    it('should have identical key counts and exact key parity across primary locales and all CQM HelpTooltip keys across all 15 locales', () => {
+    it('should have identical key counts and exact key parity across all 15 locales and all CQM HelpTooltip keys', () => {
       const arKeys = Object.keys(rawTranslations.ar).sort();
 
       expect(SUPPORTED_LANGUAGES.length).toBe(15);
-      (['ar', 'en', 'fa', 'ur'] as const).forEach((lang) => {
+      SUPPORTED_LANGUAGES.forEach((lang) => {
         const dict = rawTranslations[lang];
         const keys = Object.keys(dict).sort();
         expect(keys.length).toBe(arKeys.length);
@@ -60,6 +60,31 @@ describe('i18n Sovereign Internationalization Suite', () => {
             expect((value as string).trim().length).toBeGreaterThan(0);
           }
         });
+      });
+    });
+
+    it('should prevent English or Arabic fallback leakage across all 13 non-ar/en locales', () => {
+      const arDict = rawTranslations.ar;
+      const enDict = rawTranslations.en;
+      const arKeys = Object.keys(arDict).sort() as Array<keyof typeof arDict>;
+      const universalPlaceholders = new Set<string>([
+        'loginIdentifierPlaceholder',
+        'loginAccessCodePlaceholder',
+        'authVerifyCodePlaceholder',
+      ]);
+
+      SUPPORTED_LANGUAGES.filter((l) => l !== 'ar' && l !== 'en').forEach((lang) => {
+        const dict = rawTranslations[lang];
+        const leakedEn = arKeys.filter(
+          (k) => !universalPlaceholders.has(k) && dict[k] === enDict[k]
+        );
+        const leakedAr = arKeys.filter((k) => {
+          if (universalPlaceholders.has(k)) return false;
+          if (lang === 'fa' && k === 'audienceMemberSuffix') return false;
+          return dict[k] === arDict[k];
+        });
+        expect(leakedEn, `English leakage in ${lang}`).toEqual([]);
+        expect(leakedAr, `Arabic leakage in ${lang}`).toEqual([]);
       });
     });
 
@@ -232,6 +257,32 @@ describe('i18n Sovereign Internationalization Suite', () => {
       };
       expect(getLocalizedRescuedStory(customStory, 'ar').publisherName).toBe('ناشر ميداني مخصص');
       expect(getLocalizedRescuedStory(customStory, 'fr').publisherName).toBe('Custom Field Creator');
+    });
+  });
+
+  describe('translationService 14-Locale High-Frequency Dictionary', () => {
+    it('resolves high-frequency Arabic field terms across all 14 non-Arabic locales without network fetch', async () => {
+      const { translateDynamicText } = await import('../../services/translationService');
+      const fetchSpy = vi.spyOn(globalThis, 'fetch');
+      const nonArLocales = SUPPORTED_LANGUAGES.filter((l) => l !== 'ar');
+
+      expect(nonArLocales.length).toBe(14);
+
+      for (const lang of nonArLocales) {
+        const collective = await translateDynamicText('مبادرة تطوعية جماعية', lang);
+        const ipc5 = await translateDynamicText('أولوية قصوى IPC-5', lang);
+        const need = await translateDynamicText('الاحتياج الرقمي المتبقي:', lang);
+
+        expect(collective.trim().length).toBeGreaterThan(0);
+        expect(collective).not.toBe('مبادرة تطوعية جماعية');
+        expect(ipc5.trim().length).toBeGreaterThan(0);
+        expect(ipc5).not.toBe('أولوية قصوى IPC-5');
+        expect(need.trim().length).toBeGreaterThan(0);
+        expect(need).not.toBe('الاحتياج الرقمي المتبقي:');
+      }
+
+      expect(fetchSpy).not.toHaveBeenCalled();
+      fetchSpy.mockRestore();
     });
   });
 });

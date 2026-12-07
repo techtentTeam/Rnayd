@@ -81,6 +81,7 @@ export const SupporterRegistrationEntry: React.FC<SupporterRegistrationEntryProp
     return (
       <SupporterActiveCockpit
         isAr={isAr}
+        lang={effectiveLang}
         supporterProfile={supporterProfile}
         onLogout={onLogout}
         onOpenConceptGuide={onOpenConceptGuide}
@@ -151,21 +152,21 @@ export const SupporterRegistrationEntry: React.FC<SupporterRegistrationEntryProp
   // SCENARIO B: UNAUTHENTICATED USER (STRICT AUTH GATEWAY)
   return (
     <div
-      className="bg-slate-900 border border-amber-500/35 rounded-xl sm:rounded-2xl shadow-xl overflow-hidden text-start transition-all"
+      className="bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-500/35 rounded-xl sm:rounded-2xl shadow-lg dark:shadow-xl overflow-hidden text-start transition-all"
       dir={rtl ? 'rtl' : 'ltr'}
     >
       {/* Top Banner Header */}
-      <div className="bg-slate-950/70 p-4 sm:p-5 border-b border-slate-800">
+      <div className="bg-[#FAF8F4] dark:bg-slate-950/70 p-4 sm:p-5 border-b border-stone-200 dark:border-slate-800">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
           <div className="flex items-start sm:items-center gap-3 min-w-0">
-            <div className="p-2.5 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400 shrink-0">
+            <div className="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-500/30 text-amber-600 dark:text-amber-400 shrink-0">
               <Crown className="w-6 h-6" />
             </div>
             <div className="space-y-0.5 min-w-0">
-              <h2 className="text-base sm:text-lg lg:text-xl font-black text-white leading-snug">
+              <h2 className="text-base sm:text-lg lg:text-xl font-black text-slate-900 dark:text-white leading-snug">
                 {t.supGateTitle}
               </h2>
-              <p className="text-xs text-slate-400 leading-relaxed">
+              <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
                 {t.supGateSubtitle}
               </p>
             </div>
@@ -173,14 +174,14 @@ export const SupporterRegistrationEntry: React.FC<SupporterRegistrationEntryProp
 
           {/* Mode Switcher Segmented Control + CQM Help */}
           <div className="flex items-center gap-2 self-stretch sm:self-start lg:self-auto shrink-0">
-            <div className="grid grid-cols-2 sm:flex items-center gap-1 p-1 bg-slate-950 rounded-xl border border-slate-800 flex-1 sm:flex-initial">
+            <div className="grid grid-cols-2 sm:flex items-center gap-1 p-1 bg-stone-100 dark:bg-slate-950 rounded-xl border border-stone-200 dark:border-slate-800 flex-1 sm:flex-initial">
               <button
                 type="button"
                 onClick={() => switchAuthMode('REGISTER')}
                 className={`px-3.5 py-2 rounded-lg text-xs font-bold transition cursor-pointer min-h-[40px] flex items-center justify-center gap-1.5 whitespace-nowrap ${
                   authMode === 'REGISTER'
-                    ? 'bg-amber-500 text-slate-950 shadow-sm font-black'
-                    : 'text-slate-300 hover:text-white'
+                    ? 'bg-amber-500 text-white dark:text-slate-950 shadow-sm font-black'
+                    : 'text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 <User className="w-3.5 h-3.5 shrink-0" />
@@ -192,8 +193,8 @@ export const SupporterRegistrationEntry: React.FC<SupporterRegistrationEntryProp
                 onClick={() => switchAuthMode('LOGIN')}
                 className={`px-3.5 py-2 rounded-lg text-xs font-bold transition cursor-pointer min-h-[40px] flex items-center justify-center gap-1.5 whitespace-nowrap ${
                   authMode === 'LOGIN'
-                    ? 'bg-amber-500 text-slate-950 shadow-sm font-black'
-                    : 'text-slate-300 hover:text-white'
+                    ? 'bg-amber-500 text-white dark:text-slate-950 shadow-sm font-black'
+                    : 'text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 <LogIn className="w-3.5 h-3.5 shrink-0" />
@@ -209,15 +210,15 @@ export const SupporterRegistrationEntry: React.FC<SupporterRegistrationEntryProp
       <div className="p-4 sm:p-5 space-y-4">
         {/* Validation or Draft Status Messages */}
         {validationError && (
-          <div className="p-3 rounded-xl bg-rose-950/60 border border-rose-500/50 text-rose-200 text-xs font-bold flex items-center gap-2 animate-shake">
-            <Lock className="w-4 h-4 text-rose-400 shrink-0" />
+          <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-500/50 text-rose-800 dark:text-rose-200 text-xs font-bold flex items-center gap-2 animate-shake">
+            <Lock className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
             <span>{validationError}</span>
           </div>
         )}
 
         {saveDraftStatus && (
-          <div className="p-3 rounded-xl bg-emerald-950/60 border border-emerald-500/50 text-emerald-200 text-xs font-bold flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+          <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-500/50 text-emerald-800 dark:text-emerald-200 text-xs font-bold flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
             <span>{saveDraftStatus}</span>
           </div>
         )}
@@ -253,7 +254,7 @@ export const SupporterRegistrationEntry: React.FC<SupporterRegistrationEntryProp
       </div>
 
       {/* Footer Note & Return Home */}
-      <div className="px-4 sm:px-5 py-2.5 bg-slate-950 border-t border-slate-800 text-[11px] text-slate-400 flex flex-wrap items-center justify-between gap-2">
+      <div className="px-4 sm:px-5 py-2.5 bg-[#FAF8F4] dark:bg-slate-950 border-t border-stone-200 dark:border-slate-800 text-[11px] text-slate-600 dark:text-slate-400 flex flex-wrap items-center justify-between gap-2">
         <span>{t.supGateFooterGuard}</span>
         <div className="flex items-center gap-3">
           <AuthReturnHomeButton lang={effectiveLang} onBackToHome={onBackToHome} accent="amber" />

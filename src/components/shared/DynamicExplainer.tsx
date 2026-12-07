@@ -1,72 +1,85 @@
 import React from 'react';
+import type { Language } from '../../types';
 import { AdoptedChannelSupport, AdoptionDurationPolicy } from '../../services/jasmineService';
+import { formatI18nTemplate, resolveUiLang } from '../../lib/i18n/bundles/bundle3a/domainGeoLabels';
+import { getTimeLocaleForLang } from '../../lib/i18n/bundles/bundle3a/headerNavLabels';
+import { getBundle3bJasmine } from '../../lib/i18n/bundles/bundle3b';
 
 export interface DynamicExplainerProps {
   channelName: string;
   supportTypes?: AdoptedChannelSupport['supportTypes'];
   durationPolicy?: AdoptionDurationPolicy;
+  lang?: Language;
+  isAr?: boolean;
 }
 
 export const DynamicExplainer: React.FC<DynamicExplainerProps> = ({
   channelName,
   supportTypes,
   durationPolicy,
+  lang,
+  isAr = true,
 }) => {
   if (!supportTypes && !durationPolicy) return null;
 
+  const resolvedLang = resolveUiLang(lang, isAr);
+  const j = getBundle3bJasmine(resolvedLang);
+  const targetCountText = (durationPolicy?.subscriberTargetCount ?? 0).toLocaleString(
+    getTimeLocaleForLang(resolvedLang)
+  );
+
   return (
-    <div className="mt-3 p-3 rounded-lg bg-emerald-950/30 border border-emerald-500/20 text-xs text-emerald-200/90 leading-relaxed">
-      <div className="font-semibold mb-1 text-emerald-400 flex items-center gap-1.5">
-        <span>💡</span> رؤية التمكين لـ ({channelName}):
+    <div className="mt-3 p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-500/20 text-xs text-emerald-900 dark:text-emerald-200/90 leading-relaxed">
+      <div className="font-semibold mb-1 text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
+        <span>💡</span> {j.deVisionPrefix} ({channelName}):
       </div>
 
-      {/* الشرح الديناميكي لأنواع الدعم */}
       {supportTypes && (
         <ul className="list-disc list-inside space-y-1 opacity-90 text-[11px]">
           {supportTypes.isGodfather && (
             <li>
-              <b>العرّاب:</b> تقديم دعم مادي/معدات لوجستية مباشرة خارج المنظومة.
+              <b>{j.deGodfatherLabel}</b> {j.deGodfatherDesc}
             </li>
           )}
           {supportTypes.isOrientation && (
             <li>
-              <b>التوجيه:</b> دعوة جمهورك ومتابعيك لتشغيل ومتابعة هذه القناة.
+              <b>{j.deOrientationLabel}</b> {j.deOrientationDesc}
             </li>
           )}
           {supportTypes.isMentorship && (
             <li>
-              <b>الإرشاد:</b> تقديم نصائح تقنية وتوجيهات لتطوير أداء البث والمحتوى.
+              <b>{j.deMentorshipLabel}</b> {j.deMentorshipDesc}
             </li>
           )}
           {supportTypes.isCoCreation && (
             <li>
-              <b>الإنتاج المشترك:</b> استضافة صانع المحتوى أو مشاركته في بث/فيديو.
+              <b>{j.deCoCreationLabel}</b> {j.deCoCreationDesc}
             </li>
           )}
         </ul>
       )}
 
-      {/* الشرح الديناميكي لسقف التبني */}
       {durationPolicy && (
-        <div className="mt-2 pt-2 border-t border-emerald-500/10 text-emerald-300 text-[11px]">
-          <b>سقف مدة التبني: </b>
+        <div className="mt-2 pt-2 border-t border-emerald-200 dark:border-emerald-500/10 text-emerald-800 dark:text-emerald-300 text-[11px]">
+          <b>{j.deDurationCapLabel} </b>
           {durationPolicy.type === 'SUBSCRIBER_TARGET' && (
             <span>
-              ينتهي التبني تلقائياً عند وصول القناة لـ{' '}
-              {durationPolicy.subscriberTargetCount?.toLocaleString()} مشترك.
+              {formatI18nTemplate(j.deSubscriberTargetTpl, { count: targetCountText })}
             </span>
           )}
           {durationPolicy.type === 'TIME_BOUND' && (
-            <span>تبني زمني لمدة ({durationPolicy.durationMonths}) شهر.</span>
+            <span>
+              {formatI18nTemplate(j.deTimeBoundTpl, { months: durationPolicy.durationMonths ?? 3 })}
+            </span>
           )}
           {durationPolicy.type === 'MILESTONE_BASED' && (
             <span>
-              ينتهي التبني بعد تحقيق المهمة: "{durationPolicy.milestoneDescription}".
+              {formatI18nTemplate(j.deMilestoneBasedTpl, {
+                milestone: durationPolicy.milestoneDescription || j.s2DefaultMilestone,
+              })}
             </span>
           )}
-          {durationPolicy.type === 'PERMANENT' && (
-            <span>كفالة ورعاية مستمرة دون حد زمني (ظروف استثنائية).</span>
-          )}
+          {durationPolicy.type === 'PERMANENT' && <span>{j.dePermanentDesc}</span>}
         </div>
       )}
     </div>

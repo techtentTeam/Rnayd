@@ -1,4 +1,6 @@
-export interface TranslationSchema {
+import { Bundle3aTranslationSchema } from './bundles/bundle3a/types';
+
+export interface TranslationSchema extends Bundle3aTranslationSchema {
   // Navigation & Header
   platformName: string;
   platformSubtitle: string;
@@ -926,4 +928,51 @@ export interface TranslationSchema {
   rescuedStory2Title: string;
   rescuedStory2Content: string;
   rescuedStory2ImpactMetric: string;
+
+  // UnifiedPublisherCard Variants Wave 2 Localization (CMD-2026-1204-I18N-PHASE2-UNIFIED-CARDS-DICT-232)
+  cardJasmineAdoptedBadge: string;
+  cardJasmineAdoptedTooltip: string;
+  cardSponsorshipGodfatherShort: string;
+  cardSponsorshipGuidanceShort: string;
+  cardSupportFrozenBadge: string;
+  cardSupportActiveBadge: string;
+  cardIntegrityLabel: string;
+  cardIntegrityFlagged: string;
+  cardIntegrityClean: string;
+  cardActivityLabel: string;
+  cardActivityDormant: string;
+  cardActivityActive: string;
+  cardDignityProgressTitle: string;
+  cardCloseToMonetizationNote: string;
+  cardSponsoredAdoptionGoalLabel: string;
+  cardDirectAdTip: string;
+  cardSendGuidanceBtn: string;
+  cardCancelSponsorshipTooltip: string;
+  cardWatchOnPlatformBtn: string;
+  cardResumeSupportTooltip: string;
+  cardFreezeSupportTooltip: string;
+  cardResumeBtn: string;
+  cardFreezeBtn: string;
+  cardRemoveChannelTooltip: string;
+  cardVerifiedChannelBadge: string;
+  cardFairScoreSuffix: string;
+  cardAwardTierBadge: string;
+  cardReportChannelTooltip: string;
+  cardCurrentlySponsoredBadge: string;
+  cardSponsorshipTypeLabel: string;
+  cardSponsorshipGodfatherFull: string;
+  cardSponsorshipGuidanceFull: string;
+  cardExploreAdoptionGoalLabel: string;
+  cardCancelAdoptionBtn: string;
+  cardAdoptChannelBtn: string;
+  cardVisitLinkTooltip: string;
+  cardRaedaDefaultSustainabilitySource: string;
+  cardRaedaGraduationDateLabel: string;
+  cardRaedaGraduatedBadge: string;
+  cardRaedaTotalVisitsLabel: string;
+  cardRaedaSustainabilitySourceLabel: string;
+  cardRaedaVisitGraduatedBtn: string;
+  cardRaedaInAccountBtn: string;
+  cardRaedaSupportBtn: string;
+  cardRaedaInspectCoreTooltip: string;
 }

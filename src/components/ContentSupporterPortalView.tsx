@@ -108,10 +108,10 @@ export const ContentSupporterPortalView: React.FC<ContentSupporterPortalViewProp
   );
 
   const toastBanner = feedbackToast ? (
-    <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900 border border-emerald-500/50 text-white text-xs md:text-sm font-bold py-3 px-5 rounded-2xl shadow-2xl flex items-center gap-3 animate-in fade-in slide-in-from-bottom-4">
-      <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
+    <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-white dark:bg-slate-900 border border-emerald-300 dark:border-emerald-500/50 text-slate-900 dark:text-white text-xs md:text-sm font-bold py-3 px-5 rounded-2xl shadow-xl dark:shadow-2xl flex items-center gap-3 animate-in fade-in slide-in-from-bottom-4">
+      <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
       <span>{feedbackToast}</span>
-      <button type="button" onClick={handleDismissToast} className="text-slate-400 hover:text-white mr-2 cursor-pointer">
+      <button type="button" onClick={handleDismissToast} className="text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white mr-2 cursor-pointer">
         <X className="w-4 h-4" />
       </button>
     </div>
@@ -158,12 +158,12 @@ export const ContentSupporterPortalView: React.FC<ContentSupporterPortalViewProp
 
       {/* Channels Toolbar: Tabs & Search */}
       <div className="mb-3.5 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
-        <div className="flex items-center gap-1.5 bg-slate-900 border border-slate-800 p-1 rounded-xl sm:rounded-2xl overflow-x-auto tabular-nums">
+        <div className="flex items-center gap-1.5 bg-[#F4EFE6] dark:bg-slate-900 border border-stone-200 dark:border-slate-800 p-1 rounded-xl sm:rounded-2xl overflow-x-auto tabular-nums">
           <button
             type="button"
             onClick={() => handleSetTab('ALL')}
             className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer shrink-0 ${
-              filterTab === 'ALL' ? 'bg-emerald-600 text-white shadow' : 'text-slate-400 hover:text-white'
+              filterTab === 'ALL' ? 'bg-[#7030A0] text-white shadow' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
             {t.csFilterAll.replace('{count}', String(supportedPublishers.length))}
@@ -173,10 +173,10 @@ export const ContentSupporterPortalView: React.FC<ContentSupporterPortalViewProp
             type="button"
             onClick={() => handleSetTab('ACTIVE')}
             className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer shrink-0 flex items-center gap-1 ${
-              filterTab === 'ACTIVE' ? 'bg-emerald-600 text-white shadow' : 'text-slate-400 hover:text-white'
+              filterTab === 'ACTIVE' ? 'bg-[#7030A0] text-white shadow' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
-            <span className="w-2 h-2 rounded-full bg-emerald-400" />
+            <span className="w-2 h-2 rounded-full bg-emerald-500 dark:bg-emerald-400" />
             <span>{t.csFilterActive.replace('{count}', String(activeCount))}</span>
           </button>
 
@@ -185,7 +185,7 @@ export const ContentSupporterPortalView: React.FC<ContentSupporterPortalViewProp
               type="button"
               onClick={() => handleSetTab('FROZEN')}
               className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer shrink-0 flex items-center gap-1 ${
-                filterTab === 'FROZEN' ? 'bg-blue-600 text-white shadow' : 'text-slate-400 hover:text-white'
+                filterTab === 'FROZEN' ? 'bg-blue-600 text-white shadow' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               <Snowflake className="w-3 h-3" />
@@ -198,10 +198,10 @@ export const ContentSupporterPortalView: React.FC<ContentSupporterPortalViewProp
               type="button"
               onClick={() => handleSetTab('DALAL')}
               className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer shrink-0 flex items-center gap-1 ${
-                filterTab === 'DALAL' ? 'bg-amber-600 text-white shadow' : 'text-amber-400/80 hover:text-amber-300'
+                filterTab === 'DALAL' ? 'bg-amber-600 text-white shadow' : 'text-amber-700 dark:text-amber-400/80 hover:text-amber-800 dark:hover:text-amber-300'
               }`}
             >
-              <TrendingUp className="w-3 h-3 text-amber-400" />
+              <TrendingUp className="w-3 h-3 text-current" />
               <span>{t.csFilterDalal.replace('{count}', String(dalalCandidatesCount))}</span>
             </button>
           )}
@@ -211,37 +211,37 @@ export const ContentSupporterPortalView: React.FC<ContentSupporterPortalViewProp
               type="button"
               onClick={() => handleSetTab('RAEDA')}
               className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer shrink-0 flex items-center gap-1 ${
-                filterTab === 'RAEDA' ? 'bg-indigo-600 text-white shadow' : 'text-indigo-400/80 hover:text-indigo-300'
+                filterTab === 'RAEDA' ? 'bg-indigo-600 text-white shadow' : 'text-indigo-700 dark:text-indigo-400/80 hover:text-indigo-800 dark:hover:text-indigo-300'
               }`}
             >
-              <Award className="w-3 h-3 text-indigo-400" />
+              <Award className="w-3 h-3 text-current" />
               <span>{t.csFilterRaeda.replace('{count}', String(raedaSuccessCount))}</span>
             </button>
           )}
         </div>
 
         <div className="relative flex-1 max-w-xs">
-          <Search className="w-4 h-4 text-slate-500 absolute top-1/2 -translate-y-1/2 start-3 pointer-events-none" />
+          <Search className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute top-1/2 -translate-y-1/2 start-3 pointer-events-none" />
           <input
             type="text"
             value={searchQuery}
             onChange={handleSearchChange}
             placeholder={t.csSearchPlaceholder}
-            className="w-full bg-slate-900 border border-slate-800 rounded-2xl py-2 ps-9 pe-4 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 transition-colors"
+            className="w-full bg-white dark:bg-slate-900 border border-stone-300 dark:border-slate-800 rounded-2xl py-2 ps-9 pe-4 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-emerald-500 transition-colors"
           />
         </div>
       </div>
 
       {/* Channel Cards Section */}
       {displayedPublishers.length === 0 ? (
-        <div className="relative text-center py-8 sm:py-10 bg-slate-900/60 rounded-xl sm:rounded-2xl border border-slate-800/80 p-4 sm:p-5 shadow-inner">
+        <div className="relative text-center py-8 sm:py-10 bg-white dark:bg-slate-900/60 rounded-xl sm:rounded-2xl border border-stone-200 dark:border-slate-800/80 p-4 sm:p-5 shadow-sm dark:shadow-inner">
           <div className="absolute top-4 end-4">
             <HelpTooltip id="cqm-cs-empty-state-btn" helpKey="csEmptyState" lang={lang} accent="emerald" />
           </div>
-          <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-slate-800/60 text-slate-500 flex items-center justify-center mx-auto mb-3 border border-slate-700/50">
-            <Compass className="w-6 h-6 sm:w-7 sm:h-7 opacity-60" />
+          <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#F4EFE6] dark:bg-slate-800/60 text-slate-500 flex items-center justify-center mx-auto mb-3 border border-stone-200 dark:border-slate-700/50">
+            <Compass className="w-6 h-6 sm:w-7 sm:h-7 opacity-70" />
           </div>
-          <h3 className="text-base sm:text-lg font-black text-white mb-4">
+          <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-white mb-4">
             {searchQuery
               ? t.csEmptySearchTitle
               : filterTab === 'FROZEN'
@@ -251,7 +251,7 @@ export const ContentSupporterPortalView: React.FC<ContentSupporterPortalViewProp
           <button
             type="button"
             onClick={handleNavigateToDirectory}
-            className="inline-flex items-center gap-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-black px-5 py-2.5 rounded-xl text-xs sm:text-sm shadow-xl cursor-pointer active:scale-95 transition-all min-h-[40px]"
+            className="inline-flex items-center gap-2 bg-[#7030A0] hover:bg-[#5E2888] dark:hover:bg-[#823CB8] text-white font-black px-5 py-2.5 rounded-xl text-xs sm:text-sm shadow-lg dark:shadow-xl cursor-pointer active:scale-95 transition-all min-h-[40px]"
           >
             <Plus className="w-4 h-4" />
             <span>{t.csBrowseDirectoryBtn}</span>

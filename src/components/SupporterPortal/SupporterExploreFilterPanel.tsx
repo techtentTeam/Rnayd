@@ -20,6 +20,7 @@ import {
   FilterPlatformsSection,
   FilterDormantSection,
 } from './filters/FilterTaxonomyTab';
+import { resolveUiLang } from '../../lib/i18n/bundles/bundle3a';
 
 export interface SupporterExploreFilterPanelProps {
   isAr: boolean;
@@ -80,7 +81,8 @@ export const SupporterExploreFilterPanel: React.FC<SupporterExploreFilterPanelPr
   totalChannelsCount,
   onResetFilters,
 }) => {
-  const t = translations[lang];
+  const resolvedLang = resolveUiLang(lang, isAr);
+  const t = translations[resolvedLang] || translations.en;
   const [isFilterAccordionOpen, setIsFilterAccordionOpen] = React.useState(true);
   const [activeSubTab, setActiveSubTab] = React.useState<FilterSubTab>('SEARCH_SORT');
 
@@ -117,9 +119,10 @@ export const SupporterExploreFilterPanel: React.FC<SupporterExploreFilterPanelPr
   }, []);
 
   return (
-    <div className="bg-slate-900 border border-slate-800 hover:border-amber-500/30 rounded-2xl shadow-xl transition-all duration-300 overflow-hidden">
+    <div className="bg-white dark:bg-slate-900 border border-stone-200 dark:border-slate-800 hover:border-amber-400 dark:hover:border-amber-500/30 rounded-2xl shadow-sm dark:shadow-xl transition-all duration-300 overflow-hidden">
       <FilterPanelHeader
-        isAr={isAr}
+        isAr={resolvedLang === 'ar'}
+        lang={resolvedLang}
         totalChannelsCount={totalChannelsCount}
         isFilterAccordionOpen={isFilterAccordionOpen}
         isAnyFilterActive={isAnyFilterActive}
@@ -131,7 +134,7 @@ export const SupporterExploreFilterPanel: React.FC<SupporterExploreFilterPanelPr
         id="supporter-filter-accordion-panel"
         role="region"
         aria-labelledby="supporter-filter-accordion-header"
-        className={`grid transition-all duration-300 ease-in-out border-slate-800/80 bg-slate-950/60 ${
+        className={`grid transition-all duration-300 ease-in-out border-stone-200 dark:border-slate-800/80 bg-[#FAF8F4] dark:bg-slate-950/60 ${
           isFilterAccordionOpen
             ? 'grid-rows-[1fr] opacity-100 p-3.5 sm:p-4 pt-3 border-t'
             : 'grid-rows-[0fr] opacity-0 p-0 overflow-hidden border-t-0'
@@ -139,7 +142,8 @@ export const SupporterExploreFilterPanel: React.FC<SupporterExploreFilterPanelPr
       >
         <div className="overflow-hidden space-y-3.5">
           <FilterNavTabs
-            isAr={isAr}
+            isAr={resolvedLang === 'ar'}
+            lang={resolvedLang}
             activeSubTab={activeSubTab}
             setActiveSubTab={setActiveSubTab}
             selectedCategory={selectedCategory}
@@ -155,7 +159,8 @@ export const SupporterExploreFilterPanel: React.FC<SupporterExploreFilterPanelPr
 
           {activeSubTab === 'SEARCH_SORT' && (
             <FilterSearchSortTab
-              isAr={isAr}
+              isAr={resolvedLang === 'ar'}
+              lang={resolvedLang}
               searchQuery={searchQuery}
               setSearchQuery={setSearchQuery}
               sortBy={sortBy}
@@ -169,7 +174,8 @@ export const SupporterExploreFilterPanel: React.FC<SupporterExploreFilterPanelPr
 
           {activeSubTab === 'REGION' && (
             <FilterRegionTab
-              isAr={isAr}
+              isAr={resolvedLang === 'ar'}
+              lang={resolvedLang}
               selectedGeopoliticalRegion={selectedGeopoliticalRegion}
               setSelectedGeopoliticalRegion={setSelectedGeopoliticalRegion}
               selectedRegion={selectedRegion}
@@ -180,7 +186,8 @@ export const SupporterExploreFilterPanel: React.FC<SupporterExploreFilterPanelPr
 
           {activeSubTab === 'DOMAINS' && (
             <FilterDomainsTab
-              isAr={isAr}
+              isAr={resolvedLang === 'ar'}
+              lang={resolvedLang}
               selectedVolunteerDomain={selectedVolunteerDomain}
               setSelectedVolunteerDomain={setSelectedVolunteerDomain}
               selectedContentDomain={selectedContentDomain}
@@ -190,7 +197,8 @@ export const SupporterExploreFilterPanel: React.FC<SupporterExploreFilterPanelPr
 
           {activeSubTab === 'CRISIS' && (
             <FilterCrisisTab
-              isAr={isAr}
+              isAr={resolvedLang === 'ar'}
+              lang={resolvedLang}
               isIpc5Only={isIpc5Only}
               setIsIpc5Only={setIsIpc5Only}
               selectedCrisisNature={selectedCrisisNature}
@@ -200,7 +208,8 @@ export const SupporterExploreFilterPanel: React.FC<SupporterExploreFilterPanelPr
 
           {activeSubTab === 'CATEGORIES' && (
             <FilterCategoriesSection
-              isAr={isAr}
+              isAr={resolvedLang === 'ar'}
+              lang={resolvedLang}
               selectedCategory={selectedCategory}
               setSelectedCategory={setSelectedCategory}
             />
@@ -208,7 +217,8 @@ export const SupporterExploreFilterPanel: React.FC<SupporterExploreFilterPanelPr
 
           {activeSubTab === 'PLATFORMS' && (
             <FilterPlatformsSection
-              isAr={isAr}
+              isAr={resolvedLang === 'ar'}
+              lang={resolvedLang}
               selectedPlatform={selectedPlatform}
               setSelectedPlatform={setSelectedPlatform}
             />
@@ -216,7 +226,8 @@ export const SupporterExploreFilterPanel: React.FC<SupporterExploreFilterPanelPr
 
           {activeSubTab === 'STATUS' && (
             <FilterDormantSection
-              isAr={isAr}
+              isAr={resolvedLang === 'ar'}
+              lang={resolvedLang}
               showDormantChannels={showDormantChannels}
               setShowDormantChannels={setShowDormantChannels}
               dormantCount={dormantCount}

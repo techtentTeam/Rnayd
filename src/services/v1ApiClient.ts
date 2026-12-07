@@ -1,4 +1,4 @@
-import { ChannelUpdateProposal, Publisher, SensitiveChannelField, UserRole } from '../types';
+import { ChannelUpdateProposal, Language, Publisher, SensitiveChannelField, UserRole } from '../types';
 import { governanceAuthService } from './governanceAuthService';
 import {
   buildSafeProposalBaseline,
@@ -40,7 +40,7 @@ export const v1ApiClient = {
   async syncProfileV1(
     role: UserRole,
     profile: Record<string, unknown>,
-    options: { subjectId?: string; mode?: 'full_media' | 'quick_edit'; isGhostMode?: boolean; lang?: 'ar' | 'en' } = {}
+    options: { subjectId?: string; mode?: 'full_media' | 'quick_edit'; isGhostMode?: boolean; lang?: Language } = {}
   ): Promise<ProfileSyncResult> {
     try {
       const token = await resolveRoleToken(role, options.subjectId);
@@ -277,7 +277,7 @@ export const v1ApiClient = {
 
   async fetchProfileV1(
     role: UserRole,
-    options: { subjectId?: string; lang?: 'ar' | 'en' } = {}
+    options: { subjectId?: string; lang?: Language } = {}
   ): Promise<{
     success: boolean;
     notModified?: boolean;

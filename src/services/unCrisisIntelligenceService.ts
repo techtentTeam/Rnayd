@@ -6,6 +6,7 @@ import {
   CrisisNatureType,
   Publisher,
   HumanitarianClusterType,
+  Language,
 } from '../types';
 import {
   UN_AGENCY_PROFILES,
@@ -13,8 +14,16 @@ import {
   UN_AGENCY_ALERTS,
   UN_COUNTRY_PROFILES,
 } from '../data/unCrisisData';
+import {
+  formatI18nTemplate,
+  getTimeLocaleForLang,
+  resolveUiLang,
+} from '../lib/i18n/bundles/bundle3a';
+import {
+  getBundle3cOps,
+  getLocalizedUnAgencyMeta,
+} from '../lib/i18n/bundles/bundle3c/opsResolvers';
 
-// Re-export static datasets for SSOT backward compatibility
 export {
   UN_AGENCY_PROFILES,
   HUMANITARIAN_CLUSTERS_META,
@@ -22,66 +31,88 @@ export {
   UN_COUNTRY_PROFILES,
 };
 
-/**
- * Noor Al-Amani Platform - UN & Global Humanitarian Intelligence Service
- * [CMD-2026-0730-UN-CRISIS-INTELLIGENCE-SSOT-110]
- *
- * Grounded in official UN OCHA Flash Appeals, WHO Grade 3 Emergency Declarations,
- * FAO / IPC Famine Early Warnings (Phase 5), UNHCR Forced Displacement Indexes,
- * UNICEF Child Protection Reports, and Grassroots Civil Society Monitoring.
- */
+export function resolveUnTextByLang(arText: string, enText: string, lang?: Language, isAr?: boolean): string {
+  const effectiveLang = resolveUiLang(lang, isAr);
+  if (effectiveLang === 'ar') {
+    return arText;
+  }
+  return enText;
+}
+
+export function getLocalizedUnAlertText(alert: UNAgencyAlert, lang?: Language, isAr?: boolean) {
+  const effectiveLang = resolveUiLang(lang, isAr);
+  const localizedAgency = getLocalizedUnAgencyMeta(alert.agency, effectiveLang);
+  return {
+    agencyName: localizedAgency.name,
+    headline: resolveUnTextByLang(alert.headlineAr, alert.headlineEn, effectiveLang),
+    summary: resolveUnTextByLang(alert.summaryAr, alert.summaryEn, effectiveLang),
+    impactMetric:
+      alert.impactMetricAr || alert.impactMetricEn
+        ? resolveUnTextByLang(alert.impactMetricAr || '', alert.impactMetricEn || '', effectiveLang)
+        : '',
+  };
+}
+
+export function getLocalizedCountryBriefSummary(
+  profile: UNCountryEmergencyProfile,
+  lang?: Language,
+  isAr?: boolean
+): string {
+  return resolveUnTextByLang(profile.latestBriefSummaryAr, profile.latestBriefSummaryEn, lang, isAr);
+}
 
 export const getRecommendedEngagementCampaign = (
   cluster?: HumanitarianClusterType,
-  isAr?: boolean
+  langOrIsAr?: Language | boolean
 ): string => {
+  const effectiveLang =
+    typeof langOrIsAr === 'string'
+      ? langOrIsAr
+      : resolveUiLang(undefined, langOrIsAr ?? false);
+  const o = getBundle3cOps(effectiveLang);
+
   switch (cluster) {
     case 'FOOD_SECURITY_NUTRITION':
-      return isAr
-        ? 'حملة مشاهدات وساعات تفاعل لمحتوى الأمن الغذائي لكسر عتبة الـ 4000 ساعة'
-        : 'Watch hours & engagement campaign for food security documentary creators';
+      return o.unCampFood;
     case 'HEALTH_EPIDEMIC':
-      return isAr
-        ? 'حملة إعجابات ومشاركات لمبادرات التوعية الصحية الميدانية لكسر عتبات التسييل'
-        : 'Likes & shares surge for grassroots health awareness initiatives to reach monetization';
+      return o.unCampHealth;
     case 'WASH_WATER_SANITATION':
-      return isAr
-        ? 'توجيه الزوار لدعم قنوات مشاريع المياه والإصحاح بالمشاهدات والتعليقات الإيجابية'
-        : 'Direct supporter traffic to water/WASH creator videos with views & positive comments';
+      return o.unCampWash;
     case 'SHELTER_NFI':
-      return isAr
-        ? 'حملة تفاعل وتزكية لقنوات توثيق مخيمات الإيواء لتمكينها من عوائد منصات المحتوى'
-        : 'Engagement surge for shelter camp channels to unlock platform creator rewards';
+      return o.unCampShelter;
     case 'CHILD_PROTECTION_EDUCATION':
-      return isAr
-        ? 'دعم قنوات تعليم الأطفال الميدانية بالاشتراكات وتفاعل المشاهدات المنتظم'
-        : 'Channel subscriptions & watch time boost for grassroots education initiatives';
+      return o.unCampChild;
     case 'EARLY_RECOVERY_LIVELIHOODS':
-      return isAr
-        ? 'حملة تفاعلية متكاملة لقنوات الحرف والتعافي لرفع تصنيفها في خوارزميات المنصات'
-        : 'Algorithm boost campaign for early recovery & livelihood channels';
+      return o.unCampRecovery;
     default:
-      return isAr
-        ? 'توجيه التفاعل والمشاهدات لقنوات المبادرات وصناع المحتوى الأكثر حاجة'
-        : 'Engagement & views campaign for highest-need humanitarian channels';
+      return o.unCampDefault;
   }
 };
 
 export const formatIntelligenceBriefText = (
   alerts: UNAgencyAlert[],
-  isAr: boolean
+  langOrIsAr: Language | boolean
 ): string => {
-  const header = isAr
-    ? `📋 [تقرير رادار القرارات والتقارير الإنسانية للأمم المتحدة - منصة نور الأماني]\nتاريخ الإصدار: ${new Date().toLocaleDateString('ar-EG')}\nعدد الإنذارات المعتمدة: ${alerts.length}\n${'='.repeat(45)}\n`
-    : `📋 [UN & International Humanitarian Intelligence Brief - Noor Al-Amani Platform]\nDate: ${new Date().toLocaleDateString('en-US')}\nTotal Active Alerts: ${alerts.length}\n${'='.repeat(45)}\n`;
+  const effectiveLang =
+    typeof langOrIsAr === 'string'
+      ? langOrIsAr
+      : resolveUiLang(undefined, langOrIsAr);
+  const o = getBundle3cOps(effectiveLang);
+  const timeLocale = getTimeLocaleForLang(effectiveLang);
+
+  const headerBase = formatI18nTemplate(o.unBriefHeaderTpl, {
+    date: new Date().toLocaleDateString(timeLocale),
+    count: alerts.length,
+  });
+  const header = `${headerBase}\n${'='.repeat(45)}\n`;
 
   const body = alerts
     .map((alert, idx) => {
-      const agencyName = isAr ? alert.agencyNameAr : alert.agencyNameEn;
-      const headline = isAr ? alert.headlineAr : alert.headlineEn;
-      const summary = isAr ? alert.summaryAr : alert.summaryEn;
-      const metric = isAr ? alert.impactMetricAr : alert.impactMetricEn;
-      return `${idx + 1}. [${alert.countryName}] ${agencyName} (${alert.unResolutionOrReportRef})\n- ${headline}\n- ${summary}${metric ? `\n- المؤشر الميداني: ${metric}` : ''}\n`;
+      const content = getLocalizedUnAlertText(alert, effectiveLang);
+      const metricLine = content.impactMetric
+        ? `\n- ${o.unBriefMetricLabel} ${content.impactMetric}`
+        : '';
+      return `${idx + 1}. [${alert.countryName}] ${content.agencyName} (${alert.unResolutionOrReportRef})\n- ${content.headline}\n- ${content.summary}${metricLine}\n`;
     })
     .join('\n');
 
@@ -89,16 +120,10 @@ export const formatIntelligenceBriefText = (
 };
 
 class UNCrisisIntelligenceService {
-  /**
-   * Get all active UN Agency Emergency Alerts
-   */
   getAllAlerts(): UNAgencyAlert[] {
     return UN_AGENCY_ALERTS;
   }
 
-  /**
-   * Get alerts filtered by country name matching
-   */
   getAlertsForCountry(countryName: string): UNAgencyAlert[] {
     if (!countryName || countryName === 'ALL') return UN_AGENCY_ALERTS;
     const clean = countryName.toLowerCase();
@@ -109,27 +134,17 @@ class UNCrisisIntelligenceService {
     );
   }
 
-  /**
-   * Get alerts for a geopolitical region
-   */
   getAlertsForRegion(regionCode: GeopoliticalRegionCode): UNAgencyAlert[] {
     return UN_AGENCY_ALERTS.filter((a) => a.geopoliticalRegion === regionCode);
   }
 
-  /**
-   * Get alerts for a specific crisis nature
-   */
   getAlertsForCrisis(crisisNature: CrisisNatureType): UNAgencyAlert[] {
     return UN_AGENCY_ALERTS.filter((a) => a.crisisNature === crisisNature);
   }
 
-  /**
-   * Get UN Country Emergency Profile
-   */
   getCountryProfile(countryName: string): UNCountryEmergencyProfile | null {
     if (!countryName || countryName === 'ALL') return null;
 
-    // Exact or partial match
     for (const key of Object.keys(UN_COUNTRY_PROFILES)) {
       if (
         countryName.toLowerCase().includes(key.toLowerCase()) ||
@@ -141,31 +156,23 @@ class UNCrisisIntelligenceService {
     return null;
   }
 
-  /**
-   * Calculate AI Humanitarian Urgency Multiplier for a publisher
-   * Based on real-time UN Emergency classifications (IPC Phase 5, WHO Grade 3, OCHA Flash Appeals)
-   */
   calculateAIUrgencyBoost(publisher: Publisher): number {
     let boost = 1.0;
 
-    // Check if country matches any active critical UN alerts
     const pubCountry = publisher.countryName || publisher.location;
     const matchedAlerts = this.getAlertsForCountry(pubCountry);
 
     if (matchedAlerts.length > 0) {
-      // Find highest urgency boost
       const highestBoost = Math.max(...matchedAlerts.map((a) => a.aiUrgencyWeightBoost || 1.0));
       boost = Math.max(boost, highestBoost);
     }
 
-    // High crisis nature boosts
     if (publisher.crisisNature === 'WAR_CONFLICT' || publisher.crisisNature === 'FAMINE_FOOD_CRISIS') {
       boost += 0.15;
     } else if (publisher.crisisNature === 'HEALTH_EMERGENCY' || publisher.crisisNature === 'REFUGEE_DISPLACEMENT') {
       boost += 0.10;
     }
 
-    // High verification tier fidelity
     if (publisher.verificationLevel === 'PLATINUM') {
       boost += 0.08;
     } else if (publisher.verificationLevel === 'GOLD') {
@@ -175,9 +182,6 @@ class UNCrisisIntelligenceService {
     return boost;
   }
 
-  /**
-   * Get primary matched UN emergency alert for a publisher
-   */
   getMatchedAlertForPublisher(publisher: Publisher): UNAgencyAlert | null {
     const pubCountry = publisher.countryName || publisher.location || '';
     const matched = this.getAlertsForCountry(pubCountry);
@@ -191,9 +195,6 @@ class UNCrisisIntelligenceService {
     return null;
   }
 
-  /**
-   * Get Agency Profile by code
-   */
   getAgencyProfile(code: UNAgencyCode) {
     return UN_AGENCY_PROFILES[code] || UN_AGENCY_PROFILES.UN_OCHA;
   }

@@ -74,29 +74,29 @@ export const CompactNearMonetizationCard: React.FC<PublisherCardProps> = React.m
   return (
     <div
       id={`unified-card-compact-${publisher.id}`}
-      className="bg-slate-950 border border-slate-800 hover:border-amber-500/60 rounded-2xl p-5 space-y-4 shadow-xl transition-all duration-300 group hover:-translate-y-1 relative"
+      className="bg-white dark:bg-slate-950 border border-stone-200 hover:border-amber-400 dark:border-slate-800 dark:hover:border-amber-500/60 rounded-2xl p-5 space-y-4 shadow-md hover:shadow-xl dark:shadow-xl transition-all duration-300 group hover:-translate-y-1 relative"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-3">
           <img
             src={publisher.avatar}
             alt={cardTexts.name}
-            className="w-11 h-11 rounded-xl object-cover border border-amber-500/30 shadow-md group-hover:scale-105 transition shrink-0"
+            className="w-11 h-11 rounded-xl object-cover border border-amber-300 dark:border-amber-500/30 shadow-md group-hover:scale-105 transition shrink-0"
           />
           <div>
-            <h4 className="text-sm font-bold text-white flex items-center gap-1.5">
+            <h4 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
               <span>{cardTexts.name}</span>
-              <Sparkles className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+              <Sparkles className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400 shrink-0" />
             </h4>
-            <p className="text-[11px] text-slate-400 flex items-center gap-1 mt-0.5">
-              <MapPin className="w-3 h-3 text-emerald-400 shrink-0" />
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1 mt-0.5">
+              <MapPin className="w-3 h-3 text-emerald-600 dark:text-emerald-400 shrink-0" />
               <span>{cardTexts.location}</span>
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
-          <span className="text-[10px] font-mono font-bold bg-slate-900 text-amber-300 border border-amber-500/30 px-2.5 py-1 rounded-lg">
+          <span className="text-[10px] font-mono font-bold bg-amber-50 text-amber-800 border-amber-200 dark:bg-slate-900 dark:text-amber-300 border dark:border-amber-500/30 px-2.5 py-1 rounded-lg">
             {publisher.platform}
           </span>
           {showCognitiveHelp && (
@@ -117,21 +117,21 @@ export const CompactNearMonetizationCard: React.FC<PublisherCardProps> = React.m
       {/* Progress bar */}
       <div className="space-y-1.5 pt-1">
         <div className="flex items-center justify-between text-xs font-bold">
-          <span className="text-amber-300 flex items-center gap-1">
-            <TrendingUp className="w-3.5 h-3.5 text-amber-400" />
+          <span className="text-amber-700 dark:text-amber-300 flex items-center gap-1">
+            <TrendingUp className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
             <span>{isAr ? 'نسبة الجاهزية للربح:' : 'Monetization Progress:'}</span>
           </span>
-          <span className="font-mono text-emerald-400 font-black">{progress}%</span>
+          <span className="font-mono text-emerald-700 dark:text-emerald-400 font-black">{progress}%</span>
         </div>
 
-        <div className="w-full h-2 bg-slate-900 rounded-full overflow-hidden p-0.5 border border-slate-800">
+        <div className="w-full h-2 bg-stone-200 dark:bg-slate-900 rounded-full overflow-hidden p-0.5 border border-stone-200 dark:border-slate-800">
           <div
             className="h-full bg-gradient-to-r from-amber-500 via-emerald-500 to-teal-400 rounded-full transition-all duration-500"
             style={{ width: `${progress}%` }}
           />
         </div>
 
-        <p className="text-[11px] text-slate-300 font-medium bg-slate-900/80 p-2.5 rounded-xl border border-slate-800/80">
+        <p className="text-[11px] text-slate-600 dark:text-slate-300 font-medium bg-[#FAF8F4] dark:bg-slate-900/80 p-2.5 rounded-xl border border-stone-200 dark:border-slate-800/80">
           {cardTexts.monetizationNeedsNote || (isAr ? 'ينقصه أعداد قليلة من المتابعين لتفعيل عوائد المنصة الرسمية' : 'Needs a few more subscribers to trigger native ad payouts')}
         </p>
       </div>
@@ -142,7 +142,7 @@ export const CompactNearMonetizationCard: React.FC<PublisherCardProps> = React.m
           <button
             type="button"
             onClick={handleViewInCore}
-            className="py-2.5 px-3 bg-slate-900 hover:bg-slate-850 text-slate-300 hover:text-white font-bold text-xs rounded-xl border border-slate-700 transition cursor-pointer min-h-[42px] shrink-0"
+            className="py-2.5 px-3 bg-[#70AD47] hover:bg-[#5E9639] dark:hover:bg-[#7FBC56] text-slate-950 border-[#5E9639]/60 dark:border-[#7FBC56]/50 font-bold text-xs rounded-xl border transition cursor-pointer min-h-[42px] shrink-0"
             title={isAr ? 'عرض في المنصة الأساسية وتتبع الترتيب' : 'View in Core Platform'}
           >
             {isAr ? 'عرض بالمنصة' : 'In Core'}
@@ -151,10 +151,10 @@ export const CompactNearMonetizationCard: React.FC<PublisherCardProps> = React.m
         <button
           type="button"
           onClick={handleOpen}
-          className="flex-1 py-2.5 px-4 bg-gradient-to-r from-amber-500 to-emerald-600 hover:from-amber-400 hover:to-emerald-500 text-slate-950 font-extrabold text-xs rounded-xl shadow-lg transition flex items-center justify-center gap-2 cursor-pointer min-h-[42px]"
+          className="flex-1 py-2.5 px-4 bg-[#7030A0] hover:bg-[#5E2888] dark:hover:bg-[#823CB8] text-white font-extrabold text-xs rounded-xl shadow-md transition flex items-center justify-center gap-2 cursor-pointer min-h-[42px]"
         >
           <span className="truncate">{isAr ? 'ساهم باللمسة الأخيرة' : 'Final Boost'}</span>
-          <ExternalLink className="w-4 h-4 text-slate-950 shrink-0" />
+          <ExternalLink className="w-4 h-4 shrink-0" />
         </button>
         {onSupportChannel && (
           <button
@@ -162,15 +162,15 @@ export const CompactNearMonetizationCard: React.FC<PublisherCardProps> = React.m
             onClick={handleSupport}
             aria-label={isSupported ? t.removeSupporterAccountTooltip : t.addSupporterAccountTooltip}
             title={isSupported ? t.removeSupporterAccountTooltip : t.addSupporterAccountTooltip}
-            className={`min-h-[42px] px-3 flex items-center justify-center gap-1.5 text-xs font-bold py-2.5 rounded-xl border transition shadow-md cursor-pointer shrink-0 ${
+            className={`min-h-[42px] px-3 flex items-center justify-center gap-1.5 text-xs font-bold py-2.5 rounded-xl border transition shadow-sm cursor-pointer shrink-0 ${
               isSupported
-                ? 'bg-emerald-950/80 hover:bg-rose-950/80 hover:border-rose-500/50 hover:text-rose-300 text-emerald-300 border-emerald-500/60'
-                : 'bg-slate-800 hover:bg-slate-700 text-emerald-400 border-emerald-500/30'
+                ? 'bg-emerald-50 hover:bg-rose-50 hover:border-rose-300 hover:text-rose-700 text-emerald-700 border-emerald-300 dark:bg-emerald-950/80 dark:hover:bg-rose-950/80 dark:hover:border-rose-500/50 dark:hover:text-rose-300 dark:text-emerald-300 dark:border-emerald-500/60'
+                : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-300 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-emerald-400 dark:border-emerald-500/30'
             }`}
           >
             {isSupported ? (
               <>
-                <Check className="w-4 h-4 shrink-0 text-emerald-300" />
+                <Check className="w-4 h-4 shrink-0 text-emerald-600 dark:text-emerald-300" />
                 <span>{isAr ? 'في حسابك' : 'In Account'}</span>
               </>
             ) : (

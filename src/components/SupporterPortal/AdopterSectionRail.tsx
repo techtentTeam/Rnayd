@@ -8,14 +8,14 @@ import {
   Radar,
   Video,
 } from 'lucide-react';
-import { AdopterStageId } from '../../types';
+import { AdopterStageId, Language } from '../../types';
+import { getAdopterStageMeta, getBundle3bSupporter } from '../../lib/i18n/bundles/bundle3b';
+import { resolveUiLang } from '../../lib/i18n/bundles/bundle3a';
 
 export interface AdopterSectionOption {
   id: AdopterStageId;
-  labelAr: string;
-  labelEn: string;
-  shortLabelAr: string;
-  shortLabelEn: string;
+  label: string;
+  shortLabel: string;
   badge?: string;
   icon: React.ReactNode;
   activeColorClass: string;
@@ -26,110 +26,47 @@ interface AdopterSectionRailProps {
   activeStage: AdopterStageId;
   onSelectStage: (stage: AdopterStageId) => void;
   isAr: boolean;
+  lang?: Language;
   sponsoredCount?: number;
   availableChannelsCount?: number;
 }
 
-export const ADOPTER_STAGE_OPTIONS: AdopterSectionOption[] = [
-  {
-    id: 'overview',
-    labelAr: 'شاشة القيادة وأثر الكفالات',
-    labelEn: 'Leadership & Impact',
-    shortLabelAr: 'القيادة والأثر',
-    shortLabelEn: 'Dashboard',
-    icon: <BarChart3 className="w-4 h-4 shrink-0" />,
-    activeColorClass: 'border-emerald-500/60 bg-emerald-500/20 text-emerald-300 shadow-emerald-500/10',
-    badgeColorClass: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
-  },
-  {
-    id: 'guidance',
-    labelAr: 'إرسال التوجيهات والدفعة المرورية',
-    labelEn: 'Guidance & Boost',
-    shortLabelAr: 'التوجيه المباشر',
-    shortLabelEn: 'Guidance',
-    icon: <MessageSquare className="w-4 h-4 shrink-0" />,
-    activeColorClass: 'border-amber-500/60 bg-amber-500/20 text-amber-300 shadow-amber-500/10',
-    badgeColorClass: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
-  },
-  {
-    id: 'my_media',
-    labelAr: 'بيانات الإشهار والفيديوهات المرفوعة',
-    labelEn: 'Media Statements',
-    shortLabelAr: 'بيانات الإشهار',
-    shortLabelEn: 'Statements',
-    icon: <Video className="w-4 h-4 shrink-0" />,
-    activeColorClass: 'border-purple-500/60 bg-purple-500/20 text-purple-300 shadow-purple-500/10',
-    badgeColorClass: 'bg-purple-500/20 text-purple-300 border-purple-500/40',
-  },
-  {
-    id: 'explore',
-    labelAr: 'دليل القنوات الميدانية المتاحة',
-    labelEn: 'Explore Channels',
-    shortLabelAr: 'دليل القنوات',
-    shortLabelEn: 'Channels',
-    icon: <Globe className="w-4 h-4 shrink-0" />,
-    activeColorClass: 'border-teal-500/60 bg-teal-500/20 text-teal-300 shadow-teal-500/10',
-    badgeColorClass: 'bg-teal-500/20 text-teal-300 border-teal-500/40',
-  },
-  {
-    id: 'calculator',
-    labelAr: 'حاسبة الأثر والتبني الفوري',
-    labelEn: 'Impact Calculator',
-    shortLabelAr: 'حاسبة التبني',
-    shortLabelEn: 'Calculator',
-    icon: <Calculator className="w-4 h-4 text-emerald-400 shrink-0" />,
-    activeColorClass: 'border-emerald-500/60 bg-emerald-500/20 text-emerald-300 shadow-emerald-500/10',
-    badgeColorClass: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
-  },
-  {
-    id: 'radar',
-    labelAr: 'رادار النقاء وفحص القنوات',
-    labelEn: 'Integrity Health Radar',
-    shortLabelAr: 'رادار النقاء',
-    shortLabelEn: 'Purity Radar',
-    icon: <Radar className="w-4 h-4 text-cyan-400 shrink-0" />,
-    activeColorClass: 'border-cyan-500/60 bg-cyan-500/20 text-cyan-300 shadow-cyan-500/10',
-    badgeColorClass: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40',
-  },
-  {
-    id: 'vault',
-    labelAr: 'الخزانة السيادية والشهادات',
-    labelEn: 'Sovereign Vault',
-    shortLabelAr: 'الخزانة والشهادات',
-    shortLabelEn: 'Vault',
-    icon: <FolderArchive className="w-4 h-4 text-amber-400 shrink-0" />,
-    activeColorClass: 'border-amber-500/60 bg-amber-500/20 text-amber-300 shadow-amber-500/10',
-    badgeColorClass: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
-  },
-];
+const STAGE_ICONS: Record<AdopterStageId, React.ReactNode> = {
+  overview: <BarChart3 className="w-4 h-4 shrink-0" />,
+  guidance: <MessageSquare className="w-4 h-4 shrink-0" />,
+  my_media: <Video className="w-4 h-4 shrink-0" />,
+  explore: <Globe className="w-4 h-4 shrink-0" />,
+  calculator: <Calculator className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />,
+  radar: <Radar className="w-4 h-4 text-cyan-600 dark:text-cyan-400 shrink-0" />,
+  vault: <FolderArchive className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />,
+};
 
-/**
- * شريط الملاحة والكبسولات السيادي لقطاع المتبني (AdopterSectionRail)
- * [CMD-2026-0828-SOVEREIGN-PIXEL-SUPREMACY-LAW-001]
- * - استغلال 100% من مساحة الشاشة (Zero-Wasted-Pixel).
- * - وصول مباشر بنقرة واحدة لكافة أقسام ومسارح قطاع المتبني دون حشو أو قوائم جانبية ثقيلة.
- */
 export const AdopterSectionRail: React.FC<AdopterSectionRailProps> = React.memo(({
   activeStage,
   onSelectStage,
   isAr,
+  lang,
   sponsoredCount,
   availableChannelsCount,
 }) => {
+  const resolvedLang = resolveUiLang(lang, isAr);
+  const s = getBundle3bSupporter(resolvedLang);
+  const stages = React.useMemo(() => getAdopterStageMeta(s), [s]);
+
   return (
     <nav
       id="adopter-section-rail-nav"
-      aria-label={isAr ? 'شريط مسارح قطاع المتبني' : 'Adopter Stage Navigation Rail'}
-      className="w-full bg-slate-900/90 border border-slate-800 rounded-xl p-1 sm:p-1.5 shadow-sm flex items-center gap-1 overflow-x-auto scrollbar-none"
+      aria-label={s.railNavAria}
+      className="w-full bg-white dark:bg-slate-900/90 border border-stone-200 dark:border-slate-800 rounded-xl p-1 sm:p-1.5 shadow-sm flex items-center gap-1 overflow-x-auto scrollbar-none"
     >
-      {ADOPTER_STAGE_OPTIONS.map((stage) => {
+      {stages.map((stage) => {
         const isActive = activeStage === stage.id;
         const badgeText =
           stage.id === 'overview' && sponsoredCount !== undefined
             ? String(sponsoredCount)
             : stage.id === 'explore' && availableChannelsCount !== undefined
             ? String(availableChannelsCount)
-            : stage.badge;
+            : undefined;
 
         return (
           <button
@@ -141,16 +78,16 @@ export const AdopterSectionRail: React.FC<AdopterSectionRailProps> = React.memo(
             className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold transition-colors duration-150 whitespace-nowrap cursor-pointer shrink-0 min-h-[40px] select-none active:scale-95 ${
               isActive
                 ? `${stage.activeColorClass} border font-extrabold`
-                : 'text-slate-300 hover:text-white hover:bg-slate-800/80 border border-transparent'
+                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-[#F4EFE6] dark:hover:bg-slate-800/80 border border-transparent'
             }`}
-            title={isAr ? stage.labelAr : stage.labelEn}
+            title={stage.label}
           >
-            {stage.icon}
-            <span>{isAr ? stage.shortLabelAr : stage.shortLabelEn}</span>
+            {STAGE_ICONS[stage.id]}
+            <span>{stage.shortLabel}</span>
             {badgeText && (
               <span
                 className={`text-[11px] font-mono tabular-nums font-bold ${
-                  isActive ? 'opacity-100' : 'text-slate-400'
+                  isActive ? 'opacity-100' : 'text-slate-500 dark:text-slate-400'
                 }`}
               >
                 ({badgeText})

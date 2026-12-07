@@ -113,23 +113,23 @@ export const CreatorTaxonomySelector: React.FC<CreatorTaxonomySelectorProps> = R
   return (
     <div
       id="creator-taxonomy-selector-container"
-      className={`bg-slate-900/95 border border-emerald-500/20 rounded-2xl ${
+      className={`bg-white dark:bg-slate-900/95 border border-emerald-200 dark:border-emerald-500/20 rounded-2xl ${
         compact ? 'p-3 sm:p-4' : 'p-5 sm:p-6'
-      } text-right text-slate-100 shadow-xl space-y-4 transition-all duration-200`}
+      } text-right text-slate-900 dark:text-slate-100 shadow-md dark:shadow-xl space-y-4 transition-all duration-200`}
       dir="rtl"
     >
       {/* 1. ترويسة المكون */}
       {!compact && (
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800/80 pb-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-stone-200 dark:border-slate-800/80 pb-3">
           <div>
-            <h3 className="text-base font-bold text-white flex items-center gap-2">
-              <Compass className="w-5 h-5 text-emerald-400" />
+            <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <Compass className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
               <span>{title}</span>
             </h3>
-            <p className="text-xs text-slate-400 mt-0.5">{subtitle}</p>
+            <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">{subtitle}</p>
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-[11px] bg-emerald-950/60 border border-emerald-500/30 text-emerald-300 px-2.5 py-1 rounded-lg font-mono">
+            <span className="text-[11px] bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-500/30 text-emerald-800 dark:text-emerald-300 px-2.5 py-1 rounded-lg font-mono">
               صناع المحتوى الأفراد فقط
             </span>
           </div>
@@ -188,14 +188,14 @@ export const CreatorTaxonomySelector: React.FC<CreatorTaxonomySelectorProps> = R
 
       {/* زر إلغاء إضافة تصنيف ثانوي إذا كان مفعلاً */}
       {isAddingSecondary && (
-        <div className="flex items-center justify-between bg-slate-950/90 border border-amber-500/30 p-2.5 rounded-xl text-xs">
-          <span className="text-amber-300 font-medium">
+        <div className="flex items-center justify-between bg-amber-50 dark:bg-slate-950/90 border border-amber-300 dark:border-amber-500/30 p-2.5 rounded-xl text-xs">
+          <span className="text-amber-800 dark:text-amber-300 font-medium">
             أنت الآن في وضع إضافة تخصص ثانوي إضافي...
           </span>
           <button
             type="button"
             onClick={onCancelAddSecondary}
-            className="text-slate-400 hover:text-white underline cursor-pointer"
+            className="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white underline cursor-pointer"
           >
             إلغاء
           </button>

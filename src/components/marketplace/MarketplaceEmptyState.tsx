@@ -2,6 +2,7 @@ import React from 'react';
 import { FilterX, Globe, RotateCcw } from 'lucide-react';
 
 import { Language } from '../../types';
+import { translations } from '../../lib/i18n';
 import { HelpTooltip } from '../common/HelpTooltip';
 
 interface MarketplaceEmptyStateProps {
@@ -15,26 +16,20 @@ export const MarketplaceEmptyState: React.FC<MarketplaceEmptyStateProps> = React
   hasActiveFilters = false,
   onResetFilters,
 }) => {
-  const isAr = lang === 'ar';
+  const t = translations[lang];
 
   return (
-    <div className="relative text-center py-14 px-4 bg-slate-900/60 rounded-2xl border border-slate-800 space-y-4 max-w-2xl mx-auto my-6 shadow-lg">
+    <div className="relative text-center py-14 px-4 bg-white dark:bg-slate-900/60 rounded-2xl border border-stone-200 dark:border-slate-800 space-y-4 max-w-2xl mx-auto my-6 shadow-md dark:shadow-lg">
       <div className="absolute top-3 end-3">
         <HelpTooltip id="cqm-mkt-empty-state-btn" helpKey="mktEmptyState" lang={lang} accent="amber" />
       </div>
-      <div className="w-14 h-14 mx-auto rounded-2xl bg-slate-800/80 border border-slate-700/80 flex items-center justify-center text-slate-400">
-        {hasActiveFilters ? <FilterX className="w-7 h-7 text-amber-400" /> : <Globe className="w-7 h-7 text-slate-400" />}
+      <div className="w-14 h-14 mx-auto rounded-2xl bg-[#F4EFE6] dark:bg-slate-800/80 border border-stone-200 dark:border-slate-700/80 flex items-center justify-center text-slate-500 dark:text-slate-400">
+        {hasActiveFilters ? <FilterX className="w-7 h-7 text-amber-600 dark:text-amber-400" /> : <Globe className="w-7 h-7 text-slate-500 dark:text-slate-400" />}
       </div>
 
       <div className="space-y-1.5">
-        <h4 className="text-base font-bold text-white">
-          {isAr
-            ? hasActiveFilters
-              ? 'لا توجد قنوات أو مبادرات تطابق تقاطع الفلاتر المحددة'
-              : 'لا توجد مبادرات إنسانية مدرجة حالياً'
-            : hasActiveFilters
-            ? 'No publishers match the combined filter criteria'
-            : 'No humanitarian initiatives listed'}
+        <h4 className="text-base font-bold text-slate-900 dark:text-white">
+          {hasActiveFilters ? t.mktEmptyFilteredTitle : t.mktEmptyDefaultTitle}
         </h4>
       </div>
 
@@ -43,10 +38,10 @@ export const MarketplaceEmptyState: React.FC<MarketplaceEmptyStateProps> = React
           <button
             type="button"
             onClick={onResetFilters}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition shadow-[0_0_15px_rgba(16,185,129,0.25)] hover:shadow-[0_0_20px_rgba(16,185,129,0.4)] cursor-pointer"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#7030A0] hover:bg-[#5E2888] dark:hover:bg-[#823CB8] text-white font-bold text-xs transition shadow-md hover:shadow-lg cursor-pointer"
           >
             <RotateCcw className="w-4 h-4" />
-            <span>{isAr ? 'تصفير الفلاتر واستعادة كافة المبادرات' : 'Reset Filters & Restore All'}</span>
+            <span>{t.mktEmptyResetBtn}</span>
           </button>
         </div>
       )}
@@ -54,3 +49,4 @@ export const MarketplaceEmptyState: React.FC<MarketplaceEmptyStateProps> = React
   );
 });
 
+MarketplaceEmptyState.displayName = 'MarketplaceEmptyState';

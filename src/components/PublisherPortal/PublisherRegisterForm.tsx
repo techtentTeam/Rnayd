@@ -114,22 +114,22 @@ export const PublisherRegisterForm: React.FC<PublisherRegisterFormProps> = ({
   return (
     <div
       id="publisher-register-form"
-      className="bg-slate-900 border border-emerald-500/30 rounded-xl sm:rounded-2xl p-4 sm:p-5 space-y-4 shadow-2xl animate-fade-in w-full"
+      className="bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-500/30 rounded-xl sm:rounded-2xl p-4 sm:p-5 space-y-4 shadow-lg dark:shadow-2xl animate-fade-in w-full"
     >
       {/* Form Header */}
-      <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+      <div className="flex items-center justify-between border-b border-stone-200 dark:border-slate-800 pb-3">
         <div>
-          <h3 className="text-base font-bold text-white flex items-center gap-2">
-            <Plus className="w-5 h-5 text-emerald-400" />
+          <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <Plus className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
             <span>{registerPublisherTitle}</span>
           </h3>
-          <p className="text-xs text-slate-400 mt-0.5">{officialDataForVerification}</p>
+          <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">{officialDataForVerification}</p>
         </div>
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={onClose}
-            className="px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-xs text-slate-400 hover:text-white transition cursor-pointer"
+            className="px-3 py-1.5 rounded-lg bg-[#70AD47] hover:bg-[#5E9639] dark:hover:bg-[#7FBC56] border border-[#5E9639]/60 dark:border-[#7FBC56]/50 text-xs font-bold text-slate-950 transition cursor-pointer"
           >
             ✕ {pDict.closeBtnLabel}
           </button>
@@ -141,9 +141,9 @@ export const PublisherRegisterForm: React.FC<PublisherRegisterFormProps> = ({
       {submittedSuccess && (
         <div
           role="status"
-          className="bg-emerald-950/80 border border-emerald-500/40 text-emerald-200 p-4 rounded-xl text-xs flex items-center gap-3"
+          className="bg-emerald-50 dark:bg-emerald-950/80 border border-emerald-200 dark:border-emerald-500/40 text-emerald-800 dark:text-emerald-200 p-4 rounded-xl text-xs flex items-center gap-3"
         >
-          <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
+          <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
           <span>{successSubmitMessage}</span>
         </div>
       )}
@@ -153,9 +153,9 @@ export const PublisherRegisterForm: React.FC<PublisherRegisterFormProps> = ({
         <div
           role="alert"
           aria-live="assertive"
-          className="bg-rose-950/90 border border-rose-500/50 text-rose-200 p-4 rounded-xl text-xs flex items-center gap-3 animate-pulse"
+          className="bg-rose-50 dark:bg-rose-950/90 border border-rose-200 dark:border-rose-500/50 text-rose-800 dark:text-rose-200 p-4 rounded-xl text-xs flex items-center gap-3 animate-pulse"
         >
-          <AlertCircle className="w-5 h-5 text-rose-400 shrink-0" />
+          <AlertCircle className="w-5 h-5 text-rose-600 dark:text-rose-400 shrink-0" />
           <span>{formError}</span>
         </div>
       )}
@@ -164,12 +164,12 @@ export const PublisherRegisterForm: React.FC<PublisherRegisterFormProps> = ({
       {isQuotaReached && (
         <div
           role="status"
-          className="bg-amber-950/70 border border-amber-500/50 text-amber-200 p-3.5 rounded-xl text-xs flex items-center gap-3"
+          className="bg-amber-50 dark:bg-amber-950/70 border border-amber-300 dark:border-amber-500/50 text-amber-800 dark:text-amber-200 p-3.5 rounded-xl text-xs flex items-center gap-3"
         >
-          <ShieldAlert className="w-5 h-5 text-amber-400 shrink-0" />
+          <ShieldAlert className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0" />
           <div className="space-y-0.5">
             <span className="font-bold block">{pDict.quotaReachedTitle}</span>
-            <p className="text-[11px] text-amber-300/80">{pDict.quotaReachedDesc}</p>
+            <p className="text-[11px] text-amber-700 dark:text-amber-300/80">{pDict.quotaReachedDesc}</p>
           </div>
         </div>
       )}
@@ -185,7 +185,7 @@ export const PublisherRegisterForm: React.FC<PublisherRegisterFormProps> = ({
 
         {/* 2. Channel / Initiative Name Input */}
         <div>
-          <label className="block text-xs font-medium text-slate-300 mb-1">
+          <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
             {entityType === 'COLLECTIVE_VOLUNTEER_INITIATIVE'
               ? pDict.initiativeNameLabel
               : `${publisherNameInput} *`}
@@ -200,7 +200,7 @@ export const PublisherRegisterForm: React.FC<PublisherRegisterFormProps> = ({
                 ? pDict.initiativeNamePlaceholder
                 : pDict.creatorNamePlaceholder
             }
-            className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500"
+            className="w-full bg-[#FAF8F4] dark:bg-slate-950 border border-stone-200 dark:border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-emerald-500"
           />
         </div>
 
@@ -245,7 +245,7 @@ export const PublisherRegisterForm: React.FC<PublisherRegisterFormProps> = ({
 
         {/* 8. Description Field */}
         <div>
-          <label className="block text-xs font-medium text-slate-300 mb-1">
+          <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
             {descriptionInput}
           </label>
           <textarea
@@ -253,41 +253,41 @@ export const PublisherRegisterForm: React.FC<PublisherRegisterFormProps> = ({
             value={formData.description}
             onChange={(e) => onUpdateField('description', e.target.value)}
             placeholder={pDict.descriptionPlaceholder}
-            className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs text-white focus:outline-none focus:border-emerald-500"
+            className="w-full bg-[#FAF8F4] dark:bg-slate-950 border border-stone-200 dark:border-slate-800 rounded-xl p-3 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-emerald-500"
           />
         </div>
 
         {/* 8.5 Field Verification & Evidence Gateways */}
-        <div className="bg-slate-950/90 border border-emerald-500/25 rounded-xl p-3.5 space-y-3">
-          <div className="flex items-center justify-between border-b border-slate-800/80 pb-2">
-            <span className="flex items-center gap-1.5 font-bold text-xs text-emerald-400">
-              <FileCheck className="w-4 h-4 text-emerald-400" />
+        <div className="bg-[#FAF8F4] dark:bg-slate-950/90 border border-emerald-200 dark:border-emerald-500/25 rounded-xl p-3.5 space-y-3">
+          <div className="flex items-center justify-between border-b border-stone-200 dark:border-slate-800/80 pb-2">
+            <span className="flex items-center gap-1.5 font-bold text-xs text-emerald-700 dark:text-emerald-400">
+              <FileCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
               <span>{pDict.evidenceGatewayTitle}</span>
             </span>
-            <span className="text-[10px] text-slate-400 bg-slate-900 px-2 py-0.5 rounded border border-slate-800 font-mono">
+            <span className="text-[10px] text-slate-600 dark:text-slate-400 bg-white dark:bg-slate-900 px-2 py-0.5 rounded border border-stone-200 dark:border-slate-800 font-mono">
               {pDict.evidenceRubricBadge}
             </span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1">
+              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                 {pDict.fieldProofTypeLabel}
               </label>
               <select
                 value={formData.fieldProofType || 'GEO_VIDEO'}
                 onChange={(e) => onUpdateField('fieldProofType', e.target.value as FieldProofType)}
-                className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500 cursor-pointer"
+                className="w-full bg-white dark:bg-slate-900 border border-stone-200 dark:border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500 cursor-pointer"
               >
-                <option value="GEO_VIDEO">{pDict.proofGeoVideoFull}</option>
-                <option value="COORDINATOR_ENDORSEMENT">{pDict.proofCoordinatorFull}</option>
-                <option value="RELIEF_LICENSE">{pDict.proofLicenseFull}</option>
-                <option value="SOCIAL_PRESENCE">{pDict.proofSocialFull}</option>
+                <option value="GEO_VIDEO" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">{pDict.proofGeoVideoFull}</option>
+                <option value="COORDINATOR_ENDORSEMENT" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">{pDict.proofCoordinatorFull}</option>
+                <option value="RELIEF_LICENSE" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">{pDict.proofLicenseFull}</option>
+                <option value="SOCIAL_PRESENCE" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">{pDict.proofSocialFull}</option>
               </select>
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1">
+              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                 {pDict.evidenceUrlOptionalLabel}
               </label>
               <div className="relative">
@@ -297,15 +297,15 @@ export const PublisherRegisterForm: React.FC<PublisherRegisterFormProps> = ({
                   onChange={(e) => onUpdateField('evidenceLink', e.target.value)}
                   placeholder="https://..."
                   dir="ltr"
-                  className="w-full bg-slate-900 border border-slate-800 rounded-xl ps-8 pe-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
+                  className="w-full bg-white dark:bg-slate-900 border border-stone-200 dark:border-slate-800 rounded-xl ps-8 pe-3 py-2 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-emerald-500"
                 />
-                <ExternalLink className="w-3.5 h-3.5 text-slate-500 absolute start-2.5 top-2.5 pointer-events-none" />
+                <ExternalLink className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 absolute start-2.5 top-2.5 pointer-events-none" />
               </div>
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1">
+            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
               {pDict.evidenceNotesReviewerLabel}
             </label>
             <input
@@ -313,19 +313,19 @@ export const PublisherRegisterForm: React.FC<PublisherRegisterFormProps> = ({
               value={formData.evidenceNotes || ''}
               onChange={(e) => onUpdateField('evidenceNotes', e.target.value)}
               placeholder={pDict.evidenceNotesPlaceholder}
-              className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
+              className="w-full bg-white dark:bg-slate-900 border border-stone-200 dark:border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-emerald-500"
             />
           </div>
         </div>
 
         {/* 9. Verification Readiness Gauge */}
-        <div className="bg-slate-950/80 border border-slate-800 rounded-xl p-3 space-y-1.5">
+        <div className="bg-[#FAF8F4] dark:bg-slate-950/80 border border-stone-200 dark:border-slate-800 rounded-xl p-3 space-y-1.5">
           <div className="flex items-center justify-between text-xs">
-            <span className="flex items-center gap-1.5 font-bold text-slate-300">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+            <span className="flex items-center gap-1.5 font-bold text-slate-700 dark:text-slate-300">
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
               <span>{pDict.readinessGaugeLabel}</span>
             </span>
-            <span className={`font-mono font-bold text-xs ${verificationReadiness >= 80 ? 'text-emerald-400' : verificationReadiness >= 50 ? 'text-amber-400' : 'text-slate-400'}`}>
+            <span className={`font-mono font-bold text-xs ${verificationReadiness >= 80 ? 'text-emerald-700 dark:text-emerald-400' : verificationReadiness >= 50 ? 'text-amber-700 dark:text-amber-400' : 'text-slate-500 dark:text-slate-400'}`}>
               {verificationReadiness}%
             </span>
           </div>
@@ -335,7 +335,7 @@ export const PublisherRegisterForm: React.FC<PublisherRegisterFormProps> = ({
             aria-valuemin={0}
             aria-valuemax={100}
             aria-label={pDict.readinessGaugeLabel}
-            className="w-full bg-slate-900 rounded-full h-1.5 overflow-hidden"
+            className="w-full bg-stone-200 dark:bg-slate-900 rounded-full h-1.5 overflow-hidden"
           >
             <div
               className={`h-full transition-all duration-500 rounded-full ${getReadinessWidthClass(verificationReadiness)} ${
@@ -343,7 +343,7 @@ export const PublisherRegisterForm: React.FC<PublisherRegisterFormProps> = ({
                   ? 'bg-gradient-to-r from-emerald-500 to-teal-400'
                   : verificationReadiness >= 50
                   ? 'bg-gradient-to-r from-amber-500 to-emerald-400'
-                  : 'bg-slate-700'
+                  : 'bg-stone-400 dark:bg-slate-700'
               }`}
             />
           </div>
@@ -364,7 +364,7 @@ export const PublisherRegisterForm: React.FC<PublisherRegisterFormProps> = ({
           <button
             type="submit"
             disabled={isSubmitting || isQuotaReached || !formData.digitalHarmonyAccepted}
-            className="bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 disabled:opacity-50 text-white font-bold px-6 py-2.5 rounded-xl text-xs transition shadow-lg flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed"
+            className="bg-[#7030A0] hover:bg-[#5E2888] dark:hover:bg-[#823CB8] disabled:opacity-50 text-white font-bold px-6 py-2.5 rounded-xl text-xs transition shadow-lg flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed"
           >
             <Send className="w-4 h-4" />
             <span>
@@ -380,7 +380,7 @@ export const PublisherRegisterForm: React.FC<PublisherRegisterFormProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-400 hover:text-slate-200 cursor-pointer"
+            className="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200 cursor-pointer"
           >
             {pDict.cancelBtnLabel}
           </button>

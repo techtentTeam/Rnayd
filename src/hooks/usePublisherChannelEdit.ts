@@ -10,7 +10,6 @@ import {
   writeChannelUpdateProposals,
 } from '../lib/channelUpdateGovernance';
 import { getPublisherDictionary } from '../lib/i18n/publisher';
-import { apiAdapter } from '../services/apiAdapter';
 import { v1ApiClient } from '../services/v1ApiClient';
 import { eventBus } from '../services/eventBus';
 
@@ -173,11 +172,7 @@ export function usePublisherChannelEdit({
         justification: cleanedDraft.justification,
       });
 
-      const isOfflineFallback =
-        !apiRes.success &&
-        (apiRes.error === 'NETWORK_FALLBACK' || apiRes.error === 'NO_SESSION_TOKEN');
-
-      if (!apiRes.success && !isOfflineFallback) {
+      if (!apiRes.success) {
         if (apiRes.conflict) {
           setFormError(pDict.editErrConflict);
           await refreshChannelProposalsFromServer(activeChannel.id);
@@ -217,7 +212,6 @@ export function usePublisherChannelEdit({
           targetType: 'PUBLISHER',
         };
         setAuditLogs?.((prev) => [safeAudit, ...prev]);
-        void apiAdapter.syncAuditLog(safeAudit);
       } else if (apiRes.success && apiRes.version) {
         syncPublisherVersionOnly(activeChannel.id, apiRes.version);
       }
@@ -253,7 +247,6 @@ export function usePublisherChannelEdit({
           targetType: 'CHANNEL_UPDATE_PROPOSAL',
         };
         setAuditLogs?.((prev) => [propAudit, ...prev]);
-        void apiAdapter.syncAuditLog(propAudit);
       }
 
       const msg =
@@ -295,11 +288,7 @@ export function usePublisherChannelEdit({
         proposalId,
         activeChannel.version
       );
-      const isOfflineFallback =
-        !res.success &&
-        (res.error === 'NETWORK_FALLBACK' || res.error === 'NO_SESSION_TOKEN');
-
-      if (!res.success && !isOfflineFallback) {
+      if (!res.success) {
         if (res.conflict) {
           setFormError(pDict.editErrWithdrawConflict);
           await refreshChannelProposalsFromServer(activeChannel.id);

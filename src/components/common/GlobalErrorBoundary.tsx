@@ -44,18 +44,18 @@ export class GlobalErrorBoundary extends Component<Props, State> {
     if (this.state.hasError) {
       return (
         <div
-          className="min-h-screen w-full bg-slate-950 text-slate-100 flex flex-col items-center justify-center p-6 text-center space-y-6"
+          className="min-h-screen w-full bg-[#FAF8F4] dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col items-center justify-center p-6 text-center space-y-6"
           dir="rtl"
         >
-          <div className="w-20 h-20 rounded-full bg-rose-500/10 border border-rose-500/30 flex items-center justify-center mx-auto shadow-xl">
-            <AlertOctagon className="w-10 h-10 text-rose-500" />
+          <div className="w-20 h-20 rounded-full bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 flex items-center justify-center mx-auto shadow-xl">
+            <AlertOctagon className="w-10 h-10 text-rose-600 dark:text-rose-500" />
           </div>
 
           <div className="space-y-3 max-w-lg">
-            <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
+            <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 dark:text-white">
               منظومة الحماية السيادية: تعثر طارئ في العرض
             </h1>
-            <p className="text-slate-400 text-sm sm:text-base leading-relaxed">
+            <p className="text-slate-600 dark:text-slate-400 text-sm sm:text-base leading-relaxed">
               تم احتواء تعثر مفاجئ في واجهة المستخدم لمنع انهيار النظام العام. بياناتك ومساراتك المرجعية آمنة بالكامل.
             </p>
           </div>
@@ -64,7 +64,7 @@ export class GlobalErrorBoundary extends Component<Props, State> {
             <button
               type="button"
               onClick={this.handleReload}
-              className="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm transition-all shadow-lg shadow-emerald-900/30 cursor-pointer active:scale-95"
+              className="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-[#7030A0] hover:bg-[#5E2888] dark:hover:bg-[#823CB8] text-white font-bold text-sm transition-all shadow-lg shadow-[#7030A0]/25 cursor-pointer active:scale-95"
             >
               <RefreshCw className="w-4 h-4" />
               <span>إعادة تحميل المنصة</span>
@@ -72,7 +72,7 @@ export class GlobalErrorBoundary extends Component<Props, State> {
             <button
               type="button"
               onClick={this.handleGoHome}
-              className="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 font-bold text-sm transition-all border border-slate-800 cursor-pointer active:scale-95"
+              className="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-[#70AD47] hover:bg-[#5E9639] dark:hover:bg-[#7FBC56] text-slate-950 font-bold text-sm transition-all border border-[#5E9639]/60 dark:border-[#7FBC56]/50 cursor-pointer active:scale-95"
             >
               <Home className="w-4 h-4" />
               <span>الرئيسية</span>

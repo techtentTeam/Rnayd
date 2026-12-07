@@ -1421,6 +1421,49 @@
 - **الترحيل للأرشيف والمساعد الذكي:** إدراج `aud-024` في `governanceData.ts` وتحديث `AI_COPILOT_SSOT.md` وإضافة زوج سؤال وجواب في `assistantKnowledge.ts` وتغطيتها في `usePublisherHooks.wave2.test.ts` ضمن سقف `< 400` سطر.
 - **الحالة:** نافذ ومطهر وموثق بنسبة 100% 🟢💎.
 
+<a id="cmd-2026-1129-publisher-session-edit-audit-hardening-230"></a>
+### 🛡️ [CMD-2026-1129-PUBLISHER-SESSION-EDIT-AUDIT-HARDENING-230] إلغاء الثقة العمياء بجلسة المتصفح وتطبيق الفشل المغلق لتعديل القنوات ومنع إغراق سجل التدقيق
+- **المرجع الدستوري:** المادة (100)، بروتوكول (12)، بروتوكول (14) (الحقن الموضعي البحت وسقف الـ 400 سطر)، بروتوكول (18/19)، وقانون (99) (الامتناع عن إزالة مخازن العرض المحلية `noor_publishers`/`noor_verification_queue` لعدم وجود مسار بديل عام دون مصادقة).
+- **التعديلات المنفذة:**
+  1. **التحقق من الرمز قبل تفعيل الجلسة (`src/hooks/usePublisherSessionPortfolio.ts`, `src/lib/appSettingsConfig.ts`):**
+     - اشتراط وجود رمز `PUBLISHER` فعلي (`governanceAuthService.getAuthToken('PUBLISHER')`) في المهيئات الكسولة وفي `useEffect` (مع مسح المفاتيح المزورة فوراً) وداخل `resolveLivePublisherSummary`.
+  2. **الفشل المغلق في تعديل وسحب المقترحات (`src/hooks/usePublisherChannelEdit.ts`):**
+     - إزالة `isOfflineFallback` (`NETWORK_FALLBACK`/`NO_SESSION_TOKEN`) من `submitChannelEdit` و`withdrawPendingProposal` بحيث لا تتغير حالة القنوات أو المقترحات ولا تغلق النافذة إلا بعد موافقة الخادم، مع إزالة نداءات `apiAdapter.syncAuditLog` المكررة.
+  3. **ضبط سجل التدقيق وتقييد الصلاحيات (`src/hooks/useAppState.ts`, `src/services/apiAdapter.ts`):**
+     - تقييد إرسال `POST /api/audit-log` برموز `ADMIN`/`AUDITOR` فقط، وفرض حد أقصى `200` سجل ومنع التكرار بالمعرّف عبر `normalizeBoundedAuditLogs`.
+- **الترحيل للأرشيف والمساعد الذكي:** إدراج `aud-025` في `governanceData.ts` وتحديث `AI_COPILOT_SSOT.md` وإضافة زوج سؤال وجواب في `assistantKnowledge.ts` وتغطيتها في `appSettingsConfig.test.ts` و`usePublisherHooks.wave2.test.ts`.
+- **الحالة:** نافذ ومطهر وموثق بنسبة 100% 🟢💎.
+
+<a id="cmd-2026-1204-i18n-phase1-15-locales-parity-231"></a>
+### 🛡️ [CMD-2026-1204-I18N-PHASE1-15-LOCALES-PARITY-231] المرحلة الأولى للقضاء على اللغات الهجينة: تطابق الـ 15 لغة وحظر التسرب الإنجليزي/العربي
+- **المرجع الدستوري:** المادة (100)، بروتوكول (12)، بروتوكول (14) (الحقن الموضعي البحت وسقف الـ 400 سطر)، وقانون (99) (الامتناع عن المساس بملفات المرحلتين 2 و3 وملف `src/lib/i18n/translator.ts` وحزمة `src/lib/i18n/publisher/`).
+- **التعديلات المنفذة:**
+  1. **سد فجوة الهيدر والملاحة (`id.ts`, `ru.ts`, `ja.ts`, `pt.ts`, `hi.ts`, `sw.ts`):** حقن وترجمة المفاتيح الـ 15 المفقودة (`navHome` إلى `headerImmunityTitle`) لتطابق تماماً البنية المرجعية (856 مفتاحاً).
+  2. **استئصال النصوص الإنجليزية والعربية المتسربة في الـ 13 لغة (`fa, ur, fr, es, de, tr, id, ru, ja, zh, pt, hi, sw`):** تعريب حزم `lifecycleStage1*..audienceFollowerSuffix`، و`publisherLoginTitle..cancelBtn`، و`authVerifyEmailTitle..authConfirmPasswordLabel`، و`adminGateSlotReadyBadge`، ومفاتيح `fairEngineTitle`/`navSupporterBadge`/`csFilterDalal`/`platformFilterLabel`/`csRegionEurope`/`rescuedStory2Location`/`defaultLocationGaza`/`fairScoreMetricLabel`/`trustScoreMetricLabel` (مع إبقاء القوالب التقنية الموحدة `contact@gaza-relief.org` و`••••••` و`••••••••` فقط، ومفصل `audienceMemberSuffix: 'عضو'` المشترك في الفارسية).
+  3. **تحصين الاختبارات (`src/lib/__tests__/i18n.test.ts` ضمن < 270 سطراً):** توسيع اختبار تطابق المفاتيح ليشمل جميع اللغات الـ 15 (`SUPPORTED_LANGUAGES`)، وإضافة اختبار حظر التسرب الإنجليزي والعربي عبر اللغات الـ 13 غير `ar/en`.
+- **الترحيل للأرشيف:** إدراج `aud-026` في `src/data/seed/governanceData.ts` وتحديث `AI_COPILOT_SSOT.md` (بانتظار اعتماد القيادة العليا للانتقال إلى المرحلة 2 ثم المرحلة 3).
+- **الحالة:** المرحلة 1 نافذة ومطهرة وموثقة بنسبة 100% 🟢💎.
+
+<a id="cmd-2026-1204-i18n-phase2-unified-cards-dict-232"></a>
+### 🛡️ [CMD-2026-1204-I18N-PHASE2-UNIFIED-CARDS-DICT-232] المرحلة الثانية: عولمة متغيرات UnifiedPublisherCard الثلاثة ومعجم translationService
+- **المرجع الدستوري:** المادة (100)، بروتوكول (12)، بروتوكول (14) (الحقن الموضعي البحت وسقف الـ 400 سطر)، بروتوكول (18/88)، وقانون (99) (الامتناع الإلزامي عن تعديل `PublisherOpportunityCard` و`SpotlightPublisherCard` و`CompactNearMonetizationCard` و`usePublisherCardAutoTranslation` و`OpportunityLifecycleBanner`).
+- **التعديلات المنفذة:**
+  1. **توسيع قاموس `translationService.ts` (الأسطر 20–126 سابقاً):** توسيع `HIGH_FREQUENCY_LOCALES` من 5 لغات إلى جميع اللغات الـ 14 غير العربية (`en, fa, ur, fr, es, de, tr, id, ru, ja, zh, pt, hi, sw`) مع الحفاظ على حجم الملف أقل من 400 سطر.
+  2. **المفاتيح الموحدة للبطاقات (`src/lib/i18n/types.ts` + `locales/*.ts`):** حقن 45 مفتاحاً (`cardJasmineAdoptedBadge` حتى `cardRaedaInspectCoreTooltip`) متطابقة across الـ 15 لغة دون تسرب إنجليزي أو عربي.
+  3. **ربط البطاقات الثلاث بخطاف الترجمة التلقائية:** ترقية `SupporterAccountChannelCard.tsx` و`SupporterExploreChannelCard.tsx` و`RaedaGraduationCard.tsx` لاستخدام `usePublisherCardAutoTranslation` و`translations[resolvedLang]` و`getCategoryLabel`، مع معالجة ترتيب الـ Hooks قبل الإرجاع المبكر في `SupporterAccountChannelCard` وتمرير ملخص ومصدر استدامة أرشيف رائدة في `RaedaGraduationCard`.
+  4. **الاختبارات والأرشيف:** إضافة اختبارات تغطية الـ 14 لغة في `src/lib/__tests__/i18n.test.ts` وإنشاء `src/components/__tests__/UnifiedCardsPhase2Localization.test.tsx` وتحديث `governanceData.ts` (`aud-027`) و`AI_COPILOT_SSOT.md`.
+- **الحالة:** المرحلة 2 نافذة ومطهرة وموثقة بنسبة 100% 🟢💎.
+
+<a id="cmd-2026-1205-i18n-phase3-zero-hybrid-purge-233"></a>
+### 🛡️ [CMD-2026-1205-I18N-PHASE3-ZERO-HYBRID-PURGE-233] المرحلة الثالثة: التطهير القطاعي الشامل للواجهات وحارس Zero-Hybrid وسقف 400 سطر
+- **المرجع الدستوري:** المادة (100)، بروتوكول (12)، بروتوكول (14) (الحقن الموضعي البحت وسقف الـ 400 سطر)، بروتوكول (18/19/88)، وقانون (99) (الامتناع الإلزامي عن مساس بطاقات المرحلة الثانية المحصنة أو مكونات `src/components/PublisherPortal/*`).
+- **التعديلات المنفذة:**
+  1. **حزمة 3أ — الفلاتر والبحث والملاحة (`src/lib/i18n/bundles/bundle3a/`):** توطين شريط البحث والمنصات والهيدر والقوائم المنسدلة الجغرافية عبر 15 لغة واستئصال الثنائيات الصلبة.
+  2. **حزمة 3ب — قطاعات الياسمين والداعم (`src/lib/i18n/bundles/bundle3b/`):** توطين `JasmineSectorView` و`SupporterTimeline` و`JasmineOneWayGuidanceModal` وبوابة `SupporterPortal` والجدول الزمني والتقارير الميدانية.
+  3. **حزمة 3ج — العمليات، رادار الأمم المتحدة، المعرفة، وميثاق المشاهير (`src/lib/i18n/bundles/bundle3c/`):** استخلاص `core` و`ops` و`knowledge` للغات الـ 15 وتطهير `features/*` و`covenant/*` و`unRadar/*` و`AdminPortalView`/`SupervisorLinksReview`، وتفكيك `VerificationQueueTab` و`BlogArticleModal` و`ErrorDictionaryExplorer` و`AIAssistantDrawer` ضمن سقف `<= 400` سطر وبفئات اتجاهية منطقية `RTL/LTR` دون `isAr ?`.
+  4. **الحارس الآلي والأرشيف:** إضافة `src/lib/__tests__/zeroHybridGuard.test.ts` للتحقق من خلو المكونات المطهرة من الثنائيات الصلبة، وتطابق اللغات الـ 15، وسقف الأسطر، مع إدراج `aud-028` وتحديث `AI_COPILOT_SSOT.md`.
+- **الحالة:** المرحلة 3 نافذة ومطهرة وموثقة بنسبة 100% 🟢💎.
+
 ---
 ## 🏛️ خاتمة الاعتماد السيادي الشامل (Sovereign Architectural Sign-off)
 > **"تم استكمال أحدث القرارات الهندسية المعتمدة وفق دستور كتالوج الحدود البرمجية والنقاء البرمجي والجاهزية الإنتاجية بنسبة 100%."**
