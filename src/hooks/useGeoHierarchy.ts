@@ -12,8 +12,8 @@ import {
 } from '../lib/geoData';
 
 export interface UseGeoHierarchyProps {
-  continent?: ContinentCode;
-  geopoliticalRegion?: GeopoliticalRegionCode;
+  continent?: ContinentCode | '';
+  geopoliticalRegion?: GeopoliticalRegionCode | '';
 }
 
 /**
@@ -23,18 +23,18 @@ export interface UseGeoHierarchyProps {
  * [CMD-2026-0919-CASCADING-GEO-HIERARCHY-RESILIENCE-025]
  */
 export function useGeoHierarchy({
-  continent = 'ASIA',
-  geopoliticalRegion = 'MIDDLE_EAST_LEVANT',
+  continent = '',
+  geopoliticalRegion = '',
 }: UseGeoHierarchyProps) {
   // Memoized regions for currently selected continent
   const availableRegions = useMemo(
-    () => getRegionsForContinent(continent),
+    () => (continent ? getRegionsForContinent(continent) : []),
     [continent]
   );
 
   // Memoized countries for currently selected geopolitical region
   const availableCountries = useMemo(
-    () => GEOPOLITICAL_REGIONS[geopoliticalRegion]?.countries || ['فلسطين (غزة والضفة)'],
+    () => (geopoliticalRegion ? GEOPOLITICAL_REGIONS[geopoliticalRegion]?.countries || [] : []),
     [geopoliticalRegion]
   );
 

@@ -1,32 +1,13 @@
-import React, { useState, useCallback, useMemo, useEffect } from 'react';
+import React, { useMemo } from 'react';
 import { Video } from 'lucide-react';
 import { JasmineCelebrity, Language } from '../types';
 import { translations, isRTL } from '../lib/i18n';
 import { JasmineMediaCard } from './JasmineMediaCard';
-import { getJasmineSupportedCountries } from '../lib/geoData';
 import { CognitiveHelpButton } from './common/CognitiveHelpButton';
 import { getBundle3bJasmine } from '../lib/i18n/bundles/bundle3b';
 import { JasmineHonorBanner } from './JasminePortal/JasmineHonorBanner';
 import { JasmineFilterAccordion } from './JasminePortal/JasmineFilterAccordion';
-
-const JASMINE_FILTERS_STORAGE_KEY = 'noor_jasmine_filters_state';
-
-function readJasmineFiltersSession(): {
-  isOpen?: boolean;
-  searchQuery?: string;
-  selectedCountry?: string;
-  selectedCategory?: string;
-  selectedSupporterType?: string;
-  selectedPlatform?: string;
-} {
-  if (typeof window === 'undefined') return {};
-  try {
-    const raw = window.sessionStorage.getItem(JASMINE_FILTERS_STORAGE_KEY);
-    return raw ? JSON.parse(raw) : {};
-  } catch {
-    return {};
-  }
-}
+import { useJasmineSectorFilters } from '../hooks/useJasmineSectorFilters';
 
 export interface JasmineSectorViewProps {
   celebrities: JasmineCelebrity[];
@@ -42,7 +23,7 @@ export const JasmineSectorView: React.FC<JasmineSectorViewProps> = ({
   isGhostMode = false,
   onNavigateToSupporterPortal,
 }) => {
-  const t = translations[lang] || translations.ar;
+  const t = translations[lang] || translations.en;
   const rtl = isRTL(lang);
   const j = useMemo(() => getBundle3bJasmine(lang), [lang]);
 
@@ -57,105 +38,29 @@ export const JasmineSectorView: React.FC<JasmineSectorViewProps> = ({
     [t]
   );
 
-  const [copiedId, setCopiedId] = useState<string | null>(null);
-  const initialFilters = useMemo(() => readJasmineFiltersSession(), []);
-  const [isFilterAccordionOpen, setIsFilterAccordionOpen] = useState<boolean>(Boolean(initialFilters.isOpen));
-  const [searchQuery, setSearchQuery] = useState<string>(initialFilters.searchQuery || '');
-  const [selectedCountry, setSelectedCountry] = useState<string>(initialFilters.selectedCountry || 'ALL');
-  const [selectedCategory, setSelectedCategory] = useState<string>(initialFilters.selectedCategory || 'ALL');
-  const [selectedSupporterType, setSelectedSupporterType] = useState<string>(
-    initialFilters.selectedSupporterType || 'ALL'
-  );
-  const [selectedPlatform, setSelectedPlatform] = useState<string>(initialFilters.selectedPlatform || 'ALL');
-  const supportedCountries = useMemo(() => getJasmineSupportedCountries(lang, false), [lang]);
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    try {
-      window.sessionStorage.setItem(
-        JASMINE_FILTERS_STORAGE_KEY,
-        JSON.stringify({
-          isOpen: isFilterAccordionOpen,
-          searchQuery,
-          selectedCountry,
-          selectedCategory,
-          selectedSupporterType,
-          selectedPlatform,
-        })
-      );
-    } catch {
-      // Ignore restricted session storage
-    }
-  }, [isFilterAccordionOpen, searchQuery, selectedCountry, selectedCategory, selectedSupporterType, selectedPlatform]);
-
-  const handleCopyLink = useCallback((id: string, link: string) => {
-    if (typeof navigator !== 'undefined' && navigator.clipboard) {
-      navigator.clipboard.writeText(link).catch((err) => {
-        console.error('Error in Noor Al-Amani Module:', err);
-      });
-    }
-    setCopiedId(id);
-    setTimeout(() => setCopiedId(null), 2500);
-  }, []);
-
-  const filteredCelebrities = useMemo(() => {
-    return celebrities.filter((item) => {
-      const q = searchQuery.trim().toLowerCase();
-      const matchesSearch =
-        !q ||
-        item.celebrityName.toLowerCase().includes(q) ||
-        item.titleRole.toLowerCase().includes(q) ||
-        item.humanitarianStatement.toLowerCase().includes(q) ||
-        (item.endorsedCampaign && item.endorsedCampaign.toLowerCase().includes(q));
-
-      const itemCountry = item.country || 'فلسطين';
-      const matchesCountry = selectedCountry === 'ALL' || itemCountry === selectedCountry;
-
-      const itemCategory = item.category || 'تغطية إنسانية وتطوعية';
-      const matchesCategory =
-        selectedCategory === 'ALL' ||
-        itemCategory.includes(selectedCategory) ||
-        selectedCategory.includes(itemCategory);
-
-      const matchesSupporterType =
-        selectedSupporterType === 'ALL' ||
-        item.titleRole.includes(selectedSupporterType) ||
-        (selectedSupporterType === 'شخصية عامة' &&
-          (item.titleRole.includes('إعلام') ||
-            item.titleRole.includes('صحف') ||
-            item.titleRole.includes('فن') ||
-            item.titleRole.includes('شخصية'))) ||
-        (selectedSupporterType === 'سفير إنساني' &&
-          (item.titleRole.includes('سفير') || item.titleRole.includes('تمكين') || item.titleRole.includes('داعم'))) ||
-        (selectedSupporterType === 'كفيل مؤسسي' &&
-          (item.titleRole.includes('مؤسس') || item.titleRole.includes('شركة') || item.titleRole.includes('شبكة')));
-
-      const rawPlatform = item.platform || '';
-      const url = (item.videoUrl || '').toLowerCase();
-      const detectedPlatform =
-        rawPlatform ||
-        (url.includes('youtube') || url.includes('youtu.be')
-          ? 'YouTube'
-          : url.includes('tiktok')
-            ? 'TikTok'
-            : url.includes('x.com') || url.includes('twitter')
-              ? 'X'
-              : url.includes('t.me') || url.includes('telegram')
-                ? 'Telegram'
-                : url.includes('instagram')
-                  ? 'Instagram'
-                  : url.includes('facebook')
-                    ? 'Facebook'
-                    : 'YouTube');
-
-      const matchesPlatform =
-        selectedPlatform === 'ALL' ||
-        detectedPlatform.toLowerCase() === selectedPlatform.toLowerCase() ||
-        url.includes(selectedPlatform.toLowerCase());
-
-      return matchesSearch && matchesCountry && matchesCategory && matchesSupporterType && matchesPlatform;
-    });
-  }, [celebrities, searchQuery, selectedCountry, selectedCategory, selectedSupporterType, selectedPlatform]);
+  const {
+    copiedId,
+    isFilterAccordionOpen,
+    handleToggleAccordion,
+    searchQuery,
+    setSearchQuery,
+    selectedCountry,
+    setSelectedCountry,
+    selectedCategory,
+    setSelectedCategory,
+    selectedSupporterType,
+    setSelectedSupporterType,
+    selectedPlatform,
+    setSelectedPlatform,
+    supportedCountries,
+    filteredCelebrities,
+    hasActiveFilters,
+    activeFiltersCount,
+    totalCampaigns,
+    adoptedCreatorsCount,
+    resetFilters,
+    handleCopyLink,
+  } = useJasmineSectorFilters(celebrities, lang);
 
   const memoizedCelebrityList = useMemo(() => {
     return filteredCelebrities.map((item) => (
@@ -169,30 +74,6 @@ export const JasmineSectorView: React.FC<JasmineSectorViewProps> = ({
       />
     ));
   }, [filteredCelebrities, copiedId, handleCopyLink, lang, isGhostMode]);
-
-  const resetFilters = useCallback(() => {
-    setSearchQuery('');
-    setSelectedCountry('ALL');
-    setSelectedCategory('ALL');
-    setSelectedSupporterType('ALL');
-    setSelectedPlatform('ALL');
-  }, []);
-
-  const activeFiltersCount = useMemo(() => {
-    let count = 0;
-    if (searchQuery.trim() !== '') count++;
-    if (selectedCountry !== 'ALL') count++;
-    if (selectedCategory !== 'ALL') count++;
-    if (selectedSupporterType !== 'ALL') count++;
-    if (selectedPlatform !== 'ALL') count++;
-    return count;
-  }, [searchQuery, selectedCountry, selectedCategory, selectedSupporterType, selectedPlatform]);
-
-  const hasActiveFilters = activeFiltersCount > 0;
-  const totalCampaigns = celebrities.length;
-  const adoptedCreatorsCount = useMemo(() => {
-    return celebrities.filter((c) => c.endorsedCampaign || c.videoUrl).length;
-  }, [celebrities]);
 
   return (
     <div dir={rtl ? 'rtl' : 'ltr'} className="w-full px-2 sm:px-4 space-y-5 text-start">
@@ -213,7 +94,7 @@ export const JasmineSectorView: React.FC<JasmineSectorViewProps> = ({
         j={j}
         cqmLabels={cqmLabels}
         isOpen={isFilterAccordionOpen}
-        onToggleOpen={() => setIsFilterAccordionOpen((prev) => !prev)}
+        onToggleOpen={handleToggleAccordion}
         hasActiveFilters={hasActiveFilters}
         activeFiltersCount={activeFiltersCount}
         onResetFilters={resetFilters}

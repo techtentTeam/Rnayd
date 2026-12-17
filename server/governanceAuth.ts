@@ -4,9 +4,13 @@ import path from 'path';
 import type { Express, NextFunction, Request, Response } from 'express';
 import type { UserRole } from '../src/types';
 import {
+  configureMfaStateFilePath,
   createMfaChallengeForRole,
   generateTotpToken,
+  getConfiguredMfaEmail,
+  getConfiguredStaticMfaCode,
   resetMfaRoleLockoutsForTests,
+  revokePendingMfaChallenge,
   verifyMfaFactorOnServer,
   verifyTotpWindow,
 } from './mfaEngine.ts';
@@ -15,8 +19,14 @@ import {
   type IdentityAccountRecord,
   type PortalAccountRole,
 } from './identityAuthEngine.ts';
-import type { CustomMailSender } from './mailerService.ts';
-import { createRateLimiter } from './rateLimiter.ts';
+import {
+  dispatchTransactionalAuthEmail,
+  isMailProviderConfigured,
+  resolveAppBaseUrl,
+  type CustomMailSender,
+} from './mailerService.ts';
+import { atomicWriteJsonSync } from './atomicFileStore.ts';
+import { createRateLimiter, extractTrustedClientIp } from './rateLimiter.ts';
 
 export { generateTotpToken, verifyTotpWindow };
 
@@ -50,10 +60,27 @@ const GOVERNANCE_TTL_MS = 30 * 60 * 1000;
 const SCOPED_TTL_MS = 2 * 60 * 60 * 1000;
 const RUNTIME_RANDOM_SECRET = crypto.randomBytes(32).toString('hex');
 
-function getSigningSecret(): string {
+function isTestRuntimeEnv(): boolean {
+  return process.env.NODE_ENV === 'test' || process.env.VITEST === 'true';
+}
+
+export function isSessionSecretConfigured(): boolean {
+  return Boolean((process.env.GOVERNANCE_SESSION_SECRET || '').trim() || (process.env.CRON_SECRET || '').trim());
+}
+
+function isEphemeralSecretBlockedInProd(): boolean {
   return (
-    process.env.GOVERNANCE_SESSION_SECRET ||
-    process.env.CRON_SECRET ||
+    process.env.NODE_ENV === 'production' &&
+    !isTestRuntimeEnv() &&
+    !isSessionSecretConfigured() &&
+    process.env.ALLOW_EPHEMERAL_SESSION_SECRET !== 'true'
+  );
+}
+
+export function getSigningSecret(): string {
+  return (
+    (process.env.GOVERNANCE_SESSION_SECRET || '').trim() ||
+    (process.env.CRON_SECRET || '').trim() ||
     RUNTIME_RANDOM_SECRET
   );
 }
@@ -161,12 +188,48 @@ export function isCronSecretValid(token: string | null): boolean {
 
 let activeIdentityEngine: IdentityAuthEngine | null = null;
 const DEFAULT_REVOKED_TOKENS_FILE = path.resolve(process.cwd(), '.sovereign_revoked_tokens.json');
+const DEFAULT_PIN_FAILURES_FILE = path.resolve(process.cwd(), '.sovereign_pin_failures.json');
 let activeRevokedTokensFilePath: string | null = DEFAULT_REVOKED_TOKENS_FILE;
+let activePinFailuresFilePath: string | null = DEFAULT_PIN_FAILURES_FILE;
 const revokedTokenHashes = new Map<string, number>();
 
 const MAX_GOVERNANCE_PIN_FAILURES = 5;
 const GOVERNANCE_PIN_LOCKOUT_MS = 15 * 60 * 1000;
 const rolePinFailures = new Map<UserRole, { count: number; lockedUntil: number }>();
+
+function loadPinFailuresFromDisk(filePath: string | null): void {
+  rolePinFailures.clear();
+  if (!filePath) return;
+  try {
+    if (!fs.existsSync(filePath)) return;
+    const raw = JSON.parse(fs.readFileSync(filePath, 'utf-8')) as Record<
+      string,
+      { count: number; lockedUntil: number }
+    >;
+    if (!raw || typeof raw !== 'object') return;
+    const now = Date.now();
+    for (const [roleKey, entry] of Object.entries(raw)) {
+      if (!entry || typeof entry.count !== 'number') continue;
+      if (entry.lockedUntil > 0 && entry.lockedUntil <= now) continue;
+      rolePinFailures.set(roleKey as UserRole, entry);
+    }
+  } catch (err) {
+    console.warn('[GOVERNANCE AUTH] Failed loading PIN lockouts file:', err);
+  }
+}
+
+function persistPinFailuresToDisk(): void {
+  if (!activePinFailuresFilePath) return;
+  try {
+    const serialized: Record<string, { count: number; lockedUntil: number }> = {};
+    for (const [roleKey, entry] of rolePinFailures.entries()) {
+      serialized[roleKey] = entry;
+    }
+    atomicWriteJsonSync(activePinFailuresFilePath, serialized, { mode: 0o600 });
+  } catch (err) {
+    console.error('[GOVERNANCE AUTH] Persist PIN lockouts failed:', err);
+  }
+}
 
 function checkGovernancePinLock(role: UserRole): number | null {
   const entry = rolePinFailures.get(role);
@@ -177,6 +240,7 @@ function checkGovernancePinLock(role: UserRole): number | null {
   }
   if (entry.lockedUntil > 0 && entry.lockedUntil <= now) {
     rolePinFailures.delete(role);
+    persistPinFailuresToDisk();
   }
   return null;
 }
@@ -188,14 +252,41 @@ function recordGovernancePinFailure(role: UserRole): { locked: boolean; retryAft
   const nextCount = current + 1;
   if (nextCount >= MAX_GOVERNANCE_PIN_FAILURES) {
     rolePinFailures.set(role, { count: nextCount, lockedUntil: now + GOVERNANCE_PIN_LOCKOUT_MS });
+    persistPinFailuresToDisk();
     return { locked: true, retryAfterSeconds: Math.ceil(GOVERNANCE_PIN_LOCKOUT_MS / 1000) };
   }
   rolePinFailures.set(role, { count: nextCount, lockedUntil: 0 });
+  persistPinFailuresToDisk();
   return { locked: false };
 }
 
 function clearGovernancePinFailures(role: UserRole): void {
-  rolePinFailures.delete(role);
+  if (rolePinFailures.delete(role)) {
+    persistPinFailuresToDisk();
+  }
+}
+
+export function purgeExpiredGovernancePinFailures(now: number = Date.now()): number {
+  let cleared = 0;
+  for (const [role, entry] of rolePinFailures.entries()) {
+    if (entry.lockedUntil > 0 && entry.lockedUntil <= now) {
+      rolePinFailures.delete(role);
+      cleared++;
+    }
+  }
+  if (cleared > 0) {
+    persistPinFailuresToDisk();
+  }
+  return cleared;
+}
+
+export function purgeExpiredIdentityAuthState(
+  now: number = Date.now()
+): { purgedChallenges: number; clearedLockouts: number } {
+  if (!activeIdentityEngine) {
+    return { purgedChallenges: 0, clearedLockouts: 0 };
+  }
+  return activeIdentityEngine.purgeExpiredState(now);
 }
 
 function hashBearerToken(token: string): string {
@@ -223,36 +314,28 @@ function loadRevokedTokensFromDisk(filePath: string | null): void {
 function persistRevokedTokensToDisk(): void {
   if (!activeRevokedTokensFilePath) return;
   try {
-    const dir = path.dirname(activeRevokedTokensFilePath);
-    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
     const serialized: Record<string, number> = {};
     for (const [tokenHash, expMs] of revokedTokenHashes.entries()) {
       serialized[tokenHash] = expMs;
     }
-    const tmp = `${activeRevokedTokensFilePath}.tmp-${process.pid}-${Date.now()}`;
-    fs.writeFileSync(tmp, JSON.stringify(serialized, null, 2), { encoding: 'utf-8', mode: 0o600 });
-    fs.renameSync(tmp, activeRevokedTokensFilePath);
-    try {
-      fs.chmodSync(activeRevokedTokensFilePath, 0o600);
-    } catch {
-      // Ignore on filesystems that do not support POSIX chmod
-    }
+    atomicWriteJsonSync(activeRevokedTokensFilePath, serialized, { mode: 0o600 });
   } catch (err) {
     console.error('[GOVERNANCE AUTH] Persist revoked tokens failed:', err);
   }
 }
 
-function purgeExpiredRevokedTokens(now: number = Date.now()): void {
-  let removed = false;
+export function purgeExpiredRevokedTokens(now: number = Date.now()): number {
+  let removedCount = 0;
   for (const [tokenHash, expMs] of revokedTokenHashes.entries()) {
     if (now > expMs) {
       revokedTokenHashes.delete(tokenHash);
-      removed = true;
+      removedCount++;
     }
   }
-  if (removed) {
+  if (removedCount > 0) {
     persistRevokedTokensToDisk();
   }
+  return removedCount;
 }
 
 export function revokeServerToken(token: string | null): boolean {
@@ -402,18 +485,41 @@ export function registerAuthRoutes(
     customMailSender: options.customMailSender,
   });
   activeIdentityEngine = engine;
-  rolePinFailures.clear();
-  resetMfaRoleLockoutsForTests();
-
+  const isTestEnv = isTestRuntimeEnv();
   const customAccountFile = options.identityAccountsFilePath || options.csAccountsFilePath;
+
   activeRevokedTokensFilePath =
     options.revokedTokensFilePath ||
     (customAccountFile
       ? `${customAccountFile}.revoked.json`
-      : process.env.NODE_ENV === 'test' || process.env.VITEST === 'true'
+      : isTestEnv
       ? null
       : DEFAULT_REVOKED_TOKENS_FILE);
+  activePinFailuresFilePath = customAccountFile
+    ? `${customAccountFile}.pin_failures.json`
+    : isTestEnv
+    ? null
+    : DEFAULT_PIN_FAILURES_FILE;
+  const mfaStateFilePath = customAccountFile
+    ? `${customAccountFile}.mfa_state.json`
+    : isTestEnv
+    ? null
+    : path.resolve(process.cwd(), '.sovereign_mfa_state.json');
+
   loadRevokedTokensFromDisk(activeRevokedTokensFilePath);
+  loadPinFailuresFromDisk(activePinFailuresFilePath);
+  configureMfaStateFilePath(mfaStateFilePath);
+
+  if (isTestEnv && !customAccountFile) {
+    rolePinFailures.clear();
+    resetMfaRoleLockoutsForTests();
+  }
+
+  if (isEphemeralSecretBlockedInProd()) {
+    console.error(
+      '[SECURITY CRITICAL] GOVERNANCE_SESSION_SECRET (or CRON_SECRET) is not configured in production. Token issuance is blocked fail-closed until configured.'
+    );
+  }
 
   const authRateLimiter = createRateLimiter('authSensitive');
 
@@ -439,6 +545,13 @@ export function registerAuthRoutes(
   // Unified SSOT Login (requires verified email + scrypt password + lockout guard)
   app.post('/api/auth/login', authRateLimiter, (req, res) => {
     setNoStoreHeaders(res);
+    if (isEphemeralSecretBlockedInProd()) {
+      return res.status(503).json({
+        error: 'SESSION_SECRET_NOT_CONFIGURED',
+        message: 'GOVERNANCE_SESSION_SECRET must be configured in production before issuing sessions.',
+        ssotReference: 'SOVP-SEC-AUTH-001',
+      });
+    }
     const body = req.body && typeof req.body === 'object' ? req.body : {};
     const result = engine.login({
       role: body.role,
@@ -462,6 +575,13 @@ export function registerAuthRoutes(
   // Unified SSOT Email Verification (6-digit OTP OR SHA-256 link token)
   app.post('/api/auth/verify-email', authRateLimiter, (req, res) => {
     setNoStoreHeaders(res);
+    if (isEphemeralSecretBlockedInProd()) {
+      return res.status(503).json({
+        error: 'SESSION_SECRET_NOT_CONFIGURED',
+        message: 'GOVERNANCE_SESSION_SECRET must be configured in production before issuing sessions.',
+        ssotReference: 'SOVP-SEC-AUTH-001',
+      });
+    }
     const body = req.body && typeof req.body === 'object' ? req.body : {};
     const result = engine.verifyEmail({
       role: body.role,
@@ -537,6 +657,13 @@ export function registerAuthRoutes(
       });
       return res.status(result.status).json(result.body);
     }
+    if (isEphemeralSecretBlockedInProd()) {
+      return res.status(503).json({
+        error: 'SESSION_SECRET_NOT_CONFIGURED',
+        message: 'GOVERNANCE_SESSION_SECRET must be configured in production before issuing sessions.',
+        ssotReference: 'SOVP-SEC-AUTH-001',
+      });
+    }
     const result = engine.login({
       role: 'CONTENT_SUPPORTER',
       email: body.email,
@@ -548,7 +675,80 @@ export function registerAuthRoutes(
     return res.json(buildAuthenticatedResponse(result.record, 'CONTENT_SUPPORTER'));
   });
 
-  app.post('/api/governance/mfa/challenge', authRateLimiter, (req, res) => {
+  const issueGovernanceMfaChallengeResponse = async (
+    req: Request,
+    res: Response,
+    role: UserRole,
+    safeRecipientId?: string
+  ) => {
+    const challenge = createMfaChallengeForRole(role, safeRecipientId);
+    if (challenge.locked) {
+      return res.status(429).json({
+        error: 'MFA_LOCKED',
+        retryAfterSeconds: challenge.retryAfterSeconds,
+        message: `Too many failed MFA verifications. Retry in ${challenge.retryAfterSeconds}s.`,
+        ssotReference: 'SOVP-SEC-MFA-001',
+      });
+    }
+
+    const isTestRuntime = isTestRuntimeEnv();
+    const isProd = process.env.NODE_ENV === 'production';
+    const hasTotp = challenge.requiresExternalTotp;
+    const hasStaticCode = Boolean(getConfiguredStaticMfaCode(role));
+    const configuredEmail = getConfiguredMfaEmail(role);
+    const canDispatchEmail = Boolean(configuredEmail && (options.customMailSender || isMailProviderConfigured()));
+
+    let deliveryChannel = hasTotp ? 'TOTP_AUTHENTICATOR' : 'SOVEREIGN_AUTH_CHANNEL';
+
+    if (!hasTotp && !hasStaticCode) {
+      if (canDispatchEmail) {
+        try {
+          const mailResult = await dispatchTransactionalAuthEmail(
+            {
+              kind: 'GOVERNANCE_MFA_CHALLENGE',
+              to: configuredEmail,
+              recipientName: safeRecipientId || role,
+              role,
+              code: challenge.code,
+              actionUrl: resolveAppBaseUrl(getRequestOrigin(req)),
+              expiresMinutes: 5,
+              lang: 'ar',
+            },
+            options.customMailSender
+          );
+          deliveryChannel = mailResult.deliveryChannel;
+        } catch (err) {
+          console.error(`[GOVERNANCE MFA] Email dispatch failed for role=${role}:`, err);
+          revokePendingMfaChallenge(challenge.challengeId);
+          return res.status(503).json({
+            error: 'MFA_EMAIL_DELIVERY_FAILED',
+            message: 'Unable to dispatch governance MFA code via configured mail transport.',
+            ssotReference: 'SOVP-SEC-MFA-001',
+          });
+        }
+      } else if (isProd && !isTestRuntime) {
+        revokePendingMfaChallenge(challenge.challengeId);
+        return res.status(503).json({
+          error: 'MFA_DELIVERY_NOT_CONFIGURED',
+          message:
+            'Production governance MFA requires a TOTP secret, static code, or GOVERNANCE_*_EMAIL with SMTP/Resend transport.',
+          ssotReference: 'SOVP-SEC-MFA-001',
+        });
+      }
+    }
+
+    return res.json({
+      status: 'MFA_REQUIRED',
+      mfaRequired: true,
+      role,
+      challengeId: challenge.challengeId,
+      expiresAt: challenge.expiresAt,
+      deliveryChannel,
+      ...(isTestRuntime && !hasTotp ? { devOtpPreview: challenge.code } : {}),
+    });
+  };
+
+  app.post('/api/governance/mfa/challenge', authRateLimiter, async (req, res) => {
     setNoStoreHeaders(res);
     const { role, pin, recipientId } = req.body || {};
     if (!isValidRole(role) || !isPrivilegedRole(role)) {
@@ -588,30 +788,18 @@ export function registerAuthRoutes(
 
     const safeRecipientId =
       typeof recipientId === 'string' && recipientId.trim() ? recipientId.trim().slice(0, 64) : undefined;
-    const challenge = createMfaChallengeForRole(role, safeRecipientId);
-    if (challenge.locked) {
-      return res.status(429).json({
-        error: 'MFA_LOCKED',
-        retryAfterSeconds: challenge.retryAfterSeconds,
-        message: `Too many failed MFA verifications. Retry in ${challenge.retryAfterSeconds}s.`,
-        ssotReference: 'SOVP-SEC-MFA-001',
-      });
-    }
-    const isTestRuntime = process.env.NODE_ENV === 'test' || process.env.VITEST === 'true';
-
-    return res.json({
-      status: 'MFA_REQUIRED',
-      mfaRequired: true,
-      role,
-      challengeId: challenge.challengeId,
-      expiresAt: challenge.expiresAt,
-      deliveryChannel: challenge.requiresExternalTotp ? 'TOTP_AUTHENTICATOR' : 'SOVEREIGN_AUTH_CHANNEL',
-      ...(isTestRuntime && !challenge.requiresExternalTotp ? { devOtpPreview: challenge.code } : {}),
-    });
+    return issueGovernanceMfaChallengeResponse(req, res, role, safeRecipientId);
   });
 
-  app.post('/api/governance/session', authRateLimiter, (req, res) => {
+  app.post('/api/governance/session', authRateLimiter, async (req, res) => {
     setNoStoreHeaders(res);
+    if (isEphemeralSecretBlockedInProd()) {
+      return res.status(503).json({
+        error: 'SESSION_SECRET_NOT_CONFIGURED',
+        message: 'GOVERNANCE_SESSION_SECRET must be configured in production before issuing sessions.',
+        ssotReference: 'SOVP-SEC-AUTH-001',
+      });
+    }
     const { role, pin, recipientId, challengeId, mfaCode } = req.body || {};
     if (!isValidRole(role)) {
       return res.status(400).json({ error: 'INVALID_ROLE', message: 'Valid user role is required.' });
@@ -632,7 +820,9 @@ export function registerAuthRoutes(
       }
 
       if (!verifyGovernancePinOnServer(role, typeof pin === 'string' ? pin : '')) {
-        console.warn(`[SECURITY ALERT] Failed governance PIN attempt for role=${role} from IP: ${req.ip || 'unknown'}`);
+        console.warn(
+          `[SECURITY ALERT] Failed governance PIN attempt for role=${role} from IP: ${extractTrustedClientIp(req)}`
+        );
         const lockRes = recordGovernancePinFailure(role);
         if (lockRes.locked) {
           return res.status(429).json({
@@ -651,25 +841,7 @@ export function registerAuthRoutes(
       clearGovernancePinFailures(role);
 
       if (typeof mfaCode !== 'string' || !mfaCode.trim()) {
-        const challenge = createMfaChallengeForRole(role, safeRecipientId);
-        if (challenge.locked) {
-          return res.status(429).json({
-            error: 'MFA_LOCKED',
-            retryAfterSeconds: challenge.retryAfterSeconds,
-            message: `Too many failed MFA verifications. Retry in ${challenge.retryAfterSeconds}s.`,
-            ssotReference: 'SOVP-SEC-MFA-001',
-          });
-        }
-        const isTestRuntime = process.env.NODE_ENV === 'test' || process.env.VITEST === 'true';
-        return res.json({
-          status: 'MFA_REQUIRED',
-          mfaRequired: true,
-          role,
-          challengeId: challenge.challengeId,
-          expiresAt: challenge.expiresAt,
-          deliveryChannel: challenge.requiresExternalTotp ? 'TOTP_AUTHENTICATOR' : 'SOVEREIGN_AUTH_CHANNEL',
-          ...(isTestRuntime && !challenge.requiresExternalTotp ? { devOtpPreview: challenge.code } : {}),
-        });
+        return issueGovernanceMfaChallengeResponse(req, res, role, safeRecipientId);
       }
 
       const mfaCheck = verifyMfaFactorOnServer(role, {

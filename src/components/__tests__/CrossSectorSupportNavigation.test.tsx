@@ -133,6 +133,43 @@ describe('Cross-Sector Support Button Navigation & Register/Login Switch', () =>
     expect(onRaedaSupport).toHaveBeenCalledWith('pub-099');
   });
 
+  it('sanitizes standalone fallback outbound links in DalalSectorView and RaedaSectorView and avoids synthetic 2026-01-01 / isGazaPilot: true injection', () => {
+    const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
+
+    // 1. Unsafe link ('javascript:...') in standalone DalalSectorView must be blocked by outbound sanitizer
+    const unsafeDalal: DalalTransitionChannel[] = [
+      {
+        ...sampleDalalChannels[0],
+        id: 'dal-unsafe',
+        publisherId: 'pub-unsafe',
+        externalUrl: 'javascript:alert(document.cookie)',
+      },
+    ];
+    render(<DalalSectorView channels={unsafeDalal} lang="ar" />);
+    fireEvent.click(screen.getByRole('button', { name: /ساهم باللمسة الأخيرة/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'متابعة إلى المنصة الأصلية' }));
+    expect(openSpy).not.toHaveBeenCalled();
+
+    cleanup();
+
+    // 2. Valid HTTPS link in standalone RaedaSectorView is sanitized before opening, and parent callback receives deterministic metadata
+    const onOpenPublisherLink = vi.fn();
+    render(
+      <RaedaSectorView
+        archiveList={sampleRaedaArchive}
+        lang="ar"
+        onOpenPublisherLink={onOpenPublisherLink}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: /زيارة القناة المكتفية/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'متابعة إلى المنصة الأصلية' }));
+    expect(onOpenPublisherLink).toHaveBeenCalledTimes(1);
+    const passedPub = onOpenPublisherLink.mock.calls[0][0] as Publisher;
+    expect(passedPub.id).toBe('pub-099');
+    expect(passedPub.joinedDate).toBe('2026-02-15');
+    expect(passedPub.isGazaPilot).toBe(false);
+  });
+
   it('triggers onToggleSupport and closes Focus overlay for guests in FocusedModeView', () => {
     const onToggleSupport = vi.fn();
     const onClose = vi.fn();

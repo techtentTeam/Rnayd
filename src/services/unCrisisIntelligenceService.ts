@@ -119,15 +119,79 @@ export const formatIntelligenceBriefText = (
   return header + '\n' + body;
 };
 
+import { apiAdapter } from './apiAdapter';
+
+export interface UnRadarMetadata {
+  sourceMode: 'LIVE_RELIEFWEB' | 'VERIFIED_SNAPSHOT';
+  lastSyncedAt: string;
+  liveCount: number;
+}
+
 class UNCrisisIntelligenceService {
+  private liveAlerts: UNAgencyAlert[] = UN_AGENCY_ALERTS;
+  private liveCountryProfiles: Record<string, UNCountryEmergencyProfile> = UN_COUNTRY_PROFILES;
+  private metadata: UnRadarMetadata = {
+    sourceMode: 'VERIFIED_SNAPSHOT',
+    lastSyncedAt: '2026-08-28T00:00:00.000Z',
+    liveCount: 0,
+  };
+  private inflightRefresh: Promise<UnRadarMetadata> | null = null;
+
+  getMetadata(): UnRadarMetadata {
+    return this.metadata;
+  }
+
+  async refreshFromServer(forceRefresh = false): Promise<{
+    alerts: UNAgencyAlert[];
+    countryProfiles: Record<string, UNCountryEmergencyProfile>;
+    metadata: UnRadarMetadata;
+  }> {
+    if (!forceRefresh && this.inflightRefresh) {
+      await this.inflightRefresh;
+      return {
+        alerts: this.liveAlerts,
+        countryProfiles: this.liveCountryProfiles,
+        metadata: this.metadata,
+      };
+    }
+
+    this.inflightRefresh = (async () => {
+      const feed = await apiAdapter.fetchUnRadarIntelligence(forceRefresh);
+      if (feed && feed.alerts.length > 0) {
+        this.liveAlerts = feed.alerts;
+        if (feed.countryProfiles && Object.keys(feed.countryProfiles).length > 0) {
+          this.liveCountryProfiles = feed.countryProfiles;
+        }
+        this.metadata = {
+          sourceMode: feed.sourceMode,
+          lastSyncedAt: feed.lastSyncedAt,
+          liveCount: feed.liveCount,
+        };
+      }
+      return this.metadata;
+    })();
+
+    try {
+      await this.inflightRefresh;
+    } finally {
+      this.inflightRefresh = null;
+    }
+
+    return {
+      alerts: this.liveAlerts,
+      countryProfiles: this.liveCountryProfiles,
+      metadata: this.metadata,
+    };
+  }
+
   getAllAlerts(): UNAgencyAlert[] {
-    return UN_AGENCY_ALERTS;
+    return this.liveAlerts;
   }
 
   getAlertsForCountry(countryName: string): UNAgencyAlert[] {
-    if (!countryName || countryName === 'ALL') return UN_AGENCY_ALERTS;
+    if (!countryName || countryName === 'ALL') return this.liveAlerts;
     const clean = countryName.toLowerCase();
-    return UN_AGENCY_ALERTS.filter(
+    return this.liveAlerts.filter(
       (a) =>
         a.countryName.toLowerCase().includes(clean) ||
         clean.includes(a.countryName.toLowerCase())
@@ -135,22 +199,22 @@ class UNCrisisIntelligenceService {
   }
 
   getAlertsForRegion(regionCode: GeopoliticalRegionCode): UNAgencyAlert[] {
-    return UN_AGENCY_ALERTS.filter((a) => a.geopoliticalRegion === regionCode);
+    return this.liveAlerts.filter((a) => a.geopoliticalRegion === regionCode);
   }
 
   getAlertsForCrisis(crisisNature: CrisisNatureType): UNAgencyAlert[] {
-    return UN_AGENCY_ALERTS.filter((a) => a.crisisNature === crisisNature);
+    return this.liveAlerts.filter((a) => a.crisisNature === crisisNature);
   }
 
   getCountryProfile(countryName: string): UNCountryEmergencyProfile | null {
     if (!countryName || countryName === 'ALL') return null;
 
-    for (const key of Object.keys(UN_COUNTRY_PROFILES)) {
+    for (const key of Object.keys(this.liveCountryProfiles)) {
       if (
         countryName.toLowerCase().includes(key.toLowerCase()) ||
         key.toLowerCase().includes(countryName.toLowerCase())
       ) {
-        return UN_COUNTRY_PROFILES[key];
+        return this.liveCountryProfiles[key];
       }
     }
     return null;
@@ -201,3 +265,4 @@ class UNCrisisIntelligenceService {
 }
 
 export const unCrisisIntelligenceService = new UNCrisisIntelligenceService();
+

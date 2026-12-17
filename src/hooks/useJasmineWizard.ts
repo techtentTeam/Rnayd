@@ -1,7 +1,8 @@
-import { useState, useCallback, useMemo, type FormEvent } from 'react';
-import type { Language } from '../types';
+import { useState, useCallback, useMemo, useEffect, type FormEvent } from 'react';
+import type { JasmineOEmbedResult, Language } from '../types';
 import {
   parseAndValidateJasmineVideo,
+  fetchJasmineOEmbedMetadata,
   AdoptedChannelSupport,
   AdoptionDurationPolicy,
   ReciprocalSynergySettings,
@@ -38,6 +39,8 @@ export function useJasmineWizard({
     'YouTube' | 'TikTok' | 'Instagram' | 'Facebook' | 'X' | 'Vimeo'
   >('YouTube');
   const [videoUrl, setVideoUrl] = useState('');
+  const [oEmbedPreview, setOEmbedPreview] = useState<JasmineOEmbedResult | null>(null);
+  const [isCheckingOEmbed, setIsCheckingOEmbed] = useState(false);
   const [socialLinks, setSocialLinks] = useState<SocialLink[]>([]);
   const [humanitarianPledgeAgreed, setHumanitarianPledgeAgreed] = useState(false);
   const [humanitarianStatement, setHumanitarianStatement] = useState('');
@@ -85,6 +88,29 @@ export function useJasmineWizard({
   const [showAssistantModal, setShowAssistantModal] = useState(false);
 
   const videoValidation = useMemo(() => parseAndValidateJasmineVideo(videoUrl), [videoUrl]);
+
+  useEffect(() => {
+    if (!videoUrl.trim() || !videoValidation.isValid) {
+      setOEmbedPreview(null);
+      setIsCheckingOEmbed(false);
+      return;
+    }
+
+    let active = true;
+    setIsCheckingOEmbed(true);
+    const timer = setTimeout(() => {
+      void fetchJasmineOEmbedMetadata(videoUrl).then((res) => {
+        if (!active) return;
+        setOEmbedPreview(res);
+        setIsCheckingOEmbed(false);
+      });
+    }, 350);
+
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [videoUrl, videoValidation.isValid]);
 
   const areAdoptedChannelsValid = useMemo(() => {
     return (
@@ -320,10 +346,7 @@ export function useJasmineWizard({
     setAliasName,
     selectedPlatform,
     setSelectedPlatform,
-    videoUrl,
-    setVideoUrl,
-    socialLinks,
-    setSocialLinks,
+    videoUrl, setVideoUrl, oEmbedPreview, isCheckingOEmbed, socialLinks, setSocialLinks,
     humanitarianPledgeAgreed,
     setHumanitarianPledgeAgreed,
     humanitarianStatement,

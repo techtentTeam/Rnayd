@@ -1,76 +1,49 @@
-import { JasmineCelebrity } from '../types';
+import { JasmineCelebrity, JasmineOEmbedResult } from '../types';
 import { apiAdapter } from './apiAdapter';
+import {
+  INITIAL_GUIDANCE_NOTES,
+  AVAILABLE_PUBLISHER_CHANNELS,
+  type OneWayGuidanceNote,
+  type PublisherChannelOption,
+} from '../data/seed/jasmineSeedData';
+
+export {
+  INITIAL_GUIDANCE_NOTES,
+  AVAILABLE_PUBLISHER_CHANNELS,
+  type OneWayGuidanceNote,
+  type PublisherChannelOption,
+};
 
 export interface AdoptedChannelSupport {
   channelId: string;
   channelName: string;
   supportTypes: {
-    isGodfather: boolean;   // العرّاب (دعم مادي / معدات / كفالة تشغيلية)
-    isOrientation: boolean; // التوجيه الجماهيري (تحويل المتابعين)
-    isMentorship: boolean;  // التوصيات والإرشاد (ملاحظات وتقييم فني)
-    isCoCreation: boolean;  // التمكين الميداني والإنتاج المشترك
+    isGodfather: boolean;
+    isOrientation: boolean;
+    isMentorship: boolean;
+    isCoCreation: boolean;
   };
 }
 
-export interface OneWayGuidanceNote {
-  id: string;
-  celebrityId: string;
-  celebrityName: string;
-  targetChannelId: string;
-  targetChannelName: string;
-  category: 'TECHNICAL_FEEDBACK' | 'PROMOTION_SCHEDULE' | 'GENERAL_RECOMMENDATION' | 'EXTERNAL_LINK_REQUEST';
-  content: string;
-  externalContactRequested?: boolean;
-  createdAt: string;
-  status: 'SENT' | 'DELIVERED';
-}
-
-export const INITIAL_GUIDANCE_NOTES: OneWayGuidanceNote[] = [
-  {
-    id: 'note-01',
-    celebrityId: 'jas-01',
-    celebrityName: 'أ. أحمد الشقيري',
-    targetChannelId: 'pub-gaza-01',
-    targetChannelName: 'شبكة عفرة الميدانية — غزة',
-    category: 'PROMOTION_SCHEDULE',
-    content: 'سأقوم بنشر رابط قناتكم الميداني اليوم الساعة 8 مساءً عبر القناة الرسمية لتوجيه المتابعين.',
-    externalContactRequested: false,
-    createdAt: '2026-08-01 10:30',
-    status: 'DELIVERED',
-  },
-  {
-    id: 'note-02',
-    celebrityId: 'jas-01',
-    celebrityName: 'أ. أحمد الشقيري',
-    targetChannelId: 'pub-gaza-02',
-    targetChannelName: 'صوت الإغاثة والإنقاذ — الشجاعية',
-    category: 'TECHNICAL_FEEDBACK',
-    content: 'يرجى تحسين جودة تسجيل الصوت في المقطع الأخير لضمان وضوح المناشدة الإنسانية.',
-    externalContactRequested: true,
-    createdAt: '2026-08-01 12:15',
-    status: 'SENT',
-  },
-];
-
 export interface AdoptionDurationPolicy {
   type: 'SUBSCRIBER_TARGET' | 'TIME_BOUND' | 'MILESTONE_BASED' | 'PERMANENT';
-  subscriberTargetCount?: number; // مثال: 10000 أو 15000
-  durationMonths?: number;        // مثال: 1.5 أو 3 أو 12
-  milestoneDescription?: string;  // مثال: "توفير جهاز بث كامل أو 5 بثوث مشتركة"
+  subscriberTargetCount?: number;
+  durationMonths?: number;
+  milestoneDescription?: string;
 }
 
 export interface ReciprocalSynergySettings {
-  enableCrossPromotion: boolean;        // نشر رابط قناة المشهور لدى الناشر
-  enableHumanitarianVideoLink: boolean; // نشر رابط فيديو الدعم الإنساني لدى الناشر
+  enableCrossPromotion: boolean;
+  enableHumanitarianVideoLink: boolean;
 }
 
 export interface JasmineStep2Data {
   channelDurationPolicies: Record<string, AdoptionDurationPolicy>;
   communicationPref: {
-    allowOneWayNotes: boolean;            // إرسال ملاحظات أحادية الاتجاه (جبري)
-    allowExternalContactRequest: boolean; // السماح بطلب تواصل خارجي (اختياري)
+    allowOneWayNotes: boolean;
+    allowExternalContactRequest: boolean;
   };
-  reciprocalSynergy: ReciprocalSynergySettings; // ميزة المنفعة المتبادلة والترويج المتقاطع
+  reciprocalSynergy: ReciprocalSynergySettings;
   humanitarianPledgeAgreed: boolean;
 }
 
@@ -85,7 +58,7 @@ export interface JasmineOnboardingData {
   isAnonymous?: boolean;
   aliasName?: string;
   step1: {
-    adoptedChannels: AdoptedChannelSupport[]; // شرط: length >= 2
+    adoptedChannels: AdoptedChannelSupport[];
   };
   step2: JasmineStep2Data;
   step3: {
@@ -93,66 +66,6 @@ export interface JasmineOnboardingData {
   };
 }
 
-export interface PublisherChannelOption {
-  id: string;
-  name: string;
-  location: string;
-  category: string;
-  platform: string;
-  subscribersCount: string;
-  isDalalCandidate?: boolean;
-}
-
-export const AVAILABLE_PUBLISHER_CHANNELS: PublisherChannelOption[] = [
-  {
-    id: 'pub-gaza-01',
-    name: 'شبكة عفرة الميدانية — غزة',
-    location: 'غزة - فلسطين',
-    category: 'تغطية ميدانية إنسانية',
-    platform: 'YouTube',
-    subscribersCount: '12.5K',
-    isDalalCandidate: true,
-  },
-  {
-    id: 'pub-gaza-02',
-    name: 'صوت الإغاثة والإنقاذ — الشجاعية',
-    location: 'الشجاعية - غزة',
-    category: 'إغاثة وطبابة',
-    platform: 'Telegram',
-    subscribersCount: '8.2K',
-  },
-  {
-    id: 'pub-gaza-03',
-    name: 'عين على المخيم — رفح',
-    location: 'رفح - فلسطين',
-    category: 'إيواء وغذاء',
-    platform: 'YouTube',
-    subscribersCount: '15.1K',
-    isDalalCandidate: true,
-  },
-  {
-    id: 'pub-gaza-04',
-    name: 'عدسة الميدان الإنساني — خانيونس',
-    location: 'خانيونس - غزة',
-    category: 'أخبار مجتمعية إنسانية',
-    platform: 'Instagram',
-    subscribersCount: '24.8K',
-  },
-  {
-    id: 'pub-gaza-05',
-    name: 'بوصلة الأمل — غزة الشمالية',
-    location: 'شمال غزة',
-    category: 'شباب وصمود',
-    platform: 'TikTok',
-    subscribersCount: '19.3K',
-    isDalalCandidate: true,
-  },
-];
-
-
-/**
- * Jasmine Video Link Structure for Phase 1
- */
 export interface JasmineVideoLink {
   id: string;
   celebrityId: string;
@@ -176,7 +89,6 @@ export interface JasmineVideoArchiveItem {
   archivedAt: string;
 }
 
-// Whitelisted domains & regex patterns for supported platforms
 export const WHITELIST_REGEX = {
   YOUTUBE: /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|shorts\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/,
   TIKTOK: /tiktok\.com\/(?:@[\w.-]+\/video\/|v\/|embed\/)(\d+)/,
@@ -186,10 +98,6 @@ export const WHITELIST_REGEX = {
   VIMEO: /vimeo\.com\/(?:channels\/(?:\w+\/)?|groups\/(?:[^\/]*)\/videos\/|album\/(?:\d+)\/video\/|video\/|)(\d+)/,
 };
 
-/**
- * URL Sanitization & Domain Whitelist Validator
- * Protects against XSS, script injection, and open redirects.
- */
 export const sanitizeAndValidateUrl = (rawUrl: string): { isSafe: boolean; sanitizedUrl: string } => {
   if (!rawUrl || typeof rawUrl !== 'string') {
     return { isSafe: false, sanitizedUrl: '' };
@@ -207,12 +115,10 @@ export const sanitizeAndValidateUrl = (rawUrl: string): { isSafe: boolean; sanit
     }
     const parsedUrl = new URL(urlToParse);
 
-    // Only allow http and https protocols
     if (parsedUrl.protocol !== 'http:' && parsedUrl.protocol !== 'https:') {
       return { isSafe: false, sanitizedUrl: '' };
     }
 
-    // Domain whitelist verification
     const allowedDomains = [
       'youtube.com',
       'www.youtube.com',
@@ -246,10 +152,6 @@ export const sanitizeAndValidateUrl = (rawUrl: string): { isSafe: boolean; sanit
   }
 };
 
-/**
- * Zero-Cost Video Link Parser & Embed URL Generator
- * Converts raw creator URLs into zero-bandwidth embedded player URLs with fallback support.
- */
 export const parseAndValidateJasmineVideo = (
   rawUrl: string
 ): {
@@ -261,9 +163,7 @@ export const parseAndValidateJasmineVideo = (
   error?: string;
 } => {
   if (!rawUrl || typeof rawUrl !== 'string' || !rawUrl.trim()) {
-    return {
-      isValid: false,
-    };
+    return { isValid: false };
   }
 
   const { isSafe, sanitizedUrl } = sanitizeAndValidateUrl(rawUrl);
@@ -274,7 +174,6 @@ export const parseAndValidateJasmineVideo = (
     };
   }
 
-  // 1. YouTube Check
   const ytMatch = sanitizedUrl.match(WHITELIST_REGEX.YOUTUBE);
   if (ytMatch && ytMatch[1]) {
     const videoId = ytMatch[1];
@@ -287,7 +186,6 @@ export const parseAndValidateJasmineVideo = (
     };
   }
 
-  // 2. TikTok Check
   const ttMatch = sanitizedUrl.match(WHITELIST_REGEX.TIKTOK);
   if (ttMatch && ttMatch[1]) {
     const videoId = ttMatch[1];
@@ -300,7 +198,6 @@ export const parseAndValidateJasmineVideo = (
     };
   }
 
-  // 3. Instagram Check
   const igMatch = sanitizedUrl.match(WHITELIST_REGEX.INSTAGRAM);
   if (igMatch && igMatch[1]) {
     const shortcode = igMatch[1];
@@ -313,7 +210,6 @@ export const parseAndValidateJasmineVideo = (
     };
   }
 
-  // 4. Facebook Check
   if (WHITELIST_REGEX.FACEBOOK.test(sanitizedUrl)) {
     return {
       isValid: true,
@@ -323,7 +219,6 @@ export const parseAndValidateJasmineVideo = (
     };
   }
 
-  // 5. X (Twitter) Check
   const xMatch = sanitizedUrl.match(WHITELIST_REGEX.X);
   if (xMatch && xMatch[1]) {
     const tweetId = xMatch[1];
@@ -336,7 +231,6 @@ export const parseAndValidateJasmineVideo = (
     };
   }
 
-  // 6. Vimeo Check
   const vimeoMatch = sanitizedUrl.match(WHITELIST_REGEX.VIMEO);
   if (vimeoMatch && vimeoMatch[1]) {
     const videoId = vimeoMatch[1];
@@ -356,54 +250,51 @@ export const parseAndValidateJasmineVideo = (
 };
 
 /**
- * Zero-Cost oEmbed Public Metadata Fetcher
- * Simulates / performs lightweight JSON fetch from oEmbed endpoints without API key costs.
+ * Fetches verified metadata via SSRF-safe server oEmbed proxy (/api/jasmine/oembed).
+ * Fails honestly with { verified: false } if unavailable or auth-gated — never fabricates stock thumbnails or titles.
  */
-export const validateOEmbedMetadata = async (
-  rawUrl: string
-): Promise<{ success: boolean; title?: string; authorName?: string; thumbnailUrl?: string; error?: string }> => {
+export async function fetchJasmineOEmbedMetadata(rawUrl: string): Promise<JasmineOEmbedResult> {
   const parsed = parseAndValidateJasmineVideo(rawUrl);
   if (!parsed.isValid || !parsed.platform) {
-    return { success: false, error: parsed.error };
+    return {
+      verified: false,
+      reason: 'INVALID_URL',
+      error: parsed.error,
+    };
   }
 
+  const targetUrl = parsed.fallbackUrl || rawUrl.trim();
   try {
-    // Generate fallback metadata immediately
-    let fallbackTitle = 'رسالة إنسانية توثيقية';
-    let fallbackThumbnail = 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&q=80&w=600';
-
-    if (parsed.platform === 'YouTube') {
-      fallbackThumbnail = `https://img.youtube.com/vi/${parsed.videoId}/hqdefault.jpg`;
-      fallbackTitle = 'فيديو دعم منصة نور الأماني - YouTube';
-    } else if (parsed.platform === 'TikTok') {
-      fallbackTitle = 'رسالة دعم إنساني - TikTok';
-    } else if (parsed.platform === 'Instagram') {
-      fallbackTitle = 'تغطية إنسانية ممتدة - Instagram Reel';
+    const res = await fetch(`/api/jasmine/oembed?url=${encodeURIComponent(targetUrl)}`);
+    if (!res.ok) {
+      return {
+        verified: false,
+        provider: parsed.platform,
+        reason: `HTTP_${res.status}`,
+      };
     }
-
-    // Return zero-cost success structure
+    const data = (await res.json()) as JasmineOEmbedResult;
     return {
-      success: true,
-      title: fallbackTitle,
-      thumbnailUrl: fallbackThumbnail,
+      verified: Boolean(data.verified),
+      provider: data.provider || parsed.platform,
+      canonicalUrl: data.canonicalUrl,
+      title: data.title,
+      authorName: data.authorName,
+      thumbnailUrl: data.thumbnailUrl,
+      reason: data.reason,
     };
-  } catch (error) {
-    console.error("Error in Noor Al-Amani Module:", error);
+  } catch {
     return {
-      success: false,
-      error: 'فشل التثبت التلقائي من حالة الفيديو',
+      verified: false,
+      provider: parsed.platform,
+      reason: 'OEMBED_UNAVAILABLE',
     };
   }
-};
+}
 
-/**
- * Dynamic Link Replacer & Archiver
- * Replaces current active link and archives historical entries for audit traceability.
- */
 export const archiveAndUpdateJasmineLink = (
   celebrity: JasmineCelebrity,
-  newRawUrl: string,
-  newTitle?: string
+  newRawUrl: string
 ): { updatedCelebrity: JasmineCelebrity; archivedEntry?: JasmineVideoArchiveItem } => {
   const parsed = parseAndValidateJasmineVideo(newRawUrl);
   if (!parsed.isValid || !parsed.embedUrl) {
@@ -414,7 +305,7 @@ export const archiveAndUpdateJasmineLink = (
     id: `arch-${Date.now()}`,
     celebrityId: celebrity.id,
     rawUrl: celebrity.videoUrl,
-    platform: (parsed.platform as any) || 'YouTube',
+    platform: parsed.platform || 'YouTube',
     submissionDate: celebrity.date || new Date().toISOString().split('T')[0],
     archivedAt: new Date().toISOString(),
   };
@@ -425,7 +316,7 @@ export const archiveAndUpdateJasmineLink = (
     videoThumbnail:
       parsed.platform === 'YouTube' && parsed.videoId
         ? `https://img.youtube.com/vi/${parsed.videoId}/hqdefault.jpg`
-        : celebrity.videoThumbnail,
+        : '',
     date: new Date().toISOString().split('T')[0],
   };
 
@@ -446,14 +337,8 @@ const APPROVED_EXTERNAL_PLATFORMS = [
   'facebook.com',
 ];
 
-/**
- * [الأمر السيادي رقم NA-EXEC-2026-JASMINE-06-P55]
- * تطهير وفحص الروابط الخارجية المدخلة في الخطوة الثالثة
- * تضمن الحماية من ثغرات XSS والروابط الضارة عبر القائمة البيضاء
- */
 export function sanitizeExternalUrl(rawUrl: string): string | null {
   if (!rawUrl || typeof rawUrl !== 'string') return null;
-
   const trimmed = rawUrl.trim();
   if (!trimmed) return null;
 
@@ -463,28 +348,20 @@ export function sanitizeExternalUrl(rawUrl: string): string | null {
       urlToParse = `https://${trimmed}`;
     }
     const parsedUrl = new URL(urlToParse);
-
-    // اشتراط بروتوكول آمن
     if (!['http:', 'https:'].includes(parsedUrl.protocol)) {
       return null;
     }
 
-    // التحقق من القائمة البيضاء للنطاقات
     const hostname = parsedUrl.hostname.toLowerCase();
-    const isApproved = APPROVED_EXTERNAL_PLATFORMS.some((domain) =>
-      hostname === domain || hostname.endsWith('.' + domain)
+    const isApproved = APPROVED_EXTERNAL_PLATFORMS.some(
+      (domain) => hostname === domain || hostname.endsWith('.' + domain)
     );
-
     return isApproved ? parsedUrl.toString() : null;
   } catch {
-    return null; // رابط غير صالح
+    return null;
   }
 }
 
-/**
-  * [NA-HARMONIZATION-BRIDGE]
-  * Bridges Jasmine Endorsements directly with the Sovereign Vault records via apiAdapter
-  */
 export async function syncJasmineEndorsementToVault(
   celebrityId: string,
   celebrityName: string,

@@ -193,10 +193,10 @@ export const MarketplaceSearchBar: React.FC<MarketplaceSearchBarProps> = React.m
           <button
             type="button"
             onClick={() => onSelectPlatform('ALL')}
-            className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap transition border ${
+            className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap transition border cursor-pointer ${
               selectedPlatform === 'ALL'
                 ? 'bg-[#7030A0] text-white border-[#7030A0] dark:border-[#8A44BE] shadow-sm'
-                : 'bg-[#70AD47] hover:bg-[#5E9639] dark:hover:bg-[#7FBC56] text-slate-950 border-[#5E9639]/60 dark:border-[#7FBC56]/50'
+                : 'bg-[#FFC000] hover:bg-[#E6AD00] dark:hover:bg-[#FFD24D] text-slate-950 border-[#CC9900]/70 dark:border-[#FFD24D]/60'
             }`}
           >
             {t.filterPlatform}
@@ -209,10 +209,10 @@ export const MarketplaceSearchBar: React.FC<MarketplaceSearchBarProps> = React.m
                 type="button"
                 onClick={() => onSelectPlatform(isSelected ? 'ALL' : plat)}
                 title={getLocalizedPlatformLabel(plat, lang)}
-                className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap transition border ${
+                className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap transition border cursor-pointer ${
                   isSelected
-                    ? 'bg-emerald-50 text-emerald-800 border-emerald-500 dark:bg-slate-800 dark:text-white dark:border-emerald-500 shadow-sm font-bold'
-                    : 'bg-[#70AD47] hover:bg-[#5E9639] dark:hover:bg-[#7FBC56] text-slate-950 border-[#5E9639]/60 dark:border-[#7FBC56]/50'
+                    ? 'bg-[#7030A0] text-white border-[#7030A0] dark:border-[#8A44BE] shadow-sm [&>svg]:!text-white'
+                    : 'bg-[#FFC000] hover:bg-[#E6AD00] dark:hover:bg-[#FFD24D] text-slate-950 border-[#CC9900]/70 dark:border-[#FFD24D]/60 [&>svg]:!text-slate-950'
                 }`}
               >
                 {getPlatformIcon(plat, 'w-3.5 h-3.5')}
@@ -223,10 +223,10 @@ export const MarketplaceSearchBar: React.FC<MarketplaceSearchBarProps> = React.m
           <button
             type="button"
             onClick={() => setActiveChipMode((prev) => (prev === 'PLATFORMS_ECOSYSTEM' ? 'DOMAINS' : 'PLATFORMS_ECOSYSTEM'))}
-            className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap transition border ${
+            className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap transition border cursor-pointer ${
               activeChipMode === 'PLATFORMS_ECOSYSTEM'
-                ? 'bg-emerald-50 text-emerald-800 border-emerald-400 dark:bg-emerald-500/20 dark:text-emerald-300 dark:border-emerald-500/50'
-                : 'bg-sky-50 text-sky-700 hover:text-sky-800 border-sky-200 dark:bg-slate-900 dark:text-sky-400 dark:hover:text-sky-300 dark:border-sky-500/30'
+                ? 'bg-[#7030A0] text-white border-[#7030A0] dark:border-[#8A44BE] shadow-sm [&>svg]:!text-white'
+                : 'bg-[#FFC000] hover:bg-[#E6AD00] dark:hover:bg-[#FFD24D] text-slate-950 border-[#CC9900]/70 dark:border-[#FFD24D]/60 [&>svg]:!text-slate-950'
             }`}
           >
             <Globe className="w-3.5 h-3.5" />

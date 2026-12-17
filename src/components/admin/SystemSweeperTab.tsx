@@ -49,17 +49,25 @@ export const SystemSweeperTab: React.FC<SystemSweeperTabProps> = React.memo(({
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="bg-[#FAF8F4] dark:bg-slate-950/80 p-4 rounded-xl border border-stone-200 dark:border-slate-800 space-y-1">
-          <div className="text-xs text-slate-600 dark:text-slate-400">آخر دورة تنظيف</div>
+          <div className="text-xs text-slate-600 dark:text-slate-400">حالة دورة التنظيف</div>
           <div className="text-sm font-bold text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
             <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-            <span>{lastSweeperReport ? lastSweeperReport.status : 'مستقرة (آلياً كل 10 د)'}</span>
+            <span>
+              {lastSweeperReport
+                ? lastSweeperReport.serverSynced
+                  ? `${lastSweeperReport.status} (خادم + محلي)`
+                  : `${lastSweeperReport.status} (محلي فقط)`
+                : 'بانتظار التشغيل أو الدورة المجدولة'}
+            </span>
           </div>
         </div>
 
         <div className="bg-[#FAF8F4] dark:bg-slate-950/80 p-4 rounded-xl border border-stone-200 dark:border-slate-800 space-y-1">
-          <div className="text-xs text-slate-600 dark:text-slate-400">السجلات المطهّرة</div>
+          <div className="text-xs text-slate-600 dark:text-slate-400">السجلات المنتهية المطهّرة فعلياً</div>
           <div className="text-2xl font-black text-amber-700 dark:text-amber-400">
-            {lastSweeperReport ? lastSweeperReport.purgedCacheEntries : 0}
+            {lastSweeperReport
+              ? lastSweeperReport.cleanedRecordsCount ?? lastSweeperReport.purgedCacheEntries
+              : 0}
           </div>
         </div>
 

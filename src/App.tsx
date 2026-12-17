@@ -34,7 +34,6 @@ import { mergeSupporterProfileOnDisk } from './lib/supporterStorageSync';
 import { type CelebrityCovenantData } from './hooks/useCelebrityCovenant';
 import { apiAdapter } from './services/apiAdapter';
 import { sectorInterconnector } from './services/sectorInterconnector';
-import { triggerGoogleWebTranslate } from './services/translationService';
 import { initialRescuedStories } from './data/initialData';
 import { LanguageProvider } from './lib/i18n';
 
@@ -95,7 +94,6 @@ export default function App() {
     setIsBlogModalOpen,
     blogInitialSection,
     setBlogInitialSection,
-    handleConfirmPwaInstall,
     handleRecordAction,
     handleAddReport,
     totalVisitsCount,
@@ -107,9 +105,29 @@ export default function App() {
   const {
     canNativeInstall,
     isStandalone: isAppStandalone,
+    isConfirmedInstalled,
     triggerNativeInstall,
     confirmInstalledLocally,
   } = usePwaInstall();
+
+  React.useEffect(() => {
+    if (isAppStandalone || isConfirmedInstalled) {
+      setIsPwaPromptOpen(false);
+    }
+  }, [isAppStandalone, isConfirmedInstalled, setIsPwaPromptOpen]);
+
+  React.useEffect(() => {
+    if (!canNativeInstall || currentTab !== 'home' || isAppStandalone || isConfirmedInstalled) {
+      return;
+    }
+    try {
+      if (sessionStorage.getItem('noor_pwa_dismissed') !== 'true') {
+        setIsPwaPromptOpen(true);
+      }
+    } catch {
+      setIsPwaPromptOpen(true);
+    }
+  }, [canNativeInstall, currentTab, isAppStandalone, isConfirmedInstalled, setIsPwaPromptOpen]);
 
   // Local click cooldown memory (Map<publisherId, lastClickTimestamp>) to shield against click spamming (Protocol 88)
   const lastClickMapRef = React.useRef<Map<string, number>>(new Map());
@@ -144,11 +162,15 @@ export default function App() {
           targetUrl: validation.safeUrl,
         });
 
-        // Increment local counter and create audit log ONLY if server approves or verifies
-        if (visitResult.incrementCount !== false) {
+        // Increment local counter and create audit log ONLY if server verifies (fail-closed)
+        if (visitResult.success && visitResult.incrementCount !== false) {
           const updatedPublisher = {
             ...targetPublisher,
-            totalVisitsFromPlatform: (targetPublisher.totalVisitsFromPlatform || 0) + 1,
+            totalVisitsFromPlatform:
+              typeof visitResult.totalVisitsFromPlatform === 'number'
+                ? visitResult.totalVisitsFromPlatform
+                : (targetPublisher.totalVisitsFromPlatform || 0) + 1,
+            lastImpressionTime: new Date().toISOString(),
           };
           setPublishers((prev) =>
             prev.map((p) => (p.id === targetPublisher.id ? updatedPublisher : p))
@@ -160,9 +182,9 @@ export default function App() {
             platform: targetPublisher.platform,
             timestamp: new Date().toISOString(),
           });
-          sectorInterconnector.notifyPublisherVisited(targetPublisher, targetPublisher.platform);
+          sectorInterconnector.notifyPublisherVisited(updatedPublisher, targetPublisher.platform);
         } else {
-          console.info(`[ANTI-FRAUD] Duplicate visit throttled by server for "${targetPublisher.name}"`);
+          console.info(`[ANTI-FRAUD] Visit not counted (${visitResult.status || 'THROTTLED'}) for "${targetPublisher.name}"`);
         }
       } catch (err) {
         console.error('[ANTI-FRAUD] Failed to dispatch visit verification', err);
@@ -249,15 +271,15 @@ export default function App() {
 
   const handleInstallPwa = React.useCallback(() => {
     confirmInstalledLocally();
-    handleConfirmPwaInstall();
-  }, [confirmInstalledLocally, handleConfirmPwaInstall]);
+    setIsPwaPromptOpen(false);
+  }, [confirmInstalledLocally, setIsPwaPromptOpen]);
 
   const handleNativeInstallPwa = React.useCallback(async () => {
     const success = await triggerNativeInstall();
     if (success) {
-      handleConfirmPwaInstall();
+      setIsPwaPromptOpen(false);
     }
-  }, [triggerNativeInstall, handleConfirmPwaInstall]);
+  }, [triggerNativeInstall, setIsPwaPromptOpen]);
 
   const handleCloseFairEngineModal = React.useCallback(() => {
     setIsFairEngineModalOpen(false);
@@ -303,9 +325,9 @@ export default function App() {
             titleRole: phantomMode
               ? (lang === 'ar' ? 'كفيل سيادي (وضع الشبح)' : 'Sovereign Sponsor (Ghost Mode)')
               : (covenantPayload.organization || (lang === 'ar' ? 'سفير ميثاق الياسمين' : 'Jasmine Covenant Ambassador')),
-            avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=200',
-            videoThumbnail: 'https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?auto=format&fit=crop&q=80&w=600',
-            videoUrl: 'https://www.youtube.com/watch?v=example1',
+            avatar: '',
+            videoThumbnail: '',
+            videoUrl: '',
             humanitarianStatement:
               lang === 'ar'
                 ? `توقيع ميثاق الكفالة المعنوية الخالصة (${covenantPayload.specialties.slice(0, 2).join(' • ') || 'الدعم الإنساني'}) عبر منصة نور الأماني.`
@@ -314,6 +336,12 @@ export default function App() {
             sharedReferenceBioLink: `https://noor-al-amani.org/ref/${covenantPayload.signatureHash}`,
             endorsedCampaign: covenantPayload.specialties[0] || (lang === 'ar' ? 'مبادرة الدعم الإنساني' : 'Humanitarian Support'),
             date: covenantPayload.timestamp.slice(0, 10),
+            country: 'دولية',
+            countryCode: 'دولية',
+            category: 'إنساني وإغاثي',
+            categoryKey: 'إنساني وإغاثي',
+            supporterTypeKey: phantomMode ? 'كفيل مؤسسي' : 'سفير إنساني',
+            isAnonymous: phantomMode,
           };
           return [newEntry, ...prev];
         });
@@ -376,16 +404,6 @@ export default function App() {
     }
     setIsAiDrawerOpen(true);
   }, [setIsAiDrawerOpen, lang]);
-
-  const handleSelectSettingsLanguage = React.useCallback(
-    (nextLang: Language) => {
-      setLang(nextLang);
-      if (nextLang !== 'ar') {
-        triggerGoogleWebTranslate(nextLang);
-      }
-    },
-    [setLang]
-  );
 
   const handleToggleDarkMode = React.useCallback((next?: boolean) => {
     setIsDarkMode((prev) => (typeof next === 'boolean' ? next : !prev));
@@ -471,6 +489,7 @@ export default function App() {
             <React.Suspense fallback={<div className="flex h-[40vh] items-center justify-center text-slate-600 dark:text-slate-400 font-medium animate-pulse border border-stone-200 dark:border-slate-800/50 rounded-2xl bg-white/80 dark:bg-slate-900/20 mt-4">جاري التحميل...</div>}>
               <DalalSectorView
                 channels={dalalChannels}
+                publishers={publishers}
                 lang={lang}
                 setCurrentTab={handleTabChange}
                 onOpenPublisherLink={handleOpenPublisherLink}
@@ -486,6 +505,7 @@ export default function App() {
             <React.Suspense fallback={<div className="flex h-[40vh] items-center justify-center text-slate-600 dark:text-slate-400 font-medium animate-pulse border border-stone-200 dark:border-slate-800/50 rounded-2xl bg-white/80 dark:bg-slate-900/20 mt-4">جاري التحميل...</div>}>
               <RaedaSectorView
                 archiveList={raedaArchive}
+                publishers={publishers}
                 lang={lang}
                 setCurrentTab={handleTabChange}
                 onOpenPublisherLink={handleOpenPublisherLink}
@@ -701,7 +721,7 @@ export default function App() {
         isDarkMode={isDarkMode}
         onToggleDarkMode={handleToggleDarkMode}
         lang={lang}
-        setLang={handleSelectSettingsLanguage}
+        setLang={setLang}
         role={role}
         setRole={setRole}
         currentTab={currentTab}

@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
@@ -8,9 +7,12 @@ import {
   PUBLISHER_TRANSLATIONS,
   getLocalizedContinentLabel,
   getLocalizedCountryLabel,
+  getLocalizedPlatformDescription,
+  getLocalizedPlatformRegionTag,
   getLocalizedRegionLabel,
   getPublisherDictionary,
 } from '../../../lib/i18n/publisher';
+import { PLATFORMS_REGISTRY } from '../../../lib/geoData';
 import { buildDraftFromPublisher } from '../../../lib/channelUpdateGovernance';
 import { INITIAL_PUBLISHER_FORM_DATA } from '../../../services/publisherValidationService';
 import { PublisherLoginForm } from '../PublisherLoginForm';
@@ -18,6 +20,7 @@ import { PublisherSessionBanner } from '../PublisherSessionBanner';
 import { PublisherChannelEditModal } from '../PublisherChannelEditModal';
 import { PublisherEntityTypeSelector } from '../PublisherEntityTypeSelector';
 import { PublisherRegisterForm } from '../PublisherRegisterForm';
+import { PublisherPlatformUrlSection } from '../PublisherPlatformUrlSection';
 import { DigitalHarmonyAgreement } from '../DigitalHarmonyAgreement';
 
 vi.mock('../../common/HelpTooltip', () => ({
@@ -274,5 +277,88 @@ describe('Publisher Portal Wave 3 — 15-Language Localization & Protocol 16 Har
     );
     const trDict = getPublisherDictionary('tr', false);
     expect(screen.getByText(trDict.charterTitle)).toBeInTheDocument();
+  });
+
+  it('4. resolves PublisherPlatformUrlSection validation message from effectiveLang regardless of isAr fallback', () => {
+    render(
+      <PublisherPlatformUrlSection
+        platform="YouTube"
+        externalUrl="http://youtube.com/@noor"
+        platformSelect="Platform"
+        externalUrlInput="Channel URL"
+        onUpdateField={vi.fn()}
+        isAr={true}
+        lang="fr"
+      />
+    );
+    const frDict = getPublisherDictionary('fr');
+    expect(screen.getByText(frDict.urlInvalidProtocolMsg)).toBeInTheDocument();
+  });
+
+  it('7. localizes all 31 platform descriptions and all representativeCountries tags across 15 languages with zero Arabic leakage', () => {
+    const uniqueTags = Array.from(new Set(PLATFORMS_REGISTRY.flatMap((p) => p.representativeCountries)));
+    expect(PLATFORMS_REGISTRY.length).toBe(31);
+    expect(uniqueTags.length).toBeGreaterThanOrEqual(50);
+
+    const nonArabicLangs = ALL_15_LANGS.filter((l) => l !== 'ar');
+    for (const plt of PLATFORMS_REGISTRY) {
+      expect(getLocalizedPlatformDescription(plt.type, 'ar')).toBe(plt.descriptionAr);
+      expect(getLocalizedPlatformDescription(plt.type, 'en')).toBe(plt.descriptionEn);
+      for (const lang of nonArabicLangs) {
+        const desc = getLocalizedPlatformDescription(plt.type, lang);
+        expect(desc.trim().length).toBeGreaterThan(0);
+        if (lang !== 'fa' && lang !== 'ur') {
+          expect(/[\u0600-\u06FF]/.test(desc)).toBe(false);
+        } else {
+          expect(desc).not.toBe(plt.descriptionAr);
+        }
+        if (lang !== 'en') {
+          expect(desc).not.toBe(plt.descriptionEn);
+        }
+      }
+    }
+
+    for (const tag of uniqueTags) {
+      expect(getLocalizedPlatformRegionTag(tag, 'ar')).toBe(tag);
+      for (const lang of nonArabicLangs) {
+        const localizedTag = getLocalizedPlatformRegionTag(tag, lang);
+        expect(localizedTag.trim().length).toBeGreaterThan(0);
+        if (lang !== 'fa' && lang !== 'ur') {
+          expect(/[\u0600-\u06FF]/.test(localizedTag)).toBe(false);
+        } else {
+          expect(localizedTag).not.toBe('');
+        }
+      }
+    }
+
+    const { rerender, container } = render(
+      <PublisherPlatformUrlSection
+        platform="YouTube"
+        externalUrl=""
+        platformSelect="Plateforme"
+        externalUrlInput="URL"
+        onUpdateField={vi.fn()}
+        isAr={false}
+        lang="fr"
+      />
+    );
+    const selectOptionsFr = Array.from(container.querySelectorAll('option')).map((o) => o.textContent || '');
+    expect(selectOptionsFr.some((txt) => /[\u0600-\u06FF]/.test(txt))).toBe(false);
+    expect(screen.getByText(getLocalizedPlatformDescription('YouTube', 'fr'))).toBeInTheDocument();
+
+    rerender(
+      <PublisherPlatformUrlSection
+        platform="LINEVOOM"
+        externalUrl=""
+        platformSelect="プラットフォーム"
+        externalUrlInput="URL"
+        onUpdateField={vi.fn()}
+        isAr={false}
+        lang="ja"
+      />
+    );
+    const selectOptionsJa = Array.from(container.querySelectorAll('option')).map((o) => o.textContent || '');
+    expect(selectOptionsJa.some((txt) => /[\u0600-\u06FF]/.test(txt))).toBe(false);
+    expect(screen.getByText(getLocalizedPlatformDescription('LINEVOOM', 'ja'))).toBeInTheDocument();
   });
 });

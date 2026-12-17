@@ -170,4 +170,11 @@ export const PUBLISHER_JA: PublisherPortalDictionary = {
   defaultPendingDescription: '現地検証待ちとして登録されたメディアチャンネル。',
   defaultVerifiedDescription: 'メール認証済みの現地パブリッシャーアカウント。',
   defaultLocationCity: 'ガザ',
+  verifiedAccountNoChannelTitle: 'メール認証完了 — 最初のチャンネルがまだ登録されていません',
+  verifiedAccountNoChannelDesc: '下のチャンネルまたは取り組みの情報を入力して送信してください。アカウントの再登録は不要です。',
+  completeFirstChannelBtn: '最初のチャンネル登録を完了する',
+  geoSelectPlaceholder: '-- 選択してください --',
+  geoUnselectedHint: '未選択',
+  valGeoClassificationRequired: '大陸、地政学的地域、国、および危機の性質を選択してください。',
+  valCategoryRequired: 'このチャンネルまたは取り組みの主なカテゴリー・分野を選択してください。',
 };

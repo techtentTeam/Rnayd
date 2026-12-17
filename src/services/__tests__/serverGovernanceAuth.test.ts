@@ -14,6 +14,7 @@ import {
   verifyServerToken,
   verifyTotpWindow,
 } from '../../../server/governanceAuth';
+import { extractTrustedClientIp, resolveTrustProxyConfig } from '../../../server/rateLimiter';
 
 describe('server/governanceAuth — HMAC-SHA256, MFA & Fail-Closed Security', () => {
   const originalCronSecret = process.env.CRON_SECRET;
@@ -1075,6 +1076,190 @@ describe('server/governanceAuth — HMAC-SHA256, MFA & Fail-Closed Security', ()
     } finally {
       await new Promise<void>((resolve) => server2.close(() => resolve()));
       fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  it('dispatches governance MFA OTP via email when configured, persists MFA challenges across restarts, and fails closed in production when unconfigured', async () => {
+    const prevNodeEnv = process.env.NODE_ENV;
+    const prevVitest = process.env.VITEST;
+    const prevSessionSecret = process.env.GOVERNANCE_SESSION_SECRET;
+    const prevCronSecret = process.env.CRON_SECRET;
+    const prevAdminPin = process.env.GOVERNANCE_ADMIN_PIN;
+    const prevAdminEmail = process.env.GOVERNANCE_ADMIN_EMAIL;
+    const prevTotpSecret = process.env.GOVERNANCE_ADMIN_MFA_SECRET;
+    const prevStaticCode = process.env.GOVERNANCE_ADMIN_MFA_CODE;
+    const prevTrustProxy = process.env.TRUST_PROXY;
+
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'noor-gov-mfa-prod-'));
+    const identityAccountsFilePath = path.join(tmpDir, 'identity_accounts.json');
+    const sentMfaEmails: Array<{ kind: string; to: string; code: string }> = [];
+
+    try {
+      process.env.TRUST_PROXY = 'true';
+      process.env.GOVERNANCE_ADMIN_PIN = 'Prod-Strong-Pin-8841';
+      delete process.env.GOVERNANCE_ADMIN_MFA_SECRET;
+      delete process.env.GOVERNANCE_ADMIN_MFA_CODE;
+
+      // 1. Production without session secret must fail closed with 503 SESSION_SECRET_NOT_CONFIGURED
+      process.env.NODE_ENV = 'production';
+      delete process.env.VITEST;
+      delete process.env.GOVERNANCE_SESSION_SECRET;
+      delete process.env.CRON_SECRET;
+
+      const appProdNoSecret = express();
+      appProdNoSecret.use(express.json());
+      registerAuthRoutes(appProdNoSecret, { identityAccountsFilePath });
+      const srvNoSecret = await new Promise<ReturnType<typeof appProdNoSecret.listen>>((resolve) => {
+        const s = appProdNoSecret.listen(0, '127.0.0.1', () => resolve(s));
+      });
+      try {
+        const port = (srvNoSecret.address() as { port: number }).port;
+        const resNoSecret = await fetch(`http://127.0.0.1:${port}/api/governance/session`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '10.99.1.1' },
+          body: JSON.stringify({ role: 'ADMIN', pin: 'Prod-Strong-Pin-8841' }),
+        });
+        expect(resNoSecret.status).toBe(503);
+        expect((await resNoSecret.json()).error).toBe('SESSION_SECRET_NOT_CONFIGURED');
+      } finally {
+        await new Promise<void>((resolve) => srvNoSecret.close(() => resolve()));
+      }
+
+      // 2. Production with session secret but NO MFA delivery channel must fail closed with 503 MFA_DELIVERY_NOT_CONFIGURED
+      process.env.GOVERNANCE_SESSION_SECRET = 'prod-persistent-secret-2026';
+      delete process.env.GOVERNANCE_ADMIN_EMAIL;
+
+      const appProdNoMfa = express();
+      appProdNoMfa.use(express.json());
+      registerAuthRoutes(appProdNoMfa, { identityAccountsFilePath });
+      const srvNoMfa = await new Promise<ReturnType<typeof appProdNoMfa.listen>>((resolve) => {
+        const s = appProdNoMfa.listen(0, '127.0.0.1', () => resolve(s));
+      });
+      try {
+        const port = (srvNoMfa.address() as { port: number }).port;
+        const resNoMfa = await fetch(`http://127.0.0.1:${port}/api/governance/session`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '10.99.1.2' },
+          body: JSON.stringify({ role: 'ADMIN', pin: 'Prod-Strong-Pin-8841' }),
+        });
+        expect(resNoMfa.status).toBe(503);
+        expect((await resNoMfa.json()).error).toBe('MFA_DELIVERY_NOT_CONFIGURED');
+      } finally {
+        await new Promise<void>((resolve) => srvNoMfa.close(() => resolve()));
+      }
+
+      // 3. Production with GOVERNANCE_ADMIN_EMAIL + mail sender dispatches OTP and persists challenge across restart
+      process.env.GOVERNANCE_ADMIN_EMAIL = 'admin-sec@noor-alamani.org';
+      const appEmail1 = express();
+      appEmail1.use(express.json());
+      registerAuthRoutes(appEmail1, {
+        identityAccountsFilePath,
+        customMailSender: async (payload) => {
+          sentMfaEmails.push({ kind: payload.kind, to: payload.to, code: payload.code });
+        },
+      });
+      const srvEmail1 = await new Promise<ReturnType<typeof appEmail1.listen>>((resolve) => {
+        const s = appEmail1.listen(0, '127.0.0.1', () => resolve(s));
+      });
+
+      let challengeId = '';
+      try {
+        const port = (srvEmail1.address() as { port: number }).port;
+        const resChallenge = await fetch(`http://127.0.0.1:${port}/api/governance/session`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '10.99.1.3' },
+          body: JSON.stringify({ role: 'ADMIN', pin: 'Prod-Strong-Pin-8841', recipientId: 'attacker@evil.test' }),
+        });
+        expect(resChallenge.status).toBe(200);
+        const challengeJson = await resChallenge.json();
+        expect(challengeJson.status).toBe('MFA_REQUIRED');
+        expect(challengeJson.deliveryChannel).toBe('SMTP');
+        expect(challengeJson.devOtpPreview).toBeUndefined();
+        challengeId = challengeJson.challengeId;
+        expect(sentMfaEmails.length).toBe(1);
+        expect(sentMfaEmails[0].kind).toBe('GOVERNANCE_MFA_CHALLENGE');
+        // Must deliver ONLY to server-configured admin email, never attacker-supplied recipientId
+        expect(sentMfaEmails[0].to).toBe('admin-sec@noor-alamani.org');
+      } finally {
+        await new Promise<void>((resolve) => srvEmail1.close(() => resolve()));
+      }
+
+      // Simulate server restart pointing to the same persisted state directory
+      const appEmail2 = express();
+      appEmail2.use(express.json());
+      registerAuthRoutes(appEmail2, { identityAccountsFilePath });
+      const srvEmail2 = await new Promise<ReturnType<typeof appEmail2.listen>>((resolve) => {
+        const s = appEmail2.listen(0, '127.0.0.1', () => resolve(s));
+      });
+      try {
+        const port = (srvEmail2.address() as { port: number }).port;
+        const resVerify = await fetch(`http://127.0.0.1:${port}/api/governance/session`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '10.99.1.4' },
+          body: JSON.stringify({
+            role: 'ADMIN',
+            pin: 'Prod-Strong-Pin-8841',
+            challengeId,
+            mfaCode: sentMfaEmails[0].code,
+          }),
+        });
+        expect(resVerify.status).toBe(200);
+        const verifyJson = await resVerify.json();
+        expect(verifyJson.status).toBe('authenticated');
+        expect(verifyJson.mfaVerified).toBe(true);
+        expect(typeof verifyJson.token).toBe('string');
+      } finally {
+        await new Promise<void>((resolve) => srvEmail2.close(() => resolve()));
+      }
+    } finally {
+      if (prevNodeEnv === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = prevNodeEnv;
+      if (prevVitest === undefined) delete process.env.VITEST;
+      else process.env.VITEST = prevVitest;
+      if (prevSessionSecret === undefined) delete process.env.GOVERNANCE_SESSION_SECRET;
+      else process.env.GOVERNANCE_SESSION_SECRET = prevSessionSecret;
+      if (prevCronSecret === undefined) delete process.env.CRON_SECRET;
+      else process.env.CRON_SECRET = prevCronSecret;
+      if (prevAdminPin === undefined) delete process.env.GOVERNANCE_ADMIN_PIN;
+      else process.env.GOVERNANCE_ADMIN_PIN = prevAdminPin;
+      if (prevAdminEmail === undefined) delete process.env.GOVERNANCE_ADMIN_EMAIL;
+      else process.env.GOVERNANCE_ADMIN_EMAIL = prevAdminEmail;
+      if (prevTotpSecret === undefined) delete process.env.GOVERNANCE_ADMIN_MFA_SECRET;
+      else process.env.GOVERNANCE_ADMIN_MFA_SECRET = prevTotpSecret;
+      if (prevStaticCode === undefined) delete process.env.GOVERNANCE_ADMIN_MFA_CODE;
+      else process.env.GOVERNANCE_ADMIN_MFA_CODE = prevStaticCode;
+      if (prevTrustProxy === undefined) delete process.env.TRUST_PROXY;
+      else process.env.TRUST_PROXY = prevTrustProxy;
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  it('resolves TRUST_PROXY_HOPS accurately and preserves rightmost-hop default for single-hop proxies', () => {
+    const prevTrustProxy = process.env.TRUST_PROXY;
+    const prevHops = process.env.TRUST_PROXY_HOPS;
+    try {
+      process.env.TRUST_PROXY = 'true';
+      delete process.env.TRUST_PROXY_HOPS;
+
+      const reqMock = {
+        headers: { 'x-forwarded-for': '203.0.113.9, 198.51.100.44, 10.0.0.2' },
+        ip: '::ffff:127.0.0.1',
+      } as unknown as express.Request;
+
+      expect(resolveTrustProxyConfig()).toEqual({ enabled: true, hops: 1 });
+      expect(extractTrustedClientIp(reqMock)).toBe('10.0.0.2');
+
+      process.env.TRUST_PROXY_HOPS = '2';
+      expect(resolveTrustProxyConfig()).toEqual({ enabled: true, hops: 2 });
+      expect(extractTrustedClientIp(reqMock)).toBe('198.51.100.44');
+
+      process.env.TRUST_PROXY = 'false';
+      expect(extractTrustedClientIp(reqMock)).toBe('127.0.0.1');
+    } finally {
+      if (prevTrustProxy === undefined) delete process.env.TRUST_PROXY;
+      else process.env.TRUST_PROXY = prevTrustProxy;
+      if (prevHops === undefined) delete process.env.TRUST_PROXY_HOPS;
+      else process.env.TRUST_PROXY_HOPS = prevHops;
     }
   });
 });

@@ -1,8 +1,10 @@
-import React, { useMemo, useCallback } from 'react';
+import React, { useMemo, useCallback, useState, useEffect } from 'react';
 import { Publisher, FairEngineWeights, SupporterAction } from '../types';
 import { useFairEngine } from './useFairEngine';
-import { unCrisisIntelligenceService } from '../services/unCrisisIntelligenceService';
+import { unCrisisIntelligenceService, type UnRadarMetadata } from '../services/unCrisisIntelligenceService';
 import { eventBus } from '../services/eventBus';
+import { apiAdapter } from '../services/apiAdapter';
+import { sanitizeAndVerifyOutboundUrl } from '../lib/outboundSecurity';
 import { matchesUnifiedPublisherSearch } from '../lib/publisherSearchUtils';
 import { matchesCountry, getPublisherComparator } from '../lib/corePlatformFilters';
 import { useCoreFilterState } from './useCoreFilterState';
@@ -36,6 +38,21 @@ export function useCorePlatformLogic({
 }: UseCorePlatformLogicProps) {
   // 1. Filter selection & cascading controls
   const filterState = useCoreFilterState(publishers);
+  const [unRadarMeta, setUnRadarMeta] = useState<UnRadarMetadata>(() =>
+    unCrisisIntelligenceService.getMetadata()
+  );
+
+  useEffect(() => {
+    let active = true;
+    void unCrisisIntelligenceService.refreshFromServer().then((res) => {
+      if (active) {
+        setUnRadarMeta(res.metadata);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // 2. Event routing, sorting & card focus sync
   const eventsState = useCorePlatformEvents({
@@ -136,34 +153,57 @@ export function useCorePlatformLogic({
     selectedContentDomain: filterState.selectedContentDomain,
   });
 
-  // 6. External link dispatcher with anti-spoofing URL guard
+  // 6. External link dispatcher with anti-spoofing URL guard & server visit persistence
   const handleOpenPublisher = useCallback(
     (targetPublisher: Publisher) => {
-      const updatedPublisher = {
-        ...targetPublisher,
-        totalVisitsFromPlatform: (targetPublisher.totalVisitsFromPlatform || 0) + 1,
-      };
-      setPublishers((prev) =>
-        prev.map((p) => (p.id === targetPublisher.id ? updatedPublisher : p))
-      );
-      onRecordAction({
-        id: `act-${Date.now()}`,
-        publisherId: targetPublisher.id,
-        publisherName: targetPublisher.name,
-        platform: targetPublisher.platform,
-        timestamp: new Date().toISOString(),
-      });
+      const validation = sanitizeAndVerifyOutboundUrl(targetPublisher.externalUrl, targetPublisher.platform);
+      const safeUrl =
+        validation.isValid && validation.safeUrl
+          ? validation.safeUrl
+          : targetPublisher.externalUrl?.trim();
 
-      eventBus.publish('PUBLISHER_VISITED', {
-        source: 'core',
-        publisherId: targetPublisher.id,
-        publisher: updatedPublisher,
-      });
-
-      const url = targetPublisher.externalUrl?.trim();
-      if (url && /^https?:\/\//i.test(url)) {
-        window.open(url, '_blank', 'noopener,noreferrer');
+      if (!safeUrl || !/^https?:\/\//i.test(safeUrl)) {
+        return;
       }
+
+      window.open(safeUrl, '_blank', 'noopener,noreferrer');
+
+      void apiAdapter
+        .recordOutboundVisit({
+          publisherId: targetPublisher.id,
+          platform: targetPublisher.platform,
+          targetUrl: safeUrl,
+        })
+        .then((res) => {
+          if (!res.success || res.incrementCount === false) {
+            return;
+          }
+          const updatedPublisher = {
+            ...targetPublisher,
+            totalVisitsFromPlatform:
+              typeof res.totalVisitsFromPlatform === 'number'
+                ? res.totalVisitsFromPlatform
+                : (targetPublisher.totalVisitsFromPlatform || 0) + 1,
+          };
+          setPublishers((prev) =>
+            prev.map((p) => (p.id === targetPublisher.id ? updatedPublisher : p))
+          );
+          onRecordAction({
+            id: `act-${Date.now()}`,
+            publisherId: targetPublisher.id,
+            publisherName: targetPublisher.name,
+            platform: targetPublisher.platform,
+            timestamp: new Date().toISOString(),
+          });
+          eventBus.publish('PUBLISHER_VISITED', {
+            source: 'core',
+            publisherId: targetPublisher.id,
+            publisher: updatedPublisher,
+          });
+        })
+        .catch(() => {
+          // Offline queue handled inside apiAdapter
+        });
     },
     [setPublishers, onRecordAction]
   );
@@ -172,6 +212,7 @@ export function useCorePlatformLogic({
     ...filterState,
     ...eventsState,
     ...facetCounts,
+    unRadarMeta,
     processedPublishers,
     geoCrisisFilteredPublishers,
     handleOpenPublisher,

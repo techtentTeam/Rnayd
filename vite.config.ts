@@ -12,59 +12,27 @@ export default defineConfig(() => {
       VitePWA({
         registerType: 'autoUpdate',
         injectRegister: 'auto',
-        includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'masked-icon.svg'],
-        manifest: {
-          id: '/',
-          name: 'نور الأماني | Noor Al-Amani',
-          short_name: 'نور الأماني',
-          description: 'منصة إنسانية مرجعية تفهرس وتصنف قنوات الناشرين وتوزع فرص الدعم بدقة وعدالة',
-          start_url: '/',
-          scope: '/',
-          theme_color: '#090d16',
-          background_color: '#090d16',
-          display: 'standalone',
-          display_override: ['standalone', 'minimal-ui'],
-          orientation: 'any',
-          dir: 'rtl',
-          lang: 'ar',
-          icons: [
-            {
-              src: '/pwa-icon-192.png',
-              sizes: '192x192',
-              type: 'image/png',
-              purpose: 'any'
-            },
-            {
-              src: '/pwa-icon-512.png',
-              sizes: '512x512',
-              type: 'image/png',
-              purpose: 'any'
-            },
-            {
-              src: '/masked-icon.svg',
-              sizes: '512x512',
-              type: 'image/svg+xml',
-              purpose: 'maskable'
-            }
-          ]
-        },
+        includeAssets: [
+          'favicon.ico',
+          'apple-touch-icon.png',
+          'masked-icon.svg',
+          'pwa-icon-192.png',
+          'pwa-icon-512.png',
+        ],
+        manifest: false,
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,svg}'],
+          globIgnores: ['**/firebase-messaging-sw.js'],
+          importScripts: ['/sw-notifications.js'],
+          cleanupOutdatedCaches: true,
+          clientsClaim: true,
+          skipWaiting: true,
           navigateFallback: '/index.html',
+          navigateFallbackDenylist: [/^\/api\//],
           runtimeCaching: [
             {
               urlPattern: /^\/api\/.*/i,
-              handler: 'StaleWhileRevalidate',
-              options: {
-                cacheName: 'api-cache',
-                expiration: {
-                  maxEntries: 50,
-                  maxAgeSeconds: 60 * 60 * 24
-                },
-                cacheableResponse: {
-                  statuses: [0, 200]
-                }
-              }
+              handler: 'NetworkOnly',
             },
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
@@ -91,17 +59,6 @@ export default defineConfig(() => {
                 },
                 cacheableResponse: {
                   statuses: [0, 200]
-                }
-              }
-            },
-            {
-              urlPattern: /\.(?:css|js)$/i,
-              handler: 'CacheFirst',
-              options: {
-                cacheName: 'assets-cache',
-                expiration: {
-                  maxEntries: 100,
-                  maxAgeSeconds: 60 * 60 * 24 * 30
                 }
               }
             }

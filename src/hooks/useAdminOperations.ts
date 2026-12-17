@@ -14,12 +14,19 @@ import {
 import { translations } from '../lib/i18n';
 import { defaultFairEngineWeights } from '../lib/fairEngine';
 import { runDormantChannelSweeper } from '../lib/dormantSweeper';
-import { transitionPublisherState } from '../lib/publisherStateMachine';
-import { apiAdapter } from '../services/apiAdapter';
-import { runArchiveSyncJob } from '../services/archiveSyncService';
+import { apiAdapter, type RuntimeSecurityPosture } from '../services/apiAdapter';
+import {
+  buildApprovedPublisherSnapshot,
+  buildReactivatedPublisherSnapshot,
+  persistReactivationToServer,
+  persistVerificationApprovalToServer,
+  syncDormantTransitionsToServer,
+} from '../services/adminGovernanceActions';
+import { sectorLifecycleApi } from '../services/sectorLifecycleApi';
 import { sectorInterconnector } from '../services/sectorInterconnector';
 import { eventBus } from '../services/eventBus';
 import { governanceAuthService } from '../services/governanceAuthService';
+import { mergeServerPublishersWithLocal } from './useServerDirectorySync';
 
 export type AdminSubTab =
   | 'WEIGHTS'
@@ -105,9 +112,31 @@ export function useAdminOperations({
   const [mfaChallengeId, setMfaChallengeId] = useState<string | null>(null);
   const [mfaDevPreview, setMfaDevPreview] = useState<string | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [adminActionError, setAdminActionError] = useState<string | null>(null);
   const [isAuthenticating, setIsAuthenticating] = useState(false);
-  const [isEncryptionActive, setIsEncryptionActive] = useState<boolean>(true);
+  const [isCheckingSecurityPosture, setIsCheckingSecurityPosture] = useState(false);
+  const [securityPosture, setSecurityPosture] = useState<RuntimeSecurityPosture>(() => {
+    const proto =
+      typeof window !== 'undefined' && window.location?.protocol
+        ? window.location.protocol.replace(':', '').toUpperCase()
+        : 'HTTPS';
+    const httpsActive = proto === 'HTTPS';
+    return {
+      httpsActive,
+      protocol: httpsActive ? 'HTTPS / TLS' : `${proto} (Local)`,
+      sessionSigningConfigured: false,
+      mfaRequiredForGovernance: true,
+      xContentTypeOptions: 'nosniff',
+      referrerPolicy: 'strict-origin-when-cross-origin',
+      sweeperScheduleMode: 'checking',
+      checkedAt: new Date().toISOString(),
+      authoritySource: 'BROWSER_RUNTIME_FALLBACK',
+      reachable: false,
+    };
+  });
   const weightSyncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clearAdminActionError = useCallback(() => setAdminActionError(null), []);
 
   // Verify active server governance session on mount so revoked/expired tokens cannot persist
   useEffect(() => {
@@ -176,13 +205,56 @@ export function useAdminOperations({
   const [sweeperRunning, setSweeperRunning] = useState(false);
   const [lastSweeperReport, setLastSweeperReport] = useState<{
     status: string;
+    serverSynced: boolean;
+    cleanedRecordsCount: number;
     purgedCacheEntries: number;
+    localCleanedCount: number;
     activeAntiFraudKeysRemaining: number;
     executionTimeMs: number;
     timestamp: string;
     ssotReference: string;
     descriptionAr: string;
+    schedulerMode?: string;
+    details?: Record<string, unknown>;
+    error?: string;
   } | null>(null);
+
+  useEffect(() => {
+    if (!isLoggedIn) return;
+    let active = true;
+    void apiAdapter.fetchSecurityPosture().then((posture) => {
+      if (active) setSecurityPosture(posture);
+    });
+    void apiAdapter.fetchVerificationQueue().then((res) => {
+      if (active && res.success && Array.isArray(res.items)) {
+        setVerificationQueue(res.items);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [isLoggedIn, setVerificationQueue]);
+
+  useEffect(() => {
+    if (!isLoggedIn || activeSubTab !== 'VERIFICATION') return;
+    let active = true;
+    void Promise.all([
+      apiAdapter.fetchVerificationQueue(),
+      apiAdapter.fetchPublicPublishers(),
+    ]).then(([queueRes, dirRes]) => {
+      if (!active) return;
+      if (queueRes.success && Array.isArray(queueRes.items)) {
+        setVerificationQueue(queueRes.items);
+      }
+      if (dirRes.status === 'ok' && Array.isArray(dirRes.publishers) && dirRes.publishers.length > 0) {
+        const authoritativeList = dirRes.publishers;
+        setPublishers((prev) => mergeServerPublishersWithLocal(prev, authoritativeList));
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [isLoggedIn, activeSubTab, setVerificationQueue, setPublishers]);
 
   // Log Category Helper
   const getLogCategory = useCallback((log: AuditLog): AuditActionCategory => {
@@ -315,102 +387,136 @@ export function useAdminOperations({
     }
   }, []);
 
-  // Encryption Toggle
-  const handleToggleEncryption = useCallback(() => {
-    setIsEncryptionActive((prev) => {
-      const nextState = !prev;
+  // Honest Read-Only Runtime Security Posture Refresh
+  const handleRefreshSecurityPosture = useCallback(async () => {
+    setIsCheckingSecurityPosture(true);
+    try {
+      const posture = await apiAdapter.fetchSecurityPosture();
+      setSecurityPosture(posture);
       const log: AuditLog = {
         id: `aud-${Date.now()}`,
         timestamp: new Date().toISOString(),
         actor: 'مدير العمليات السيادية',
         role: 'ADMIN',
-        action: `تعديل بروتوكول تشفير الاتصالات إلى [${nextState ? 'مشفّر سيادياً TLS 1.3 / Quantum Shield' : 'تشفير قياسي'}]`,
-        details: `تم تغيير حالة تشفير الربط والشبكة عبر غرفة التحكم والسيطرة المباشرة.`,
+        action: `فحص وضع أمن النقل والجلسات [${posture.protocol}]`,
+        details: `تحقق مباشر من /api/health — توقيع الخادم: ${
+          posture.sessionSigningConfigured ? 'مكوّن' : 'افتراضي/مؤقت'
+        }، MFA الحوكمة: ${posture.mfaRequiredForGovernance ? 'إلزامي' : 'معطّل'}.`,
         category: 'SECURITY',
       };
       setAuditLogs((logs) => [log, ...logs]);
-      return nextState;
-    });
+      void apiAdapter.syncAuditLog(log);
+    } finally {
+      setIsCheckingSecurityPosture(false);
+    }
   }, [setAuditLogs]);
 
-  // Sweeper Execution
+  // Sweeper Execution (Server + Local + Dormant FSM + Server SSOT Sync)
   const handleRunSweeper = useCallback(async () => {
     setSweeperRunning(true);
+    setAdminActionError(null);
     try {
       const report = await apiAdapter.triggerCronSweeper();
       setLastSweeperReport(report);
 
       const dormantSummary = runDormantChannelSweeper(publishers);
-      
-      // Sovereign Archive Sync & Graduation (Protocol 20 & Raeda Self-Sufficiency)
+      const dormantSyncRes = await syncDormantTransitionsToServer(
+        publishers,
+        dormantSummary.updatedPublishers
+      );
+
       let activePublishersList = dormantSummary.updatedPublishers;
       let archiveMigratedCount = 0;
       try {
-        const savedArchive = localStorage.getItem('noor_raeda_archive');
-        const currentArchive = savedArchive ? JSON.parse(savedArchive) : [];
-        const archiveResult = runArchiveSyncJob(activePublishersList, currentArchive);
-        if (archiveResult.report.migratedCount > 0) {
-          archiveMigratedCount = archiveResult.report.migratedCount;
-          localStorage.setItem('noor_raeda_archive', JSON.stringify(archiveResult.newArchive));
-          setRaedaArchive?.(archiveResult.newArchive);
-          eventBus.publish('RAEDA_ARCHIVE_UPDATED', { archive: archiveResult.newArchive });
-          activePublishersList = archiveResult.updatedPublishers;
+        const syncRes = await sectorLifecycleApi.syncRaedaArchiveV1(activePublishersList);
+        if (syncRes.success && Array.isArray(syncRes.archive)) {
+          archiveMigratedCount = syncRes.migratedCount;
+          setRaedaArchive?.(syncRes.archive);
+          eventBus.publish('RAEDA_ARCHIVE_UPDATED', {
+            archive: syncRes.archive,
+            dalalChannels: syncRes.dalalChannels,
+          });
+          if (syncRes.graduatedPublisherIds.length > 0) {
+            const graduatedSet = new Set(syncRes.graduatedPublisherIds);
+            activePublishersList = activePublishersList.filter((p) => !graduatedSet.has(p.id));
+          }
         }
       } catch (archiveErr) {
-        console.error("Error in Noor Al-Amani Archive Sync Module:", archiveErr);
+        console.error('Error in Noor Al-Amani Archive Sync Module:', archiveErr);
       }
 
       setPublishers(activePublishersList);
+
+      if (!report.serverSynced || dormantSyncRes.failedIds.length > 0) {
+        setAdminActionError(
+          !report.serverSynced
+            ? report.descriptionAr
+            : `تعذّر مزامنة حالة الخمول على الخادم للقنوات: ${dormantSyncRes.failedIds.join(', ')}`
+        );
+      }
 
       const log: AuditLog = {
         id: `aud-${Date.now()}`,
         timestamp: new Date().toISOString(),
         actor: 'المكنسة البرمجية ومزامنة الأرشيف (Sovereign Sweeper & Archive Sync)',
         role: 'ADMIN',
-        action: 'تطهير السجلات العالقة وترحيل المكتفين إلى أرشيف رائدة',
-        details: `حذف ${report.purgedCacheEntries} سجلاً عالقاً. فحص القنوات: تخفيض ${dormantSummary.demotedCount} خاملة، وتنشيط ${dormantSummary.reactivatedCount}. ترحيل ${archiveMigratedCount} إلى أرشيف رائدة.`,
+        action: 'تطهير السجلات المنتهية ومزامنة القنوات الخاملة وأرشيف رائدة',
+        details: `تطهير فعلي: ${report.cleanedRecordsCount} سجلاً (خادم: ${report.purgedCacheEntries}، محلي: ${report.localCleanedCount}). فحص القنوات: تخفيض ${dormantSummary.demotedCount} خاملة، وتنشيط ${dormantSummary.reactivatedCount} (مزامنة خادمية: ${dormantSyncRes.syncedCount}). ترحيل ${archiveMigratedCount} إلى أرشيف رائدة.`,
         category: 'TECHNICAL',
       };
 
       const newAuditLogs = [log, ...dormantSummary.auditLogs];
       setAuditLogs((prev) => [...newAuditLogs, ...prev]);
+      void apiAdapter.syncAuditLog(log);
     } catch (err) {
-      console.error("Error in Noor Al-Amani Module:", err);
+      console.error('Error in Noor Al-Amani Module:', err);
+      setAdminActionError('تعذّر إكمال دورة المكنسة البرمجية.');
     } finally {
       setSweeperRunning(false);
     }
   }, [publishers, setAuditLogs, setPublishers, setRaedaArchive]);
 
-  // Reactivate Publisher
-  const handleReactivatePublisher = useCallback((publisherId: string) => {
-    setPublishers((prev) =>
-      prev.map((p) => {
-        if (p.id === publisherId) {
-          return {
-            ...p,
-            status: 'VERIFIED',
-            dormantReason: undefined,
-            lastPublishDate: new Date().toISOString(),
-          };
-        }
-        return p;
-      })
-    );
+  // Reactivate Publisher (FSM + Fail-Closed Server SSOT Sync with Rollback)
+  const handleReactivatePublisher = useCallback(
+    async (publisherId: string) => {
+      setAdminActionError(null);
+      const targetPub = publishers.find((p) => p.id === publisherId);
+      if (!targetPub) return;
 
-    const pub = publishers.find((p) => p.id === publisherId);
-    const log: AuditLog = {
-      id: `aud-${Date.now()}`,
-      timestamp: new Date().toISOString(),
-      actor: 'مدير النظام (Admin)',
-      role: 'ADMIN',
-      action: `إعادة تنشيط يدوية للقناة الخاملة (${pub?.name || publisherId})`,
-      details: `تم إلغاء تصنيف الخمول يدوياً وتجديد تاريخ النشاط.`,
-      category: 'SECURITY',
-      targetId: publisherId,
-      targetType: 'PUBLISHER',
-    };
-    setAuditLogs((prev) => [log, ...prev]);
-  }, [publishers, setAuditLogs, setPublishers]);
+      const reactivatedAt = new Date().toISOString();
+      const snapshot = buildReactivatedPublisherSnapshot(targetPub, reactivatedAt);
+      if (!snapshot.isLegal || !snapshot.updatedPublisher) {
+        setAdminActionError(snapshot.error || 'لا يمكن إعادة تنشيط القناة من حالتها الحالية.');
+        return;
+      }
+
+      const previousPublishers = publishers;
+      const updatedPub = snapshot.updatedPublisher;
+      setPublishers((prev) => prev.map((p) => (p.id === publisherId ? updatedPub : p)));
+
+      const log: AuditLog = {
+        id: `aud-${Date.now()}`,
+        timestamp: new Date().toISOString(),
+        actor: 'مدير النظام (Admin)',
+        role: 'ADMIN',
+        action: `إعادة تنشيط يدوية للقناة الخاملة (${targetPub.name})`,
+        details: `تم إلغاء تصنيف الخمول يدوياً وتجديد تاريخ النشاط ومزامنته مع الخادم.`,
+        category: 'SECURITY',
+        targetId: publisherId,
+        targetType: 'PUBLISHER',
+      };
+
+      const syncRes = await persistReactivationToServer(publisherId, reactivatedAt, log);
+      if (!syncRes.ok) {
+        setPublishers(previousPublishers);
+        setAdminActionError(`فشلت مزامنة إعادة تنشيط القناة (${targetPub.name}) مع الخادم: ${syncRes.error}`);
+        return;
+      }
+
+      setAuditLogs((prev) => [log, ...prev]);
+    },
+    [publishers, setAuditLogs, setPublishers]
+  );
 
   // Weight Sliders (Debounced sync to server FairEngine Governance authority)
   const handleWeightChange = useCallback((key: keyof FairEngineWeights, value: number) => {
@@ -467,11 +573,12 @@ export function useAdminOperations({
     );
   }, [weights, setAuditLogs, setWeights]);
 
-  // Verification Queue Decision Handlers
+  // Verification Queue Decision Handlers (Fail-Closed Awaited Server Sync + Rollback)
   const handleApproveVerification = useCallback(
-    (item: VerificationQueueItem, customNote?: string, rubricScores?: RubricScores) => {
+    async (item: VerificationQueueItem, customNote?: string, rubricScores?: RubricScores) => {
+      setAdminActionError(null);
       const isIncomplete =
-        item.dataCompletenessScore < 70 || !item.phoneVerified || !item.emailVerified || !item.channelUrlValid;
+        item.dataCompletenessScore < 70 || !item.emailVerified || !item.channelUrlValid;
 
       const totalRubric = rubricScores
         ? rubricScores.identityAuthenticity +
@@ -480,58 +587,78 @@ export function useAdminOperations({
           rubricScores.humanitarianAlignment
         : undefined;
 
-      const updatedQueue = verificationQueue.map((v) => {
-        if (v.id === item.id) {
-          return {
-            ...v,
-            reviewStatus: 'APPROVED' as const,
-            reviewerNotes:
-              customNote ||
-              (isIncomplete
-                ? 'اعتماد استثنائي تجاوز نسبة اكتمال البيانات'
-                : 'تم التدقيق والاعتماد القياسي'),
-            rubricScores: rubricScores || v.rubricScores,
-            totalRubricScore: totalRubric !== undefined ? totalRubric : v.totalRubricScore,
-          };
-        }
-        return v;
-      });
-      setVerificationQueue(updatedQueue);
-      try {
-        apiAdapter.syncVerificationQueue(updatedQueue);
-      } catch (err) {
-        console.error('Error in Noor Al-Amani Module:', err);
+      const previousQueue = verificationQueue;
+      const previousPublishers = publishers;
+
+      const updatedQueue = verificationQueue.map((v) =>
+        v.id === item.id
+          ? {
+              ...v,
+              reviewStatus: 'APPROVED' as const,
+              reviewerNotes:
+                customNote ||
+                (isIncomplete
+                  ? 'اعتماد استثنائي تجاوز نسبة اكتمال البيانات'
+                  : 'تم التدقيق والاعتماد القياسي'),
+              rubricScores: rubricScores || v.rubricScores,
+              totalRubricScore: totalRubric !== undefined ? totalRubric : v.totalRubricScore,
+            }
+          : v
+      );
+
+      let approvedTier: VerificationTier = 'GOLD';
+      if (totalRubric !== undefined) {
+        if (totalRubric >= 90) approvedTier = 'PLATINUM';
+        else if (totalRubric >= 70) approvedTier = 'GOLD';
+        else approvedTier = 'BASIC';
       }
 
+      setVerificationQueue(updatedQueue);
       setPublishers((prev) =>
-        prev.map((p) => {
-          if (p.id === item.publisherId) {
-            let verificationLevel: VerificationTier = 'GOLD';
-            if (totalRubric !== undefined) {
-              if (totalRubric >= 90) verificationLevel = 'PLATINUM';
-              else if (totalRubric >= 70) verificationLevel = 'GOLD';
-              else verificationLevel = 'BASIC';
-            }
-
-            const transition = transitionPublisherState(p, 'VERIFIED', {
-              actorRole: 'REVIEWER',
-              reason: 'اعتماد رسمي صادر من لجنة التحقق والحوكمة',
-            });
-
-            const baseUpdated = transition.isLegal && transition.updatedPublisher ? transition.updatedPublisher : p;
-
-            return {
-              ...baseUpdated,
-              status: 'VERIFIED',
-              verificationLevel,
-              lifecycleStage: 'ACTIVE_SUPPORT',
-              trustScore: totalRubric !== undefined ? totalRubric : p.trustScore || 85,
-              rubricScores: rubricScores || p.rubricScores,
-            };
-          }
-          return p;
-        })
+        prev.map((p) =>
+          p.id === item.publisherId
+            ? buildApprovedPublisherSnapshot(p, approvedTier, totalRubric, rubricScores)
+            : p
+        )
       );
+
+      const effectiveNote =
+        customNote ||
+        (isIncomplete
+          ? 'اعتماد استثنائي تجاوز نسبة اكتمال البيانات'
+          : 'تم التدقيق والاعتماد القياسي');
+
+      const syncRes = await persistVerificationApprovalToServer({
+        item,
+        updatedQueue,
+        approvedTier,
+        reviewerNotes: effectiveNote,
+        totalRubric,
+        rubricScores,
+      });
+
+      if (!syncRes.ok) {
+        setVerificationQueue(
+          syncRes.conflict && Array.isArray(syncRes.items) ? syncRes.items : previousQueue
+        );
+        setPublishers(previousPublishers);
+        setAdminActionError(
+          syncRes.conflict
+            ? `تعارض تزامن على طابور التحقق (${item.publisherName}): تم تحديث القائمة من الخادم، يرجى إعادة المحاولة.`
+            : `تعذّر اعتماد التوثيق على الخادم (${item.publisherName}): ${syncRes.error}`
+        );
+        return;
+      }
+
+      if (Array.isArray(syncRes.items)) {
+        setVerificationQueue(syncRes.items);
+      }
+      if (syncRes.publisher) {
+        const authoritativePub = syncRes.publisher;
+        setPublishers((prev) =>
+          prev.map((p) => (p.id === item.publisherId ? { ...p, ...authoritativePub } : p))
+        );
+      }
 
       const logAction = isIncomplete
         ? '⚠️ اعتماد توثيق ناشر [استثناء إداري حوكمي - اكتمال منخفض]'
@@ -558,93 +685,136 @@ export function useAdminOperations({
       };
 
       setAuditLogs((prev) => [log, ...prev]);
-      eventBus.publish('VERIFICATION_DECISION_MADE', { decision: 'APPROVED', publisherId: item.publisherId, publisherName: item.publisherName, note: customNote });
-      try {
-        apiAdapter.syncAuditLog(log);
-      } catch (err) {
-        console.error('Error in Noor Al-Amani Module:', err);
-      }
+      eventBus.publish('VERIFICATION_DECISION_MADE', {
+        decision: 'APPROVED',
+        publisherId: item.publisherId,
+        publisherName: item.publisherName,
+        note: customNote,
+      });
+      void apiAdapter.syncAuditLog(log);
     },
-    [verificationQueue, setVerificationQueue, setPublishers, setAuditLogs]
+    [verificationQueue, publishers, setVerificationQueue, setPublishers, setAuditLogs]
   );
 
-  const handleRejectVerification = useCallback((item: VerificationQueueItem, reason: string) => {
-    const updatedQueue = verificationQueue.map((v) => {
-      if (v.id === item.id) {
-        return {
-          ...v,
-          reviewStatus: 'REJECTED' as const,
-          reviewerNotes: reason || 'رفض الطلب لعدم استيفاء الشروط السيادية',
-        };
+  const handleRejectVerification = useCallback(
+    async (item: VerificationQueueItem, reason: string) => {
+      setAdminActionError(null);
+      const previousQueue = verificationQueue;
+      const effectiveReason = reason || 'رفض الطلب لعدم استيفاء الشروط السيادية';
+      const updatedQueue = verificationQueue.map((v) =>
+        v.id === item.id
+          ? {
+              ...v,
+              reviewStatus: 'REJECTED' as const,
+              reviewerNotes: effectiveReason,
+            }
+          : v
+      );
+      setVerificationQueue(updatedQueue);
+
+      const decisionRes = await apiAdapter.decideVerificationQueueItem({
+        itemId: item.id,
+        decision: 'REJECTED',
+        reviewerNotes: effectiveReason,
+      });
+      if (!decisionRes.success) {
+        setVerificationQueue(
+          decisionRes.conflict && Array.isArray(decisionRes.items) ? decisionRes.items : previousQueue
+        );
+        setAdminActionError(
+          decisionRes.conflict
+            ? 'تعارض تزامن على طابور التحقق: تم تحديث القائمة من الخادم، يرجى إعادة المحاولة.'
+            : `تعذّر حفظ قرار الرفض على الخادم: ${decisionRes.error}`
+        );
+        return;
       }
-      return v;
-    });
-    setVerificationQueue(updatedQueue);
-    try {
-      apiAdapter.syncVerificationQueue(updatedQueue);
-    } catch (err) {
-      console.error("Error in Noor Al-Amani Module:", err);
-    }
-
-    const log: AuditLog = {
-      id: `aud-${Date.now()}`,
-      timestamp: new Date().toISOString(),
-      actor: 'لجنة التحقق والحوكمة (Reviewer Committee)',
-      role: 'REVIEWER',
-      action: '🚨 رفض طلب توثيق ناشر وتوثيق سبب الاستبعاد',
-      details: `تم رفض طلب التوثيق للناشر (${item.publisherName}). سبب الرفض الحوكمي: ${reason || 'عدم كفاية الأدلة المرفقة'}.`,
-      category: 'PROCEDURAL',
-      targetId: item.publisherId || item.id,
-      targetType: 'VERIFICATION_QUEUE',
-    };
-
-    setAuditLogs((prev) => [log, ...prev]);
-    eventBus.publish('VERIFICATION_DECISION_MADE', { decision: 'REJECTED', publisherId: item.publisherId, publisherName: item.publisherName, note: reason });
-    try {
-      apiAdapter.syncAuditLog(log);
-    } catch (err) {
-      console.error("Error in Noor Al-Amani Module:", err);
-    }
-  }, [verificationQueue, setVerificationQueue, setAuditLogs]);
-
-  const handleRequestInfoVerification = useCallback((item: VerificationQueueItem, infoNeeded: string) => {
-    const updatedQueue = verificationQueue.map((v) => {
-      if (v.id === item.id) {
-        return {
-          ...v,
-          reviewStatus: 'NEEDS_INFO' as const,
-          reviewerNotes: infoNeeded || 'طلب معلومات وإثباتات إضافية',
-        };
+      if (Array.isArray(decisionRes.items)) {
+        setVerificationQueue(decisionRes.items);
       }
-      return v;
-    });
-    setVerificationQueue(updatedQueue);
-    try {
-      apiAdapter.syncVerificationQueue(updatedQueue);
-    } catch (err) {
-      console.error("Error in Noor Al-Amani Module:", err);
-    }
 
-    const log: AuditLog = {
-      id: `aud-${Date.now()}`,
-      timestamp: new Date().toISOString(),
-      actor: 'لجنة التحقق والحوكمة (Reviewer Committee)',
-      role: 'REVIEWER',
-      action: 'طلب استكمال بيانات وتحفظ حوكمي مؤقت',
-      details: `تم تعليق طلب التوثيق للناشر (${item.publisherName}) بانتظار توفير المعلومات التالية: ${infoNeeded || 'تحديث البيانات'}.`,
-      category: 'PROCEDURAL',
-      targetId: item.publisherId || item.id,
-      targetType: 'VERIFICATION_QUEUE',
-    };
+      const log: AuditLog = {
+        id: `aud-${Date.now()}`,
+        timestamp: new Date().toISOString(),
+        actor: 'لجنة التحقق والحوكمة (Reviewer Committee)',
+        role: 'REVIEWER',
+        action: '🚨 رفض طلب توثيق ناشر وتوثيق سبب الاستبعاد',
+        details: `تم رفض طلب التوثيق للناشر (${item.publisherName}). سبب الرفض الحوكمي: ${reason || 'عدم كفاية الأدلة المرفقة'}.`,
+        category: 'PROCEDURAL',
+        targetId: item.publisherId || item.id,
+        targetType: 'VERIFICATION_QUEUE',
+      };
 
-    setAuditLogs((prev) => [log, ...prev]);
-    eventBus.publish('VERIFICATION_DECISION_MADE', { decision: 'NEEDS_INFO', publisherId: item.publisherId, publisherName: item.publisherName, note: infoNeeded });
-    try {
-      apiAdapter.syncAuditLog(log);
-    } catch (err) {
-      console.error("Error in Noor Al-Amani Module:", err);
-    }
-  }, [verificationQueue, setVerificationQueue, setAuditLogs]);
+      setAuditLogs((prev) => [log, ...prev]);
+      eventBus.publish('VERIFICATION_DECISION_MADE', {
+        decision: 'REJECTED',
+        publisherId: item.publisherId,
+        publisherName: item.publisherName,
+        note: reason,
+      });
+      void apiAdapter.syncAuditLog(log);
+    },
+    [verificationQueue, setVerificationQueue, setAuditLogs]
+  );
+
+  const handleRequestInfoVerification = useCallback(
+    async (item: VerificationQueueItem, infoNeeded: string) => {
+      setAdminActionError(null);
+      const previousQueue = verificationQueue;
+      const effectiveNote = infoNeeded || 'طلب معلومات وإثباتات إضافية';
+      const updatedQueue = verificationQueue.map((v) =>
+        v.id === item.id
+          ? {
+              ...v,
+              reviewStatus: 'NEEDS_INFO' as const,
+              reviewerNotes: effectiveNote,
+            }
+          : v
+      );
+      setVerificationQueue(updatedQueue);
+
+      const decisionRes = await apiAdapter.decideVerificationQueueItem({
+        itemId: item.id,
+        decision: 'NEEDS_INFO',
+        reviewerNotes: effectiveNote,
+      });
+      if (!decisionRes.success) {
+        setVerificationQueue(
+          decisionRes.conflict && Array.isArray(decisionRes.items) ? decisionRes.items : previousQueue
+        );
+        setAdminActionError(
+          decisionRes.conflict
+            ? 'تعارض تزامن على طابور التحقق: تم تحديث القائمة من الخادم، يرجى إعادة المحاولة.'
+            : `تعذّر حفظ طلب استكمال البيانات على الخادم: ${decisionRes.error}`
+        );
+        return;
+      }
+      if (Array.isArray(decisionRes.items)) {
+        setVerificationQueue(decisionRes.items);
+      }
+
+      const log: AuditLog = {
+        id: `aud-${Date.now()}`,
+        timestamp: new Date().toISOString(),
+        actor: 'لجنة التحقق والحوكمة (Reviewer Committee)',
+        role: 'REVIEWER',
+        action: 'طلب استكمال بيانات وتحفظ حوكمي مؤقت',
+        details: `تم تعليق طلب التوثيق للناشر (${item.publisherName}) بانتظار توفير المعلومات التالية: ${infoNeeded || 'تحديث البيانات'}.`,
+        category: 'PROCEDURAL',
+        targetId: item.publisherId || item.id,
+        targetType: 'VERIFICATION_QUEUE',
+      };
+
+      setAuditLogs((prev) => [log, ...prev]);
+      eventBus.publish('VERIFICATION_DECISION_MADE', {
+        decision: 'NEEDS_INFO',
+        publisherId: item.publisherId,
+        publisherName: item.publisherName,
+        note: infoNeeded,
+      });
+      void apiAdapter.syncAuditLog(log);
+    },
+    [verificationQueue, setVerificationQueue, setAuditLogs]
+  );
 
   // Report Resolution
   const handleResolveReport = useCallback((reportId: string) => {
@@ -697,8 +867,11 @@ export function useAdminOperations({
     mfaDevPreview,
     resetMfaStep,
     authError,
+    adminActionError,
+    clearAdminActionError,
     isAuthenticating,
-    isEncryptionActive,
+    securityPosture,
+    isCheckingSecurityPosture,
     activeSubTab,
     setActiveSubTab,
     auditSearchQuery,
@@ -720,7 +893,7 @@ export function useAdminOperations({
     getLogCategory,
     handleAdminLogin,
     handleAdminLogout,
-    handleToggleEncryption,
+    handleRefreshSecurityPosture,
     handleRunSweeper,
     handleReactivatePublisher,
     handleWeightChange,

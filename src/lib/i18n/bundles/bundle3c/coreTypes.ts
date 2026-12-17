@@ -220,4 +220,20 @@ export interface Bundle3cCoreSchema {
   swPickerFooterSupportedTpl: string;
   swPickerFooterAllTpl: string;
   swPickerCloseBtn: string;
+
+  // OpportunityLifecycleBanner, CompactNearMonetizationCard & SpotlightPublisherCard
+  olAuditTitle: string;
+  olAuditDesc: string;
+  olAuditBadge: string;
+  olDalalHeader: string;
+  olRaedaTitle: string;
+  olRaedaDesc: string;
+  olRaedaBadge: string;
+  olFairTitle: string;
+  nmProgressLabel: string;
+  nmNeedsDefault: string;
+  nmViewCoreTitle: string;
+  nmViewCoreShort: string;
+  nmFinalBoostBtn: string;
+  spStagePrefix: string;
 }

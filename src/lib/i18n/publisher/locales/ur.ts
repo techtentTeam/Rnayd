@@ -170,4 +170,11 @@ export const PUBLISHER_UR: PublisherPortalDictionary = {
   defaultPendingDescription: 'تصدیق کے انتظار میں رجسٹرڈ فیلڈ میڈیا چینل۔',
   defaultVerifiedDescription: 'ای میل سے تصدیق شدہ فیلڈ پبلشر اکاؤنٹ۔',
   defaultLocationCity: 'غزہ',
+  verifiedAccountNoChannelTitle: 'آپ کا ای میل تصدیق شدہ ہے — پہلا چینل ابھی درج نہیں ہوا',
+  verifiedAccountNoChannelDesc: 'نیچے اپنے چینل یا مہم کی تفصیلات مکمل کر کے دوبارہ اکاؤنٹ بنائے بغیر سرور پر جمع کرائیں۔',
+  completeFirstChannelBtn: 'پہلے چینل کا اندراج مکمل کریں',
+  geoSelectPlaceholder: '-- منتخب کریں --',
+  geoUnselectedHint: 'ابھی منتخب نہیں کیا گیا',
+  valGeoClassificationRequired: 'براہ کرم براعظم، جغرافیائی خطہ، ملک اور بحران کی نوعیت درست طور پر منتخب کریں۔',
+  valCategoryRequired: 'براہ کرم اس چینل یا مہم کے لیے بنیادی زمرہ یا شعبہ منتخب کریں۔',
 };

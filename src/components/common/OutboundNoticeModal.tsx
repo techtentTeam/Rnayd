@@ -56,11 +56,21 @@ export const OutboundNoticeModal: React.FC<OutboundNoticeModalProps> = React.mem
         </p>
 
         <div className="flex items-center gap-3 bg-[#FAF8F4] dark:bg-slate-950/80 p-3 rounded-xl border border-stone-200 dark:border-slate-800/80">
-          <img
-            src={publisher.avatar}
-            alt={publisher.name}
-            className="w-10 h-10 rounded-lg object-cover shrink-0 border border-stone-200 dark:border-slate-800"
-          />
+          {publisher.avatar?.trim() ? (
+            <img
+              src={publisher.avatar}
+              alt={publisher.name}
+              className="w-10 h-10 rounded-lg object-cover shrink-0 border border-stone-200 dark:border-slate-800"
+            />
+          ) : (
+            <div
+              role="img"
+              aria-label={publisher.name}
+              className="w-10 h-10 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 border border-stone-200 dark:border-slate-800 flex items-center justify-center text-emerald-700 dark:text-emerald-300 shrink-0"
+            >
+              <ExternalLink className="w-4 h-4" />
+            </div>
+          )}
           <div className="text-xs min-w-0">
             <h4 className="font-bold text-slate-900 dark:text-white truncate">{publisher.name}</h4>
             <p className="text-slate-600 dark:text-slate-400 font-mono text-[11px] truncate">

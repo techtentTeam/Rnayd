@@ -1,8 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Language, UserRole } from '../types';
-import { triggerGoogleWebTranslate } from '../services/translationService';
 import { canAccessTab } from '../lib/roleGuard';
 import { syncBrowserUrlForHeaderNavigation } from '../lib/headerNavigationUtils';
+import { clearLegacyGoogTransCookie } from '../lib/appSettingsConfig';
 
 /**
  * Sovereign Header Connectivity, Language & Arterial Navigation Control Hook
@@ -29,9 +29,7 @@ export function useHeaderDropdown() {
   const handleLanguageSelect = useCallback(
     (selectedLang: Language, onSetLang: (lang: Language) => void) => {
       onSetLang(selectedLang);
-      if (selectedLang !== 'ar') {
-        triggerGoogleWebTranslate(selectedLang);
-      }
+      clearLegacyGoogTransCookie();
     },
     []
   );

@@ -2,7 +2,6 @@ import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { Publisher, Language, VerificationQueueItem } from '../types';
 import { translations } from '../lib/i18n';
 import { getPublisherDictionary } from '../lib/i18n/publisher';
-import { supervisorLinksService } from '../services/supervisorLinksService';
 import { useFairEngine } from './useFairEngine';
 import {
   PublisherFormData,
@@ -13,6 +12,7 @@ import {
   mapPublisherV1RegisterError,
   loadPublisherFormDraft,
   savePublisherFormDraft,
+  clearPublisherFormDraft,
   buildPublisherSubmissionBundle,
   type PendingPublisherSubmission,
 } from '../services/publisherValidationService';
@@ -59,11 +59,13 @@ export function usePublisherPortalLogic({
     setIsPublisherLoggedIn,
     loggedInPublisher,
     setLoggedInPublisher,
+    verifiedAccount,
     setActiveChannelId,
     publisherChannels,
     activeChannel,
     setActiveChannel,
     clearPublisherSessionKeys,
+    markVerifiedAccountSession,
     activateVerifiedPublisherSession,
     showOwnerDevModal,
     setShowOwnerDevModal,
@@ -76,7 +78,6 @@ export function usePublisherPortalLogic({
     isAr,
     lang,
     defaultLocationGaza: t.defaultLocationGaza,
-    pendingSubscribersText: t.verificationPendingSubscribers,
     onFlashSuccessMsg: flashSuccessMsg,
   });
 
@@ -90,6 +91,15 @@ export function usePublisherPortalLogic({
   useEffect(() => {
     savePublisherFormDraft(PUB_FORM_DRAFT_KEY, formData);
   }, [formData]);
+
+  const wasLoggedInRef = useRef(isPublisherLoggedIn);
+  useEffect(() => {
+    if (wasLoggedInRef.current && !isPublisherLoggedIn) {
+      setFormData(INITIAL_PUBLISHER_FORM_DATA);
+      clearPublisherFormDraft(PUB_FORM_DRAFT_KEY);
+    }
+    wasLoggedInRef.current = isPublisherLoggedIn;
+  }, [isPublisherLoggedIn]);
 
   const pendingSubmissionRef = useRef<PendingPublisherSubmission | null>(null);
 
@@ -106,7 +116,7 @@ export function usePublisherPortalLogic({
           trustScore: regRes.publisher.trustScore ?? submission.newPub.trustScore,
           fairScore: regRes.publisher.fairScore ?? submission.newPub.fairScore,
         };
-        finalQueueItem = {
+        finalQueueItem = regRes.verificationQueueItem || {
           ...submission.queueItem,
           id: `vq-${finalPub.id}`,
           publisherId: finalPub.id,
@@ -118,7 +128,6 @@ export function usePublisherPortalLogic({
         return false;
       }
 
-      await supervisorLinksService.submitNomination(submission.nomination);
       setPublishers((prev) => [finalPub, ...prev.filter((p) => p.id !== finalPub.id)]);
       if (setVerificationQueue) {
         setVerificationQueue((prev) => [
@@ -136,40 +145,39 @@ export function usePublisherPortalLogic({
       setLoggedInPublisher(finalPub);
       setActiveChannelId(finalPub.id);
       setFormData(INITIAL_PUBLISHER_FORM_DATA);
-      try {
-        window.localStorage.removeItem(PUB_FORM_DRAFT_KEY);
-      } catch {
-        // Ignore restricted storage
-      }
+      clearPublisherFormDraft(PUB_FORM_DRAFT_KEY);
       setTimeout(() => {
         setSubmittedSuccess(false);
         setAuthMode('OVERVIEW');
       }, 2500);
       return true;
     },
-    [
-      isAr,
-      lang,
-      setActiveChannelId,
-      setAuthMode,
-      setIsPublisherLoggedIn,
-      setLoggedInPublisher,
-      setPublishers,
-      setVerificationQueue,
-      t.csAuthErrServer,
-    ]
+    [isAr, lang, setActiveChannelId, setAuthMode, setIsPublisherLoggedIn, setLoggedInPublisher, setPublishers, setVerificationQueue, t.csAuthErrServer]
   );
 
   const emailAuth = useSovereignEmailAuth({
     role: 'PUBLISHER',
     lang,
-    onEmailVerified: (profile) => {
+    onEmailVerified: async (profile) => {
+      markVerifiedAccountSession(profile);
       const pending = pendingSubmissionRef.current;
       pendingSubmissionRef.current = null;
       if (pending) {
-        void commitSubmittedChannel(pending);
+        const syncedPending: PendingPublisherSubmission = {
+          ...pending,
+          queueItem: {
+            ...pending.queueItem,
+            emailVerified: Boolean(
+              profile.emailVerified && pending.newPub.contactEmail?.includes('@')
+            ),
+          },
+        };
+        const committed = await commitSubmittedChannel(syncedPending);
+        if (!committed) {
+          setAuthMode('REGISTER');
+        }
       } else {
-        activateVerifiedPublisherSession(profile);
+        await activateVerifiedPublisherSession(profile);
       }
     },
     onPasswordResetDone: (resetEmail) => {
@@ -218,7 +226,7 @@ export function usePublisherPortalLogic({
           setLoginError(mapPublisherAuthError(res.errorCode, 'LOGIN', t));
           return;
         }
-        activateVerifiedPublisherSession(res.profile);
+        await activateVerifiedPublisherSession(res.profile);
       } finally {
         setIsSubmitting(false);
       }
@@ -232,12 +240,14 @@ export function usePublisherPortalLogic({
       if (isSubmitting) return;
       setFormError(null);
 
-      const sessionEmail = loggedInPublisher?.contactEmail?.trim();
+      const sessionEmail = loggedInPublisher?.contactEmail?.trim() || verifiedAccount?.email?.trim();
       const sessionPhone = loggedInPublisher?.contactPhone?.trim();
       const sessionOwnerId =
-        loggedInPublisher?.ownerIdentityId?.trim() || loggedInPublisher?.id?.trim();
+        loggedInPublisher?.ownerIdentityId?.trim() ||
+        loggedInPublisher?.id?.trim() ||
+        verifiedAccount?.id?.trim();
       const effectiveFormData: PublisherFormData =
-        isPublisherLoggedIn && loggedInPublisher
+        isPublisherLoggedIn && (loggedInPublisher || verifiedAccount)
           ? {
               ...formData,
               email: sessionEmail || formData.email,
@@ -265,6 +275,10 @@ export function usePublisherPortalLogic({
           setFormError(t.csAuthErrPassword);
           return;
         }
+        if (rawPwd.length > 128) {
+          setFormError(t.authErrPasswordTooLong);
+          return;
+        }
       }
 
       setIsSubmitting(true);
@@ -276,7 +290,8 @@ export function usePublisherPortalLogic({
           t.verificationPendingSubscribers,
           calculateTrust,
           calculateScore,
-          lang
+          lang,
+          Boolean(isPublisherLoggedIn && (verifiedAccount?.email || loggedInPublisher?.contactEmail))
         );
 
         if (!isPublisherLoggedIn) {
@@ -310,9 +325,15 @@ export function usePublisherPortalLogic({
             setFormError(mapPublisherAuthError(authRes.errorCode, 'REGISTER', t));
             return;
           }
+          if (authRes.profile) {
+            markVerifiedAccountSession(authRes.profile);
+          }
         }
 
-        await commitSubmittedChannel(submission);
+        const committed = await commitSubmittedChannel(submission);
+        if (!committed) {
+          setAuthMode('REGISTER');
+        }
       } catch (err) {
         console.error('Error submitting channel listing:', err);
         setFormError(t.csAuthErrServer);
@@ -321,24 +342,17 @@ export function usePublisherPortalLogic({
       }
     },
     [
-      calculateScore,
-      calculateTrust,
-      commitSubmittedChannel,
-      emailAuth,
-      formData,
-      isAr,
-      isPublisherLoggedIn,
-      isSubmitting,
-      lang,
-      loggedInPublisher,
-      publishers,
-      t,
+      calculateScore, calculateTrust, commitSubmittedChannel, emailAuth, formData,
+      isAr, isPublisherLoggedIn, isSubmitting, lang, loggedInPublisher,
+      markVerifiedAccountSession, publishers, setAuthMode, t, verifiedAccount,
     ]
   );
 
   const handleLogout = useCallback(() => {
     pendingSubmissionRef.current = null;
     clearPublisherSessionKeys();
+    setFormData(INITIAL_PUBLISHER_FORM_DATA);
+    clearPublisherFormDraft(PUB_FORM_DRAFT_KEY);
     setLoginIdentifier('');
     setLoginAccessCode('');
     setLoginError(null);
@@ -356,34 +370,12 @@ export function usePublisherPortalLogic({
   );
 
   return {
-    authMode,
-    setAuthMode,
-    isPublisherLoggedIn,
-    loggedInPublisher,
-    setLoggedInPublisher,
-    loginIdentifier,
-    setLoginIdentifier,
-    loginAccessCode,
-    setLoginAccessCode,
-    loginError,
-    loginSuccessMsg,
-    submittedSuccess,
-    formError,
-    isSubmitting,
-    formData,
-    setFormData,
-    publisherChannels,
-    activeChannel,
-    setActiveChannel,
-    handleUpdateFormField,
-    showOwnerDevModal,
-    setShowOwnerDevModal,
-    devBypassLoadingSector,
-    handleOwnerQuickLogin,
-    handleOwnerDevSectorEnter,
-    handleLoginSubmit,
-    handleSubmit,
-    handleLogout,
-    emailAuth,
+    authMode, setAuthMode, isPublisherLoggedIn, loggedInPublisher, verifiedAccount,
+    setLoggedInPublisher, loginIdentifier, setLoginIdentifier, loginAccessCode,
+    setLoginAccessCode, loginError, loginSuccessMsg, submittedSuccess, formError,
+    isSubmitting, formData, setFormData, publisherChannels, activeChannel,
+    setActiveChannel, handleUpdateFormField, showOwnerDevModal, setShowOwnerDevModal,
+    devBypassLoadingSector, handleOwnerQuickLogin, handleOwnerDevSectorEnter,
+    handleLoginSubmit, handleSubmit, handleLogout, emailAuth,
   };
 }

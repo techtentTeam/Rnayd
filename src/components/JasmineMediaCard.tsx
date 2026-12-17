@@ -1,10 +1,11 @@
-import React, { useState, useMemo } from 'react';
-import { ArrowUpRight, Award, Check, Copy, ShieldAlert, ShieldCheck, X, Youtube } from 'lucide-react';
+import React, { useState, useMemo, useCallback } from 'react';
+import { ArrowUpRight, Award, Check, Copy, ShieldAlert, ShieldCheck, Video, X, Youtube } from 'lucide-react';
 import { JasmineCelebrity, Language } from '../types';
 import { parseAndValidateJasmineVideo, JasmineVideoArchiveItem } from '../services/jasmineService';
 import { translations, isRTL } from '../lib/i18n';
 import { CognitiveHelpButton } from './common/CognitiveHelpButton';
 import { getBundle3bJasmine } from '../lib/i18n/bundles/bundle3b';
+import { formatI18nTemplate } from '../lib/i18n/bundles/bundle3a/domainGeoLabels';
 
 export interface JasmineMediaCardProps {
   item?: JasmineCelebrity;
@@ -25,7 +26,7 @@ export interface JasmineMediaCardProps {
 
 export const JasmineMediaCard: React.FC<JasmineMediaCardProps> = React.memo(({
   item,
-  lang = 'ar',
+  lang = 'en',
   onCopyLink,
   copiedId,
   title,
@@ -35,7 +36,7 @@ export const JasmineMediaCard: React.FC<JasmineMediaCardProps> = React.memo(({
   fallbackUrl,
   isGhostMode = false,
 }) => {
-  const t = translations[lang] || translations.ar;
+  const t = translations[lang] || translations.en;
   const rtl = isRTL(lang);
   const j = useMemo(() => getBundle3bJasmine(lang), [lang]);
   const [isGuardModalOpen, setIsGuardModalOpen] = useState<boolean>(false);
@@ -53,9 +54,7 @@ export const JasmineMediaCard: React.FC<JasmineMediaCardProps> = React.memo(({
 
   const effectiveCreatorName = item?.celebrityName || creatorName || j.mcDefaultCreator;
   const effectiveTitleRole = item?.titleRole || j.mcDefaultRole;
-  const effectiveAvatar =
-    item?.avatar ||
-    'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80';
+  const effectiveAvatar = item?.avatar?.trim() || '';
   const effectiveStatement = item?.humanitarianStatement || title || j.mcDefaultStatement;
   const effectiveVideoUrl = item?.videoUrl || fallbackUrl || embedUrl || 'https://www.youtube.com';
   const effectiveBioLink = item?.sharedReferenceBioLink || effectiveVideoUrl;
@@ -65,15 +64,24 @@ export const JasmineMediaCard: React.FC<JasmineMediaCardProps> = React.memo(({
   const activePlatform = platformName || parsedVideo.platform || 'YouTube';
 
   const thumbnailImage =
-    item?.videoThumbnail ||
+    item?.videoThumbnail?.trim() ||
     (parsedVideo.platform === 'YouTube' && parsedVideo.videoId
       ? `https://img.youtube.com/vi/${parsedVideo.videoId}/hqdefault.jpg`
-      : 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&q=80&w=600');
+      : '');
+
+  const handleOpenModal = useCallback(() => setIsGuardModalOpen(true), []);
+  const handleCloseModal = useCallback(() => setIsGuardModalOpen(false), []);
+  const handleStopPropagation = useCallback((e: React.MouseEvent) => e.stopPropagation(), []);
+  const handleCopyClick = useCallback(() => {
+    if (onCopyLink && item) {
+      onCopyLink(item.id, effectiveBioLink);
+    }
+  }, [onCopyLink, item, effectiveBioLink]);
 
   return (
     <>
       <div
-        onClick={() => setIsGuardModalOpen(true)}
+        onClick={handleOpenModal}
         className="flex flex-col items-center justify-between text-center cursor-pointer select-none group p-3.5 sm:p-4 rounded-3xl bg-gradient-to-b from-emerald-50/90 via-white to-amber-50/70 dark:from-emerald-950/40 dark:via-slate-900/80 dark:to-amber-950/30 border border-emerald-200 dark:border-emerald-500/30 hover:border-amber-400 dark:hover:border-amber-400/60 transition duration-300 active:scale-95 shadow-sm hover:shadow-lg hover:shadow-emerald-500/10 backdrop-blur-sm h-full relative overflow-hidden"
       >
         <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-emerald-500 via-amber-400 to-emerald-500 opacity-85 group-hover:opacity-100 transition duration-300"></div>
@@ -85,6 +93,7 @@ export const JasmineMediaCard: React.FC<JasmineMediaCardProps> = React.memo(({
           </span>
 
           {(isGhostMode ||
+            item?.isAnonymous ||
             effectiveTitleRole.includes('وضع الشبح') ||
             effectiveTitleRole.includes('Ghost Mode')) && (
             <span className="inline-flex items-center gap-1 text-[9px] font-bold text-slate-700 dark:text-slate-300 bg-stone-100 dark:bg-slate-800/80 border border-stone-200 dark:border-slate-700 px-1.5 py-0.5 rounded-full">
@@ -112,11 +121,17 @@ export const JasmineMediaCard: React.FC<JasmineMediaCardProps> = React.memo(({
 
         <div className="relative my-1">
           <div className="absolute -inset-1.5 bg-gradient-to-r from-emerald-400/30 via-amber-300/40 to-emerald-400/30 dark:from-emerald-500/40 dark:via-amber-400/50 dark:to-emerald-500/40 rounded-full blur-xs opacity-70 group-hover:opacity-100 transition duration-300"></div>
-          <img
-            src={effectiveAvatar}
-            alt={effectiveCreatorName}
-            className="relative w-16 h-16 sm:w-20 sm:h-20 rounded-full object-cover border-2 border-amber-400 shadow-md group-hover:scale-105 group-hover:border-emerald-500 dark:group-hover:border-emerald-300 transition duration-300 shrink-0"
-          />
+          {effectiveAvatar ? (
+            <img
+              src={effectiveAvatar}
+              alt={effectiveCreatorName}
+              className="relative w-16 h-16 sm:w-20 sm:h-20 rounded-full object-cover border-2 border-amber-400 shadow-md group-hover:scale-105 group-hover:border-emerald-500 dark:group-hover:border-emerald-300 transition duration-300 shrink-0"
+            />
+          ) : (
+            <div className="relative w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-gradient-to-br from-emerald-600 to-amber-500 border-2 border-amber-400 shadow-md flex items-center justify-center shrink-0">
+              <Award className="w-7 h-7 text-white" />
+            </div>
+          )}
           {(item?.verifiedBadge ?? true) && (
             <div
               className="absolute -bottom-1 -end-1 bg-white dark:bg-slate-950 text-amber-600 dark:text-amber-400 p-1 rounded-full border border-amber-400 shadow-md"
@@ -152,16 +167,22 @@ export const JasmineMediaCard: React.FC<JasmineMediaCardProps> = React.memo(({
           <div
             dir={rtl ? 'rtl' : 'ltr'}
             className="bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-500/50 rounded-3xl p-5 sm:p-6 max-w-lg w-full space-y-4 shadow-2xl relative my-6 text-start"
-            onClick={(e) => e.stopPropagation()}
+            onClick={handleStopPropagation}
           >
             <div className="flex items-center justify-between border-b border-stone-200 dark:border-slate-800 pb-3.5">
               <div className="flex items-center gap-3">
                 <div className="relative">
-                  <img
-                    src={effectiveAvatar}
-                    alt={effectiveCreatorName}
-                    className="w-12 h-12 rounded-full object-cover border-2 border-amber-400 shadow-md"
-                  />
+                  {effectiveAvatar ? (
+                    <img
+                      src={effectiveAvatar}
+                      alt={effectiveCreatorName}
+                      className="w-12 h-12 rounded-full object-cover border-2 border-amber-400 shadow-md"
+                    />
+                  ) : (
+                    <div className="w-12 h-12 rounded-full bg-gradient-to-br from-emerald-600 to-amber-500 border-2 border-amber-400 shadow-md flex items-center justify-center">
+                      <Award className="w-5 h-5 text-white" />
+                    </div>
+                  )}
                   {(item?.verifiedBadge ?? true) && (
                     <div className="absolute -bottom-1 -end-1 bg-white dark:bg-slate-950 text-amber-600 dark:text-amber-400 p-0.5 rounded-full border border-amber-400">
                       <ShieldCheck className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
@@ -178,7 +199,7 @@ export const JasmineMediaCard: React.FC<JasmineMediaCardProps> = React.memo(({
 
               <button
                 type="button"
-                onClick={() => setIsGuardModalOpen(false)}
+                onClick={handleCloseModal}
                 className="p-2 rounded-xl bg-[#70AD47] hover:bg-[#5E9639] dark:hover:bg-[#7FBC56] border border-[#5E9639]/60 dark:border-[#7FBC56]/50 text-slate-950 transition cursor-pointer"
                 title={j.mcCloseModalTitle}
               >
@@ -187,12 +208,18 @@ export const JasmineMediaCard: React.FC<JasmineMediaCardProps> = React.memo(({
             </div>
 
             <div className="space-y-4">
-              <div className="relative rounded-2xl overflow-hidden border border-stone-200 dark:border-slate-800 aspect-video bg-slate-900 dark:bg-slate-950 shadow-inner group">
-                <img
-                  src={thumbnailImage}
-                  alt={effectiveCreatorName}
-                  className="w-full h-full object-cover opacity-85"
-                />
+              <div className="relative rounded-2xl overflow-hidden border border-stone-200 dark:border-slate-800 aspect-video bg-gradient-to-br from-slate-900 via-emerald-950 to-slate-950 shadow-inner group">
+                {thumbnailImage ? (
+                  <img
+                    src={thumbnailImage}
+                    alt={effectiveCreatorName}
+                    className="w-full h-full object-cover opacity-85"
+                  />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center">
+                    <Video className="w-12 h-12 text-amber-400/70" />
+                  </div>
+                )}
                 <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/35 to-transparent flex flex-col justify-end p-3.5 space-y-1">
                   <div className="flex items-center gap-2">
                     <span className="px-2.5 py-0.5 rounded-md bg-red-600/95 text-white text-[10px] font-extrabold flex items-center gap-1 shadow">
@@ -219,7 +246,9 @@ export const JasmineMediaCard: React.FC<JasmineMediaCardProps> = React.memo(({
 
               <div className="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-500/30 rounded-2xl p-3 flex items-start gap-2.5 text-xs text-amber-900 dark:text-amber-200">
                 <ShieldAlert className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-                <p className="leading-relaxed text-[11px] font-medium">{j.mcOutboundNotice}</p>
+                <p className="leading-relaxed text-[11px] font-medium">
+                  {formatI18nTemplate(j.mcOutboundNotice, { platform: activePlatform })}
+                </p>
               </div>
 
               <div className="space-y-2 pt-1">
@@ -230,7 +259,7 @@ export const JasmineMediaCard: React.FC<JasmineMediaCardProps> = React.memo(({
                   className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-gradient-to-r from-red-600 via-red-500 to-amber-600 hover:from-red-500 hover:to-amber-500 text-white font-black text-xs sm:text-sm shadow-lg shadow-red-600/20 transition cursor-pointer active:scale-95 border border-red-400/30 min-h-[44px]"
                 >
                   <Youtube className="w-5 h-5 text-white fill-white" />
-                  <span>{j.mcGotoOfficialBtn}</span>
+                  <span>{formatI18nTemplate(j.mcGotoOfficialBtn, { platform: activePlatform })}</span>
                   <ArrowUpRight className="w-4 h-4 text-white" />
                 </a>
 
@@ -241,13 +270,7 @@ export const JasmineMediaCard: React.FC<JasmineMediaCardProps> = React.memo(({
 
                   <button
                     type="button"
-                    onClick={() => {
-                      if (onCopyLink && item) {
-                        onCopyLink(item.id, effectiveBioLink);
-                      } else if (navigator.clipboard) {
-                        navigator.clipboard.writeText(effectiveBioLink);
-                      }
-                    }}
+                    onClick={handleCopyClick}
                     className="bg-amber-50 hover:bg-amber-100 dark:bg-slate-950 dark:hover:bg-slate-800 text-amber-800 dark:text-amber-300 px-3 py-2 rounded-xl font-bold border border-amber-300 dark:border-amber-500/30 transition flex items-center gap-1.5 shrink-0 cursor-pointer text-[11px] min-h-[40px]"
                   >
                     {copiedId === item?.id ? (

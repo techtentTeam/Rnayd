@@ -3,11 +3,15 @@ import {
   AuthenticatedRequest,
   requireGovernanceRoles,
 } from './governanceAuth.ts';
-import type { UserRole } from '../src/types';
+import type { Publisher, UserRole } from '../src/types';
 import { formatETag, V1SovereignStore } from './v1Store.ts';
 import { appendSovereignAuditRecord } from './auditRoutes.ts';
+import { getCurrentFairWeights } from './governanceRoutes.ts';
+import { VerificationQueueStore, verificationQueueStore } from './verificationQueueStore.ts';
+import { sortPublishersByFairness } from '../src/lib/fairEngine.ts';
 import {
   extractSessionOwnerIds,
+  governanceStatusUpdateSchema,
   proposalDecisionSchema,
   proposalSubmissionSchema,
   registerPublisherSchema,
@@ -33,7 +37,30 @@ function sendConflict(
   });
 }
 
-export function registerV1ProposalRoutes(app: Express, store: V1SovereignStore): void {
+export function registerV1ProposalRoutes(
+  app: Express,
+  store: V1SovereignStore,
+  queueStore: VerificationQueueStore = verificationQueueStore
+): void {
+  app.get('/api/v1/publishers', (_req, res) => {
+    const fairWeights = getCurrentFairWeights();
+    const publishers = sortPublishersByFairness(
+      store.listPublicPublishers() as Publisher[],
+      fairWeights
+    );
+    res.setHeader('Cache-Control', 'public, no-cache');
+    return res.json({
+      status: 'ok',
+      total: publishers.length,
+      publishers,
+      visitTimeline: store.getVisitTimelineSummary(),
+      fairWeights,
+      rankingAuthority: 'SERVER_FAIR_ENGINE',
+      authoritySource: 'SOURCE_OF_TRUTH',
+      timestamp: new Date().toISOString(),
+    });
+  });
+
   app.get(
     '/api/v1/publishers/mine',
     requireGovernanceRoles(PROPOSAL_SUBMIT_ROLES, { ssotReference: 'SOVP-V1-PUBLISHER-001' }),
@@ -86,18 +113,74 @@ export function registerV1ProposalRoutes(app: Express, store: V1SovereignStore):
       const version = result.publisher.version || 1;
       const etag = formatETag(version);
       res.setHeader('ETag', etag);
+      const emailVerifiedFromSession = (Array.isArray(session.amr) && session.amr.includes('email_verified')) || session.role === 'ADMIN' || session.role === 'AUDITOR';
+      const enqueued = queueStore.enqueuePublisher(result.publisher, { emailVerifiedFromSession });
 
       appendSovereignAuditRecord(`${session.role}:${session.sub}`, 'PUBLISHER_CHANNEL_REGISTERED', {
         publisherId: result.publisher.id,
         platform: result.publisher.platform,
         ownerIdentityId,
+        verificationQueueId: enqueued.item.id,
       });
 
       return res.status(201).json({
         status: 'created',
         publisher: result.publisher,
+        verificationQueueItem: enqueued.item,
+        verificationQueueRevision: enqueued.revision,
         version,
         etag,
+      });
+    }
+  );
+
+  app.patch(
+    '/api/v1/publishers/:id/governance-status',
+    requireGovernanceRoles(['ADMIN', 'AUDITOR'], { ssotReference: 'SOVP-SEC-AUTH-001' }),
+    (req: AuthenticatedRequest, res) => {
+      const parsed = governanceStatusUpdateSchema.safeParse(req.body || {});
+      if (!parsed.success) {
+        return res.status(400).json({
+          error: 'INVALID_GOVERNANCE_STATUS_PAYLOAD',
+          message: parsed.error.issues[0]?.message || 'Invalid publisher governance status payload.',
+        });
+      }
+
+      const result = store.updatePublisherGovernanceStatus({
+        publisherId: req.params.id,
+        ...parsed.data,
+      });
+
+      if (!result.ok) {
+        return res.status(result.statusCode).json({
+          error: result.error,
+          message: result.message,
+        });
+      }
+
+      const version = result.publisher.version || 1;
+      const etag = formatETag(version);
+      res.setHeader('ETag', etag);
+
+      const session = req.authSession!;
+      appendSovereignAuditRecord(
+        `${session.role}_AUTHORITY:${session.sub}`,
+        'PUBLISHER_GOVERNANCE_STATUS_UPDATED',
+        {
+          publisherId: req.params.id,
+          status: parsed.data.status,
+          verificationLevel: parsed.data.verificationLevel,
+          lifecycleStage: parsed.data.lifecycleStage,
+          trustScore: parsed.data.trustScore,
+        }
+      );
+
+      return res.json({
+        status: 'updated',
+        publisher: result.publisher,
+        version,
+        etag,
+        authoritySource: 'SOURCE_OF_TRUTH',
       });
     }
   );

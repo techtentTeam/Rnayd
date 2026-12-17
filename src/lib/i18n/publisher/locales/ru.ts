@@ -170,4 +170,11 @@ export const PUBLISHER_RU: PublisherPortalDictionary = {
   defaultPendingDescription: 'Зарегистрированный полевой медиаканал ожидает проверки.',
   defaultVerifiedDescription: 'Подтверждённый по e-mail аккаунт полевого издателя.',
   defaultLocationCity: 'Газа',
+  verifiedAccountNoChannelTitle: 'Почта подтверждена — ваш первый канал ещё не добавлен',
+  verifiedAccountNoChannelDesc: 'Заполните данные канала или инициативы ниже и отправьте на сервер без повторной регистрации аккаунта.',
+  completeFirstChannelBtn: 'Завершить регистрацию первого канала',
+  geoSelectPlaceholder: '-- Выберите --',
+  geoUnselectedHint: 'Пока не выбрано',
+  valGeoClassificationRequired: 'Пожалуйста, выберите континент, геополитический регион, страну и характер кризиса.',
+  valCategoryRequired: 'Пожалуйста, выберите основную категорию или направление для этого канала или инициативы.',
 };

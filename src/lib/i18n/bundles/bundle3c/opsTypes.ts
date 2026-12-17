@@ -7,6 +7,7 @@ export interface Bundle3cOpsSchema {
   hmMiddle: string;
   hmKhan: string;
   hmRafah: string;
+  hmEmptyNotice: string;
 
   // ImpactCalculator
   icTitle: string;
@@ -48,7 +49,7 @@ export interface Bundle3cOpsSchema {
 
   // PredictiveGrowthChart
   pgTitle: string;
-  pgBadge: string;
+  pgBadgeTpl: string;
   pgZone: string;
 
   // SovereignVault
@@ -119,6 +120,9 @@ export interface Bundle3cOpsSchema {
   // UN Radar & Intelligence Service
   unModalTitle: string;
   unCmdBadge: string;
+  unSourceLive: string;
+  unSourceSnapshot: string;
+  unLastSyncedTpl: string;
   unExportTitle: string;
   unExportAria: string;
   unCopiedBtn: string;

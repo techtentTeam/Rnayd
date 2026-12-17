@@ -86,9 +86,12 @@ export const PublisherWeeklyGrowthChart: React.FC<PublisherWeeklyGrowthChartProp
 
   const growthStats = useMemo(() => {
     if (chartData.length < 2) return { growthRate: 0, initialTotal: 0, currentTotal: 0 };
-    const firstWeekTotal = Number(chartData[0].totalVisits) || 1;
+    const firstWeekTotal = Number(chartData[0].totalVisits) || 0;
     const currentWeekTotal = Number(chartData[chartData.length - 1].totalVisits) || 0;
-    const growthRate = Math.round(((currentWeekTotal - firstWeekTotal) / firstWeekTotal) * 100);
+    const growthRate =
+      firstWeekTotal > 0
+        ? Math.round(((currentWeekTotal - firstWeekTotal) / firstWeekTotal) * 100)
+        : 0;
     return { growthRate, initialTotal: firstWeekTotal, currentTotal: currentWeekTotal };
   }, [chartData]);
 

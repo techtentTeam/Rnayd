@@ -17,17 +17,25 @@ import {
   TaxonomySearchResult,
   CategoryPathItem,
   PublisherEntityType,
+  Language,
 } from '../../types';
 import {
   getCreatorCategoryAffinity,
   matchesEntityAffinity,
 } from '../../lib/taxonomyAffinity';
+import {
+  getLocalizedCreatorName,
+  getTaxonomyUi,
+  isRtlTaxonomyLang,
+  resolveTaxonomyLang,
+} from '../../lib/i18n/taxonomy';
 import { CreatorSelectedSummaryCard } from './CreatorSelectedSummaryCard';
 import { CreatorSearchFilterBar } from './CreatorSearchFilterBar';
 import { CreatorSearchResultsList } from './CreatorSearchResultsList';
 import { CreatorProgressiveNavigator } from './CreatorProgressiveNavigator';
 
 export interface CreatorTaxonomySelectorProps {
+  lang?: Language;
   searchQuery: string;
   onSearchChange: (q: string) => void;
   searchResults: TaxonomySearchResult[];
@@ -39,6 +47,7 @@ export interface CreatorTaxonomySelectorProps {
   specializations: ContentCreatorCategoryItem[];
   primaryCategory: ContentCreatorCategoryItem | null;
   primaryPathArabic: string;
+  primaryPath?: CategoryPathItem[];
   secondaryCategories: {
     item: ContentCreatorCategoryItem;
     path: CategoryPathItem[];
@@ -62,6 +71,7 @@ export interface CreatorTaxonomySelectorProps {
 }
 
 export const CreatorTaxonomySelector: React.FC<CreatorTaxonomySelectorProps> = React.memo(({
+  lang,
   searchQuery,
   onSearchChange,
   searchResults,
@@ -73,11 +83,11 @@ export const CreatorTaxonomySelector: React.FC<CreatorTaxonomySelectorProps> = R
   specializations,
   primaryCategory,
   primaryPathArabic,
+  primaryPath,
   secondaryCategories,
   isAddingSecondary,
   maxSecondaryAllowed,
   onSelectRoot,
-  onSelectSub,
   onGoBack,
   onResetNavigation,
   onSelectCategoryItem,
@@ -86,14 +96,16 @@ export const CreatorTaxonomySelector: React.FC<CreatorTaxonomySelectorProps> = R
   onStartAddSecondary,
   onCancelAddSecondary,
   compact = false,
-  title = 'تصنيف مجال وهوية صانع المحتوى',
-  subtitle = 'حدد الأم التصنيفية والفئة والتخصص الفردي بدقة عبر البحث الذكي أو التصفح الهرمي',
+  title,
+  subtitle,
   entityType = 'INDIVIDUAL_CREATOR',
 }) => {
+  const effectiveLang = resolveTaxonomyLang(lang);
+  const ui = getTaxonomyUi(effectiveLang);
+  const isRtl = isRtlTaxonomyLang(effectiveLang);
   const isSearching = searchQuery.trim().length > 0;
   const [affinityFilter, setAffinityFilter] = useState<'ALL' | 'INDIVIDUAL_ONLY' | 'HYBRID_COMMON'>('ALL');
 
-  // Filter root categories based on affinity selection
   const filteredRootCategories = useMemo(() => {
     return rootCategories.filter((root) => {
       const affinity = getCreatorCategoryAffinity(root.id);
@@ -101,7 +113,6 @@ export const CreatorTaxonomySelector: React.FC<CreatorTaxonomySelectorProps> = R
     });
   }, [rootCategories, affinityFilter, entityType]);
 
-  // Filter search results based on affinity selection
   const filteredSearchResults = useMemo(() => {
     return searchResults.filter((res) => {
       const rootId = res.path && res.path.length > 0 ? res.path[0].id : res.item.id;
@@ -110,36 +121,39 @@ export const CreatorTaxonomySelector: React.FC<CreatorTaxonomySelectorProps> = R
     });
   }, [searchResults, affinityFilter, entityType]);
 
+  const headingTitle = title ?? ui.creatorTitle;
+  const headingSubtitle = subtitle ?? ui.creatorSubtitle;
+
   return (
     <div
       id="creator-taxonomy-selector-container"
       className={`bg-white dark:bg-slate-900/95 border border-emerald-200 dark:border-emerald-500/20 rounded-2xl ${
         compact ? 'p-3 sm:p-4' : 'p-5 sm:p-6'
-      } text-right text-slate-900 dark:text-slate-100 shadow-md dark:shadow-xl space-y-4 transition-all duration-200`}
-      dir="rtl"
+      } text-start text-slate-900 dark:text-slate-100 shadow-md dark:shadow-xl space-y-4 transition-all duration-200`}
+      dir={isRtl ? 'rtl' : 'ltr'}
     >
-      {/* 1. ترويسة المكون */}
       {!compact && (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-stone-200 dark:border-slate-800/80 pb-3">
           <div>
             <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
               <Compass className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
-              <span>{title}</span>
+              <span>{headingTitle}</span>
             </h3>
-            <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">{subtitle}</p>
+            <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">{headingSubtitle}</p>
           </div>
           <div className="flex items-center gap-2">
             <span className="text-[11px] bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-500/30 text-emerald-800 dark:text-emerald-300 px-2.5 py-1 rounded-lg font-mono">
-              صناع المحتوى الأفراد فقط
+              {ui.individualsOnlyBadge}
             </span>
           </div>
         </div>
       )}
 
-      {/* 2. بطاقة التصنيف المختار (الأساسي والثانوي) */}
       <CreatorSelectedSummaryCard
+        lang={effectiveLang}
         primaryCategory={primaryCategory}
         primaryPathArabic={primaryPathArabic}
+        primaryPath={primaryPath}
         secondaryCategories={secondaryCategories}
         maxSecondaryAllowed={maxSecondaryAllowed}
         isAddingSecondary={isAddingSecondary}
@@ -148,20 +162,22 @@ export const CreatorTaxonomySelector: React.FC<CreatorTaxonomySelectorProps> = R
         onStartAddSecondary={onStartAddSecondary}
       />
 
-      {/* 3. شريط البحث النصي الذكي ومفتاح العزل والتصنيف الفئوي */}
       <CreatorSearchFilterBar
+        lang={effectiveLang}
         searchQuery={searchQuery}
         onSearchChange={onSearchChange}
-        currentParentNameAr={currentParentItem?.nameAr}
+        currentParentName={
+          currentParentItem ? getLocalizedCreatorName(currentParentItem, effectiveLang) : undefined
+        }
         affinityFilter={affinityFilter}
         onAffinityFilterChange={setAffinityFilter}
         totalRootsCount={rootCategories.length}
         filteredRootsCount={filteredRootCategories.length}
       />
 
-      {/* 4. عرض النتائج: إما نتائج البحث الذكي أو التصفح الهرمي المتدرج */}
       {isSearching ? (
         <CreatorSearchResultsList
+          lang={effectiveLang}
           searchQuery={searchQuery}
           searchResults={filteredSearchResults}
           primaryCategory={primaryCategory}
@@ -171,6 +187,7 @@ export const CreatorTaxonomySelector: React.FC<CreatorTaxonomySelectorProps> = R
         />
       ) : (
         <CreatorProgressiveNavigator
+          lang={effectiveLang}
           currentLevel={currentLevel}
           currentParentItem={currentParentItem}
           currentSubItem={currentSubItem}
@@ -186,18 +203,17 @@ export const CreatorTaxonomySelector: React.FC<CreatorTaxonomySelectorProps> = R
         />
       )}
 
-      {/* زر إلغاء إضافة تصنيف ثانوي إذا كان مفعلاً */}
       {isAddingSecondary && (
         <div className="flex items-center justify-between bg-amber-50 dark:bg-slate-950/90 border border-amber-300 dark:border-amber-500/30 p-2.5 rounded-xl text-xs">
           <span className="text-amber-800 dark:text-amber-300 font-medium">
-            أنت الآن في وضع إضافة تخصص ثانوي إضافي...
+            {ui.addingSecondaryBanner}
           </span>
           <button
             type="button"
             onClick={onCancelAddSecondary}
             className="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white underline cursor-pointer"
           >
-            إلغاء
+            {ui.cancelAction}
           </button>
         </div>
       )}

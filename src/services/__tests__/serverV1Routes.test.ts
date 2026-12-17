@@ -512,4 +512,76 @@ describe('server/v1Routes — Persistent Profiles, ETag Concurrency, Ghost Redac
     expect(phoneEvade.status).toBe(403);
     expect((await phoneEvade.json()).error).toBe('CHANNEL_QUOTA_EXCEEDED');
   });
+
+  it('serves PII-redacted public directory via GET /api/v1/publishers, persists visit increments, and enforces RBAC on governance-status updates', async () => {
+    const { token: ownerToken } = issueServerToken({ role: 'PUBLISHER', recipientId: 'acct-pub-public-1' });
+    const { token: adminToken } = issueServerToken({
+      role: 'ADMIN',
+      sub: 'admin-ops-1',
+      mfaVerified: true,
+      amr: ['pin', 'otp'],
+    });
+
+    const createRes = await fetch(`${baseUrl}/api/v1/publishers`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${ownerToken}` },
+      body: JSON.stringify({
+        name: 'مبادرة الأمل الميدانية',
+        platform: 'Telegram',
+        externalUrl: 'https://t.me/amal_field_dir',
+        description: 'مبادرة إنسانية لتوثيق الاحتياجات الميدانية وتنسيق التضامن.',
+        location: 'غزة',
+        contactEmail: 'private.owner@secret.org',
+        contactPhone: '+970599887766',
+        evidenceLinks: ['https://t.me/amal_evidence_proof'],
+        digitalHarmonyAccepted: true,
+      }),
+    });
+    expect(createRes.status).toBe(201);
+    const createdPub = (await createRes.json()).publisher;
+
+    // 1. Public directory must expose the registered channel while stripping PII
+    const publicRes = await fetch(`${baseUrl}/api/v1/publishers`);
+    expect(publicRes.status).toBe(200);
+    const rawPublic = await publicRes.text();
+    expect(rawPublic).toContain('مبادرة الأمل الميدانية');
+    expect(rawPublic).not.toContain('private.owner@secret.org');
+    expect(rawPublic).not.toContain('+970599887766');
+    expect(rawPublic).not.toContain('amal_evidence_proof');
+    expect(rawPublic).not.toContain('acct-pub-public-1');
+
+    // 2. Non-admin publisher cannot approve own governance status
+    const unauthPatch = await fetch(`${baseUrl}/api/v1/publishers/${createdPub.id}/governance-status`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${ownerToken}` },
+      body: JSON.stringify({ status: 'VERIFIED', verificationLevel: 'GOLD' }),
+    });
+    expect(unauthPatch.status).toBe(403);
+
+    // 3. Admin governance status update + recordVerifiedVisit persist durably across reload
+    const adminPatch = await fetch(`${baseUrl}/api/v1/publishers/${createdPub.id}/governance-status`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify({
+        status: 'VERIFIED',
+        verificationLevel: 'PLATINUM',
+        lifecycleStage: 'ACTIVE_SUPPORT',
+        trustScore: 95,
+      }),
+    });
+    expect(adminPatch.status).toBe(200);
+    const adminJson = await adminPatch.json();
+    expect(adminJson.publisher.status).toBe('VERIFIED');
+    expect(adminJson.publisher.verificationLevel).toBe('PLATINUM');
+    expect(adminJson.publisher.trustScore).toBe(95);
+
+    const diskStore = new V1SovereignStore(dbPath);
+    const visitResult = diskStore.recordVerifiedVisit(createdPub.id);
+    expect(visitResult.found).toBe(true);
+    expect(visitResult.publisher?.totalVisitsFromPlatform).toBe(1);
+
+    const reloaded = new V1SovereignStore(dbPath);
+    expect(reloaded.getPublisher(createdPub.id)?.status).toBe('VERIFIED');
+    expect(reloaded.getPublisher(createdPub.id)?.totalVisitsFromPlatform).toBe(1);
+  });
 });

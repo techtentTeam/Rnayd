@@ -1,6 +1,8 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { eventBus } from '../services/eventBus';
+import { apiAdapter } from '../services/apiAdapter';
 import { Publisher } from '../types';
+import { useWakeLock } from './useWakeLock';
 
 export function useSupportStopwatch(initialPublisher?: Publisher | null) {
   const [selectedPublisher, setSelectedPublisher] = useState<Publisher | null>(initialPublisher || null);
@@ -9,30 +11,40 @@ export function useSupportStopwatch(initialPublisher?: Publisher | null) {
   const [secondsLeft, setSecondsLeft] = useState<number>(10 * 60);
   const [isRunning, setIsRunning] = useState<boolean>(false);
   const targetEndTimeRef = useRef<number | null>(null);
+  const wakeLock = useWakeLock(isRunning);
 
   const [completedSessions, setCompletedSessions] = useState<number>(() => {
     try {
-      const saved = localStorage.getItem('noor_stopwatch_stats');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (typeof parsed.completedSessions === 'number') return parsed.completedSessions;
+      if (typeof window !== 'undefined') {
+        window.localStorage?.removeItem('noor_stopwatch_stats');
+        const saved = window.sessionStorage?.getItem('noor_stopwatch_stats');
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (typeof parsed.completedSessions === 'number' && parsed.completedSessions >= 0) {
+            return parsed.completedSessions;
+          }
+        }
       }
     } catch (err) {
-      console.warn("Unable to load completedSessions from storage:", err);
+      console.warn('Unable to load completedSessions from storage:', err);
     }
-    return 3;
+    return 0;
   });
   const [totalDonatedMinutes, setTotalDonatedMinutes] = useState<number>(() => {
     try {
-      const saved = localStorage.getItem('noor_stopwatch_stats');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (typeof parsed.totalDonatedMinutes === 'number') return parsed.totalDonatedMinutes;
+      if (typeof window !== 'undefined') {
+        const saved = window.sessionStorage?.getItem('noor_stopwatch_stats');
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (typeof parsed.totalDonatedMinutes === 'number' && parsed.totalDonatedMinutes >= 0) {
+            return parsed.totalDonatedMinutes;
+          }
+        }
       }
     } catch (err) {
-      console.warn("Unable to load totalDonatedMinutes from storage:", err);
+      console.warn('Unable to load totalDonatedMinutes from storage:', err);
     }
-    return 30;
+    return 0;
   });
 
   // Zero-cost real-time synchronization across decoupled components and tabs
@@ -64,12 +76,29 @@ export function useSupportStopwatch(initialPublisher?: Publisher | null) {
       }
     };
 
+    let active = true;
+    void apiAdapter.fetchStopwatchStats().then((res) => {
+      if (!active || !res.success || !res.stats) return;
+      const serverSessions = Number(res.stats.completedSessions) || 0;
+      const serverMins = Number(res.stats.totalDonatedMinutes) || 0;
+      if (serverSessions > 0 || serverMins > 0) {
+        setCompletedSessions((prev) => Math.max(prev, serverSessions));
+        setTotalDonatedMinutes((prev) => Math.max(prev, serverMins));
+        try {
+          window.sessionStorage?.setItem('noor_stopwatch_stats', JSON.stringify(res.stats));
+        } catch {
+          // Ignore storage errors
+        }
+      }
+    });
+
     const unsub = eventBus.subscribe('STOPWATCH_STATS_UPDATED', handleStatsUpdate);
     if (typeof window !== 'undefined') {
       window.addEventListener('storage', handleStorageChange);
     }
 
     return () => {
+      active = false;
       unsub();
       if (typeof window !== 'undefined') {
         window.removeEventListener('storage', handleStorageChange);
@@ -87,7 +116,7 @@ export function useSupportStopwatch(initialPublisher?: Publisher | null) {
     let currentMins = totalDonatedMinutes;
 
     try {
-      const saved = localStorage.getItem('noor_stopwatch_stats');
+      const saved = window.sessionStorage?.getItem('noor_stopwatch_stats');
       if (saved) {
         const parsed = JSON.parse(saved);
         if (typeof parsed.completedSessions === 'number') currentSessions = parsed.completedSessions;
@@ -114,12 +143,37 @@ export function useSupportStopwatch(initialPublisher?: Publisher | null) {
     };
 
     try {
-      localStorage.setItem('noor_stopwatch_stats', JSON.stringify(stats));
+      window.sessionStorage?.setItem('noor_stopwatch_stats', JSON.stringify(stats));
     } catch (e) {
-      console.error("Error persisting stopwatch stats:", e);
+      console.error('Error persisting stopwatch stats:', e);
     }
 
     eventBus.publish('STOPWATCH_STATS_UPDATED', stats);
+
+    void apiAdapter
+      .recordStopwatchSession({
+        sessionMinutes: selectedMinutes,
+        targetPublisherId: selectedPublisher?.id,
+        targetPublisherName: selectedPublisher?.name,
+        targetPublisherPlatform: selectedPublisher?.platform,
+      })
+      .then((res) => {
+        if (!res.success || !res.stats) return;
+        const authoritative = {
+          ...stats,
+          ...res.stats,
+          completedSessions: Math.max(nextSessions, res.stats.completedSessions),
+          totalDonatedMinutes: Math.max(nextMins, res.stats.totalDonatedMinutes),
+        };
+        setCompletedSessions(authoritative.completedSessions);
+        setTotalDonatedMinutes(authoritative.totalDonatedMinutes);
+        try {
+          window.sessionStorage?.setItem('noor_stopwatch_stats', JSON.stringify(authoritative));
+        } catch {
+          // Ignore storage errors
+        }
+        eventBus.publish('STOPWATCH_STATS_UPDATED', authoritative);
+      });
   }, [completedSessions, totalDonatedMinutes, selectedMinutes, selectedPublisher]);
 
   // Wall-clock calibration on tab visibility / focus change (Sterilizes against background throttle drift)
@@ -229,6 +283,8 @@ export function useSupportStopwatch(initialPublisher?: Publisher | null) {
     selectedMinutes,
     secondsLeft,
     isRunning,
+    isWakeLockSupported: wakeLock.isSupported,
+    isWakeLockActive: wakeLock.isWakeLockActive,
     completedSessions,
     totalDonatedMinutes,
     handleSelectMinutes,

@@ -88,11 +88,21 @@ export const FocusedModeViews: React.FC<FocusedModeViewsProps> = React.memo(({
             <div className="flex items-start justify-between gap-4 mb-6">
               <div className="flex items-center gap-4">
                 <div className="relative">
-                  <img
-                    src={currentPublisher.avatar}
-                    alt={currentPublisher.name}
-                    className="w-16 h-16 rounded-2xl object-cover border-2 border-stone-200 dark:border-slate-700 shadow-md group-hover:border-emerald-500/50 transition-colors duration-300"
-                  />
+                  {currentPublisher.avatar?.trim() ? (
+                    <img
+                      src={currentPublisher.avatar}
+                      alt={currentPublisher.name}
+                      className="w-16 h-16 rounded-2xl object-cover border-2 border-stone-200 dark:border-slate-700 shadow-md group-hover:border-emerald-500/50 transition-colors duration-300"
+                    />
+                  ) : (
+                    <div
+                      role="img"
+                      aria-label={currentPublisher.name}
+                      className="w-16 h-16 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 border-2 border-stone-200 dark:border-slate-700 flex items-center justify-center text-emerald-700 dark:text-emerald-300 shadow-md"
+                    >
+                      <User className="w-7 h-7" />
+                    </div>
+                  )}
                   <div className="absolute -bottom-1 -end-1 bg-white dark:bg-slate-900 p-1 rounded-lg border border-stone-200 dark:border-slate-700 shadow-sm">
                     {getPlatformIcon(currentPublisher.platform)}
                   </div>
@@ -266,11 +276,21 @@ export const FocusedModeViews: React.FC<FocusedModeViewsProps> = React.memo(({
               className="bg-white dark:bg-slate-900/90 hover:bg-[#FAF8F4] dark:hover:bg-slate-800 border border-stone-200 dark:border-slate-800 hover:border-emerald-400 dark:hover:border-emerald-500/40 p-4 rounded-2xl transition-all duration-300 flex items-center justify-between gap-4 group/card group-hover/grid:opacity-50 hover:!opacity-100 shadow-sm hover:shadow-lg hover:shadow-emerald-500/10 hover:-translate-y-0.5"
             >
               <div className="flex items-center gap-3 min-w-0">
-                <img
-                  src={publisher.avatar}
-                  alt={publisher.name}
-                  className="w-12 h-12 rounded-xl object-cover border border-stone-200 dark:border-slate-700 group-hover/card:border-emerald-500/50 shrink-0 transition-colors duration-300"
-                />
+                {publisher.avatar?.trim() ? (
+                  <img
+                    src={publisher.avatar}
+                    alt={publisher.name}
+                    className="w-12 h-12 rounded-xl object-cover border border-stone-200 dark:border-slate-700 group-hover/card:border-emerald-500/50 shrink-0 transition-colors duration-300"
+                  />
+                ) : (
+                  <div
+                    role="img"
+                    aria-label={publisher.name}
+                    className="w-12 h-12 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-stone-200 dark:border-slate-700 flex items-center justify-center text-emerald-700 dark:text-emerald-300 shrink-0"
+                  >
+                    <User className="w-5 h-5" />
+                  </div>
+                )}
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5">
                     <h4 className="font-bold text-slate-900 dark:text-white group-hover/card:text-emerald-700 dark:group-hover/card:text-emerald-300 text-sm truncate transition-colors duration-300">

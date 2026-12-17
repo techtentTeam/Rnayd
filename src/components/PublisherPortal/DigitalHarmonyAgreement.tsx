@@ -8,10 +8,10 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { Language, PublisherEntityType } from '../../types';
-import { getPublisherDictionary } from '../../lib/i18n/publisher';
+import { getPublisherDictionary, resolvePublisherLang } from '../../lib/i18n/publisher';
 
 export interface DigitalHarmonyAgreementProps {
-  isAr: boolean;
+  isAr?: boolean;
   lang?: Language;
   accepted: boolean;
   onToggleAccepted: (accepted: boolean) => void;
@@ -35,7 +35,8 @@ export const DigitalHarmonyAgreement: React.FC<DigitalHarmonyAgreementProps> = (
   disabled = false,
   hasError = false,
 }) => {
-  const pDict = getPublisherDictionary(lang, isAr);
+  const effectiveLang = resolvePublisherLang(lang, isAr);
+  const pDict = getPublisherDictionary(effectiveLang);
   const cleanName = publisherName?.trim();
   const entityLabel =
     entityType === 'COLLECTIVE_VOLUNTEER_INITIATIVE'

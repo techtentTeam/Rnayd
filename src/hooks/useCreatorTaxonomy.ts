@@ -152,8 +152,12 @@ export function useCreatorTaxonomy({
   const setAsPrimary = useCallback(
     (categoryId: string) => {
       setPrimaryId(categoryId);
-      // إزالة التصنيف من الثانوي إذا كان موجوداً لمنع التكرار
-      setSecondaryIds((prev) => prev.filter((id) => id !== categoryId));
+      // إزالة التصنيف من الثانوي إذا كان موجوداً لمنع التكرار ومزامنة الأب
+      const nextSecondary = secondaryIds.filter((id) => id !== categoryId);
+      if (nextSecondary.length !== secondaryIds.length) {
+        setSecondaryIds(nextSecondary);
+        onUpdateSecondary?.(nextSecondary);
+      }
       creatorTaxonomyService.incrementUsage(categoryId);
 
       const pathItems = creatorTaxonomyService.getPath(categoryId);
@@ -162,7 +166,7 @@ export function useCreatorTaxonomy({
       resetNavigation();
       setIsAddingSecondary(false);
     },
-    [onSelectPrimary, resetNavigation]
+    [onSelectPrimary, onUpdateSecondary, resetNavigation, secondaryIds]
   );
 
   // إضافة تصنيف ثانوي

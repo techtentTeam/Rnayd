@@ -170,4 +170,11 @@ export const PUBLISHER_SW: PublisherPortalDictionary = {
   defaultPendingDescription: 'Chaneli iliyosajiliwa inasubiri uthibitishaji wa uwandani.',
   defaultVerifiedDescription: 'Akaunti ya mchapishaji yenye barua pepe iliyothibitishwa.',
   defaultLocationCity: 'Gaza',
+  verifiedAccountNoChannelTitle: 'Barua pepe imethibitishwa — chaneli yako ya kwanza bado haijaorodheshwa',
+  verifiedAccountNoChannelDesc: 'Kamilisha taarifa za chaneli au mradi wako hapa chini na utume bila kusajili akaunti upya.',
+  completeFirstChannelBtn: 'Kamilisha Usajili wa Chaneli ya Kwanza',
+  geoSelectPlaceholder: '-- Chagua --',
+  geoUnselectedHint: 'Bado haijachaguliwa',
+  valGeoClassificationRequired: 'Tafadhali chagua bara, eneo la kijiopolitiki, nchi na aina ya janga.',
+  valCategoryRequired: 'Tafadhali chagua kundi kuu au nyanja ya chaneli au mradi huu.',
 };

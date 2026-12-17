@@ -7,6 +7,7 @@ import { isRTL } from '../lib/i18n';
 import { getBundle3cCore } from '../lib/i18n/bundles/bundle3c/coreResolvers';
 import { useSupportStopwatch } from '../hooks/useSupportStopwatch';
 import { useSupporterBadges } from '../hooks/useSupporterBadges';
+import { sanitizeAndVerifyOutboundUrl } from '../lib/outboundSecurity';
 import { StopwatchGlobalAffinityBar } from './stopwatch/StopwatchGlobalAffinityBar';
 import { StopwatchLiveCounterCard } from './stopwatch/StopwatchLiveCounterCard';
 import { SupportChannelPickerModal } from './stopwatch/SupportChannelPickerModal';
@@ -158,8 +159,11 @@ export const SupportStopwatchWidget: React.FC<SupportStopwatchWidgetProps> = Rea
   const handleOpenChannel = useCallback((pub: Publisher) => {
     if (onOpenPublisherLink) {
       onOpenPublisherLink(pub);
-    } else if (pub.externalUrl && /^https?:\/\//i.test(pub.externalUrl)) {
-      window.open(pub.externalUrl, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    const validation = sanitizeAndVerifyOutboundUrl(pub.externalUrl, pub.platform);
+    if (validation.isValid && validation.safeUrl) {
+      window.open(validation.safeUrl, '_blank', 'noopener,noreferrer');
     }
   }, [onOpenPublisherLink]);
 

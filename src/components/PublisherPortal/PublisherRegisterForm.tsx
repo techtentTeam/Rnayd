@@ -3,7 +3,8 @@ import { AlertCircle, CheckCircle2, Plus, Send, ShieldAlert, ShieldCheck, FileCh
 
 import { Language, PublisherEntityType, FieldProofType } from '../../types';
 import { PublisherFormData } from '../../hooks/usePublisherPortalLogic';
-import { getPublisherDictionary } from '../../lib/i18n/publisher';
+import { calculateDraftReadiness } from '../../services/publisherValidationService';
+import { getPublisherDictionary, resolvePublisherLang } from '../../lib/i18n/publisher';
 import { PublisherEntityTypeSelector } from './PublisherEntityTypeSelector';
 import { PublisherGeoCrisisSection } from './PublisherGeoCrisisSection';
 import { PublisherTaxonomySection } from './PublisherTaxonomySection';
@@ -14,7 +15,7 @@ import { HelpTooltip } from '../common/HelpTooltip';
 import { AuthReturnHomeButton } from '../auth/AuthReturnHomeButton';
 
 interface PublisherRegisterFormProps {
-  isAr: boolean;
+  isAr?: boolean;
   isNewAccount?: boolean;
   lang: Language;
   formData: PublisherFormData;
@@ -81,35 +82,14 @@ export const PublisherRegisterForm: React.FC<PublisherRegisterFormProps> = ({
   existingChannelsCount = 0,
   sessionContact,
 }) => {
-  const pDict = getPublisherDictionary(lang, isAr);
+  const effectiveLang = resolvePublisherLang(lang, isAr);
+  const pDict = getPublisherDictionary(effectiveLang);
   const entityType: PublisherEntityType = formData.entityType || 'INDIVIDUAL_CREATOR';
   const isQuotaReached = existingChannelsCount >= 3;
   const lockedEmail = !isNewAccount && Boolean(sessionContact?.email?.trim());
   const lockedPhone = !isNewAccount && Boolean(sessionContact?.phone?.trim());
 
-  const verificationReadiness = useMemo(() => {
-    let score = 0;
-    if (formData.name?.trim().length >= 3) score += 20;
-    if (formData.countryName?.trim()) score += 20;
-    if (formData.location?.trim().length >= 3) score += 15;
-    if (formData.externalUrl?.trim().length >= 10) score += 25;
-    if (entityType === 'INDIVIDUAL_CREATOR') {
-      if (formData.primaryCategoryId) score += 20;
-    } else {
-      if (formData.humanitarianPrimaryCategoryId) score += 20;
-    }
-    if (Boolean(formData.evidenceLink && formData.evidenceLink.trim().length >= 10)) score += 15;
-    return Math.min(score, 100);
-  }, [
-    formData.name,
-    formData.countryName,
-    formData.location,
-    formData.externalUrl,
-    formData.primaryCategoryId,
-    formData.humanitarianPrimaryCategoryId,
-    formData.evidenceLink,
-    entityType,
-  ]);
+  const verificationReadiness = useMemo(() => calculateDraftReadiness(formData), [formData]);
 
   return (
     <div
@@ -133,7 +113,7 @@ export const PublisherRegisterForm: React.FC<PublisherRegisterFormProps> = ({
           >
             ✕ {pDict.closeBtnLabel}
           </button>
-          <HelpTooltip id="cqm-pub-register-btn" helpKey="pubRegister" lang={lang} accent="emerald" />
+          <HelpTooltip id="cqm-pub-register-btn" helpKey="pubRegister" lang={effectiveLang} accent="emerald" />
         </div>
       </div>
 
@@ -179,8 +159,7 @@ export const PublisherRegisterForm: React.FC<PublisherRegisterFormProps> = ({
         <PublisherEntityTypeSelector
           entityType={entityType}
           onSelectEntityType={(type) => onUpdateField('entityType', type)}
-          isAr={isAr}
-          lang={lang}
+          lang={effectiveLang}
         />
 
         {/* 2. Channel / Initiative Name Input */}
@@ -211,16 +190,15 @@ export const PublisherRegisterForm: React.FC<PublisherRegisterFormProps> = ({
           platformSelect={platformSelect}
           externalUrlInput={externalUrlInput}
           onUpdateField={onUpdateField}
-          isAr={isAr}
-          lang={lang}
+          lang={effectiveLang}
         />
 
         {/* 4. Global Geopolitical & Crisis Nature Selectors */}
         <PublisherGeoCrisisSection
           formData={formData}
           onUpdateField={onUpdateField}
-          isAr={isAr}
-          lang={lang}
+          isAr={effectiveLang === 'ar'}
+          lang={effectiveLang}
         />
 
         {/* 6. Taxonomy Selector Section */}
@@ -228,15 +206,17 @@ export const PublisherRegisterForm: React.FC<PublisherRegisterFormProps> = ({
           entityType={entityType}
           formData={formData}
           onUpdateField={onUpdateField}
+          lang={effectiveLang}
         />
 
         {/* 7. Contact Information & Account Password */}
         <PublisherCredentialsSection
-          isAr={isAr}
-          lang={lang}
+          isAr={effectiveLang === 'ar'}
+          lang={effectiveLang}
           isNewAccount={isNewAccount}
           lockedEmail={lockedEmail}
           lockedPhone={lockedPhone}
+          sessionContact={sessionContact}
           phoneInput={phoneInput}
           emailInput={emailInput}
           formData={formData}
@@ -350,8 +330,7 @@ export const PublisherRegisterForm: React.FC<PublisherRegisterFormProps> = ({
         </div>
 
         <DigitalHarmonyAgreement
-          isAr={isAr}
-          lang={lang}
+          lang={effectiveLang}
           accepted={Boolean(formData.digitalHarmonyAccepted)}
           onToggleAccepted={(val) => onUpdateField('digitalHarmonyAccepted', val)}
           publisherName={formData.name}
@@ -384,7 +363,7 @@ export const PublisherRegisterForm: React.FC<PublisherRegisterFormProps> = ({
           >
             {pDict.cancelBtnLabel}
           </button>
-          <AuthReturnHomeButton lang={lang} onBackToHome={onBackToHome} accent="emerald" />
+          <AuthReturnHomeButton lang={effectiveLang} onBackToHome={onBackToHome} accent="emerald" />
         </div>
       </form>
     </div>

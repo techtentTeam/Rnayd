@@ -4,6 +4,24 @@
  * Domain: Core System, Identity, Language, and Lifecycle Stages
  */
 
+export type NotificationTemplateKey =
+  | 'PUBLISHER_VISITED'
+  | 'FAIR_WEIGHTS_UPDATED'
+  | 'REPORT_SUBMITTED'
+  | 'VERIFICATION_REQUEST_ADDED'
+  | 'VERIFICATION_DECISION_APPROVED'
+  | 'VERIFICATION_DECISION_REJECTED'
+  | 'VERIFICATION_DECISION_NEEDS_INFO'
+  | 'VERIFICATION_DECISION_DEFAULT'
+  | 'REPORT_RESOLVED';
+
+export type NotificationActionLabelKey =
+  | 'mySupportLog'
+  | 'publisherPortal'
+  | 'auditLog'
+  | 'verificationQueue'
+  | 'integrityAnalytics';
+
 export interface SovereignNotification {
   id: string;
   title: string;
@@ -17,6 +35,9 @@ export interface SovereignNotification {
   actionTab?: string;
   actionLabelAr?: string;
   actionLabelEn?: string;
+  templateKey?: NotificationTemplateKey;
+  templateParams?: Record<string, string>;
+  actionLabelKey?: NotificationActionLabelKey;
 }
 
 export type Language =

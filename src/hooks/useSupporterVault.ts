@@ -1,21 +1,19 @@
-import { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback, useMemo, useEffect } from 'react';
 import {
   IntegrityChannelItem,
   Language,
   Publisher,
   SovereignCertificate,
+  SovereignVaultRecord,
 } from '../types';
-import {
-  getRadarChannelItems,
-  getSupporterCertificates,
-  getSupporterVaultRecords,
-} from '../components/SupporterPortal/supporterMockData';
+import { getRadarChannelItems } from '../components/SupporterPortal/supporterMockData';
 import {
   downloadTextFile,
   generateImpactReportContent,
   generateCertificateContent,
   generateVaultArchiveContent,
 } from '../services/vaultExportService';
+import { vaultV1Api } from '../services/vaultV1Api';
 import { getBundle3bSupporter } from '../lib/i18n/bundles/bundle3b';
 import { formatI18nTemplate, resolveUiLang } from '../lib/i18n/bundles/bundle3a';
 
@@ -23,24 +21,35 @@ export interface UseSupporterVaultParams {
   isAr: boolean;
   lang?: Language;
   isGhostMode: boolean;
+  isLoggedIn?: boolean;
   supporterName: string;
   sponsoredPublisherIds: string[];
   sponsoredPublishers: Publisher[];
+  totalEngagementHours?: number;
+  totalOutboundVisits?: number;
+  autonomyGrowthPercent?: number;
 }
 
 export function useSupporterVault({
   isAr,
   lang,
   isGhostMode,
+  isLoggedIn = false,
   supporterName,
   sponsoredPublisherIds,
   sponsoredPublishers,
+  totalEngagementHours = 0,
+  totalOutboundVisits = 0,
+  autonomyGrowthPercent = 0,
 }: UseSupporterVaultParams) {
   const resolvedLang = resolveUiLang(lang, isAr);
   const s = getBundle3bSupporter(resolvedLang);
+  const roleScope = isLoggedIn ? 'CELEBRITY' : 'SUPPORTER';
 
   const [inspectedChannel, setInspectedChannel] = useState<IntegrityChannelItem | null>(null);
   const [inspectedCertificate, setInspectedCertificate] = useState<SovereignCertificate | null>(null);
+  const [supporterCertificates, setSupporterCertificates] = useState<SovereignCertificate[]>([]);
+  const [supporterVaultRecords, setSupporterVaultRecords] = useState<SovereignVaultRecord[]>([]);
   const [vaultNoticeModal, setVaultNoticeModal] = useState<{
     title: string;
     message: string;
@@ -48,73 +57,119 @@ export function useSupporterVault({
     type?: 'archive' | 'report' | 'download';
   } | null>(null);
 
-  // Purely presentational radar channels for IntegrityHealthRadar
+  useEffect(() => {
+    let active = true;
+    if (!isLoggedIn) {
+      setSupporterCertificates([]);
+      setSupporterVaultRecords([]);
+      return () => {
+        active = false;
+      };
+    }
+
+    void vaultV1Api.fetchVaultSnapshot(roleScope).then((res) => {
+      if (!active || !res.success) return;
+      setSupporterCertificates(res.certificates);
+      setSupporterVaultRecords(res.vaultRecords);
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [isLoggedIn, roleScope]);
+
   const radarChannelItems = useMemo(
     () => getRadarChannelItems(sponsoredPublishers),
     [sponsoredPublishers]
   );
 
-  // Dynamically calculated overall purity score
   const overallPurityPercent = useMemo(() => {
-    if (!radarChannelItems || radarChannelItems.length === 0) return 100;
+    if (!radarChannelItems || radarChannelItems.length === 0) return 0;
     const total = radarChannelItems.reduce((acc, item) => acc + item.purityScore, 0);
     return Math.round(total / radarChannelItems.length);
   }, [radarChannelItems]);
 
-  // Pure Presentational Data for Sovereign Vault Layer
-  const supporterCertificates = useMemo(
-    () => getSupporterCertificates(resolvedLang),
-    [resolvedLang]
-  );
+  const refreshVaultFromServer = useCallback(async () => {
+    const res = await vaultV1Api.fetchVaultSnapshot(roleScope);
+    if (res.success) {
+      setSupporterCertificates(res.certificates);
+      setSupporterVaultRecords(res.vaultRecords);
+    }
+  }, [roleScope]);
 
-  const supporterVaultRecords = useMemo(
-    () => getSupporterVaultRecords(resolvedLang, isGhostMode),
-    [resolvedLang, isGhostMode]
-  );
-
-  const handleExportImpactReport = useCallback(() => {
+  const handleExportImpactReport = useCallback(async () => {
     const exporterIdentity = isGhostMode ? s.hkGhostIdentity : supporterName;
+    const res = await vaultV1Api.recordImpactReport(roleScope, {
+      exporterName: supporterName,
+      sponsoredCount: sponsoredPublisherIds.length,
+      engagementHours: totalEngagementHours,
+      outboundVisits: totalOutboundVisits,
+      autonomyGrowthPercent,
+      purityPercent: overallPurityPercent,
+      isGhostMode,
+    });
 
-    const timestamp = new Date().toISOString();
-    const checksumHash = `NA-SEAL-${Math.random().toString(36).substring(2, 10).toUpperCase()}-2026`;
-    const sponsoredCount = sponsoredPublisherIds.length;
+    if (!res.success || !res.sealHash) {
+      setVaultNoticeModal({
+        title: s.pvUnverifiedTitle,
+        message: res.error || s.pvUnverifiedFallback,
+        sealHash: 'VERIFICATION-REQUIRED',
+        type: 'report',
+      });
+      return;
+    }
+
+    const sealedRecord = res.record;
+    if (sealedRecord) {
+      setSupporterVaultRecords((prev) => [sealedRecord, ...prev]);
+    }
 
     const reportContent = generateImpactReportContent(
       resolvedLang === 'ar',
       isGhostMode,
-      exporterIdentity,
-      checksumHash,
-      sponsoredCount,
-      timestamp
+      res.exporterIdentity || exporterIdentity,
+      res.sealHash,
+      sponsoredPublisherIds.length,
+      res.timestamp || new Date().toISOString(),
+      {
+        engagementHours: totalEngagementHours,
+        outboundVisits: totalOutboundVisits,
+        autonomyGrowthPercent,
+        purityPercent: overallPurityPercent,
+        hmacSignature: res.hmacSignature,
+      }
     );
 
-    downloadTextFile(`noor-impact-report-${checksumHash}.txt`, reportContent);
-
+    downloadTextFile(`noor-impact-report-${res.sealHash}.txt`, reportContent);
     setVaultNoticeModal({
       title: s.hkExportImpactTitle,
-      message: formatI18nTemplate(s.hkExportImpactMsgTpl, { exporter: exporterIdentity }),
-      sealHash: checksumHash,
+      message: formatI18nTemplate(s.hkExportImpactMsgTpl, {
+        exporter: res.exporterIdentity || exporterIdentity,
+      }),
+      sealHash: res.sealHash,
       type: 'report',
     });
-  }, [resolvedLang, s, isGhostMode, supporterName, sponsoredPublisherIds.length]);
+  }, [
+    roleScope,
+    isGhostMode,
+    s,
+    supporterName,
+    sponsoredPublisherIds.length,
+    totalEngagementHours,
+    totalOutboundVisits,
+    autonomyGrowthPercent,
+    overallPurityPercent,
+    resolvedLang,
+  ]);
 
   const handleInspectChannel = useCallback(
     (id: string) => {
       const target = radarChannelItems.find((c) => c.id === id);
       if (target) {
         setInspectedChannel(target);
-      } else {
-        setInspectedChannel({
-          id,
-          name: formatI18nTemplate(s.hkFallbackChannelTpl, { id }),
-          status: 'clean',
-          purityScore: 100,
-          lastAuditDate: new Date().toISOString().split('T')[0],
-          violationsCount: 0,
-        });
       }
     },
-    [radarChannelItems, s]
+    [radarChannelItems]
   );
 
   const handlePreviewCertificate = useCallback(
@@ -122,35 +177,29 @@ export function useSupporterVault({
       const cert = supporterCertificates.find((c) => c.id === id);
       if (cert) {
         setInspectedCertificate(cert);
-      } else {
-        setInspectedCertificate({
-          id,
-          certificateNo: `NA-CERT-2026-${id.toUpperCase().slice(0, 6)}`,
-          title: formatI18nTemplate(s.hkFallbackCertTpl, { id }),
-          issueDate: new Date().toISOString().split('T')[0],
-          issuer: s.hkDefaultIssuer,
-          status: 'verified',
-          category: s.hkDefaultCertCategory,
-          hashSignature: `SHA256-${Math.random().toString(36).substring(2, 14).toUpperCase()}`,
-          watermarkSeal: `NA-CERT-2026-${Math.random().toString(36).substring(2, 8).toUpperCase()}`,
-        });
       }
     },
-    [supporterCertificates, s]
+    [supporterCertificates]
   );
 
   const handleDownloadCertificate = useCallback(
     (id: string) => {
       const cert = supporterCertificates.find((c) => c.id === id);
-      const seal = cert?.watermarkSeal || `NA-CERT-2026-${id.toUpperCase().slice(0, 6)}`;
-      const title = cert?.title || s.hkDefaultCertTitle;
-
-      const fileText = generateCertificateContent(cert, seal, title);
+      if (!cert) {
+        setVaultNoticeModal({
+          title: s.pvUnverifiedTitle,
+          message: s.pvUnverifiedFallback,
+          sealHash: 'CERT-NOT-FOUND',
+          type: 'download',
+        });
+        return;
+      }
+      const seal = cert.watermarkSeal || cert.certificateNo;
+      const fileText = generateCertificateContent(cert, seal, cert.title);
       downloadTextFile(`certificate-${id}-${seal}.txt`, fileText);
-
       setVaultNoticeModal({
         title: s.hkDownloadCertTitle,
-        message: formatI18nTemplate(s.hkDownloadCertMsgTpl, { title }),
+        message: formatI18nTemplate(s.hkDownloadCertMsgTpl, { title: cert.title }),
         sealHash: seal,
         type: 'download',
       });
@@ -158,24 +207,39 @@ export function useSupporterVault({
     [supporterCertificates, s]
   );
 
-  const handleExportVaultArchive = useCallback(() => {
-    const archiveHash = `NA-ARCHIVE-${Math.random().toString(36).substring(2, 10).toUpperCase()}-2026`;
+  const handleExportVaultArchive = useCallback(async () => {
+    const res = await vaultV1Api.recordVaultArchive(roleScope, isGhostMode);
+    if (!res.success || !res.archiveHash) {
+      setVaultNoticeModal({
+        title: s.pvUnverifiedTitle,
+        message: res.error || s.pvUnverifiedFallback,
+        sealHash: 'VERIFICATION-REQUIRED',
+        type: 'archive',
+      });
+      return;
+    }
+
+    const nextRecords = res.record ? [res.record, ...supporterVaultRecords] : supporterVaultRecords;
+    if (res.record) {
+      setSupporterVaultRecords(nextRecords);
+    }
+
     const fileText = generateVaultArchiveContent(
       supporterCertificates,
-      supporterVaultRecords,
+      nextRecords,
       isGhostMode,
-      archiveHash
+      res.archiveHash,
+      res.hmacSignature
     );
-
-    downloadTextFile(`sovereign-vault-archive-${archiveHash}.txt`, fileText);
+    downloadTextFile(`sovereign-vault-archive-${res.archiveHash}.txt`, fileText);
 
     setVaultNoticeModal({
       title: s.hkExportArchiveTitle,
       message: s.hkExportArchiveMsg,
-      sealHash: archiveHash,
+      sealHash: res.archiveHash,
       type: 'archive',
     });
-  }, [supporterCertificates, supporterVaultRecords, isGhostMode, s]);
+  }, [roleScope, isGhostMode, supporterVaultRecords, supporterCertificates, s]);
 
   return {
     inspectedChannel,
@@ -188,6 +252,7 @@ export function useSupporterVault({
     overallPurityPercent,
     supporterCertificates,
     supporterVaultRecords,
+    refreshVaultFromServer,
     handleExportImpactReport,
     handleInspectChannel,
     handlePreviewCertificate,

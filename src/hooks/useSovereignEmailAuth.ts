@@ -119,9 +119,9 @@ export function useSovereignEmailAuth({
         return t.authErrRateLimited;
       }
       if (code === 'VERIFICATION_LOCKED' || code === 'RESET_LOCKED') return t.authVerifyErrLocked;
-      if (code === 'WEAK_PASSWORD' || code === 'COMMON_PASSWORD' || code === 'PASSWORD_TOO_LONG') {
-        return t.authResetErrWeakPassword;
-      }
+      if (code === 'COMMON_PASSWORD') return t.authErrCommonPassword;
+      if (code === 'PASSWORD_TOO_LONG') return t.authErrPasswordTooLong;
+      if (code === 'WEAK_PASSWORD') return t.authResetErrWeakPassword;
       if (code === 'INVALID_EMAIL') return t.csAuthErrEmail;
       return t.csAuthErrServer;
     },
@@ -270,6 +270,10 @@ export function useSovereignEmailAuth({
     }
     if (rawPwd.length < 8) {
       setForgotError(t.authResetErrWeakPassword);
+      return;
+    }
+    if (rawPwd.length > 128) {
+      setForgotError(t.authErrPasswordTooLong);
       return;
     }
     if (rawPwd !== rawConfirm) {

@@ -37,9 +37,9 @@ export interface ChannelEditDraft {
   description: string;
   location: string;
   countryName: string;
-  continent: ContinentCode;
-  geopoliticalRegion: GeopoliticalRegionCode;
-  crisisNature: CrisisNatureType;
+  continent: ContinentCode | '';
+  geopoliticalRegion: GeopoliticalRegionCode | '';
+  crisisNature: CrisisNatureType | '';
   evidenceNotes: string;
   monetizationNeedsNote: string;
   justification: string;
@@ -64,9 +64,9 @@ export function buildDraftFromPublisher(publisher: Publisher): ChannelEditDraft 
     description: publisher.description || '',
     location: publisher.location || '',
     countryName: publisher.countryName || '',
-    continent: publisher.continent || 'ASIA',
-    geopoliticalRegion: publisher.geopoliticalRegion || 'MIDDLE_EAST_LEVANT',
-    crisisNature: publisher.crisisNature || 'WAR_CONFLICT',
+    continent: publisher.continent || '',
+    geopoliticalRegion: publisher.geopoliticalRegion || '',
+    crisisNature: publisher.crisisNature || '',
     evidenceNotes: publisher.evidenceNotes || '',
     monetizationNeedsNote: publisher.monetizationNeedsNote || '',
     justification: '',
@@ -99,9 +99,9 @@ export function classifyChannelEditDiff(
   checkSafe('description', cleaned.description, current.description);
   checkSafe('location', cleaned.location, current.location);
   checkSafe('countryName', cleaned.countryName || undefined, current.countryName || '');
-  checkSafe('continent', cleaned.continent, current.continent || 'ASIA');
-  checkSafe('geopoliticalRegion', cleaned.geopoliticalRegion, current.geopoliticalRegion || 'MIDDLE_EAST_LEVANT');
-  checkSafe('crisisNature', cleaned.crisisNature, current.crisisNature || 'WAR_CONFLICT');
+  checkSafe('continent', cleaned.continent || undefined, current.continent);
+  checkSafe('geopoliticalRegion', cleaned.geopoliticalRegion || undefined, current.geopoliticalRegion);
+  checkSafe('crisisNature', cleaned.crisisNature || undefined, current.crisisNature);
   checkSafe('evidenceNotes', cleaned.evidenceNotes || undefined, current.evidenceNotes || '');
   checkSafe('monetizationNeedsNote', cleaned.monetizationNeedsNote || undefined, current.monetizationNeedsNote || '');
 

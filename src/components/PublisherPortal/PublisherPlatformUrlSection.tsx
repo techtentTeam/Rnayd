@@ -5,7 +5,9 @@ import { PublisherFormData } from '../../hooks/usePublisherPortalLogic';
 import { GEOGRAPHIC_ZONES, PLATFORMS_REGISTRY } from '../../lib/geoData';
 import { getPlatformPlaceholder, validateUrlInline } from '../../services/publisherValidationService';
 import {
+  getLocalizedPlatformDescription,
   getLocalizedPlatformLabel,
+  getLocalizedPlatformRegionTag,
   getLocalizedPlatformZoneLabel,
   getPublisherDictionary,
   resolvePublisherLang,
@@ -18,7 +20,7 @@ interface PublisherPlatformUrlSectionProps {
   platformSelect: string;
   externalUrlInput: string;
   onUpdateField: <K extends keyof PublisherFormData>(field: K, value: PublisherFormData[K]) => void;
-  isAr: boolean;
+  isAr?: boolean;
   lang?: Language;
 }
 
@@ -51,7 +53,8 @@ export const PublisherPlatformUrlSection: React.FC<PublisherPlatformUrlSectionPr
   );
 
   const validationMsg =
-    urlValidation.message || (isAr ? urlValidation.messageAr : urlValidation.messageEn);
+    urlValidation.message ||
+    (effectiveLang === 'ar' ? urlValidation.messageAr : urlValidation.messageEn);
 
   return (
     <div id="publisher-platform-url-section" className="space-y-3">
@@ -87,7 +90,7 @@ export const PublisherPlatformUrlSection: React.FC<PublisherPlatformUrlSectionPr
                         value={plt.type}
                         className="bg-white dark:bg-slate-950 text-slate-900 dark:text-white font-normal py-1"
                       >
-                        {getLocalizedPlatformLabel(plt.type, effectiveLang)} ({plt.representativeCountries.slice(0, 3).join(', ')})
+                        {getLocalizedPlatformLabel(plt.type, effectiveLang)} ({plt.representativeCountries.slice(0, 3).map((tag) => getLocalizedPlatformRegionTag(tag, effectiveLang)).join(', ')})
                       </option>
                     ))}
                   </optgroup>
@@ -101,9 +104,7 @@ export const PublisherPlatformUrlSection: React.FC<PublisherPlatformUrlSectionPr
                 {getPlatformIcon(currentPlatformDef.type, 'w-3.5 h-3.5')}
               </div>
               <span className="line-clamp-1">
-                {effectiveLang === 'ar'
-                  ? currentPlatformDef.descriptionAr
-                  : currentPlatformDef.descriptionEn}
+                {getLocalizedPlatformDescription(currentPlatformDef.type, effectiveLang)}
               </span>
             </div>
           )}

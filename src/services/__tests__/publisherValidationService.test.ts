@@ -4,13 +4,23 @@ import {
   getPlatformPlaceholder,
   suggestLocationFromCountry,
   calculateProfileCompleteness,
+  calculateDraftReadiness,
   buildRegisteredPublisher,
   validatePublisherForm,
+  mapPublisherAuthError,
   INITIAL_PUBLISHER_FORM_DATA,
   PublisherFormData,
   sanitizeAndVerifyOutboundUrl,
 } from '../publisherValidationService';
 import { Publisher } from '../../types';
+
+const VALID_GEO = {
+  continent: 'AFRICA' as const,
+  geopoliticalRegion: 'NORTH_AFRICA_NILE' as const,
+  countryName: 'السودان',
+  crisisNature: 'FAMINE_FOOD_CRISIS' as const,
+  category: 'HUMANITARIAN_AID' as const,
+};
 
 describe('Publisher Validation & Security Services Suite', () => {
   describe('publisherUrlSecurity (Inline URL Validation & Domain Guard)', () => {
@@ -71,9 +81,10 @@ describe('Publisher Validation & Security Services Suite', () => {
     it('builds a compliant registered publisher entity', () => {
       const form: PublisherFormData = {
         ...INITIAL_PUBLISHER_FORM_DATA,
+        ...VALID_GEO,
         name: 'قناة نور الميدان',
         externalUrl: 'https://t.me/nour_field',
-        location: 'فلسطين - غزة',
+        location: 'الخرطوم - الميدان',
       };
       const pub = buildRegisteredPublisher(
         form,
@@ -104,71 +115,37 @@ describe('Publisher Validation & Security Services Suite', () => {
     });
 
     it('rejects duplicate external URLs in database', () => {
-      const form: PublisherFormData = {
-        ...INITIAL_PUBLISHER_FORM_DATA,
-        name: 'قناة مكررة',
-        externalUrl: 'https://t.me/duplicate_channel',
-        location: 'فلسطين - غزة',
-        email: 'dup@test.org',
-      };
-      const existing = [{
-        id: 'pub-1',
-        externalUrl: 'https://t.me/duplicate_channel',
-      }] as unknown as Publisher[];
-
+      const form: PublisherFormData = { ...INITIAL_PUBLISHER_FORM_DATA, ...VALID_GEO, name: 'قناة مكررة', externalUrl: 'https://t.me/duplicate_channel', location: 'الخرطوم', email: 'dup@test.org' };
+      const existing = [{ id: 'pub-1', externalUrl: 'https://t.me/duplicate_channel' }] as unknown as Publisher[];
       const res = validatePublisherForm(form, existing, true);
       expect(res.isValid).toBe(false);
       expect(res.error).toContain('هذا الرابط مسجل مسبقاً');
     });
 
     it('enforces 3-channel quota per owner', () => {
-      const form: PublisherFormData = {
-        ...INITIAL_PUBLISHER_FORM_DATA,
-        name: 'قناة رابعة',
-        externalUrl: 'https://t.me/channel_4',
-        location: 'فلسطين - غزة',
-        email: 'owner@test.org',
-        ownerIdentityId: 'owner-xyz',
-      };
+      const form: PublisherFormData = { ...INITIAL_PUBLISHER_FORM_DATA, ...VALID_GEO, name: 'قناة رابعة', externalUrl: 'https://t.me/channel_4', location: 'الخرطوم', email: 'owner@test.org', ownerIdentityId: 'owner-xyz' };
       const existing = [
         { id: '1', externalUrl: 'https://t.me/ch1', ownerIdentityId: 'owner-xyz' },
         { id: '2', externalUrl: 'https://t.me/ch2', ownerIdentityId: 'owner-xyz' },
         { id: '3', externalUrl: 'https://t.me/ch3', ownerIdentityId: 'owner-xyz' },
       ] as unknown as Publisher[];
-
       const res = validatePublisherForm(form, existing, true);
       expect(res.isValid).toBe(false);
       expect(res.error).toContain('تم تجاوز الحد الأقصى');
     });
 
     it('blocks account activation when Digital Harmony Agreement is unsigned', () => {
-      const unsignedForm: PublisherFormData = {
-        ...INITIAL_PUBLISHER_FORM_DATA,
-        name: 'قناة الشفافية',
-        externalUrl: 'https://t.me/transparency_ch',
-        location: 'فلسطين - غزة',
-        email: 'pub@transparency.org',
-        digitalHarmonyAccepted: false,
-      };
-
+      const unsignedForm: PublisherFormData = { ...INITIAL_PUBLISHER_FORM_DATA, ...VALID_GEO, name: 'قناة الشفافية', externalUrl: 'https://t.me/transparency_ch', location: 'الخرطوم', email: 'pub@transparency.org', digitalHarmonyAccepted: false };
       const resAr = validatePublisherForm(unsignedForm, [], true);
       expect(resAr.isValid).toBe(false);
       expect(resAr.error).toContain('ميثاق التناغم الرقمي');
-
       const resEn = validatePublisherForm(unsignedForm, [], false);
       expect(resEn.isValid).toBe(false);
       expect(resEn.error).toContain('Digital Harmony Agreement');
     });
 
     it('approves registration and records digital signature metadata once signed', () => {
-      const signedForm: PublisherFormData = {
-        ...INITIAL_PUBLISHER_FORM_DATA,
-        name: 'قناة التناغم الميداني',
-        externalUrl: 'https://t.me/harmony_field',
-        location: 'فلسطين - غزة',
-        email: 'harmony@field.org',
-        digitalHarmonyAccepted: true,
-      };
+      const signedForm: PublisherFormData = { ...INITIAL_PUBLISHER_FORM_DATA, ...VALID_GEO, name: 'قناة التناغم الميداني', externalUrl: 'https://t.me/harmony_field', location: 'الخرطوم', email: 'harmony@field.org', digitalHarmonyAccepted: true };
 
       const res = validatePublisherForm(signedForm, [], true);
       expect(res.isValid).toBe(true);
@@ -249,12 +226,12 @@ describe('Publisher Validation & Security Services Suite', () => {
 
     it('blocks embedded credentials and non-standard ports in validatePublisherForm and strips tracking params', () => {
       const baseForm = {
+        ...VALID_GEO,
         name: 'قناة التحقق الميداني',
-        location: 'غزة - الرمال',
-        description: 'تغطية إنسانية وميدانية موثقة لخدمة العائلات المتضررة في قطاع غزة.',
+        location: 'الخرطوم - بحري',
+        description: 'تغطية إنسانية وميدانية موثقة لخدمة العائلات المتضررة في الميدان.',
         platform: 'YouTube' as const,
         externalUrl: 'https://user:secret@youtube.com/@field_channel',
-        category: 'FIELD_REPORTING' as const,
         phone: '',
         email: 'field@example.org',
         evidenceLink: '',
@@ -336,8 +313,9 @@ describe('Publisher Validation & Security Services Suite', () => {
 
       const base = {
         ...INITIAL_PUBLISHER_FORM_DATA,
+        ...VALID_GEO,
         name: 'قناة اختبار',
-        location: 'غزة',
+        location: 'الخرطوم',
         description: 'وصف قناة ميدانية موثقة لاختبار منع التكرار وتجاوز السقف.',
         platform: 'YouTube' as const,
         digitalHarmonyAccepted: true,
@@ -395,6 +373,26 @@ describe('Publisher Validation & Security Services Suite', () => {
         expect(res.violationType).toBe('OPEN_REDIRECT_SUSPECTED');
       }
       expect(sanitizeAndVerifyOutboundUrl('https://youtube.com/@chan?menu=1', 'YouTube').isValid).toBe(true);
+    });
+
+    it('Law 99: never false-positives on @handles or paths containing shortener substrings', () => {
+      for (const safeUrl of [
+        'https://youtube.com/@artist.company',
+        'https://youtube.com/@mahmoud.is.gd',
+        'https://t.me/channel_goo.gl',
+      ]) {
+        expect(sanitizeAndVerifyOutboundUrl(safeUrl).isValid).toBe(true);
+      }
+    });
+
+    it('scores calculateDraftReadiness conservatively until description and evidence are added and distinguishes auth error codes', () => {
+      const coreOnly: PublisherFormData = { ...INITIAL_PUBLISHER_FORM_DATA, name: 'قناة الميدان', countryName: 'فلسطين', location: 'غزة - الرمال', externalUrl: 'https://t.me/field_gaza', primaryCategoryId: 'cat-media-info' };
+      expect(calculateDraftReadiness(coreOnly)).toBe(60);
+      expect(calculateDraftReadiness({ ...coreOnly, email: 'a@b.org', phone: '+970599111222' })).toBe(80);
+      expect(calculateDraftReadiness({ ...coreOnly, email: 'a@b.org', phone: '+970599111222', description: 'وصف ميداني موثق للقناة', evidenceLink: 'https://t.me/proof_1' })).toBe(100);
+      const msgs = { authErrAccountLocked: 'L', authErrRateLimited: 'R', csAuthErrInvalidCreds: 'I', csAuthErrDuplicateEmail: 'D', csAuthErrPassword: 'W', authErrCommonPassword: 'C', authErrPasswordTooLong: 'T', csAuthErrServer: 'S' };
+      expect(mapPublisherAuthError('COMMON_PASSWORD', 'REGISTER', msgs)).toBe('C');
+      expect(mapPublisherAuthError('PASSWORD_TOO_LONG', 'REGISTER', msgs)).toBe('T');
     });
   });
 });

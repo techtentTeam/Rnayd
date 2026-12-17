@@ -1,12 +1,20 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { SovereignNotification, UserRole } from '../types';
+import { Language, UserRole } from '../types';
 import { eventBus, SectorEvent } from '../services/eventBus';
 import { apiAdapter } from '../services/apiAdapter';
+import { playSovereignChime } from '../services/notificationAudioService';
+import {
+  buildFairWeightsUpdatedNotice,
+  buildPublisherVisitedNotice,
+  buildReportResolvedNotice,
+  buildReportSubmittedNotice,
+  buildVerificationAddedNotice,
+  buildVerificationDecisionNotice,
+} from '../services/notificationEventMapper';
 import {
   NotificationFilterMode,
   notificationMatchesRole,
   notificationOwnedByRole,
-  playSovereignChime,
   readBrowserSessionSnapshot,
   resolveNotificationSessionContext,
   sanitizeNotificationsList,
@@ -14,28 +22,27 @@ import {
   sortAndFilterNotifications,
 } from '../lib/notificationRoleUtils';
 import { CONTENT_SUPPORTER_PROFILE_KEY } from '../lib/supporterStorageSync';
-import { readSupporterNotifyMinStorage } from '../lib/appSettingsConfig';
+import { getNotificationEventLocale } from '../lib/i18n/bundles/bundle3a/notifEventsResolver';
 
 const STORAGE_KEY = 'noor_amani_sovereign_notifications_v1';
 const SOUND_PREF_KEY = 'noor_amani_notification_sound_enabled';
-let swRegistrationTriggered = false;
 
-const INITIAL_NOTIFICATIONS: SovereignNotification[] = [
-  { id: 'msg-supporter-101', title: 'تأكيد إسناد القنوات الميدانية', body: 'سجل إسنادك لقنوات الأمل نشط. تم احتساب فتح الروابط المحايدة ضمن مؤشر التمكين الذاتي.', timestamp: new Date().toISOString(), isRead: false, type: 'SUCCESS', targetRole: 'SUPPORTER', actionTab: 'supporter', actionLabelAr: 'سجل إسنادي', actionLabelEn: 'My Support Log' },
-  { id: 'msg-publisher-102', title: 'حوكمة فهرسة القناة الميدانية', body: 'تمت مطابقة معايير التوثيق الميداني لقناتك، وخوارزمية العدالة FairScore تمنحك أولوية الظهور العادل.', timestamp: new Date(Date.now() - 1800000).toISOString(), isRead: false, type: 'SYSTEM', targetRole: 'PUBLISHER', actionTab: 'publisher', actionLabelAr: 'بوابة الناشر', actionLabelEn: 'Publisher Portal' },
-  { id: 'msg-sponsor-103', title: 'فرصة تبني واحتضان بمسار دلال', body: 'تم إدراج مبادرة نسائية تعليمية جديدة في مسرح الكفالة بانتظار الرعاية والإسناد المباشر.', timestamp: new Date(Date.now() - 3600000).toISOString(), isRead: false, type: 'INFO', targetRole: 'SPONSOR', actionTab: 'dalal', actionLabelAr: 'مسرح الكفالة', actionLabelEn: 'Sponsorship Theatre' },
-  { id: 'msg-general-104', title: 'رادار الأزمات الإنسانية الدولية (UN Radar)', body: 'إنذار جديد من تقارير OCHA و IPC لرصد بؤر الاحتياج في غزة والسودان وتوجيه الدعم المرجعي إليها.', timestamp: new Date(Date.now() - 7200000).toISOString(), isRead: true, type: 'WARNING', targetRole: 'ALL', actionTab: 'home', actionLabelAr: 'استعراض الرادار', actionLabelEn: 'View Radar' },
-];
-
-export function useNotifications(activeRole: UserRole = 'SUPPORTER', currentTab?: string) {
+export function useNotifications(
+  activeRole: UserRole = 'SUPPORTER',
+  currentTab?: string,
+  lang: Language = 'ar'
+) {
   const [notifications, setNotifications] = useState<ScopedNotification[]>(() => {
     try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) return sanitizeNotificationsList(JSON.parse(saved));
+      if (typeof window !== 'undefined') {
+        window.localStorage?.removeItem(STORAGE_KEY);
+        const saved = window.sessionStorage?.getItem(STORAGE_KEY);
+        if (saved) return sanitizeNotificationsList(JSON.parse(saved));
+      }
     } catch (e) {
       console.warn('Failed to parse notifications from storage:', e);
     }
-    return INITIAL_NOTIFICATIONS;
+    return [];
   });
 
   const [notificationError, setNotificationError] = useState<string | null>(null);
@@ -56,17 +63,18 @@ export function useNotifications(activeRole: UserRole = 'SUPPORTER', currentTab?
     return 'default';
   });
 
-  const [fcmToken, setFcmToken] = useState<string | null>(null);
   const [hasSessionActivity, setHasSessionActivity] = useState<boolean>(false);
   const [filterMode, setFilterMode] = useState<NotificationFilterMode>('ALL');
   const [profileRevision, setProfileRevision] = useState<number>(0);
 
-  // Sync to localStorage
+  // Sync ephemeral notification ledger to sessionStorage (prevents cross-session role leakage on shared devices)
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(notifications));
+      if (typeof window !== 'undefined' && window.sessionStorage) {
+        window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(notifications));
+      }
     } catch (e) {
-      console.warn('Failed to save notifications to storage:', e);
+      console.warn('Failed to save notifications to sessionStorage:', e);
     }
   }, [notifications]);
 
@@ -152,24 +160,16 @@ export function useNotifications(activeRole: UserRole = 'SUPPORTER', currentTab?
   // Sync OS Launcher App Badge API strictly with active role/session unread count
   useEffect(() => {
     if (typeof window === 'undefined' || !('navigator' in window)) return;
-    const nav = navigator as Navigator & { setAppBadge?: (count?: number) => Promise<void>; clearAppBadge?: () => Promise<void> };
+    const nav = navigator as Navigator & {
+      setAppBadge?: (count?: number) => Promise<void>;
+      clearAppBadge?: () => Promise<void>;
+    };
     if (roleUnreadCount > 0 && nav.setAppBadge) {
       nav.setAppBadge(roleUnreadCount).catch((err) => console.error('Error in Noor Al-Amani Module:', err));
     } else if (roleUnreadCount === 0 && nav.clearAppBadge) {
       nav.clearAppBadge().catch((err) => console.error('Error in Noor Al-Amani Module:', err));
     }
   }, [roleUnreadCount]);
-
-  // Register Service Worker for PWA / FCM (Guarded Single Registration)
-  useEffect(() => {
-    if (!swRegistrationTriggered && typeof window !== 'undefined' && 'serviceWorker' in navigator) {
-      swRegistrationTriggered = true;
-      navigator.serviceWorker
-        .register('/firebase-messaging-sw.js')
-        .then((reg) => console.log('[Noor Al-Amani] Notification Service Worker registered:', reg.scope))
-        .catch((err) => console.warn('[Noor Al-Amani] SW registration note:', err));
-    }
-  }, []);
 
   // Fetch server notification ledger gracefully and merge without losing local items
   useEffect(() => {
@@ -182,7 +182,9 @@ export function useNotifications(activeRole: UserRole = 'SUPPORTER', currentTab?
         return incoming.length > 0 ? sanitizeNotificationsList([...incoming, ...prev]) : prev;
       });
     });
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [activeRole, sessionContext.activeAccountId]);
 
   const markAsRead = useCallback((id: string) => {
@@ -228,14 +230,23 @@ export function useNotifications(activeRole: UserRole = 'SUPPORTER', currentTab?
         const dupIdx = prev.findIndex(
           (n) =>
             !n.isRead &&
-            n.title === notif.title &&
+            (notif.templateKey ? n.templateKey === notif.templateKey : n.title === notif.title) &&
             n.targetRole === notif.targetRole &&
             n.actionTab === notif.actionTab &&
             Math.abs(nowMs - (Date.parse(n.timestamp) || 0)) < 5000
         );
         if (dupIdx !== -1) {
           const merged = prev.map((item, idx) =>
-            idx === dupIdx ? { ...item, body: notif.body, timestamp: nowIso, actionContext: notif.actionContext ?? item.actionContext } : item
+            idx === dupIdx
+              ? {
+                  ...item,
+                  title: notif.title,
+                  body: notif.body,
+                  templateParams: notif.templateParams ?? item.templateParams,
+                  timestamp: nowIso,
+                  actionContext: notif.actionContext ?? item.actionContext,
+                }
+              : item
           );
           return sanitizeNotificationsList(merged, nowMs);
         }
@@ -256,115 +267,71 @@ export function useNotifications(activeRole: UserRole = 'SUPPORTER', currentTab?
     [isSoundEnabled]
   );
 
-  // Sovereign Real Live Event Subscriptions
+  // Sovereign Real Live Event Subscriptions (15-Locale Clean via notificationEventMapper)
   useEffect(() => {
     const unsubPublisher = eventBus.subscribe('PUBLISHER_VISITED', (event: SectorEvent) => {
       setHasSessionActivity(true);
-      if (!readSupporterNotifyMinStorage()) {
-        return;
-      }
-      const data = (event.payload || {}) as {
-        publisherName?: string;
-        channelName?: string;
-        publisher?: { name?: string };
-      };
-      const name = data.channelName || data.publisherName || data.publisher?.name || 'قناة أمل ميدانية';
-      const isContentSupporter = activeRole === 'CONTENT_SUPPORTER';
-      addNotification({
-        title: 'احتساب إسناد مباشر للقناة',
-        body: `تم احتساب فتحك للرابط المرجعي لقناة «${name}» بنجاح في مؤشر التمكين الذاتي.`,
-        type: 'SUCCESS',
-        targetRole: isContentSupporter ? 'CONTENT_SUPPORTER' : 'SUPPORTER',
-        actionTab: isContentSupporter ? 'contentSupporter' : 'supporter',
-        recipientId: sessionContext.activeAccountId,
-        actionLabelAr: 'سجل إسنادي',
-        actionLabelEn: 'My Support Log',
-      });
+      const notice = buildPublisherVisitedNotice(event, lang, activeRole, sessionContext.activeAccountId);
+      if (notice) addNotification(notice);
     });
-
     const unsubWeights = eventBus.subscribe('FAIR_WEIGHTS_UPDATED', () => {
-      addNotification({
-        title: 'تحديث معايير خوارزمية FairScore',
-        body: 'تمت إعادة معايرة أوزان خوارزمية العدالة لضمان التوزيع العادل لفرص الظهور لكافة الناشرين.',
-        type: 'SYSTEM',
-        targetRole: 'PUBLISHER',
-        actionTab: 'publisher',
-        actionLabelAr: 'بوابة الناشر',
-        actionLabelEn: 'Publisher Portal',
-      });
+      addNotification(buildFairWeightsUpdatedNotice(lang));
     });
-
     const unsubReport = eventBus.subscribe('REPORT_SUBMITTED', (event: SectorEvent) => {
-      const data = (event.payload || {}) as { reason?: string };
-      addNotification({
-        title: 'استلام بلاغ تدقيق حوكمي',
-        body: `تم تسجيل بلاغ تدقيق برقم أمني مؤرخ (${data.reason || 'مراجعة معايير'}). النظام قيد الفحص المحايد.`,
-        type: 'WARNING',
-        targetRole: 'ADMIN',
-        actionTab: 'admin',
-        actionContext: { targetAdminTab: 'REPORTS' },
-        actionLabelAr: 'سجل الحوكمة',
-        actionLabelEn: 'Audit Log',
-      });
+      addNotification(buildReportSubmittedNotice(event, lang));
     });
-
     const unsubVerification = eventBus.subscribe('VERIFICATION_REQUEST_ADDED', (event: SectorEvent) => {
-      const data = (event.payload || {}) as { publisherName?: string; channelName?: string; category?: string };
-      const channelName = data.publisherName || data.channelName || 'قناة ميدانية جديدة';
-
-      // 1. Add Sovereign in-app Notification for Admin & Governance
-      addNotification({
-        title: 'طلب توثيق جديد في الانتظار',
-        body: `وصل طلب توثيق ومراجعة جديد للقناة «${channelName}» بانتظار الفحص والبت الحوكمي.`,
-        type: 'INFO',
-        targetRole: 'ADMIN',
-        actionTab: 'admin',
-        actionContext: { targetAdminTab: 'VERIFICATION' },
-        actionLabelAr: 'طابور التحقق',
-        actionLabelEn: 'Verification Queue',
-      });
-
-      // 2. Trigger native Web Notifications API if permission granted
-      if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
+      const mapped = buildVerificationAddedNotice(event, lang);
+      addNotification(mapped.notification);
+      if (mapped.pushAlert && typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
+        const pushAlert = mapped.pushAlert;
         try {
-          new Notification('منصة نور الأماني | طابور التحقق', {
-            body: `طلب توثيق جديد في الانتظار: «${channelName}»`,
-            icon: '/pwa-icon-192.png',
-            tag: 'verification-queue-alert',
-          });
+          if ('serviceWorker' in navigator && navigator.serviceWorker?.ready) {
+            void navigator.serviceWorker.ready
+              .then((reg) =>
+                reg.showNotification(pushAlert.title, {
+                  body: pushAlert.body,
+                  icon: '/pwa-icon-192.png',
+                  tag: pushAlert.tag,
+                })
+              )
+              .catch((err) => {
+                console.debug('[Noor Al-Amani] SW showNotification fallback omitted:', err);
+              });
+          } else {
+            new Notification(pushAlert.title, {
+              body: pushAlert.body,
+              icon: '/pwa-icon-192.png',
+              tag: pushAlert.tag,
+            });
+          }
         } catch (e) {
           console.warn('[Noor Al-Amani] Notification trigger note:', e);
         }
       }
     });
-
     const unsubDecision = eventBus.subscribe('VERIFICATION_DECISION_MADE', (event: SectorEvent) => {
-      const d = (event.payload || {}) as { decision?: string; publisherName?: string; note?: string };
-      const titleMap: Record<string, string> = { APPROVED: 'اعتماد توثيق القناة الميدانية', REJECTED: 'نتيجة مراجعة طلب التوثيق', NEEDS_INFO: 'طلب استكمال بيانات التوثيق' };
-      addNotification({
-        title: titleMap[d.decision || ''] || 'تحديث حالة التوثيق',
-        body: `القناة «${d.publisherName || 'الميدانية'}»: ${d.note || 'تم تسجيل القرار الحوكمي في طابور التحقق.'}`,
-        type: d.decision === 'APPROVED' ? 'SUCCESS' : d.decision === 'REJECTED' ? 'WARNING' : 'INFO',
-        targetRole: 'PUBLISHER', actionTab: 'publisher', actionLabelAr: 'بوابة الناشر', actionLabelEn: 'Publisher Portal',
-      });
+      addNotification(buildVerificationDecisionNotice(event, lang));
     });
-
     const unsubResolved = eventBus.subscribe('REPORT_RESOLVED', (event: SectorEvent) => {
-      const d = (event.payload || {}) as { reportId?: string };
-      addNotification({
-        title: 'إغلاق ومعالجة بلاغ حوكمي',
-        body: `تم البت في البلاغ رقم (${d.reportId || 'N/A'}) وتحديث سجل النزاهة والحوكمة.`,
-        type: 'SUCCESS', targetRole: 'AUDITOR', actionTab: 'analytics', actionLabelAr: 'مؤشرات النزاهة', actionLabelEn: 'Integrity Analytics',
-      });
+      addNotification(buildReportResolvedNotice(event, lang));
     });
 
-    return () => { unsubPublisher(); unsubWeights(); unsubReport(); unsubVerification(); unsubDecision(); unsubResolved(); };
-  }, [addNotification, activeRole, sessionContext.activeAccountId]);
+    return () => {
+      unsubPublisher();
+      unsubWeights();
+      unsubReport();
+      unsubVerification();
+      unsubDecision();
+      unsubResolved();
+    };
+  }, [addNotification, activeRole, sessionContext.activeAccountId, lang]);
 
-  // Request Notification Permission (Zero window.alert for iframe safety)
+  // Request Notification Permission cleanly using unified Workbox SW (Zero mock tokens, zero window.alert)
   const requestPermission = useCallback(async () => {
+    const copy = getNotificationEventLocale(lang);
     if (typeof window === 'undefined' || !('Notification' in window)) {
-      setNotificationError('نظام التشغيل / المتصفح الحالي لا يدعم الإشعارات المباشرة.');
+      setNotificationError(copy.unsupportedBrowserError);
       return 'denied' as NotificationPermission;
     }
 
@@ -372,26 +339,41 @@ export function useNotifications(activeRole: UserRole = 'SUPPORTER', currentTab?
       setNotificationError(null);
       const res = await Notification.requestPermission();
       setPermission(res);
-      if (res === 'granted') {
-        const mockToken = `fcm_token_noor_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
-        setFcmToken(mockToken);
-
-        if ('serviceWorker' in navigator) {
-          const reg = await navigator.serviceWorker.ready;
-          reg.showNotification('منصة نور الأماني', { body: 'تم تفعيل إشعارات الهاتف بنجاح.', icon: '/pwa-icon-192.png', tag: 'welcome-noor' });
-        }
+      if (res === 'granted' && 'serviceWorker' in navigator) {
+        const reg = await navigator.serviceWorker.ready;
+        await reg.showNotification(copy.welcomePushTitle, {
+          body: copy.welcomePushBody,
+          icon: '/pwa-icon-192.png',
+          tag: 'welcome-noor',
+        });
       }
       return res;
     } catch (err) {
       console.error('Error requesting notification permission:', err);
       return 'denied' as NotificationPermission;
     }
-  }, []);
+  }, [lang]);
 
   return {
-    notifications, roleNotifications, filteredRoleNotifications, filterMode, setFilterMode,
-    unreadCount, roleUnreadCount, hasOwnedRoleNotifications, isGuestMode: sessionContext.isGuestMode,
-    permission, fcmToken, isSoundEnabled, notificationError, requestPermission, clearNotificationError,
-    markAsRead, markAllAsRead, clearAll, clearRoleNotifications, toggleSound, addNotification,
+    notifications,
+    roleNotifications,
+    filteredRoleNotifications,
+    filterMode,
+    setFilterMode,
+    unreadCount,
+    roleUnreadCount,
+    hasOwnedRoleNotifications,
+    isGuestMode: sessionContext.isGuestMode,
+    permission,
+    isSoundEnabled,
+    notificationError,
+    requestPermission,
+    clearNotificationError,
+    markAsRead,
+    markAllAsRead,
+    clearAll,
+    clearRoleNotifications,
+    toggleSound,
+    addNotification,
   };
 }

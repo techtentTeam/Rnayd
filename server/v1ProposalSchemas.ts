@@ -5,12 +5,14 @@ import type {
   CrisisNatureType,
   FieldProofType,
   GeopoliticalRegionCode,
+  IndividualContentDomain,
   PlatformType,
   Publisher,
   PublisherEntityType,
   SafeChannelField,
   SensitiveChannelField,
   UserRole,
+  VolunteerWorkDomain,
 } from '../src/types';
 
 import {
@@ -65,6 +67,18 @@ export const FIELD_PROOF_VALUES = [
   'GEO_VIDEO', 'COORDINATOR_ENDORSEMENT', 'RELIEF_LICENSE', 'SOCIAL_PRESENCE',
 ] as const satisfies readonly FieldProofType[];
 
+export const VOLUNTEER_DOMAIN_VALUES = [
+  'FOOD_COMMUNITY_KITCHENS', 'WATER_WELLS_INFRASTRUCTURE', 'EMERGENCY_RESCUE_MEDICAL',
+  'ORPHAN_EDUCATION_CHILDREN', 'SHELTER_WARMTH_DISPLACED', 'HOUSING_COMMUNITY_RIGHTS',
+  'PSYCHOSOCIAL_COMMUNITY_CARE', 'GENERAL_HUMANITARIAN_AID',
+] as const satisfies readonly VolunteerWorkDomain[];
+
+export const CONTENT_DOMAIN_VALUES = [
+  'DAILY_VLOG_FIELD_DIARY', 'ENTERTAINMENT_COMEDY', 'EDUCATION_CULTURE', 'GAMING_INTERACTIVE',
+  'ARTS_MUSIC_DRAWING', 'TECH_DIGITAL_INNOVATION', 'COOKING_LIFESTYLE_SKILLS',
+  'SPORTS_FITNESS_HEALTH', 'INDEPENDENT_JOURNALISM_PODCAST',
+] as const satisfies readonly IndividualContentDomain[];
+
 export const safePatchSchema = z
   .object({
     description: z
@@ -102,6 +116,34 @@ export const proposalDecisionSchema = z.object({
   expectedVersion: z.union([z.number(), z.string()]).optional(),
 });
 
+export const governanceStatusUpdateSchema = z.object({
+  status: z.enum(['PENDING', 'VERIFIED', 'SUSPENDED', 'DORMANT_CHANNEL']),
+  verificationLevel: z.enum(['BASIC', 'GOLD', 'PLATINUM']).optional(),
+  lifecycleStage: z
+    .enum([
+      'REGISTRATION',
+      'VERIFICATION_PENDING',
+      'ACTIVE_SUPPORT',
+      'GROWTH',
+      'DALAL_TRANSITION',
+      'STABILIZATION',
+      'RAEDA_SUCCESS',
+      'GRADUATED',
+    ])
+    .optional(),
+  trustScore: z.number().min(0).max(100).optional(),
+  rubricScores: z
+    .object({
+      identityAuthenticity: z.number().min(0).max(25),
+      fieldPresenceProof: z.number().min(0).max(25),
+      channelIntegrity: z.number().min(0).max(25),
+      humanitarianAlignment: z.number().min(0).max(25),
+    })
+    .optional(),
+  dormantReason: z.string().max(300).nullable().optional(),
+  lastPublishDate: z.string().max(64).optional(),
+});
+
 export const registerPublisherSchema = z
   .object({
     name: z.string().transform((v) => sanitizeChannelText(v, 120)).pipe(z.string().min(2).max(120)),
@@ -110,11 +152,22 @@ export const registerPublisherSchema = z
     description: z.string().transform((v) => sanitizeChannelText(v, 1000)).pipe(z.string().min(10).max(1000)),
     location: z.string().transform((v) => sanitizeChannelText(v, 120)).pipe(z.string().min(2).max(120)),
     countryName: z.string().transform((v) => sanitizeChannelText(v, 100)).optional(),
-    continent: z.enum(CONTINENT_ENUM_VALUES).optional().default('ASIA'),
-    geopoliticalRegion: z.enum(REGION_ENUM_VALUES).optional().default('MIDDLE_EAST_LEVANT'),
-    crisisNature: z.enum(CRISIS_ENUM_VALUES).optional().default('WAR_CONFLICT'),
-    category: z.enum(CATEGORY_ENUM_VALUES).optional().default('FIELD_REPORTING'),
+    continent: z.enum(CONTINENT_ENUM_VALUES).optional(),
+    geopoliticalRegion: z.enum(REGION_ENUM_VALUES).optional(),
+    crisisNature: z.enum(CRISIS_ENUM_VALUES).optional(),
+    category: z.enum(CATEGORY_ENUM_VALUES).optional().default('HUMANITARIAN_AID'),
     entityType: z.enum(ENTITY_TYPE_VALUES).optional().default('INDIVIDUAL_CREATOR'),
+    primaryCategoryId: z.string().trim().max(80).optional(),
+    primaryCategoryPath: z.array(z.string().transform((v) => sanitizeChannelText(v, 100))).max(6).optional(),
+    secondaryCategoryIds: z.array(z.string().trim().max(80)).max(5).optional(),
+    humanitarianPrimaryCategoryId: z.string().trim().max(80).optional(),
+    humanitarianSecondaryCategoryIds: z.array(z.string().trim().max(80)).max(5).optional(),
+    humanitarianInterventionIds: z.array(z.string().trim().max(80)).max(20).optional(),
+    humanitarianBeneficiaryIds: z.array(z.string().trim().max(80)).max(20).optional(),
+    humanitarianContextIds: z.array(z.string().trim().max(80)).max(20).optional(),
+    humanitarianPhaseId: z.string().trim().max(80).optional(),
+    volunteerDomain: z.enum(VOLUNTEER_DOMAIN_VALUES).optional(),
+    contentDomain: z.enum(CONTENT_DOMAIN_VALUES).optional(),
     fieldProofType: z.enum(FIELD_PROOF_VALUES).optional().default('GEO_VIDEO'),
     contactEmail: z.string().trim().max(160).optional().default(''),
     contactPhone: z.string().transform((v) => sanitizeChannelText(v, 40)).optional().default(''),
@@ -263,6 +316,17 @@ export function createRegisteredPublisherRecord(params: {
     geopoliticalRegion: payload.geopoliticalRegion,
     crisisNature: payload.crisisNature,
     entityType: payload.entityType,
+    ...(payload.primaryCategoryId ? { primaryCategoryId: payload.primaryCategoryId } : {}),
+    ...(payload.primaryCategoryPath?.length ? { primaryCategoryPath: payload.primaryCategoryPath } : {}),
+    ...(payload.secondaryCategoryIds?.length ? { secondaryCategoryIds: payload.secondaryCategoryIds } : {}),
+    ...(payload.humanitarianPrimaryCategoryId ? { humanitarianPrimaryCategoryId: payload.humanitarianPrimaryCategoryId } : {}),
+    ...(payload.humanitarianSecondaryCategoryIds?.length ? { humanitarianSecondaryCategoryIds: payload.humanitarianSecondaryCategoryIds } : {}),
+    ...(payload.humanitarianInterventionIds?.length ? { humanitarianInterventionIds: payload.humanitarianInterventionIds } : {}),
+    ...(payload.humanitarianBeneficiaryIds?.length ? { humanitarianBeneficiaryIds: payload.humanitarianBeneficiaryIds } : {}),
+    ...(payload.humanitarianContextIds?.length ? { humanitarianContextIds: payload.humanitarianContextIds } : {}),
+    ...(payload.humanitarianPhaseId ? { humanitarianPhaseId: payload.humanitarianPhaseId } : {}),
+    ...(payload.volunteerDomain ? { volunteerDomain: payload.volunteerDomain } : {}),
+    ...(payload.contentDomain ? { contentDomain: payload.contentDomain } : {}),
     fieldProofType: payload.fieldProofType,
     contactEmail: payload.contactEmail || '',
     contactPhone: payload.contactPhone || '',
@@ -303,11 +367,11 @@ export function buildBaselinePublisherRecord(params: {
     platform: baseline?.platform || 'Telegram',
     externalUrl: safeUrl,
     description: sanitizeChannelText(baseline?.description, 1000) || 'قناة توثيق ومحتوى إنساني قيد المراجعة.',
-    location: sanitizeChannelText(baseline?.location, 120) || 'غير محدد',
+    location: sanitizeChannelText(baseline?.location, 120) || '',
     countryName: sanitizeChannelText(baseline?.countryName, 100) || undefined,
-    continent: baseline?.continent || 'ASIA',
-    geopoliticalRegion: baseline?.geopoliticalRegion || 'MIDDLE_EAST_LEVANT',
-    crisisNature: baseline?.crisisNature || 'WAR_CONFLICT',
+    continent: baseline?.continent,
+    geopoliticalRegion: baseline?.geopoliticalRegion,
+    crisisNature: baseline?.crisisNature,
     entityType: baseline?.entityType || 'INDIVIDUAL_CREATOR',
     fieldProofType: baseline?.fieldProofType || 'GEO_VIDEO',
     contactEmail: sanitizeChannelText(baseline?.contactEmail, 160),
@@ -318,7 +382,7 @@ export function buildBaselinePublisherRecord(params: {
     status: 'PENDING',
     verificationLevel: 'BASIC',
     lifecycleStage: 'VERIFICATION_PENDING',
-    category: baseline?.category || 'FIELD_REPORTING',
+    category: baseline?.category || 'HUMANITARIAN_AID',
     totalVisitsFromPlatform: 0,
     lastImpressionTime: now,
     reportsCount: 0,

@@ -1,9 +1,10 @@
-import React, { memo, useCallback, useMemo, useState } from 'react';
+import React, { memo, useCallback, useMemo } from 'react';
 import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, ChevronDown, Compass, Feather, Lock, ShieldCheck, Sparkles } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Language, RescuedStory } from '../types';
 import { isRTL, translations } from '../lib/i18n';
 import { sanitizeAndVerifyOutboundUrl } from '../lib/outboundSecurity';
+import { useHomeBlogsAccordion } from '../hooks/useHomeBlogsAccordion';
 import { RescuedLivelihoodsSection } from './RescuedLivelihoodsSection';
 import { HomeFeaturedBlogCards } from './home/HomeFeaturedBlogCards';
 import { buildHomeSectorCards, buildHomeStatCards } from './home/homeCardsConfig';
@@ -22,8 +23,6 @@ interface HomeScreenViewProps {
   onOpenStoryUrl?: (url: string) => void;
 }
 
-const HOME_BLOGS_OPEN_KEY = 'noor_home_blogs_open';
-
 export const HomeScreenViewComponent: React.FC<HomeScreenViewProps> = ({
   lang,
   onNavigateTab,
@@ -39,14 +38,7 @@ export const HomeScreenViewComponent: React.FC<HomeScreenViewProps> = ({
   const t = translations[lang];
   const rtl = isRTL(lang);
   const ArrowIcon = rtl ? ArrowLeft : ArrowRight;
-  const [isBlogsOpen, setIsBlogsOpen] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
-    try {
-      return window.sessionStorage.getItem(HOME_BLOGS_OPEN_KEY) === 'true';
-    } catch {
-      return false;
-    }
-  });
+  const { isBlogsOpen, toggleBlogsAccordion } = useHomeBlogsAccordion();
 
   const cqmLabels = useMemo(
     () => ({
@@ -58,18 +50,6 @@ export const HomeScreenViewComponent: React.FC<HomeScreenViewProps> = ({
     }),
     [t]
   );
-
-  const toggleBlogsAccordion = useCallback(() => {
-    setIsBlogsOpen((prev) => {
-      const next = !prev;
-      try {
-        window.sessionStorage.setItem(HOME_BLOGS_OPEN_KEY, String(next));
-      } catch {
-        // Ignore restricted session storage
-      }
-      return next;
-    });
-  }, []);
 
   const handleOpenBlogModalClick = useCallback((e: React.MouseEvent) => {
     e.stopPropagation();

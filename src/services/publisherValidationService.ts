@@ -1,12 +1,13 @@
-import { Language, Publisher } from '../types';
+import { ContinentCode, Language, Publisher } from '../types';
 import {
   PublisherFormData,
   FormCleanData,
 } from './publisherEntityBuilder';
 import { sanitizeAndVerifyOutboundUrl } from './publisherUrlSecurity';
-import { getPublisherDictionary } from '../lib/i18n/publisher';
+import { getPublisherDictionary, resolvePublisherLang } from '../lib/i18n/publisher';
 import { getCanonicalChannelUrl } from '../lib/outboundSecurity';
 import { canonicalizeEmail, normalizePhoneDigits } from '../lib/identityNormalization';
+import { getRegionsForContinent } from '../lib/geoData';
 
 // Re-export modular URL security tools and entity builders for 100% backward compatibility
 export * from './publisherUrlSecurity';
@@ -22,13 +23,13 @@ export const INITIAL_PUBLISHER_FORM_DATA: PublisherFormData = {
   description: '',
   platform: 'Telegram',
   externalUrl: '',
-  category: 'FIELD_REPORTING',
+  category: '',
   phone: '',
   email: '',
-  continent: 'ASIA',
-  geopoliticalRegion: 'MIDDLE_EAST_LEVANT',
-  crisisNature: 'WAR_CONFLICT',
-  countryName: 'فلسطين',
+  continent: '',
+  geopoliticalRegion: '',
+  crisisNature: '',
+  countryName: '',
   fieldProofType: 'GEO_VIDEO',
   evidenceLink: '',
   evidenceNotes: '',
@@ -54,17 +55,18 @@ export interface FormValidationResult {
 export function validatePublisherForm(
   formData: PublisherFormData,
   publishers: Publisher[],
-  isAr: boolean,
+  isAr = true,
   lang?: Language
 ): FormValidationResult {
-  const pDict = getPublisherDictionary(lang, isAr);
+  const effectiveLang = resolvePublisherLang(lang, isAr);
+  const pDict = getPublisherDictionary(effectiveLang);
   const nameClean = formData.name.trim();
   const urlClean = formData.externalUrl.trim();
   const emailClean = formData.email.trim();
   const phoneClean = formData.phone.trim();
   const descriptionClean = formData.description.trim();
-  const rawLocation = formData.location.trim() || formData.countryName?.trim() || '';
-  const locationClean = rawLocation.replace(/\s*-\s*$/, '').trim() || formData.countryName?.trim() || '';
+  const rawLocation = formData.location.trim();
+  const locationClean = rawLocation.replace(/\s*-\s*$/, '').trim();
 
   // 1. Mandatory Field Checks
   if (!nameClean || !urlClean) {
@@ -74,10 +76,38 @@ export function validatePublisherForm(
     };
   }
 
+  const hasContinent = Boolean(formData.continent);
+  const continentRegions = hasContinent
+    ? getRegionsForContinent(formData.continent as ContinentCode)
+    : [];
+  const needsRegionAndCountry = continentRegions.length > 0;
+  if (
+    !hasContinent ||
+    !formData.crisisNature ||
+    (needsRegionAndCountry && (!formData.geopoliticalRegion || !formData.countryName?.trim()))
+  ) {
+    return {
+      isValid: false,
+      error: pDict.valGeoClassificationRequired,
+    };
+  }
+
   if (!locationClean) {
     return {
       isValid: false,
       error: pDict.valLocationRequired,
+    };
+  }
+
+  const hasExplicitCategory =
+    Boolean(formData.category) ||
+    (formData.entityType === 'COLLECTIVE_VOLUNTEER_INITIATIVE'
+      ? Boolean(formData.humanitarianPrimaryCategoryId)
+      : Boolean(formData.primaryCategoryId));
+  if (!hasExplicitCategory) {
+    return {
+      isValid: false,
+      error: pDict.valCategoryRequired,
     };
   }
 
@@ -96,7 +126,7 @@ export function validatePublisherForm(
         ? pDict.valUrlHttps
         : urlCheck.violationType === 'SHORTENER_BLOCKED'
         ? pDict.valUrlShortener
-        : lang === 'ar' || (!lang && isAr)
+        : effectiveLang === 'ar'
         ? urlCheck.errorAr || `${pDict.valUrlDomainFailed} (${formData.platform}).`
         : `${pDict.valUrlDomainFailed} (${formData.platform}).`;
     return {
@@ -145,7 +175,7 @@ export function validatePublisherForm(
     if (!evCheck.isValid || !evCheck.safeUrl) {
       return {
         isValid: false,
-        error: lang === 'ar' || (!lang && isAr) ? evCheck.errorAr || pDict.valEvidenceHttps : pDict.valEvidenceHttps,
+        error: effectiveLang === 'ar' ? evCheck.errorAr || pDict.valEvidenceHttps : pDict.valEvidenceHttps,
       };
     }
     evidenceLinkClean = evCheck.safeUrl;
@@ -193,6 +223,8 @@ export function mapPublisherAuthError(
     csAuthErrInvalidCreds: string;
     csAuthErrDuplicateEmail: string;
     csAuthErrPassword: string;
+    authErrCommonPassword?: string;
+    authErrPasswordTooLong?: string;
     csAuthErrServer: string;
   }
 ): string {
@@ -204,37 +236,96 @@ export function mapPublisherAuthError(
     return errorCode === 'INVALID_CREDENTIALS' ? t.csAuthErrInvalidCreds : t.csAuthErrServer;
   }
   if (errorCode === 'ACCOUNT_ALREADY_EXISTS') return t.csAuthErrDuplicateEmail;
-  if (
-    errorCode === 'WEAK_PASSWORD' ||
-    errorCode === 'COMMON_PASSWORD' ||
-    errorCode === 'PASSWORD_TOO_LONG'
-  ) {
-    return t.csAuthErrPassword;
-  }
+  if (errorCode === 'COMMON_PASSWORD') return t.authErrCommonPassword || t.csAuthErrPassword;
+  if (errorCode === 'PASSWORD_TOO_LONG') return t.authErrPasswordTooLong || t.csAuthErrPassword;
+  if (errorCode === 'WEAK_PASSWORD') return t.csAuthErrPassword;
   return t.csAuthErrServer;
+}
+
+export function isRawMachineErrorToken(value?: string): boolean {
+  const trimmed = value?.trim() || '';
+  if (!trimmed) return true;
+  return /^HTTP_\d{3}$/.test(trimmed) || /^[A-Z][A-Z0-9_]{2,}$/.test(trimmed);
+}
+
+export function sanitizeLocalizedServerError(
+  rawError: string | undefined,
+  localizedFallback: string
+): string {
+  const trimmed = rawError?.trim();
+  if (!trimmed || isRawMachineErrorToken(trimmed)) {
+    return localizedFallback;
+  }
+  return trimmed;
 }
 
 export function mapPublisherV1RegisterError(
   errorCode: string | undefined,
   rawError: string | undefined,
-  isAr: boolean,
+  isAr = true,
   fallbackServerError: string,
   lang?: Language
 ): string {
-  const pDict = getPublisherDictionary(lang, isAr);
+  const pDict = getPublisherDictionary(resolvePublisherLang(lang, isAr));
   if (errorCode === 'CHANNEL_QUOTA_EXCEEDED') {
     return pDict.valV1QuotaReached;
   }
   if (errorCode === 'DUPLICATE_CHANNEL_URL') {
     return pDict.valV1DuplicateUrl;
   }
-  return rawError || fallbackServerError;
+  if (errorCode === 'NO_SESSION_TOKEN' || errorCode === 'NETWORK_FALLBACK') {
+    return fallbackServerError;
+  }
+  return sanitizeLocalizedServerError(rawError, fallbackServerError);
+}
+
+export function isDefaultPublisherDraft(data: Omit<PublisherFormData, 'accountPassword'>): boolean {
+  return (
+    !data.name &&
+    !data.location &&
+    !data.description &&
+    !data.externalUrl &&
+    !data.phone &&
+    !data.email &&
+    !data.evidenceLink &&
+    !data.evidenceNotes &&
+    !data.ownerIdentityId &&
+    !data.primaryCategoryId &&
+    !data.humanitarianPrimaryCategoryId &&
+    !data.digitalHarmonyAccepted &&
+    data.platform === INITIAL_PUBLISHER_FORM_DATA.platform &&
+    data.category === INITIAL_PUBLISHER_FORM_DATA.category &&
+    data.continent === INITIAL_PUBLISHER_FORM_DATA.continent &&
+    data.geopoliticalRegion === INITIAL_PUBLISHER_FORM_DATA.geopoliticalRegion &&
+    data.crisisNature === INITIAL_PUBLISHER_FORM_DATA.crisisNature &&
+    data.countryName === INITIAL_PUBLISHER_FORM_DATA.countryName &&
+    data.fieldProofType === INITIAL_PUBLISHER_FORM_DATA.fieldProofType
+  );
+}
+
+export function clearPublisherFormDraft(storageKey: string): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.sessionStorage?.removeItem(storageKey);
+  } catch {
+    // Ignore restricted session storage
+  }
+  try {
+    window.localStorage?.removeItem(storageKey);
+  } catch {
+    // Ignore restricted local storage
+  }
 }
 
 export function loadPublisherFormDraft(storageKey: string): PublisherFormData {
   if (typeof window === 'undefined') return INITIAL_PUBLISHER_FORM_DATA;
   try {
-    const raw = window.localStorage.getItem(storageKey);
+    window.localStorage?.removeItem(storageKey);
+  } catch {
+    // Purge legacy localStorage draft so PII does not survive across sessions on shared devices
+  }
+  try {
+    const raw = window.sessionStorage?.getItem(storageKey);
     if (!raw) return INITIAL_PUBLISHER_FORM_DATA;
     const saved = JSON.parse(raw) as Partial<PublisherFormData>;
     const { accountPassword: _omit, ...safeSaved } = saved;
@@ -247,9 +338,18 @@ export function loadPublisherFormDraft(storageKey: string): PublisherFormData {
 export function savePublisherFormDraft(storageKey: string, data: PublisherFormData): void {
   if (typeof window === 'undefined') return;
   try {
-    const { accountPassword: _omit, ...draftWithoutPwd } = data;
-    window.localStorage.setItem(storageKey, JSON.stringify(draftWithoutPwd));
+    window.localStorage?.removeItem(storageKey);
   } catch {
-    // Ignore restricted local storage
+    // Ensure sensitive draft PII never persists in localStorage
+  }
+  try {
+    const { accountPassword: _omit, ...draftWithoutPwd } = data;
+    if (isDefaultPublisherDraft(draftWithoutPwd)) {
+      window.sessionStorage?.removeItem(storageKey);
+      return;
+    }
+    window.sessionStorage?.setItem(storageKey, JSON.stringify(draftWithoutPwd));
+  } catch {
+    // Ignore restricted session storage
   }
 }

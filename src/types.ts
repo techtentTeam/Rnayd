@@ -14,3 +14,4 @@ export * from './types/publisher.types';
 export * from './types/sectors.types';
 export * from './types/telemetry.types';
 export * from './types/unRadar.types';
+export * from './types/supporter.types';

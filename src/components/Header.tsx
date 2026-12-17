@@ -50,7 +50,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
   const labels = useMemo(() => getLocalizedNotificationCenterLabels(lang), [lang]);
 
   const { isOnline, handleLanguageSelect, dispatchHeaderNavigation } = useHeaderDropdown();
-  const notificationsHook = useNotifications(role, currentTab);
+  const notificationsHook = useNotifications(role, currentTab, lang);
 
   const notificationState = useMemo<NotificationBellStateProps>(
     () => ({

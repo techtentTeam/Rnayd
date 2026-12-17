@@ -170,4 +170,11 @@ export const PUBLISHER_AR: PublisherPortalDictionary = {
   defaultPendingDescription: 'قناة إعلامية وتغطية ميدانية مسجلة بانتظار الاعتماد الميداني.',
   defaultVerifiedDescription: 'حساب ناشر ميداني موثق البريد.',
   defaultLocationCity: 'غزة',
+  verifiedAccountNoChannelTitle: 'حسابك موثّق بالبريد الإلكتروني — بانتظار إدراج قناتك الأولى',
+  verifiedAccountNoChannelDesc: 'أكمل بيانات قناتك أو مبادرتك الميدانية وأعد الإرسال ليتم فهرستها على الخادم دون الحاجة لإعادة تسجيل الحساب.',
+  completeFirstChannelBtn: 'إكمال تسجيل القناة الأولى',
+  geoSelectPlaceholder: '-- اختر --',
+  geoUnselectedHint: 'لم يتم التحديد بعد',
+  valGeoClassificationRequired: 'يرجى تحديد القارة والإقليم الجيوسياسي والدولة وطبيعة الأزمة بدقة.',
+  valCategoryRequired: 'يرجى اختيار التصنيف الأساسي أو المجال الذي تمثله القناة أو المبادرة.',
 };

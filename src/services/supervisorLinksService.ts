@@ -1,10 +1,10 @@
 /**
  * Noor Al-Amani Platform - Supervisor Links & Referrals Review Service Layer
  * Sovereign Directive: [NA-SOV-ARCH-2026-0808-032 / NA-DUMB-UI-CONSTRAINT-001 v1.0]
- * - Decouples network/database operations from the presentational UI
- * - Performs dual verification: Security (HTTPS/SSOT check) & Duplication check against existing verified links
+ * - Server-authoritative pending links store (/api/supervisor/links) for cross-device Admin review
  */
-import { getCanonicalChannelUrl, sanitizeAndVerifyOutboundUrl } from '../lib/outboundSecurity';
+import { sanitizeAndVerifyOutboundUrl } from '../lib/outboundSecurity';
+import { governanceAuthService } from './governanceAuthService';
 
 export interface PendingLink {
   id: string;
@@ -17,42 +17,24 @@ export interface PendingLink {
   notes?: string;
 }
 
-const STORAGE_KEY_PENDING = 'noor_pending_supporter_links';
-const STORAGE_KEY_VERIFIED = 'noor_verified_platform_links';
+function getAdminAuthHeaders(): Record<string, string> {
+  const token =
+    governanceAuthService.getAuthToken('ADMIN') ||
+    governanceAuthService.getAuthToken('AUDITOR') ||
+    governanceAuthService.getAuthToken();
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
 
-// Initial default pending links for verification queue
-const defaultPendingLinks: PendingLink[] = [
-  {
-    id: 'LNK-2026-001',
-    supporterId: 'SUP-901',
-    supporterName: 'د. خالد العمري',
-    targetUrl: 'https://youtube.com/@gaza_field_journalists',
-    createdAt: new Date().toLocaleDateString('ar-EG'),
-    isDuplicate: false,
-    securityStatus: 'SAFE',
-    notes: 'ترشيح كفالة ميدانية جديدة لقناة توثيق غزة',
-  },
-  {
-    id: 'LNK-2026-002',
-    supporterId: 'SUP-402',
-    supporterName: 'المهندس طارق منصور',
-    targetUrl: 'http://unverified-field-stream.net/live',
-    createdAt: new Date().toLocaleDateString('ar-EG'),
-    isDuplicate: true,
-    securityStatus: 'SUSPICIOUS',
-    notes: 'رابط غير مشفر (HTTP) ومسجل مسبقاً في النظام',
-  },
-  {
-    id: 'LNK-2026-003',
-    supporterId: 'SUP-708',
-    supporterName: 'د. فاطمة الزهراء',
-    targetUrl: 'https://telegram.org/gaza_truth_network',
-    createdAt: new Date().toLocaleDateString('ar-EG'),
-    isDuplicate: false,
-    securityStatus: 'SAFE',
-    notes: 'شبكة توثيق ميدانية مرشحة للتبني الكامل',
-  },
-];
+function getAnySessionHeaders(): Record<string, string> {
+  const token =
+    governanceAuthService.getAuthToken('PUBLISHER') ||
+    governanceAuthService.getAuthToken('CONTENT_SUPPORTER') ||
+    governanceAuthService.getAuthToken('SUPPORTER') ||
+    governanceAuthService.getAuthToken('CELEBRITY') ||
+    governanceAuthService.getAuthToken('ADMIN') ||
+    governanceAuthService.getAuthToken();
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
 
 export class SupervisorLinksService {
   private static instance: SupervisorLinksService;
@@ -66,94 +48,42 @@ export class SupervisorLinksService {
     return SupervisorLinksService.instance;
   }
 
-  /**
-   * Fetch pending links with automatic security verification & duplication check
-   */
   public async fetchPendingLinks(): Promise<PendingLink[]> {
+    const authHeaders = getAdminAuthHeaders();
+    if (!authHeaders.Authorization) {
+      return [];
+    }
     try {
-      let storedPendingRaw: string | null = null;
-      let storedVerifiedRaw: string | null = null;
-
-      if (typeof window !== 'undefined' && window.localStorage) {
-        storedPendingRaw = localStorage.getItem(STORAGE_KEY_PENDING);
-        storedVerifiedRaw = localStorage.getItem(STORAGE_KEY_VERIFIED);
-      }
-
-      const pendingList: PendingLink[] = storedPendingRaw
-        ? JSON.parse(storedPendingRaw)
-        : defaultPendingLinks;
-
-      const verifiedList: string[] = storedVerifiedRaw
-        ? JSON.parse(storedVerifiedRaw)
-        : ['https://youtube.com/@palestine_field_report', 'http://unverified-field-stream.net/live'];
-
-      const verifiedUrlsSet = new Set(
-        verifiedList.map((u) => getCanonicalChannelUrl(u)).filter(Boolean)
-      );
-
-      // Perform dual verification: Security (HTTPS) and Duplication Check
-      const processedLinks = pendingList.map((item) => {
-        const url = item.targetUrl || '';
-        const isSafe = sanitizeAndVerifyOutboundUrl(url).isValid;
-        const canonical = getCanonicalChannelUrl(url);
-        const isDuplicate = Boolean(canonical && verifiedUrlsSet.has(canonical));
-
-        return {
-          ...item,
-          isDuplicate,
-          securityStatus: (isSafe ? 'SAFE' : 'SUSPICIOUS') as 'SAFE' | 'SUSPICIOUS',
-        };
+      const res = await fetch('/api/supervisor/links', {
+        method: 'GET',
+        headers: authHeaders,
       });
-
-      return processedLinks;
-    } catch (error) {
-      console.error("Error in Noor Al-Amani Module:", error);
-      return defaultPendingLinks;
+      if (!res.ok) return [];
+      const data = await res.json().catch(() => ({}));
+      return Array.isArray(data.links) ? (data.links as PendingLink[]) : [];
+    } catch {
+      return [];
     }
   }
 
-  /**
-   * Approve link and register into verified platform links
-   */
   public async approveLink(link: PendingLink): Promise<boolean> {
+    const authHeaders = getAdminAuthHeaders();
+    if (!authHeaders.Authorization) return false;
     try {
-      if (typeof window !== 'undefined' && window.localStorage) {
-        const storedPendingRaw = localStorage.getItem(STORAGE_KEY_PENDING);
-        const storedVerifiedRaw = localStorage.getItem(STORAGE_KEY_VERIFIED);
-
-        const pendingList: PendingLink[] = storedPendingRaw
-          ? JSON.parse(storedPendingRaw)
-          : defaultPendingLinks;
-
-        const verifiedList: string[] = storedVerifiedRaw
-          ? JSON.parse(storedVerifiedRaw)
-          : [];
-
-        const updatedPending = pendingList.filter((l) => l.id !== link.id);
-        const seenCanonical = new Set<string>();
-        const updatedVerified: string[] = [];
-        for (const rawUrl of [...verifiedList, link.targetUrl]) {
-          const canonical = getCanonicalChannelUrl(rawUrl);
-          const key = canonical || rawUrl.trim().toLowerCase();
-          if (key && !seenCanonical.has(key)) {
-            seenCanonical.add(key);
-            updatedVerified.push(canonical || rawUrl.trim());
-          }
-        }
-
-        localStorage.setItem(STORAGE_KEY_PENDING, JSON.stringify(updatedPending));
-        localStorage.setItem(STORAGE_KEY_VERIFIED, JSON.stringify(updatedVerified));
-      }
-      return true;
-    } catch (error) {
-      console.error("Error in Noor Al-Amani Module:", error);
-      return true;
+      const res = await fetch(`/api/supervisor/links/${encodeURIComponent(link.id)}/decision`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...authHeaders,
+        },
+        body: JSON.stringify({ decision: 'APPROVE' }),
+      });
+      return res.ok;
+    } catch {
+      return false;
     }
   }
 
-  /**
-   * Submit a new supporter/channel nomination into the pending queue
-   */
   public async submitNomination(nomination: {
     supporterId: string;
     supporterName: string;
@@ -161,51 +91,53 @@ export class SupervisorLinksService {
     targetUrl: string;
     notes?: string;
   }): Promise<PendingLink> {
-    const newLink: PendingLink = {
+    const fallbackLink: PendingLink = {
       id: `LNK-${Date.now().toString().slice(-6)}`,
       supporterId: nomination.supporterId,
       supporterName: `${nomination.supporterName} (ترشيح: ${nomination.nomineeName})`,
       targetUrl: nomination.targetUrl,
-      createdAt: new Date().toLocaleDateString('ar-EG'),
+      createdAt: new Date().toISOString(),
       securityStatus: sanitizeAndVerifyOutboundUrl(nomination.targetUrl).isValid ? 'SAFE' : 'SUSPICIOUS',
       notes: nomination.notes || '',
     };
 
-    try {
-      if (typeof window !== 'undefined' && window.localStorage) {
-        const storedPendingRaw = localStorage.getItem(STORAGE_KEY_PENDING);
-        const pendingList: PendingLink[] = storedPendingRaw
-          ? JSON.parse(storedPendingRaw)
-          : [...defaultPendingLinks];
-
-        pendingList.unshift(newLink);
-        localStorage.setItem(STORAGE_KEY_PENDING, JSON.stringify(pendingList));
-      }
-    } catch (error) {
-      console.error("Error in Noor Al-Amani Module:", error);
+    const authHeaders = getAnySessionHeaders();
+    if (!authHeaders.Authorization) {
+      return fallbackLink;
     }
 
-    return newLink;
+    try {
+      const res = await fetch('/api/supervisor/links', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...authHeaders,
+        },
+        body: JSON.stringify(nomination),
+      });
+      if (!res.ok) return fallbackLink;
+      const data = await res.json().catch(() => ({}));
+      return (data.link as PendingLink) || fallbackLink;
+    } catch {
+      return fallbackLink;
+    }
   }
 
-  /**
-   * Reject link
-   */
   public async rejectLink(linkId: string): Promise<boolean> {
+    const authHeaders = getAdminAuthHeaders();
+    if (!authHeaders.Authorization) return false;
     try {
-      if (typeof window !== 'undefined' && window.localStorage) {
-        const storedPendingRaw = localStorage.getItem(STORAGE_KEY_PENDING);
-        const pendingList: PendingLink[] = storedPendingRaw
-          ? JSON.parse(storedPendingRaw)
-          : defaultPendingLinks;
-
-        const updatedPending = pendingList.filter((l) => l.id !== linkId);
-        localStorage.setItem(STORAGE_KEY_PENDING, JSON.stringify(updatedPending));
-      }
-      return true;
-    } catch (error) {
-      console.error("Error in Noor Al-Amani Module:", error);
-      return true;
+      const res = await fetch(`/api/supervisor/links/${encodeURIComponent(linkId)}/decision`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...authHeaders,
+        },
+        body: JSON.stringify({ decision: 'REJECT' }),
+      });
+      return res.ok;
+    } catch {
+      return false;
     }
   }
 }

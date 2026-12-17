@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback, useEffect } from 'react';
+import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import {
   HumanitarianCategory,
   HumanitarianInterventionType,
@@ -18,11 +18,23 @@ import { eventBus } from '../services/eventBus';
 export interface UseHumanitarianTaxonomyProps {
   initialProfile?: Partial<HumanitarianInitiativeProfile>;
   onSave?: (profile: HumanitarianInitiativeProfile) => void;
+  onSelectPrimary?: (catId: string) => void;
+  onUpdateSecondary?: (catIds: string[]) => void;
+  onUpdateInterventions?: (invIds: string[]) => void;
+  onUpdateBeneficiaries?: (benIds: string[]) => void;
+  onUpdateContexts?: (ctxIds: string[]) => void;
+  onSelectPhase?: (phaseId: string) => void;
 }
 
 export function useHumanitarianTaxonomy({
   initialProfile,
   onSave,
+  onSelectPrimary,
+  onUpdateSecondary,
+  onUpdateInterventions,
+  onUpdateBeneficiaries,
+  onUpdateContexts,
+  onSelectPhase,
 }: UseHumanitarianTaxonomyProps = {}) {
   // Free text query for NLP or search
   const [naturalStatement, setNaturalStatement] = useState<string>('');
@@ -34,22 +46,22 @@ export function useHumanitarianTaxonomy({
 
   // Multi-dimensional Sovereign State
   const [primaryCategoryId, setPrimaryCategoryId] = useState<string>(
-    initialProfile?.primaryCategoryId || 'hum-cat-02' // Default to Food & Nutrition
+    initialProfile?.primaryCategoryId ?? 'hum-cat-02'
   );
   const [secondaryCategoryIds, setSecondaryCategoryIds] = useState<string[]>(
-    initialProfile?.secondaryCategoryIds || []
+    initialProfile?.secondaryCategoryIds ?? []
   );
   const [interventionTypeIds, setInterventionTypeIds] = useState<string[]>(
-    initialProfile?.interventionTypeIds || ['int-direct-aid']
+    initialProfile?.interventionTypeIds ?? ['int-direct-aid']
   );
   const [beneficiaryGroupIds, setBeneficiaryGroupIds] = useState<string[]>(
-    initialProfile?.beneficiaryGroupIds || ['ben-children-orphans', 'ben-displaced-refugees']
+    initialProfile?.beneficiaryGroupIds ?? ['ben-children-orphans', 'ben-displaced-refugees']
   );
   const [crisisContextIds, setCrisisContextIds] = useState<string[]>(
-    initialProfile?.crisisContextIds || ['ctx-war-armed-conflict']
+    initialProfile?.crisisContextIds ?? ['ctx-war-armed-conflict']
   );
   const [operationalPhaseId, setOperationalPhaseId] = useState<string>(
-    initialProfile?.operationalPhaseId || 'phase-response'
+    initialProfile?.operationalPhaseId ?? 'phase-response'
   );
   const [orgNatureId, setOrgNatureId] = useState<string>(
     initialProfile?.orgNatureId || 'org-individual'
@@ -70,6 +82,15 @@ export function useHumanitarianTaxonomy({
     initialProfile?.summaryDescription || ''
   );
 
+  const secondaryIdsRef = useRef<string[]>(secondaryCategoryIds);
+  const interventionIdsRef = useRef<string[]>(interventionTypeIds);
+  const beneficiaryIdsRef = useRef<string[]>(beneficiaryGroupIds);
+  const contextIdsRef = useRef<string[]>(crisisContextIds);
+  secondaryIdsRef.current = secondaryCategoryIds;
+  interventionIdsRef.current = interventionTypeIds;
+  beneficiaryIdsRef.current = beneficiaryGroupIds;
+  contextIdsRef.current = crisisContextIds;
+
   // Search in categories
   const [categorySearchQuery, setCategorySearchQuery] = useState<string>('');
 
@@ -77,38 +98,14 @@ export function useHumanitarianTaxonomy({
   const [categories, setCategories] = useState<HumanitarianCategory[]>(() =>
     humanitarianTaxonomyService.getAllCategories()
   );
-  const interventions: HumanitarianInterventionType[] = useMemo(
-    () => humanitarianTaxonomyService.getAllInterventions(),
-    []
-  );
-  const beneficiaries: TargetBeneficiaryGroup[] = useMemo(
-    () => humanitarianTaxonomyService.getAllBeneficiaries(),
-    []
-  );
-  const contexts: CrisisContext[] = useMemo(
-    () => humanitarianTaxonomyService.getAllContexts(),
-    []
-  );
-  const phases: OperationalPhase[] = useMemo(
-    () => humanitarianTaxonomyService.getAllPhases(),
-    []
-  );
-  const channels: DigitalDocumentationChannel[] = useMemo(
-    () => humanitarianTaxonomyService.getAllChannels(),
-    []
-  );
-  const contentGoals: ContentGoal[] = useMemo(
-    () => humanitarianTaxonomyService.getAllContentGoals(),
-    []
-  );
-  const fundingModels: FundingModel[] = useMemo(
-    () => humanitarianTaxonomyService.getAllFundingModels(),
-    []
-  );
-  const orgStructures: OrganizationalNature[] = useMemo(
-    () => humanitarianTaxonomyService.getAllOrgStructures(),
-    []
-  );
+  const interventions = useMemo<HumanitarianInterventionType[]>(() => humanitarianTaxonomyService.getAllInterventions(), []);
+  const beneficiaries = useMemo<TargetBeneficiaryGroup[]>(() => humanitarianTaxonomyService.getAllBeneficiaries(), []);
+  const contexts = useMemo<CrisisContext[]>(() => humanitarianTaxonomyService.getAllContexts(), []);
+  const phases = useMemo<OperationalPhase[]>(() => humanitarianTaxonomyService.getAllPhases(), []);
+  const channels = useMemo<DigitalDocumentationChannel[]>(() => humanitarianTaxonomyService.getAllChannels(), []);
+  const contentGoals = useMemo<ContentGoal[]>(() => humanitarianTaxonomyService.getAllContentGoals(), []);
+  const fundingModels = useMemo<FundingModel[]>(() => humanitarianTaxonomyService.getAllFundingModels(), []);
+  const orgStructures = useMemo<OrganizationalNature[]>(() => humanitarianTaxonomyService.getAllOrgStructures(), []);
 
   // Refresh on EventBus
   useEffect(() => {
@@ -126,7 +123,8 @@ export function useHumanitarianTaxonomy({
 
   // Derived current primary category object
   const primaryCategory = useMemo(() => {
-    return categories.find((c) => c.id === primaryCategoryId) || categories[0];
+    if (!primaryCategoryId) return undefined;
+    return categories.find((c) => c.id === primaryCategoryId);
   }, [categories, primaryCategoryId]);
 
   // Derived secondary category objects
@@ -153,63 +151,106 @@ export function useHumanitarianTaxonomy({
   // Apply suggestion directly
   const applySuggestion = useCallback(
     (sug: HumanitarianClassificationSuggestion) => {
-      setPrimaryCategoryId(sug.suggestedPrimaryCategory.id);
-      setSecondaryCategoryIds(sug.suggestedSecondaryCategories.map((c) => c.id));
-      setInterventionTypeIds(sug.suggestedInterventions.map((i) => i.id));
-      setBeneficiaryGroupIds(sug.suggestedBeneficiaries.map((b) => b.id));
-      setCrisisContextIds(sug.suggestedContexts.map((c) => c.id));
-      if (sug.suggestedPhase) {
-        setOperationalPhaseId(sug.suggestedPhase.id);
+      const nextPrimary = sug.suggestedPrimaryCategory.id;
+      const nextSecondary = sug.suggestedSecondaryCategories.map((c) => c.id);
+      const nextInterventions = sug.suggestedInterventions.map((i) => i.id);
+      const nextBeneficiaries = sug.suggestedBeneficiaries.map((b) => b.id);
+      const nextContexts = sug.suggestedContexts.map((c) => c.id);
+
+      secondaryIdsRef.current = nextSecondary;
+      interventionIdsRef.current = nextInterventions;
+      beneficiaryIdsRef.current = nextBeneficiaries;
+      contextIdsRef.current = nextContexts;
+
+      setPrimaryCategoryId(nextPrimary);
+      setSecondaryCategoryIds(nextSecondary);
+      setInterventionTypeIds(nextInterventions);
+      setBeneficiaryGroupIds(nextBeneficiaries);
+      setCrisisContextIds(nextContexts);
+      if (sug.suggestedPhase) setOperationalPhaseId(sug.suggestedPhase.id);
+      if (sug.suggestedOrgNature) setOrgNatureId(sug.suggestedOrgNature.id);
+      if (sug.suggestedChannels?.length) {
+        setSelectedChannels(sug.suggestedChannels.map((p) => ({ platform: p, handleOrUrl: '' })));
       }
-      if (sug.suggestedOrgNature) {
-        setOrgNatureId(sug.suggestedOrgNature.id);
-      }
-      if (sug.suggestedChannels && sug.suggestedChannels.length > 0) {
-        setSelectedChannels(
-          sug.suggestedChannels.map((p) => ({ platform: p, handleOrUrl: '' }))
-        );
-      }
-      if (sug.suggestedContentGoals && sug.suggestedContentGoals.length > 0) {
-        setContentGoalIds(sug.suggestedContentGoals.map((g) => g.id));
-      }
-      if (sug.suggestedFundingModels && sug.suggestedFundingModels.length > 0) {
-        setFundingModelIds(sug.suggestedFundingModels.map((m) => m.id));
-      }
-      if (!summaryDescription) {
-        setSummaryDescription(sug.rawStatement);
-      }
+      if (sug.suggestedContentGoals?.length) setContentGoalIds(sug.suggestedContentGoals.map((g) => g.id));
+      if (sug.suggestedFundingModels?.length) setFundingModelIds(sug.suggestedFundingModels.map((m) => m.id));
+      if (!summaryDescription) setSummaryDescription(sug.rawStatement);
     },
     [summaryDescription]
   );
 
-  // Dimension Toggles & Helpers
-  const toggleSecondaryCategory = useCallback((catId: string) => {
-    setSecondaryCategoryIds((prev) => {
-      if (prev.includes(catId)) {
-        return prev.filter((id) => id !== catId);
+  // Dimension Toggles & Selectors
+  const selectPrimaryCategory = useCallback(
+    (catId: string) => {
+      setPrimaryCategoryId(catId);
+      onSelectPrimary?.(catId);
+      if (secondaryIdsRef.current.includes(catId)) {
+        const nextSecondary = secondaryIdsRef.current.filter((id) => id !== catId);
+        secondaryIdsRef.current = nextSecondary;
+        setSecondaryCategoryIds(nextSecondary);
+        onUpdateSecondary?.(nextSecondary);
       }
-      if (prev.length >= 4) return prev; // Limit to 4
-      return [...prev, catId];
-    });
-  }, []);
+    },
+    [onSelectPrimary, onUpdateSecondary]
+  );
 
-  const toggleIntervention = useCallback((invId: string) => {
-    setInterventionTypeIds((prev) =>
-      prev.includes(invId) ? prev.filter((id) => id !== invId) : [...prev, invId]
-    );
-  }, []);
+  const selectOperationalPhase = useCallback(
+    (phaseId: string) => {
+      setOperationalPhaseId(phaseId);
+      onSelectPhase?.(phaseId);
+    },
+    [onSelectPhase]
+  );
 
-  const toggleBeneficiary = useCallback((benId: string) => {
-    setBeneficiaryGroupIds((prev) =>
-      prev.includes(benId) ? prev.filter((id) => id !== benId) : [...prev, benId]
-    );
-  }, []);
+  const toggleSecondaryCategory = useCallback(
+    (catId: string) => {
+      const prev = secondaryIdsRef.current;
+      let next: string[];
+      if (prev.includes(catId)) {
+        next = prev.filter((id) => id !== catId);
+      } else {
+        if (prev.length >= 4) return;
+        next = [...prev, catId];
+      }
+      secondaryIdsRef.current = next;
+      setSecondaryCategoryIds(next);
+      onUpdateSecondary?.(next);
+    },
+    [onUpdateSecondary]
+  );
 
-  const toggleContext = useCallback((ctxId: string) => {
-    setCrisisContextIds((prev) =>
-      prev.includes(ctxId) ? prev.filter((id) => id !== ctxId) : [...prev, ctxId]
-    );
-  }, []);
+  const toggleIntervention = useCallback(
+    (invId: string) => {
+      const prev = interventionIdsRef.current;
+      const next = prev.includes(invId) ? prev.filter((id) => id !== invId) : [...prev, invId];
+      interventionIdsRef.current = next;
+      setInterventionTypeIds(next);
+      onUpdateInterventions?.(next);
+    },
+    [onUpdateInterventions]
+  );
+
+  const toggleBeneficiary = useCallback(
+    (benId: string) => {
+      const prev = beneficiaryIdsRef.current;
+      const next = prev.includes(benId) ? prev.filter((id) => id !== benId) : [...prev, benId];
+      beneficiaryIdsRef.current = next;
+      setBeneficiaryGroupIds(next);
+      onUpdateBeneficiaries?.(next);
+    },
+    [onUpdateBeneficiaries]
+  );
+
+  const toggleContext = useCallback(
+    (ctxId: string) => {
+      const prev = contextIdsRef.current;
+      const next = prev.includes(ctxId) ? prev.filter((id) => id !== ctxId) : [...prev, ctxId];
+      contextIdsRef.current = next;
+      setCrisisContextIds(next);
+      onUpdateContexts?.(next);
+    },
+    [onUpdateContexts]
+  );
 
   const toggleContentGoal = useCallback((goalId: string) => {
     setContentGoalIds((prev) =>
@@ -258,20 +299,10 @@ export function useHumanitarianTaxonomy({
       fundingModelIds,
     };
   }, [
-    initialProfile?.id,
-    initiativeTitle,
-    summaryDescription,
-    primaryCategoryId,
-    primaryCategory?.nameArabic,
-    secondaryCategoryIds,
-    interventionTypeIds,
-    beneficiaryGroupIds,
-    crisisContextIds,
-    operationalPhaseId,
-    orgNatureId,
-    selectedChannels,
-    contentGoalIds,
-    fundingModelIds,
+    initialProfile?.id, initiativeTitle, summaryDescription, primaryCategoryId,
+    primaryCategory?.nameArabic, secondaryCategoryIds, interventionTypeIds,
+    beneficiaryGroupIds, crisisContextIds, operationalPhaseId, orgNatureId,
+    selectedChannels, contentGoalIds, fundingModelIds,
   ]);
 
   const handleSave = useCallback(() => {
@@ -330,6 +361,8 @@ export function useHumanitarianTaxonomy({
     currentInitiativeProfile,
     runNaturalAnalysis,
     applySuggestion,
+    selectPrimaryCategory,
+    selectOperationalPhase,
     toggleSecondaryCategory,
     toggleIntervention,
     toggleBeneficiary,

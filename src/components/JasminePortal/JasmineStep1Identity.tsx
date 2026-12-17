@@ -1,6 +1,6 @@
 import React from 'react';
-import { Award, Crown, Globe, HelpCircle, Plus, ShieldAlert, Trash2, Video } from 'lucide-react';
-import type { Language } from '../../types';
+import { Award, CheckCircle2, Crown, Globe, HelpCircle, Loader2, Plus, ShieldAlert, Trash2, Video } from 'lucide-react';
+import type { JasmineOEmbedResult, Language } from '../../types';
 import {
   AVAILABLE_PUBLISHER_CHANNELS,
   AdoptedChannelSupport,
@@ -28,6 +28,8 @@ export interface JasmineStep1IdentityProps {
   videoUrl: string;
   setVideoUrl: (val: string) => void;
   videoValidation: JasmineVideoValidation;
+  oEmbedPreview?: JasmineOEmbedResult | null;
+  isCheckingOEmbed?: boolean;
   socialLinks: SocialLink[];
   setSocialLinks: (val: SocialLink[]) => void;
   adoptedChannels: AdoptedChannelSupport[];
@@ -56,6 +58,8 @@ export const JasmineStep1Identity: React.FC<JasmineStep1IdentityProps> = ({
   videoUrl,
   setVideoUrl,
   videoValidation,
+  oEmbedPreview,
+  isCheckingOEmbed = false,
   socialLinks,
   setSocialLinks,
   adoptedChannels,
@@ -171,6 +175,51 @@ export const JasmineStep1Identity: React.FC<JasmineStep1IdentityProps> = ({
                 : videoValidation.error}
             </span>
           </p>
+        )}
+
+        {videoUrl.trim() && (isCheckingOEmbed || oEmbedPreview) && (
+          <div className="mt-2 p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-stone-200 dark:border-slate-800 flex items-center gap-3 text-xs">
+            {isCheckingOEmbed ? (
+              <div className="flex items-center gap-2 text-amber-700 dark:text-amber-300">
+                <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                <span>{videoValidation.platform || 'oEmbed'}</span>
+              </div>
+            ) : oEmbedPreview?.verified ? (
+              <>
+                {oEmbedPreview.thumbnailUrl && (
+                  <img
+                    src={oEmbedPreview.thumbnailUrl}
+                    alt={oEmbedPreview.title || oEmbedPreview.provider || 'oEmbed'}
+                    className="w-16 h-10 rounded-lg object-cover border border-stone-200 dark:border-slate-700 shrink-0"
+                  />
+                )}
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400 font-bold text-[11px]">
+                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                    <span>{j.mcVerifiedBadge}</span>
+                    {oEmbedPreview.provider && <span>• {oEmbedPreview.provider}</span>}
+                  </div>
+                  {oEmbedPreview.title && (
+                    <p className="text-[11px] font-semibold text-slate-900 dark:text-slate-100 truncate">
+                      {oEmbedPreview.title}
+                    </p>
+                  )}
+                  {oEmbedPreview.authorName && (
+                    <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                      {oEmbedPreview.authorName}
+                    </p>
+                  )}
+                </div>
+              </>
+            ) : (
+              <div className="flex items-center gap-2 text-slate-600 dark:text-slate-400 text-[11px]">
+                <ShieldAlert className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
+                <span>
+                  {oEmbedPreview?.provider || videoValidation.platform || 'URL'} — {oEmbedPreview?.reason}
+                </span>
+              </div>
+            )}
+          </div>
         )}
       </div>
 

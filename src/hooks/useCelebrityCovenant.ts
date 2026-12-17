@@ -4,7 +4,9 @@ import { resolveUiLang } from '../lib/i18n/bundles/bundle3a';
 import {
   getBundle3cOps,
   getLocalizedCovenantArticles,
+  getLocalizedCovenantSpecialties,
 } from '../lib/i18n/bundles/bundle3c/opsResolvers';
+import { vaultV1Api } from '../services/vaultV1Api';
 
 export interface CelebrityCovenantData {
   sponsorName: string;
@@ -15,6 +17,7 @@ export interface CelebrityCovenantData {
   articlesAccepted: Record<string, boolean>;
   timestamp: string;
   signatureHash: string;
+  hmacSignature?: string;
 }
 
 interface UseCelebrityCovenantOptions {
@@ -31,6 +34,10 @@ export function useCelebrityCovenant({
   const effectiveLang = resolveUiLang(lang, isAr);
   const o = useMemo(() => getBundle3cOps(effectiveLang), [effectiveLang]);
   const articles = useMemo(() => getLocalizedCovenantArticles(effectiveLang), [effectiveLang]);
+  const specialtyCatalog = useMemo(
+    () => getLocalizedCovenantSpecialties(effectiveLang),
+    [effectiveLang]
+  );
 
   const [acceptedArticles, setAcceptedArticles] = useState<Record<string, boolean>>({
     'art-1': true,
@@ -45,14 +52,15 @@ export function useCelebrityCovenant({
   const [sponsorName, setSponsorName] = useState('');
   const [pseudonym, setPseudonym] = useState(() => getBundle3cOps(effectiveLang).covDefaultPseudonym);
   const [organization, setOrganization] = useState('');
-  const [selectedSpecialties, setSelectedSpecialties] = useState<string[]>([
-    'إغاثة وأزمات حادة',
-    'توثيق انتهاكات وشهادات',
-    'إطعام ومطابخ ميدانية',
+  const [selectedSpecialties, setSelectedSpecialties] = useState<string[]>(() => [
+    specialtyCatalog[0].valueKey,
+    specialtyCatalog[4].valueKey,
+    specialtyCatalog[1].valueKey,
   ]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isCompleted, setIsCompleted] = useState(false);
   const [signatureHash, setSignatureHash] = useState('');
+  const [sealError, setSealError] = useState<string | null>(null);
 
   const allArticlesAccepted = useMemo(
     () => articles.every((art) => acceptedArticles[art.id]),
@@ -73,47 +81,68 @@ export function useCelebrityCovenant({
   }, []);
 
   const handleSealCovenant = useCallback(
-    (e: React.FormEvent) => {
+    async (e: React.FormEvent) => {
       e.preventDefault();
-      if (!allArticlesAccepted) return;
+      if (!allArticlesAccepted || isSubmitting) return;
 
       setIsSubmitting(true);
-      const generatedHash = `SOV-COV-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).substring(2, 7).toUpperCase()}`;
-      setSignatureHash(generatedHash);
+      setSealError(null);
 
       const resolvedPseudonym = pseudonym || o.covDefaultPseudonym;
-      const covenantPayload: CelebrityCovenantData = {
-        sponsorName:
-          sponsorType === 'PUBLIC_CELEBRITY'
-            ? sponsorName || o.covDefaultSponsorName
-            : resolvedPseudonym,
+      const resolvedSponsorName =
+        sponsorType === 'PUBLIC_CELEBRITY'
+          ? sponsorName.trim() || o.covDefaultSponsorName
+          : resolvedPseudonym;
+
+      const sealed = await vaultV1Api.sealCelebrityCovenant({
+        sponsorName: resolvedSponsorName,
         sponsorType,
         pseudonym: sponsorType === 'PHANTOM_SOVEREIGN' ? resolvedPseudonym : undefined,
-        organization: organization || undefined,
+        organization: organization.trim() || undefined,
         specialties: selectedSpecialties,
         articlesAccepted: acceptedArticles,
-        timestamp: new Date().toISOString(),
-        signatureHash: generatedHash,
+      });
+
+      if (!sealed.success || !sealed.covenant) {
+        setIsSubmitting(false);
+        setSealError(sealed.error || 'COVENANT_SEAL_FAILED');
+        return;
+      }
+
+      const covenantPayload: CelebrityCovenantData = {
+        sponsorName: sealed.covenant.sponsorName,
+        sponsorType: sealed.covenant.sponsorType,
+        pseudonym: sealed.covenant.pseudonym,
+        organization: sealed.covenant.organization,
+        specialties: sealed.covenant.specialties,
+        articlesAccepted: sealed.covenant.articlesAccepted,
+        timestamp: sealed.covenant.timestamp,
+        signatureHash: sealed.covenant.signatureHash,
+        hmacSignature: sealed.covenant.hmacSignature,
       };
+
+      setSignatureHash(sealed.covenant.signatureHash);
 
       try {
         localStorage.setItem('noor_celebrity_covenant', JSON.stringify(covenantPayload));
         localStorage.setItem('noor_role', 'CELEBRITY');
-        localStorage.setItem('noor_supporter_ghost_mode', sponsorType === 'PHANTOM_SOVEREIGN' ? 'true' : 'false');
+        localStorage.setItem(
+          'noor_supporter_ghost_mode',
+          sponsorType === 'PHANTOM_SOVEREIGN' ? 'true' : 'false'
+        );
       } catch (err) {
-        console.error('Error saving covenant:', err);
+        console.error('Error saving covenant cache:', err);
       }
 
-      setTimeout(() => {
-        setIsSubmitting(false);
-        setIsCompleted(true);
-        if (onAcceptCovenant) {
-          onAcceptCovenant(covenantPayload);
-        }
-      }, 700);
+      setIsSubmitting(false);
+      setIsCompleted(true);
+      if (onAcceptCovenant) {
+        onAcceptCovenant(covenantPayload);
+      }
     },
     [
       allArticlesAccepted,
+      isSubmitting,
       sponsorType,
       sponsorName,
       o.covDefaultSponsorName,
@@ -144,6 +173,7 @@ export function useCelebrityCovenant({
     isSubmitting,
     isCompleted,
     signatureHash,
+    sealError,
     allArticlesAccepted,
     toggleArticle,
     handleToggleSpecialty,

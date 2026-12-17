@@ -24,7 +24,7 @@ export interface PublisherFormData {
   description: string;
   platform: PlatformType;
   externalUrl: string;
-  category: CategoryType;
+  category: CategoryType | '';
   entityType?: 'INDIVIDUAL_CREATOR' | 'COLLECTIVE_VOLUNTEER_INITIATIVE';
   primaryCategoryId?: string;
   primaryCategoryPath?: string[];
@@ -38,9 +38,9 @@ export interface PublisherFormData {
   humanitarianPhaseId?: string;
   phone: string;
   email: string;
-  continent?: ContinentCode;
-  geopoliticalRegion?: GeopoliticalRegionCode;
-  crisisNature?: CrisisNatureType;
+  continent?: ContinentCode | '';
+  geopoliticalRegion?: GeopoliticalRegionCode | '';
+  crisisNature?: CrisisNatureType | '';
   countryName?: string;
   ownerIdentityId?: string;
   accountPassword?: string;
@@ -63,26 +63,17 @@ export interface FormCleanData {
   evidenceNotes?: string;
 }
 
-/**
- * Suggests localized location based on country selection
- */
 export function suggestLocationFromCountry(countryName: string, currentLoc: string): string {
   if (!countryName) return currentLoc;
   const cleanCountry = countryName.replace(/\s*\(.*?\)/, '').trim();
-  if (!currentLoc || currentLoc.trim() === '') {
-    return `${cleanCountry} - `;
-  }
+  if (!currentLoc || currentLoc.trim() === '') return `${cleanCountry} - `;
   if (currentLoc.includes(' - ')) {
-    const parts = currentLoc.split(' - ');
-    const suffix = parts.slice(1).join(' - ').trim();
+    const suffix = currentLoc.split(' - ').slice(1).join(' - ').trim();
     return `${cleanCountry} - ${suffix}`;
   }
   return currentLoc;
 }
 
-/**
- * Computes the profile data completeness score (40% base + field contributions + evidence bonus)
- */
 export function calculateProfileCompleteness(clean: FormCleanData): number {
   let score = 40;
   if (clean.location) score += 15;
@@ -93,70 +84,82 @@ export function calculateProfileCompleteness(clean: FormCleanData): number {
   return Math.min(100, score);
 }
 
-/**
- * Maps humanitarian root category ID to VolunteerWorkDomain (SSOT Taxonomy Convergence)
- * [CMD-2026-0919-SSOT-TAXONOMY-CONVERGENCE-023]
- */
-export function deriveVolunteerDomainFromTaxonomy(
-  humanitarianPrimaryCatId?: string
-): VolunteerWorkDomain {
+export function calculateDraftReadiness(formData: PublisherFormData): number {
+  let score = 0;
+  if (formData.name?.trim().length >= 3) score += 10;
+  if (formData.countryName?.trim()) score += 10;
+  if (formData.location?.trim().length >= 3) score += 15;
+  if (formData.externalUrl?.trim().length >= 10) score += 15;
+  const hasPrimaryCategory =
+    formData.entityType === 'COLLECTIVE_VOLUNTEER_INITIATIVE'
+      ? Boolean(formData.humanitarianPrimaryCategoryId)
+      : Boolean(formData.primaryCategoryId);
+  if (hasPrimaryCategory) score += 10;
+  if (formData.email?.trim().includes('@')) score += 15;
+  if (formData.phone?.trim().length > 6) score += 5;
+  if (formData.description?.trim().length > 15) score += 10;
+  if (Boolean(formData.evidenceLink && formData.evidenceLink.trim().length >= 10)) score += 10;
+  return Math.min(100, score);
+}
+
+export function deriveVolunteerDomainFromTaxonomy(humanitarianPrimaryCatId?: string): VolunteerWorkDomain {
   switch (humanitarianPrimaryCatId) {
-    case 'hum-cat-01': // HEALTH_AND_CARE
-      return 'EMERGENCY_RESCUE_MEDICAL';
-    case 'hum-cat-02': // FOOD_NUTRITION_SECURITY
-      return 'FOOD_COMMUNITY_KITCHENS';
-    case 'hum-cat-03': // WASH_WATER_SANITATION
-      return 'WATER_WELLS_INFRASTRUCTURE';
-    case 'hum-cat-04': // SHELTER_SETTLEMENTS
-    case 'hum-cat-05': // EMERGENCY_RESPONSE
-      return 'SHELTER_WARMTH_DISPLACED';
-    case 'hum-cat-06': // CHILD_PROTECTION_EDUCATION
-    case 'hum-cat-07': // EDUCATION_EMERGENCIES
-      return 'ORPHAN_EDUCATION_CHILDREN';
-    case 'hum-cat-08': // PSYCHOSOCIAL_MENTAL_HEALTH
-      return 'PSYCHOSOCIAL_COMMUNITY_CARE';
-    case 'hum-cat-09': // PROTECTION_HUMAN_RIGHTS
-      return 'HOUSING_COMMUNITY_RIGHTS';
-    default:
-      return 'FOOD_COMMUNITY_KITCHENS';
+    case 'hum-cat-01': return 'EMERGENCY_RESCUE_MEDICAL';
+    case 'hum-cat-02': return 'FOOD_COMMUNITY_KITCHENS';
+    case 'hum-cat-03': return 'WATER_WELLS_INFRASTRUCTURE';
+    case 'hum-cat-04':
+    case 'hum-cat-05': return 'SHELTER_WARMTH_DISPLACED';
+    case 'hum-cat-06':
+    case 'hum-cat-07': return 'ORPHAN_EDUCATION_CHILDREN';
+    case 'hum-cat-08': return 'PSYCHOSOCIAL_COMMUNITY_CARE';
+    case 'hum-cat-09': return 'HOUSING_COMMUNITY_RIGHTS';
+    default: return 'FOOD_COMMUNITY_KITCHENS';
   }
 }
 
-/**
- * Maps creator primary category ID to IndividualContentDomain (SSOT Taxonomy Convergence)
- * [CMD-2026-0919-SSOT-TAXONOMY-CONVERGENCE-023]
- */
-export function deriveIndividualDomainFromTaxonomy(
-  primaryCategoryId?: string
-): IndividualContentDomain {
+export function deriveIndividualDomainFromTaxonomy(primaryCategoryId?: string): IndividualContentDomain {
   switch (primaryCategoryId) {
-    case 'cat-media-info':
-      return 'INDEPENDENT_JOURNALISM_PODCAST';
-    case 'cat-vlogs-lifestyle':
-      return 'DAILY_VLOG_FIELD_DIARY';
-    case 'cat-education-culture':
-      return 'EDUCATION_CULTURE';
-    case 'cat-entertainment-comedy':
-      return 'ENTERTAINMENT_COMEDY';
-    case 'cat-arts-creativity':
-      return 'ARTS_MUSIC_DRAWING';
-    case 'cat-tech-digital':
-      return 'TECH_DIGITAL_INNOVATION';
-    case 'cat-gaming-esports':
-      return 'GAMING_INTERACTIVE';
-    case 'cat-culinary-food':
-      return 'COOKING_LIFESTYLE_SKILLS';
-    case 'cat-sports-health':
-      return 'SPORTS_FITNESS_HEALTH';
-    default:
-      return 'DAILY_VLOG_FIELD_DIARY';
+    case 'cat-media-info': return 'INDEPENDENT_JOURNALISM_PODCAST';
+    case 'cat-vlogs-lifestyle': return 'DAILY_VLOG_FIELD_DIARY';
+    case 'cat-education-culture': return 'EDUCATION_CULTURE';
+    case 'cat-entertainment-comedy': return 'ENTERTAINMENT_COMEDY';
+    case 'cat-arts-creativity': return 'ARTS_MUSIC_DRAWING';
+    case 'cat-tech-digital': return 'TECH_DIGITAL_INNOVATION';
+    case 'cat-gaming-esports': return 'GAMING_INTERACTIVE';
+    case 'cat-culinary-food': return 'COOKING_LIFESTYLE_SKILLS';
+    case 'cat-sports-health': return 'SPORTS_FITNESS_HEALTH';
+    default: return 'DAILY_VLOG_FIELD_DIARY';
   }
 }
 
-/**
- * Builds a new Publisher entity from verified form submission
- * Sovereign factory for compliant publisher registration
- */
+export function deriveCategoryFromCreatorTaxonomy(primaryCategoryId?: string): CategoryType {
+  switch (primaryCategoryId) {
+    case 'cat-media-info': return 'FIELD_REPORTING';
+    case 'cat-education-culture': return 'YOUTH_AND_RESILIENCE';
+    case 'cat-tech-digital': return 'INNOVATION_HUB';
+    case 'cat-sports-health': return 'RELIEF_AND_MEDICAL';
+    case 'cat-culinary-food': return 'SHELTER_AND_FOOD';
+    default: return 'COMMUNITY_NEWS';
+  }
+}
+
+export function deriveCategoryFromHumanitarianTaxonomy(humanitarianPrimaryCatId?: string): CategoryType {
+  switch (humanitarianPrimaryCatId) {
+    case 'hum-cat-01':
+    case 'hum-cat-08': return 'RELIEF_AND_MEDICAL';
+    case 'hum-cat-02':
+    case 'hum-cat-03':
+    case 'hum-cat-04': return 'SHELTER_AND_FOOD';
+    case 'hum-cat-05': return 'CIVIL_DEFENSE_RESCUE';
+    case 'hum-cat-06':
+    case 'hum-cat-07': return 'YOUTH_AND_RESILIENCE';
+    case 'hum-cat-13':
+    case 'hum-cat-14': return 'ECO_INITIATIVE';
+    case 'hum-cat-15': return 'INNOVATION_HUB';
+    default: return 'HUMANITARIAN_AID';
+  }
+}
+
 export function buildRegisteredPublisher(
   formData: PublisherFormData,
   clean: FormCleanData,
@@ -168,13 +171,19 @@ export function buildRegisteredPublisher(
   const completeness = calculateProfileCompleteness(clean);
   const pDict = getPublisherDictionary(lang, isAr);
 
+  const resolvedCategory: CategoryType =
+    formData.category ||
+    (formData.entityType === 'COLLECTIVE_VOLUNTEER_INITIATIVE'
+      ? deriveCategoryFromHumanitarianTaxonomy(formData.humanitarianPrimaryCategoryId)
+      : deriveCategoryFromCreatorTaxonomy(formData.primaryCategoryId));
+
   return {
     id: `pub-${now.getTime()}`,
     name: clean.name,
-    avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=200',
+    avatar: '',
     location: clean.location,
     description: clean.description || pDict.defaultPendingDescription,
-    category: formData.category,
+    category: resolvedCategory,
     platform: formData.platform,
     externalUrl: clean.url,
     verificationLevel: 'BASIC',
@@ -186,16 +195,19 @@ export function buildRegisteredPublisher(
     joinedDate: now.toISOString().split('T')[0],
     contactPhone: clean.phone || '',
     contactEmail: clean.email || '',
-    isGazaPilot: formData.continent === 'ASIA' && formData.geopoliticalRegion === 'MIDDLE_EAST_LEVANT',
+    isGazaPilot: false,
     subscribersCount: pendingSubscribersText,
     dataCompletenessScore: completeness,
-    continent: formData.continent || 'ASIA',
-    geopoliticalRegion: formData.geopoliticalRegion || 'MIDDLE_EAST_LEVANT',
-    crisisNature: formData.crisisNature || 'WAR_CONFLICT',
-    countryName: formData.countryName || clean.location.split('-')[0].trim(),
+    continent: formData.continent || undefined,
+    geopoliticalRegion: formData.geopoliticalRegion || undefined,
+    crisisNature: formData.crisisNature || undefined,
+    countryName: formData.countryName?.trim() || undefined,
     entityType: formData.entityType || 'INDIVIDUAL_CREATOR',
-    primaryCategoryId: formData.primaryCategoryId || 'cat-media-info',
-    primaryCategoryPath: formData.primaryCategoryPath || [pDict.entityCreatorShort],
+    primaryCategoryId: formData.primaryCategoryId || undefined,
+    primaryCategoryPath:
+      formData.primaryCategoryPath && formData.primaryCategoryPath.length > 0
+        ? formData.primaryCategoryPath
+        : undefined,
     secondaryCategoryIds: formData.secondaryCategoryIds || [],
     // Ingestion of humanitarian multi-axis taxonomy fields for collective volunteer initiatives
     humanitarianPrimaryCategoryId: formData.humanitarianPrimaryCategoryId,
@@ -228,6 +240,14 @@ export function toRegisterPublisherV1Payload(
   lang?: Language
 ): RegisterPublisherV1Payload {
   const pDict = getPublisherDictionary(lang, true);
+  const entityType = formData.entityType || 'INDIVIDUAL_CREATOR';
+  const isCollective = entityType === 'COLLECTIVE_VOLUNTEER_INITIATIVE';
+  const resolvedCategory: CategoryType =
+    formData.category ||
+    (isCollective
+      ? deriveCategoryFromHumanitarianTaxonomy(formData.humanitarianPrimaryCategoryId)
+      : deriveCategoryFromCreatorTaxonomy(formData.primaryCategoryId));
+
   return {
     name: clean.name,
     platform: formData.platform,
@@ -237,12 +257,29 @@ export function toRegisterPublisherV1Payload(
         ? clean.description
         : pDict.defaultPendingDescription,
     location: clean.location,
-    countryName: formData.countryName,
-    continent: formData.continent || 'ASIA',
-    geopoliticalRegion: formData.geopoliticalRegion || 'MIDDLE_EAST_LEVANT',
-    crisisNature: formData.crisisNature || 'WAR_CONFLICT',
-    category: formData.category,
-    entityType: formData.entityType || 'INDIVIDUAL_CREATOR',
+    countryName: formData.countryName?.trim() || undefined,
+    continent: formData.continent || undefined,
+    geopoliticalRegion: formData.geopoliticalRegion || undefined,
+    crisisNature: formData.crisisNature || undefined,
+    category: resolvedCategory,
+    entityType,
+    primaryCategoryId: formData.primaryCategoryId || undefined,
+    primaryCategoryPath: formData.primaryCategoryPath?.length ? formData.primaryCategoryPath : undefined,
+    secondaryCategoryIds: formData.secondaryCategoryIds?.length ? formData.secondaryCategoryIds : undefined,
+    humanitarianPrimaryCategoryId: formData.humanitarianPrimaryCategoryId || undefined,
+    humanitarianSecondaryCategoryIds: formData.humanitarianSecondaryCategoryIds?.length
+      ? formData.humanitarianSecondaryCategoryIds
+      : undefined,
+    humanitarianInterventionIds: formData.humanitarianInterventionIds?.length
+      ? formData.humanitarianInterventionIds
+      : undefined,
+    humanitarianBeneficiaryIds: formData.humanitarianBeneficiaryIds?.length
+      ? formData.humanitarianBeneficiaryIds
+      : undefined,
+    humanitarianContextIds: formData.humanitarianContextIds?.length ? formData.humanitarianContextIds : undefined,
+    humanitarianPhaseId: formData.humanitarianPhaseId || undefined,
+    volunteerDomain: isCollective ? deriveVolunteerDomainFromTaxonomy(formData.humanitarianPrimaryCategoryId) : undefined,
+    contentDomain: !isCollective ? deriveIndividualDomainFromTaxonomy(formData.primaryCategoryId) : undefined,
     fieldProofType: clean.fieldProofType || formData.fieldProofType || 'GEO_VIDEO',
     contactEmail: clean.email || undefined,
     contactPhone: clean.phone || undefined,
@@ -272,7 +309,8 @@ export function buildPublisherSubmissionBundle(
   pendingSubscribersText: string,
   calculateTrust: (pub: Publisher) => number,
   calculateScore: (pub: Publisher) => number,
-  lang?: Language
+  lang?: Language,
+  accountEmailVerified = false
 ): PendingPublisherSubmission {
   const tempPub = buildRegisteredPublisher(formData, clean, isAr, pendingSubscribersText, lang);
   const newPub: Publisher = {
@@ -285,8 +323,8 @@ export function buildPublisherSubmissionBundle(
     id: `vq-${newPub.id}`,
     publisherId: newPub.id,
     publisherName: newPub.name,
-    phoneVerified: Boolean(clean.phone && clean.phone.trim().length > 6),
-    emailVerified: Boolean(cleanEmail && cleanEmail.includes('@')),
+    phoneVerified: false,
+    emailVerified: Boolean(cleanEmail && cleanEmail.includes('@') && accountEmailVerified),
     channelUrlValid: Boolean(clean.url && clean.url.startsWith('https://')),
     dataCompletenessScore: newPub.dataCompletenessScore || 75,
     reviewStatus: 'PENDING',

@@ -6,69 +6,14 @@ import {
   SovereignVaultRecord,
 } from '../../types';
 import {
-  getLocalizedInitialSupporterProfile,
-  getLocalizedSupporterCertificates,
-  getLocalizedSupporterVaultRecords,
-} from '../../lib/i18n/bundles/bundle3b';
+  SupporterProfileData,
+  SUPPORTER_TRACKED_DISK_FIELDS,
+  buildSupporterDiskPatch,
+} from '../../types/supporter.types';
+import { getLocalizedInitialSupporterProfile } from '../../lib/i18n/bundles/bundle3b';
 
-export interface SupporterProfileData {
-  id: string;
-  name: string;
-  email: string;
-  titleRole: string;
-  avatar: string;
-  verifiedTier: string;
-  videoUrl: string;
-  statement: string;
-  referenceLink: string;
-  sponsoredPublisherIds: string[];
-  // Order 062 & Order 008: Regional, Creator & Classifier Schema
-  mainRegion: string;
-  targetTerritory: string;
-  country?: string;
-  supporterCategory?: string;
-  publicChannelName: string;
-  platform: string;
-  contentCategory: string;
-  introVideoUrl: string;
-}
-
-export const SUPPORTER_TRACKED_DISK_FIELDS: ReadonlyArray<keyof SupporterProfileData> = [
-  'name',
-  'email',
-  'titleRole',
-  'avatar',
-  'publicChannelName',
-  'platform',
-  'contentCategory',
-  'introVideoUrl',
-  'videoUrl',
-  'mainRegion',
-  'targetTerritory',
-  'statement',
-  'country',
-  'supporterCategory',
-];
-
-export function buildSupporterDiskPatch(profile: SupporterProfileData) {
-  return {
-    name: profile.name,
-    email: profile.email,
-    titleRole: profile.titleRole,
-    avatar: profile.avatar,
-    publicChannelName: profile.publicChannelName,
-    platform: profile.platform,
-    contentCategory: profile.contentCategory,
-    introVideoUrl: profile.introVideoUrl,
-    videoUrl: profile.videoUrl,
-    mainRegion: profile.mainRegion,
-    targetTerritory: profile.targetTerritory,
-    statement: profile.statement,
-    country: profile.country,
-    supporterCategory: profile.supporterCategory,
-    sponsoredPublisherIds: profile.sponsoredPublisherIds,
-  };
-}
+export type { SupporterProfileData };
+export { SUPPORTER_TRACKED_DISK_FIELDS, buildSupporterDiskPatch };
 
 export const getInitialSupporterProfile = (
   langOrIsAr: Language | boolean = 'ar'
@@ -76,41 +21,24 @@ export const getInitialSupporterProfile = (
 
 export const getRadarChannelItems = (sponsoredPublishers: Publisher[]): IntegrityChannelItem[] => {
   if (sponsoredPublishers.length === 0) {
-    return [
-      {
-        id: 'pub-demo-01',
-        name: 'قناة بصمات حرفية ومصنوعات خان يونس',
-        status: 'clean',
-        purityScore: 100,
-        lastAuditDate: '2026-08-04',
-        violationsCount: 0,
-      },
-      {
-        id: 'pub-demo-02',
-        name: 'قناة تمكين أسر الشمال الحرفية',
-        status: 'shielded',
-        purityScore: 98,
-        lastAuditDate: '2026-08-03',
-        violationsCount: 0,
-      },
-    ];
+    return [];
   }
 
   return sponsoredPublishers.map((p, idx) => ({
     id: p.id,
     name: p.name,
-    status: idx % 3 === 0 ? 'clean' : idx % 3 === 1 ? 'shielded' : 'review',
+    status: p.reportsCount > 0 ? 'review' : idx % 2 === 0 ? 'clean' : 'shielded',
     purityScore: p.trustScore || 98,
-    lastAuditDate: p.lastPublishDate || p.joinedDate || '2026-08-04',
-    violationsCount: 0,
+    lastAuditDate: p.lastPublishDate || p.joinedDate || new Date().toISOString().split('T')[0],
+    violationsCount: p.reportsCount || 0,
   }));
 };
 
 export const getSupporterCertificates = (
-  langOrIsAr: Language | boolean = 'ar'
-): SovereignCertificate[] => getLocalizedSupporterCertificates(langOrIsAr);
+  _langOrIsAr: Language | boolean = 'ar'
+): SovereignCertificate[] => [];
 
 export const getSupporterVaultRecords = (
-  langOrIsAr: Language | boolean,
-  isGhostMode: boolean
-): SovereignVaultRecord[] => getLocalizedSupporterVaultRecords(langOrIsAr, isGhostMode);
+  _langOrIsAr: Language | boolean,
+  _isGhostMode: boolean
+): SovereignVaultRecord[] => [];

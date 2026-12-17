@@ -35,6 +35,7 @@ export const SovereignCelebrityCovenant: React.FC<SovereignCelebrityCovenantProp
     isSubmitting,
     isCompleted,
     signatureHash,
+    sealError,
     allArticlesAccepted,
     toggleArticle,
     handleToggleSpecialty,
@@ -70,6 +71,7 @@ export const SovereignCelebrityCovenant: React.FC<SovereignCelebrityCovenantProp
         onToggleSpecialty={handleToggleSpecialty}
         allArticlesAccepted={allArticlesAccepted}
         isSubmitting={isSubmitting}
+        sealError={sealError}
         onSubmit={handleSealCovenant}
       />
 

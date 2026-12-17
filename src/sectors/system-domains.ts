@@ -366,7 +366,7 @@ export const SYSTEM_DOMAINS_CATALOG: Record<string, SystemDomainTrackBoundary> =
         'src/components/header/HeaderControlsToolbar.tsx',
       ],
       customHooks: [
-        'src/hooks/useAIAssistant.ts (Chat History, Streaming Handler, and Question Suggestions)',
+        'src/hooks/useAppState.ts (AI Drawer Open State & Initial Prompt State)',
       ],
       eventDelegations: [
         'onSendQuery (Send Prompt to Sovereign AI Governance Pipeline)',
@@ -375,9 +375,10 @@ export const SYSTEM_DOMAINS_CATALOG: Record<string, SystemDomainTrackBoundary> =
     },
     backendTrack: {
       endpoints: [
-        'POST /api/ai-assistant (Proxy to Google Gemini API with Ethical Guardrails)',
+        'POST /api/ai-assistant (Proxy to Google Gemini API gemini-4-hydrogen with Ethical Guardrails)',
       ],
       servicesAndEngines: [
+        'server/aiAssistantRoutes.ts (Validated Gemini API Route & 15-Language Normalization)',
         'server/aiGovernance.ts (Pre-Prompt & Post-Response Ethical Sanitizer)',
         'src/services/apiAdapter.ts (AI Assistant Client-Side Invoker Bridge)',
         'src/data/assistantKnowledge.ts (Curated Sovereign Grounding Knowledge Base)',
@@ -421,9 +422,10 @@ export const SYSTEM_DOMAINS_CATALOG: Record<string, SystemDomainTrackBoundary> =
     },
     backendTrack: {
       endpoints: [
-        'Internal UN Crisis Feed Normalization Protocol',
+        'GET /api/v1/un-radar (ReliefWeb v2 Live Intelligence Proxy with Verified Snapshot Fallback)',
       ],
       servicesAndEngines: [
+        'server/unRadarRoutes.ts (SSRF-Safe ReliefWeb Feed Fetcher & TTL Cache)',
         'src/services/unCrisisIntelligenceService.ts (Crisis Severity Matrix & IPC Level Indexer)',
       ],
       rateLimitingRules: [

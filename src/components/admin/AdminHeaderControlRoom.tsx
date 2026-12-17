@@ -2,6 +2,7 @@ import React from 'react';
 import { AlertTriangle, BookOpen, Compass, Cpu, FileEdit, FileText, HeartHandshake, LogOut, ShieldAlert, ShieldCheck, SlidersHorizontal, Trash2, UserCheck, Wifi } from 'lucide-react';
 
 import { AuditLog, VerificationQueueItem, ReportItem } from '../../types';
+import type { RuntimeSecurityPosture } from '../../services/apiAdapter';
 import { HelpTooltip } from '../common/HelpTooltip';
 
 interface AdminHeaderControlRoomProps {
@@ -9,7 +10,8 @@ interface AdminHeaderControlRoomProps {
   verificationQueue: VerificationQueueItem[];
   pendingChannelProposalsCount?: number;
   reports: ReportItem[];
-  isEncryptionActive: boolean;
+  securityPosture: RuntimeSecurityPosture;
+  isCheckingSecurityPosture?: boolean;
   activeSubTab: string;
   setActiveSubTab: (
     tab:
@@ -25,7 +27,7 @@ interface AdminHeaderControlRoomProps {
       | 'TAXONOMY'
       | 'HUMANITARIAN_TAXONOMY'
   ) => void;
-  onToggleEncryption: () => void;
+  onRefreshSecurityPosture: () => void;
   onLogout: () => void;
 }
 
@@ -34,10 +36,11 @@ export const AdminHeaderControlRoom: React.FC<AdminHeaderControlRoomProps> = Rea
   verificationQueue,
   pendingChannelProposalsCount = 0,
   reports,
-  isEncryptionActive,
+  securityPosture,
+  isCheckingSecurityPosture = false,
   activeSubTab,
   setActiveSubTab,
-  onToggleEncryption,
+  onRefreshSecurityPosture,
   onLogout,
 }) => {
   const pendingReportsCount = reports.filter(
@@ -75,41 +78,44 @@ export const AdminHeaderControlRoom: React.FC<AdminHeaderControlRoomProps> = Rea
 
         {/* Essential Operation Action Controls */}
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5 sm:gap-3 pt-0.5">
-          {/* 1. Encryption Button & Status */}
+          {/* 1. Honest Transport & Session Security Posture Card */}
           <div className="bg-[#FAF8F4] dark:bg-slate-950/90 p-3 rounded-xl border border-stone-200 dark:border-slate-800 space-y-2 flex flex-col justify-between">
             <div className="flex items-center justify-between text-xs gap-2">
               <span className="text-slate-700 dark:text-slate-400 font-bold flex items-center gap-1.5">
                 <Wifi className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                <span>بروتوكول تشفير الاتصالات</span>
+                <span>أمن النقل والجلسات</span>
               </span>
               <span
                 className={`px-2 py-0.5 rounded-full text-[10px] font-black shrink-0 ${
-                  isEncryptionActive
+                  securityPosture.httpsActive
                     ? 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-400 border border-emerald-300 dark:border-emerald-500/40'
                     : 'bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-500/40'
                 }`}
               >
-                {isEncryptionActive ? 'مشفّر سيادياً' : 'تشفير قياسي'}
+                {securityPosture.httpsActive ? 'HTTPS / TLS' : 'HTTP محلي'}
               </span>
             </div>
 
             <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-snug">
-              {isEncryptionActive
-                ? 'ربط مشفّر بالكامل بتشفير TLS 1.3 ومحمّي ببروتوكولات Quantum Shield.'
-                : 'تشفير شبكة افتراضي. اضغط لتفعيل الحماية المتقدمة.'}
+              {securityPosture.reachable
+                ? `النقل: ${securityPosture.protocol} · توقيع HMAC: ${
+                    securityPosture.sessionSigningConfigured ? 'مكوّن' : 'مؤقت'
+                  } · MFA: ${securityPosture.mfaRequiredForGovernance ? 'إلزامي' : 'اختياري'}`
+                : `النقل الحالي: ${securityPosture.protocol}. اضغط لفحص حالة الخادم الحقيقية.`}
             </p>
 
             <button
               type="button"
-              onClick={onToggleEncryption}
+              disabled={isCheckingSecurityPosture}
+              onClick={onRefreshSecurityPosture}
               className={`w-full py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition cursor-pointer ${
-                isEncryptionActive
+                securityPosture.httpsActive
                   ? 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-500/40 hover:bg-emerald-200 dark:hover:bg-emerald-500/30'
-                  : 'bg-rose-100 dark:bg-rose-500/20 text-rose-800 dark:text-rose-300 border border-rose-300 dark:border-rose-500/40 hover:bg-rose-200 dark:hover:bg-rose-500/30'
-              }`}
+                  : 'bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-500/40 hover:bg-amber-200 dark:hover:bg-amber-500/30'
+              } disabled:opacity-60`}
             >
               <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
-              <span>{isEncryptionActive ? 'تشفير الاتصالات والربط (نشط)' : 'تفعيل تشفير الاتصالات المتقدم'}</span>
+              <span>{isCheckingSecurityPosture ? 'جارٍ فحص الخادم...' : 'فحص وضع الأمان الفعلي'}</span>
             </button>
           </div>
 
@@ -241,7 +247,7 @@ export const AdminHeaderControlRoom: React.FC<AdminHeaderControlRoomProps> = Rea
           }`}
         >
           <Wifi className={`w-4 h-4 ${activeSubTab === 'ENCRYPTION' ? 'text-white' : 'text-slate-950'}`} />
-          <span>تشفير الاتصالات والربط</span>
+          <span>أمن النقل والجلسات</span>
         </button>
 
         <button

@@ -177,7 +177,7 @@ export function useContentSupporterAuth({
           {
             subjectId: profile.id,
             mode: 'quick_edit',
-            lang: lang === 'en' ? 'en' : 'ar',
+            lang,
           }
         );
       }

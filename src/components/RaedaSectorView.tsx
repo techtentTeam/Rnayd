@@ -2,6 +2,11 @@ import React, { useState, useCallback, useMemo } from 'react';
 import { Award } from 'lucide-react';
 import { RaedaSuccessArchive, Language, Publisher, CategoryType } from '../types';
 import { sectorInterconnector } from '../services/sectorInterconnector';
+import {
+  buildPublishersLookup,
+  dispatchSectorOutboundLink,
+  mapRaedaArchiveToPublisher,
+} from '../services/sectorPublisherMapper';
 import { translations, isRTL } from '../lib/i18n';
 import { getBundle3cCore } from '../lib/i18n/bundles/bundle3c/coreResolvers';
 import { OutboundNoticeModal } from './common/OutboundNoticeModal';
@@ -12,6 +17,7 @@ import { normalizeChannelId } from '../lib/supporterStorageSync';
 interface RaedaSectorViewProps {
   setCurrentTab?: (tab: string, context?: Record<string, unknown>) => void;
   archiveList: RaedaSuccessArchive[];
+  publishers?: Publisher[];
   lang: Language;
   onOpenPublisherLink?: (publisher: Publisher) => void;
   supportedChannelIds?: string[];
@@ -20,6 +26,7 @@ interface RaedaSectorViewProps {
 
 export const RaedaSectorView: React.FC<RaedaSectorViewProps> = ({
   archiveList,
+  publishers,
   lang,
   setCurrentTab,
   onOpenPublisherLink,
@@ -46,30 +53,66 @@ export const RaedaSectorView: React.FC<RaedaSectorViewProps> = ({
     [t]
   );
 
-  const handleVisitClick = useCallback((item: RaedaSuccessArchive) => {
-    const pub: Publisher = {
-      id: item.publisherId || item.id,
-      name: item.publisherName,
-      platform: item.platform || 'YouTube',
-      externalUrl: item.externalUrl,
-      category: c.rdSuccessCategory as unknown as CategoryType,
-      subscribersCount: String(item.totalOutboundVisitsAchieved),
-      avatar: item.avatar,
-      location: item.location || c.rdDefaultLocation,
-      description: item.successStorySummary,
-      verificationLevel: 'PLATINUM',
-      status: 'VERIFIED',
-      lifecycleStage: 'STABILIZATION',
-      totalVisitsFromPlatform: item.totalOutboundVisitsAchieved,
-      lastImpressionTime: new Date().toISOString(),
-      reportsCount: 0,
-      joinedDate: '2026-01-01',
-      contactPhone: '',
-      contactEmail: '',
-      isGazaPilot: true,
-    };
-    setActiveOutboundPublisher(pub);
-  }, [c.rdSuccessCategory, c.rdDefaultLocation]);
+  const mappedItems = useMemo(() => {
+    const lookup = buildPublishersLookup(publishers);
+    return archiveList.map((item) => {
+      const linkedPublisher =
+        lookup.get(item.publisherId || item.id) ||
+        lookup.get(normalizeChannelId(item.publisherId || item.id));
+      return mapRaedaArchiveToPublisher(item, {
+        defaultCategory: c.rdSuccessCategory as unknown as CategoryType,
+        defaultLocation: c.rdDefaultLocation,
+        linkedPublisher,
+      });
+    });
+  }, [archiveList, publishers, c.rdSuccessCategory, c.rdDefaultLocation]);
+
+  const itemByCardId = useMemo(() => {
+    const map = new Map<string, (typeof mappedItems)[number]>();
+    for (const item of mappedItems) {
+      map.set(item.cardPublisher.id, item);
+    }
+    return map;
+  }, [mappedItems]);
+
+  const inspectHandlersById = useMemo(() => {
+    const map = new Map<string, () => void>();
+    if (!setCurrentTab) return map;
+    for (const mapped of mappedItems) {
+      const item = mapped.source;
+      map.set(item.id, () => {
+        sectorInterconnector.navigateCrossSector(
+          {
+            sourceSector: 'raeda',
+            targetTab: 'core',
+            contextData: {
+              targetPublisherId: item.publisherId || item.id,
+              focusPublisher: item.publisherName,
+            },
+          },
+          setCurrentTab
+        );
+      });
+    }
+    return map;
+  }, [mappedItems, setCurrentTab]);
+
+  const handleOpenCardPublisher = useCallback(
+    (cardPublisher: Publisher) => {
+      const mapped = itemByCardId.get(cardPublisher.id);
+      setActiveOutboundPublisher(mapped ? mapped.outboundPublisher : cardPublisher);
+    },
+    [itemByCardId]
+  );
+
+  const handleToggleCardSupport = useCallback(
+    (cardId: string) => {
+      if (!onToggleSupport) return;
+      const mapped = itemByCardId.get(cardId);
+      onToggleSupport(mapped ? mapped.canonicalId : normalizeChannelId(cardId));
+    },
+    [itemByCardId, onToggleSupport]
+  );
 
   const handleCloseOutboundModal = useCallback(() => {
     setActiveOutboundPublisher(null);
@@ -77,12 +120,7 @@ export const RaedaSectorView: React.FC<RaedaSectorViewProps> = ({
 
   const handleConfirmOutbound = useCallback(() => {
     if (!activeOutboundPublisher) return;
-    if (onOpenPublisherLink) {
-      onOpenPublisherLink(activeOutboundPublisher);
-    } else {
-      const targetUrl = activeOutboundPublisher.externalUrl || '#';
-      window.open(targetUrl, '_blank', 'noopener,noreferrer');
-    }
+    dispatchSectorOutboundLink(activeOutboundPublisher, onOpenPublisherLink);
     setActiveOutboundPublisher(null);
   }, [activeOutboundPublisher, onOpenPublisherLink]);
 
@@ -113,60 +151,20 @@ export const RaedaSectorView: React.FC<RaedaSectorViewProps> = ({
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {archiveList.map((item) => {
-          const pub: Publisher = {
-            id: item.id,
-            name: item.publisherName,
-            platform: item.platform || 'YouTube',
-            externalUrl: item.externalUrl,
-            category: c.rdSuccessCategory as unknown as CategoryType,
-            subscribersCount: String(item.totalOutboundVisitsAchieved),
-            avatar: item.avatar,
-            location: item.location || c.rdDefaultLocation,
-            description: item.successStorySummary,
-            verificationLevel: 'PLATINUM',
-            status: 'VERIFIED',
-            lifecycleStage: 'RAEDA_SUCCESS',
-            totalVisitsFromPlatform: item.totalOutboundVisitsAchieved,
-            lastImpressionTime: new Date().toISOString(),
-            reportsCount: 0,
-            joinedDate: item.graduationDate || '2026-01-01',
-            contactPhone: '',
-            contactEmail: '',
-            isGazaPilot: true,
-          };
-
-          const canonicalId = normalizeChannelId(item.publisherId || item.id);
-
-          return (
-            <UnifiedPublisherCard
-              key={item.id}
-              publisher={pub}
-              variant="raeda-archive"
-              raedaArchiveItem={item}
-              lang={lang}
-              showCognitiveHelp
-              isSupported={supportedSet.has(canonicalId)}
-              onSupportChannel={onToggleSupport ? () => onToggleSupport(canonicalId) : undefined}
-              onOpenPublisher={() => handleVisitClick(item)}
-              onInspectCrossSector={() => {
-                if (setCurrentTab) {
-                  sectorInterconnector.navigateCrossSector(
-                    {
-                      sourceSector: 'raeda',
-                      targetTab: 'core',
-                      contextData: {
-                        targetPublisherId: item.publisherId || item.id,
-                        focusPublisher: item.publisherName,
-                      },
-                    },
-                    setCurrentTab
-                  );
-                }
-              }}
-            />
-          );
-        })}
+        {mappedItems.map((mapped) => (
+          <UnifiedPublisherCard
+            key={mapped.source.id}
+            publisher={mapped.cardPublisher}
+            variant="raeda-archive"
+            raedaArchiveItem={mapped.source}
+            lang={lang}
+            showCognitiveHelp
+            isSupported={supportedSet.has(mapped.canonicalId)}
+            onSupportChannel={onToggleSupport ? handleToggleCardSupport : undefined}
+            onOpenPublisher={handleOpenCardPublisher}
+            onInspectCrossSector={inspectHandlersById.get(mapped.source.id)}
+          />
+        ))}
       </div>
 
       {activeOutboundPublisher && (

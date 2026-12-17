@@ -1,9 +1,14 @@
 import React, { useState, useMemo } from 'react';
-import { Compass, Edit2, Eye, EyeOff, Filter, Plus, RotateCcw, Search } from 'lucide-react';
+import { Compass, Filter, Plus, RotateCcw, Search } from 'lucide-react';
 
 import { ContentCreatorCategoryItem } from '../../types';
 import { useCreatorTaxonomy } from '../../hooks/useCreatorTaxonomy';
 import { HelpTooltip } from '../common/HelpTooltip';
+import { AdminCreatorTaxonomyTable } from './AdminCreatorTaxonomyTable';
+import {
+  AdminCreatorTaxonomyModal,
+  type CreatorTaxonomyFormData,
+} from './AdminCreatorTaxonomyModal';
 
 export const AdminCreatorTaxonomyManager: React.FC = () => {
   const {
@@ -21,17 +26,7 @@ export const AdminCreatorTaxonomyManager: React.FC = () => {
   const [isAddingNew, setIsAddingNew] = useState(false);
 
   // حالة نموذج الإضافة / التعديل
-  const [formData, setFormData] = useState<{
-    nameAr: string;
-    nameEn: string;
-    level: 1 | 2 | 3;
-    parentId: string;
-    slug: string;
-    descriptionAr: string;
-    keywordsInput: string;
-    aliasesInput: string;
-    sortOrder: number;
-  }>({
+  const [formData, setFormData] = useState<CreatorTaxonomyFormData>({
     nameAr: '',
     nameEn: '',
     level: 1,
@@ -271,298 +266,23 @@ export const AdminCreatorTaxonomyManager: React.FC = () => {
       </div>
 
       {/* 3. جدول عناصر الشجرة */}
-      <div className="bg-white dark:bg-slate-900 border border-stone-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-xl">
-        <div className="overflow-x-auto">
-          <table className="w-full text-right text-xs text-slate-700 dark:text-slate-300">
-            <thead className="bg-[#F4EFE6] dark:bg-slate-950 text-slate-600 dark:text-slate-400 uppercase font-mono border-b border-stone-200 dark:border-slate-800 text-[11px]">
-              <tr>
-                <th className="p-3">الاسم العربي</th>
-                <th className="p-3">الاسم الإنجليزي والرمز</th>
-                <th className="p-3">المستوى الهرمي</th>
-                <th className="p-3">الأب التصنيفي</th>
-                <th className="p-3">الكلمات المفتاحية</th>
-                <th className="p-3">الاستخدام</th>
-                <th className="p-3">الحالة</th>
-                <th className="p-3 text-left">الإجراءات</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-stone-200 dark:divide-slate-800/60">
-              {filteredItems.length === 0 ? (
-                <tr>
-                  <td colSpan={8} className="p-8 text-center text-slate-500">
-                    لا توجد تصنيفات مطابقة للبحث أو التصفية المحددة.
-                  </td>
-                </tr>
-              ) : (
-                filteredItems.map((item) => {
-                  const parentItem = item.parentId
-                    ? allItems.find((p) => p.id === item.parentId)
-                    : null;
-
-                  return (
-                    <tr
-                      key={item.id}
-                      className="hover:bg-[#FAF8F4] dark:hover:bg-slate-800/40 transition-colors"
-                    >
-                      <td className="p-3 font-bold text-slate-900 dark:text-white">
-                        <div className="flex items-center gap-2">
-                          <span className="w-2 h-2 rounded-full bg-emerald-500 dark:bg-emerald-400" />
-                          <span>{item.nameAr}</span>
-                        </div>
-                        {item.descriptionAr && (
-                          <div className="text-[10px] text-slate-600 dark:text-slate-400 font-normal truncate max-w-xs mt-0.5">
-                            {item.descriptionAr}
-                          </div>
-                        )}
-                      </td>
-
-                      <td className="p-3 font-mono text-slate-600 dark:text-slate-400">
-                        <div>{item.nameEn}</div>
-                        <div className="text-[10px] text-slate-500">{item.slug}</div>
-                      </td>
-
-                      <td className="p-3">
-                        <span
-                          className={`inline-block px-2 py-0.5 rounded text-[10px] font-mono font-bold ${
-                            item.level === 1
-                              ? 'bg-indigo-100 dark:bg-indigo-950 text-indigo-800 dark:text-indigo-300 border border-indigo-300 dark:border-indigo-500/30'
-                              : item.level === 2
-                              ? 'bg-cyan-100 dark:bg-cyan-950 text-cyan-800 dark:text-cyan-300 border border-cyan-300 dark:border-cyan-500/30'
-                              : 'bg-purple-100 dark:bg-purple-950 text-purple-800 dark:text-purple-300 border border-purple-300 dark:border-purple-500/30'
-                          }`}
-                        >
-                          مستوى {item.level}
-                        </span>
-                      </td>
-
-                      <td className="p-3 text-slate-600 dark:text-slate-400">
-                        {parentItem ? (
-                          <span className="text-emerald-700 dark:text-emerald-400 font-mono">
-                            {parentItem.nameAr}
-                          </span>
-                        ) : (
-                          <span className="text-slate-500 italic">جذر (أم تصنيفية)</span>
-                        )}
-                      </td>
-
-                      <td className="p-3">
-                        <div className="flex flex-wrap gap-1 max-w-xs">
-                          {(item.keywords || []).slice(0, 3).map((kw, i) => (
-                            <span
-                              key={i}
-                              className="bg-[#FAF8F4] dark:bg-slate-950 text-slate-600 dark:text-slate-400 text-[10px] px-1.5 py-0.5 rounded border border-stone-200 dark:border-slate-800"
-                            >
-                              {kw}
-                            </span>
-                          ))}
-                          {(item.keywords || []).length > 3 && (
-                            <span className="text-[10px] text-slate-500">
-                              +{(item.keywords || []).length - 3}
-                            </span>
-                          )}
-                        </div>
-                      </td>
-
-                      <td className="p-3 font-mono font-bold text-amber-700 dark:text-amber-400">
-                        {item.usageCount || 0}
-                      </td>
-
-                      <td className="p-3">
-                        <button
-                          type="button"
-                          onClick={() => toggleCategoryActive(item.id)}
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold cursor-pointer ${
-                            item.isActive
-                              ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-500/30'
-                              : 'bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-300 border border-rose-300 dark:border-rose-500/30'
-                          }`}
-                        >
-                          {item.isActive ? (
-                            <>
-                              <Eye className="w-3 h-3" />
-                              <span>نشط</span>
-                            </>
-                          ) : (
-                            <>
-                              <EyeOff className="w-3 h-3" />
-                              <span>معطل</span>
-                            </>
-                          )}
-                        </button>
-                      </td>
-
-                      <td className="p-3 text-left">
-                        <div className="flex items-center gap-1 justify-end">
-                          <button
-                            type="button"
-                            onClick={() => handleOpenEditModal(item)}
-                            className="p-1 text-slate-500 dark:text-slate-400 hover:text-emerald-700 dark:hover:text-emerald-400 hover:bg-[#F4EFE6] dark:hover:bg-slate-800 rounded transition cursor-pointer"
-                            title="تعديل التصنيف"
-                          >
-                            <Edit2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      <AdminCreatorTaxonomyTable
+        allItems={allItems}
+        filteredItems={filteredItems}
+        onToggleActive={toggleCategoryActive}
+        onEditItem={handleOpenEditModal}
+      />
 
       {/* 4. نافذة الإضافة / التعديل */}
-      {isAddingNew && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 dark:bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 border border-stone-200 dark:border-slate-800 rounded-2xl w-full max-w-lg p-6 space-y-4 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-stone-200 dark:border-slate-800 pb-3">
-              <h4 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                <Compass className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
-                <span>{editingItem ? 'تعديل تصنيف صانع محتوى' : 'إضافة تصنيف جديد'}</span>
-              </h4>
-              <button
-                type="button"
-                onClick={() => setIsAddingNew(false)}
-                className="text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer"
-              >
-                ✕
-              </button>
-            </div>
-
-            <form onSubmit={handleSaveCategory} className="space-y-3.5 text-xs">
-              <div>
-                <label className="block text-slate-600 dark:text-slate-400 mb-1">الاسم بالعربية *</label>
-                <input
-                  type="text"
-                  required
-                  value={formData.nameAr}
-                  onChange={(e) => setFormData({ ...formData, nameAr: e.target.value })}
-                  placeholder="مثال: صانع الطهي والمطبخ"
-                  className="w-full bg-[#FAF8F4] dark:bg-slate-950 border border-stone-300 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-slate-600 dark:text-slate-400 mb-1">الاسم بالإنجليزية</label>
-                <input
-                  type="text"
-                  value={formData.nameEn}
-                  onChange={(e) => setFormData({ ...formData, nameEn: e.target.value })}
-                  placeholder="مثال: Culinary & Gastronomy Creator"
-                  className="w-full bg-[#FAF8F4] dark:bg-slate-950 border border-stone-300 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-slate-600 dark:text-slate-400 mb-1">المستوى الهرمي</label>
-                  <select
-                    value={formData.level}
-                    onChange={(e) =>
-                      setFormData({
-                        ...formData,
-                        level: Number(e.target.value) as 1 | 2 | 3,
-                        parentId: '',
-                      })
-                    }
-                    className="w-full bg-[#FAF8F4] dark:bg-slate-950 border border-stone-300 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
-                  >
-                    <option value={1} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">المستوى 1 (أم تصنيفية)</option>
-                    <option value={2} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">المستوى 2 (فئة فرعية)</option>
-                    <option value={3} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">المستوى 3 (تخصص دقيق)</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-slate-600 dark:text-slate-400 mb-1">الرمز المعرّف (Slug)</label>
-                  <input
-                    type="text"
-                    value={formData.slug}
-                    onChange={(e) => setFormData({ ...formData, slug: e.target.value })}
-                    placeholder="culinary-art"
-                    className="w-full bg-[#FAF8F4] dark:bg-slate-950 border border-stone-300 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white font-mono focus:outline-none focus:border-emerald-500"
-                  />
-                </div>
-              </div>
-
-              {formData.level > 1 && (
-                <div>
-                  <label className="block text-slate-600 dark:text-slate-400 mb-1">
-                    الأب التصنيفي (Parent Category) *
-                  </label>
-                  <select
-                    required
-                    value={formData.parentId}
-                    onChange={(e) => setFormData({ ...formData, parentId: e.target.value })}
-                    className="w-full bg-[#FAF8F4] dark:bg-slate-950 border border-stone-300 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
-                  >
-                    <option value="" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">-- اختر الأب التصنيفي --</option>
-                    {potentialParents.map((p) => (
-                      <option key={p.id} value={p.id} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">
-                        {p.nameAr} ({p.nameEn})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-
-              <div>
-                <label className="block text-slate-600 dark:text-slate-400 mb-1">الوصف المختصر</label>
-                <textarea
-                  rows={2}
-                  value={formData.descriptionAr}
-                  onChange={(e) => setFormData({ ...formData, descriptionAr: e.target.value })}
-                  placeholder="وصف طبيعة صانع المحتوى في هذا المجال..."
-                  className="w-full bg-[#FAF8F4] dark:bg-slate-950 border border-stone-300 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-slate-600 dark:text-slate-400 mb-1">
-                  الكلمات المفتاحية (مفصولة بفاصلة)
-                </label>
-                <input
-                  type="text"
-                  value={formData.keywordsInput}
-                  onChange={(e) => setFormData({ ...formData, keywordsInput: e.target.value })}
-                  placeholder="طبخ، وصفات، شيف، مطاعم، حلويات"
-                  className="w-full bg-[#FAF8F4] dark:bg-slate-950 border border-stone-300 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-slate-600 dark:text-slate-400 mb-1">
-                  الألقاب والمرادفات الشائعة (مفصولة بفاصلة)
-                </label>
-                <input
-                  type="text"
-                  value={formData.aliasesInput}
-                  onChange={(e) => setFormData({ ...formData, aliasesInput: e.target.value })}
-                  placeholder="طاهي، اكلاتي، مذاق، فود بلوجر"
-                  className="w-full bg-[#FAF8F4] dark:bg-slate-950 border border-stone-300 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
-                />
-              </div>
-
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-stone-200 dark:border-slate-800">
-                <button
-                  type="button"
-                  onClick={() => setIsAddingNew(false)}
-                  className="px-4 py-2 rounded-xl text-slate-950 font-bold bg-[#70AD47] hover:bg-[#5E9639] dark:hover:bg-[#7FBC56] border border-[#5E9639]/60 dark:border-[#7FBC56]/50 transition cursor-pointer"
-                >
-                  إلغاء
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 rounded-xl bg-[#7030A0] hover:bg-[#5E2888] dark:hover:bg-[#823CB8] text-white font-bold cursor-pointer"
-                >
-                  {editingItem ? 'حفظ التعديلات' : 'إضافة التصنيف'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      <AdminCreatorTaxonomyModal
+        isOpen={isAddingNew}
+        editingItem={editingItem}
+        formData={formData}
+        potentialParents={potentialParents}
+        onClose={() => setIsAddingNew(false)}
+        onChange={setFormData}
+        onSubmit={handleSaveCategory}
+      />
     </div>
   );
 };

@@ -26,6 +26,10 @@ export default tseslint.config(
               message: "⚠️ خطأ في المعمارية: الواجهة يجب ألا تعرف شيئاً عن قواعد البيانات. استخدم Hook من src/hooks."
             },
             {
+              name: "firebase/messaging",
+              message: "⚠️ خطأ في المعمارية: يُحظر استيراد firebase/messaging داخل مكونات الواجهة الغبية."
+            },
+            {
               name: "axios",
               message: "⚠️ خطأ في المعمارية: يحظر استدعاء axios داخل مكونات الواجهة (Dumb UI). استخدم طبقة الخدمات src/services/apiAdapter.ts."
             },
@@ -38,6 +42,45 @@ export default tseslint.config(
             {
               group: ["**/firebaseConfigs", "firebase/*", "**/server/*"],
               message: "المكونات يجب أن تكون Dumb. انقل هذا المنطق إلى طبقة الـ Services."
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    files: ["src/**/*.ts", "src/**/*.tsx"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "firebase/messaging",
+              message: "⚠️ حظر معماري: يُمنع استيراد firebase/messaging في عميل المتصفح؛ التنبيهات تعمل عبر Service Worker الموحد."
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    files: ["src/**/*.ts", "src/**/*.tsx"],
+    ignores: ["src/lib/firebase.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "firebase/messaging",
+              message: "⚠️ حظر معماري: يُمنع استيراد firebase/messaging في عميل المتصفح؛ التنبيهات تعمل عبر Service Worker الموحد."
+            }
+          ],
+          patterns: [
+            {
+              group: ["firebase/*"],
+              message: "⚠️ حظر معماري: يُحظر استيراد حزم firebase/* مباشرة في كود الواجهة أو الخطافات."
             }
           ]
         }

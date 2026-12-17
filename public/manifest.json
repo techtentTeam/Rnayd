@@ -17,22 +17,27 @@
       "purpose": "any"
     },
     {
-      "src": "/pwa-192x192.png",
-      "type": "image/png",
-      "sizes": "192x192",
-      "purpose": "any"
-    },
-    {
-      "src": "/pwa-512x512.png",
-      "type": "image/png",
-      "sizes": "512x512",
-      "purpose": "any"
-    },
-    {
       "src": "/masked-icon.svg",
       "type": "image/svg+xml",
       "sizes": "512x512",
       "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "الدليل الإنساني الموحد",
+      "short_name": "الدليل",
+      "url": "/?tab=core"
+    },
+    {
+      "name": "أثر الياسمين والكفالة",
+      "short_name": "الياسمين",
+      "url": "/?tab=jasmine"
+    },
+    {
+      "name": "بوابة الناشرين",
+      "short_name": "الناشرون",
+      "url": "/?tab=publisher"
     }
   ],
   "start_url": "/",

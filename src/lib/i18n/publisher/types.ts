@@ -168,4 +168,11 @@ export interface PublisherPortalDictionary {
   defaultPendingDescription: string;
   defaultVerifiedDescription: string;
   defaultLocationCity: string;
+  verifiedAccountNoChannelTitle: string;
+  verifiedAccountNoChannelDesc: string;
+  completeFirstChannelBtn: string;
+  geoSelectPlaceholder: string;
+  geoUnselectedHint: string;
+  valGeoClassificationRequired: string;
+  valCategoryRequired: string;
 }

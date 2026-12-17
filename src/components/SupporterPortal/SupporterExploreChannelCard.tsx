@@ -90,11 +90,21 @@ export const SupporterExploreChannelCard: React.FC<SupporterExploreChannelCardPr
 
         <div className="flex items-start justify-between gap-3 pt-1">
           <div className="flex items-center gap-3">
-            <img
-              src={publisher.avatar}
-              alt={cardTexts.name}
-              className="w-11 h-11 rounded-xl object-cover border border-emerald-300 dark:border-emerald-500/30 shadow-md group-hover:scale-105 transition shrink-0"
-            />
+            {publisher.avatar?.trim() ? (
+              <img
+                src={publisher.avatar}
+                alt={cardTexts.name}
+                className="w-11 h-11 rounded-xl object-cover border border-emerald-300 dark:border-emerald-500/30 shadow-md group-hover:scale-105 transition shrink-0"
+              />
+            ) : (
+              <div
+                role="img"
+                aria-label={cardTexts.name}
+                className="w-11 h-11 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-300 dark:border-emerald-500/30 flex items-center justify-center text-emerald-700 dark:text-emerald-300 shadow-md shrink-0"
+              >
+                <ShieldCheck className="w-5 h-5" />
+              </div>
+            )}
             <div>
               <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5 flex-wrap">
                 <span>{cardTexts.name}</span>

@@ -10,6 +10,7 @@ import {
   HUMANITARIAN_ORG_STRUCTURES,
   DIGITAL_DOCUMENTATION_CHANNELS,
 } from './phases';
+import { getHumanitarianCatLocalizedSearchText } from '../../lib/i18n/taxonomy';
 
 /**
  * Normalizes Arabic text for semantic matching and token extraction
@@ -108,6 +109,15 @@ const COLLOQUIAL_HUMANITARIAN_MAP: Record<string, { categoryId: string; subCode?
   تجويع: { categoryId: 'hum-cat-12' },
 };
 
+const MULTILINGUAL_CAT_HINTS: Array<{ categoryId: string; tokens: string[] }> = [
+  { categoryId: 'hum-cat-02', tokens: ['food', 'meal', 'repas', 'nourriture', 'comida', 'essen', 'mahlzeit', 'yemek', 'makanan', 'питание', 'еда', '食事', '食料', '餐食', 'भोजन', 'chakula', 'milo', 'غذا', 'کھانا'] },
+  { categoryId: 'hum-cat-03', tokens: ['water', 'eau', 'agua', 'wasser', 'su', 'вода', '水', '飲料水', '饮水', 'जल', 'पेयजल', 'maji', 'آب', 'پانی'] },
+  { categoryId: 'hum-cat-01', tokens: ['clinic', 'medicine', 'kidney', 'clinique', 'médicament', 'medikament', 'klinik', 'ilaç', 'obat', 'клиника', 'лекарств', '診療所', '医療', '诊所', '药品', 'चिकित्सालय', 'दवा', 'klini', 'dawa', 'کلینیک', 'دارو', 'ادویات'] },
+  { categoryId: 'hum-cat-04', tokens: ['tent', 'shelter', 'earthquake', 'séisme', 'logement', 'tente', 'terremoto', 'carpa', 'erdbeben', 'zelt', 'deprem', 'çadır', 'gempa', 'tenda', 'землетряс', 'палат', '地震', 'テント', '房屋', '帐篷', 'भूकंप', 'तंबू', 'tetemeko', 'mahema', 'زلزله', 'چادر', 'زلزلے', 'خیمے'] },
+  { categoryId: 'hum-cat-15', tokens: ['mother', 'widow', 'sewing', 'mère', 'veuve', 'couture', 'madre', 'viuda', 'costura', 'mütter', 'witwe', 'anne', 'dul', 'dikiş', 'ibu', 'janda', 'menjahit', 'матер', 'вдов', 'швейн', '母親', '寡婦', '縫製', '母亲', '寡妇', '缝纫', 'माता', 'विधवा', 'सिलाई', 'akina mama', 'wajane', 'ushonaji', 'مادران', 'بیوه', 'خیاطی', 'ماؤں', 'بیواؤں', 'سلائی'] },
+  { categoryId: 'hum-cat-07', tokens: ['school', 'education', 'scolarisation', 'educación', 'bildung', 'eğitim', 'pendidikan', 'обучен', '教育', 'शिक्षा', 'elimu', 'آموزش', 'تعلیم'] },
+];
+
 /**
  * Parses free natural language description and generates a multi-dimensional humanitarian classification
  */
@@ -132,7 +142,8 @@ export function classifyHumanitarianInitiativeStatement(
     }
   }
 
-  // Check Category keywords
+  // Check Category keywords + multilingual hints & localized index
+  const lowerRaw = rawStatement.toLowerCase();
   HUMANITARIAN_ROOT_CATEGORIES.forEach((cat) => {
     cat.keywords.forEach((kw) => {
       const normKw = normalizeArabicForHumanitarian(kw);
@@ -144,7 +155,18 @@ export function classifyHumanitarianInitiativeStatement(
     if (norm.includes(normalizeArabicForHumanitarian(cat.nameArabic))) {
       categoryScores[cat.id] += 25;
     }
+    if (lowerRaw.includes(cat.nameEnglish.toLowerCase())) {
+      categoryScores[cat.id] += 20;
+    }
   });
+  for (const hint of MULTILINGUAL_CAT_HINTS) {
+    for (const tok of hint.tokens) {
+      if (lowerRaw.includes(tok)) {
+        categoryScores[hint.categoryId] = (categoryScores[hint.categoryId] || 0) + 14;
+        if (!matchedTokens.includes(tok)) matchedTokens.push(tok);
+      }
+    }
+  }
 
   // Rank categories
   const sortedCategoryEntries = Object.entries(categoryScores).sort((a, b) => b[1] - a[1]);
@@ -173,9 +195,18 @@ export function classifyHumanitarianInitiativeStatement(
     return directMatch || (relatedCat && sortedCategoryEntries[0][1] > 0);
   }).slice(0, 3);
 
-  // Match Beneficiaries
+  // Match Beneficiaries (Arabic + English/international hints)
+  const benIntlHints: Record<string, string[]> = {
+    'ben-children-orphans': ['child', 'enfant', 'niño', 'kinder', 'çocuk', 'anak', 'дет', '子ども', '儿童', 'बच्च', 'watoto', 'کودک', 'بچ'],
+    'ben-women-mothers': ['mother', 'widow', 'mère', 'veuve', 'madre', 'viuda', 'mütter', 'witwe', 'anne', 'dul', 'ibu', 'janda', 'матер', 'вдов', '母親', '寡婦', '母亲', '寡妇', 'माता', 'विधवा', 'mama', 'wajane', 'مادر', 'بیوه', 'ماؤں', 'بیوا'],
+    'ben-displaced-refugees': ['displaced', 'refugee', 'camp', 'déplacé', 'réfugié', 'desplazado', 'vertrieben', 'mültec', 'pengungsi', 'перемещ', '避難', '難民', '流离失所', '难民', 'विस्थापित', 'wakimbizi', 'آواره', 'بے گھر'],
+    'ben-patients-injured': ['patient', 'kidney', 'chronic', 'insuffisants', 'renales', 'nier', 'böbrek', 'kronik', 'ginjal', 'почеч', '腎不全', '慢性', '肾衰竭', 'गुर्द', 'figo', 'کلیوی', 'گردے'],
+  };
   const suggestedBeneficiaries = HUMANITARIAN_BENEFICIARY_GROUPS.filter((ben) => {
-    return ben.keywords.some((k) => norm.includes(normalizeArabicForHumanitarian(k)));
+    const arMatch = ben.keywords.some((k) => norm.includes(normalizeArabicForHumanitarian(k)));
+    const enMatch = lowerRaw.includes(ben.nameEnglish.toLowerCase());
+    const hintMatch = (benIntlHints[ben.id] || []).some((t) => lowerRaw.includes(t));
+    return arMatch || enMatch || hintMatch;
   });
 
   // If no direct beneficiary found, assign general or infer from primary category
@@ -195,12 +226,20 @@ export function classifyHumanitarianInitiativeStatement(
   }
 
   // Match Contexts
+  const ctxIntlHints: Record<string, string[]> = {
+    'ctx-war-armed-conflict': ['war', 'guerre', 'guerra', 'krieg', 'savaş', 'perang', 'войн', '紛争', '战区', 'युद्ध', 'vita', 'جنگی'],
+    'ctx-siege-blockade': ['besieged', 'assiég', 'sitiad', 'belagert', 'kuşat', 'terkepung', 'осажд', '包囲', '受困', 'घिरे', 'zilizozingirwa'],
+    'ctx-displacement-camps': ['camp', 'كيمپ', 'اردوگاه', '避難', '营地', 'शिविर', 'kambi'],
+    'ctx-earthquake-destruction': ['earthquake', 'séisme', 'terremoto', 'erdbeben', 'deprem', 'gempa', 'землетряс', '地震', 'भूकंप', 'tetemeko', 'زلزله', 'زلزلے'],
+  };
   const suggestedContexts = HUMANITARIAN_CRISIS_CONTEXTS.filter((ctx) => {
-    return ctx.keywords.some((k) => norm.includes(normalizeArabicForHumanitarian(k)));
+    const arMatch = ctx.keywords.some((k) => norm.includes(normalizeArabicForHumanitarian(k)));
+    const hintMatch = (ctxIntlHints[ctx.id] || []).some((t) => lowerRaw.includes(t));
+    return arMatch || hintMatch;
   });
   if (suggestedContexts.length === 0) {
     // Default to conflict/poverty based on words
-    if (norm.includes('حرب') || norm.includes('قصف') || norm.includes('نزاع') || norm.includes('غزه')) {
+    if (norm.includes('حرب') || norm.includes('قصف') || norm.includes('نزاع') || norm.includes('غزه') || lowerRaw.includes('war')) {
       const warCtx = HUMANITARIAN_CRISIS_CONTEXTS.find((c) => c.id === 'ctx-war-armed-conflict');
       if (warCtx) suggestedContexts.push(warCtx);
     } else {
@@ -314,13 +353,17 @@ export function searchHumanitarianCategories(query: string): HumanitarianCategor
   return HUMANITARIAN_ROOT_CATEGORIES.filter((cat) => {
     const nameNorm = normalizeArabicForHumanitarian(cat.nameArabic);
     const descNorm = normalizeArabicForHumanitarian(cat.shortDescription);
+    const lowerQ = query.trim().toLowerCase();
     const kwMatch = cat.keywords.some((kw) =>
       normalizeArabicForHumanitarian(kw).includes(norm) || norm.includes(normalizeArabicForHumanitarian(kw))
     );
     const subMatch = cat.subDomains.some((sub) =>
       normalizeArabicForHumanitarian(sub).includes(norm)
     );
+    const intlMatch =
+      cat.nameEnglish.toLowerCase().includes(lowerQ) ||
+      getHumanitarianCatLocalizedSearchText(cat.id).includes(lowerQ);
 
-    return nameNorm.includes(norm) || descNorm.includes(norm) || kwMatch || subMatch;
+    return nameNorm.includes(norm) || descNorm.includes(norm) || kwMatch || subMatch || intlMatch;
   });
 }

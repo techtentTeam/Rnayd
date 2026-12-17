@@ -47,13 +47,13 @@ export const PublisherGeoCrisisSection: React.FC<PublisherGeoCrisisSectionProps>
     crisisGroups,
     getRegionsForContinent,
   } = useGeoHierarchy({
-    continent: formData.continent || 'ASIA',
-    geopoliticalRegion: formData.geopoliticalRegion || 'MIDDLE_EAST_LEVANT',
+    continent: formData.continent || '',
+    geopoliticalRegion: formData.geopoliticalRegion || '',
   });
 
   const activeCountryDisplay = formData.countryName
     ? getLocalizedCountryLabel(formData.countryName, effectiveLang).replace(/\s*\(.*?\)/, '').trim()
-    : pDict.defaultCountryShort;
+    : pDict.geoUnselectedHint;
 
   return (
     <div
@@ -81,7 +81,8 @@ export const PublisherGeoCrisisSection: React.FC<PublisherGeoCrisisSectionProps>
           </label>
           <select
             id="geo-select-continent"
-            value={formData.continent || 'ASIA'}
+            required
+            value={formData.continent || ''}
             onChange={(e) => {
               const newContinent = e.target.value as ContinentCode;
               onUpdateField('continent', newContinent);
@@ -89,19 +90,16 @@ export const PublisherGeoCrisisSection: React.FC<PublisherGeoCrisisSectionProps>
               const regionExists = newContinentRegions.some(
                 (r) => r.code === formData.geopoliticalRegion
               );
-              if (!regionExists && newContinentRegions.length > 0) {
-                const firstRegion = newContinentRegions[0];
-                onUpdateField('geopoliticalRegion', firstRegion.code);
-                if (
-                  firstRegion.countries.length > 0 &&
-                  !firstRegion.countries.includes(formData.countryName || '')
-                ) {
-                  onUpdateField('countryName', firstRegion.countries[0]);
-                }
+              if (!regionExists) {
+                onUpdateField('geopoliticalRegion', '');
+                onUpdateField('countryName', '');
               }
             }}
             className="w-full bg-white dark:bg-slate-900 border border-stone-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-slate-200 focus:outline-none focus:border-emerald-500 font-medium cursor-pointer transition"
           >
+            <option value="" disabled className="bg-white dark:bg-slate-900 text-slate-500">
+              {pDict.geoSelectPlaceholder}
+            </option>
             {continents.map((cont) => (
               <option key={cont.code} value={cont.code} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">
                 {cont.icon} {getLocalizedContinentLabel(cont.code, effectiveLang)}
@@ -120,18 +118,23 @@ export const PublisherGeoCrisisSection: React.FC<PublisherGeoCrisisSectionProps>
           </label>
           <select
             id="geo-select-region"
-            value={formData.geopoliticalRegion || 'MIDDLE_EAST_LEVANT'}
+            required={availableRegions.length > 0}
+            disabled={availableRegions.length === 0}
+            value={formData.geopoliticalRegion || ''}
             onChange={(e) => {
               const newRegion = e.target.value as GeopoliticalRegionCode;
               onUpdateField('geopoliticalRegion', newRegion);
               const regionMatch = availableRegions.find((r) => r.code === newRegion);
               const regionCountries = regionMatch?.countries || [];
-              if (regionCountries.length > 0 && !regionCountries.includes(formData.countryName || '')) {
-                onUpdateField('countryName', regionCountries[0]);
+              if (!regionCountries.includes(formData.countryName || '')) {
+                onUpdateField('countryName', '');
               }
             }}
-            className="w-full bg-white dark:bg-slate-900 border border-stone-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-slate-200 focus:outline-none focus:border-emerald-500 font-medium cursor-pointer transition"
+            className="w-full bg-white dark:bg-slate-900 border border-stone-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-slate-200 focus:outline-none focus:border-emerald-500 font-medium cursor-pointer transition disabled:opacity-60"
           >
+            <option value="" disabled className="bg-white dark:bg-slate-900 text-slate-500">
+              {pDict.geoSelectPlaceholder}
+            </option>
             {availableRegions.map((reg) => (
               <option key={reg.code} value={reg.code} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">
                 {getLocalizedRegionLabel(reg.code, effectiveLang)}
@@ -150,7 +153,9 @@ export const PublisherGeoCrisisSection: React.FC<PublisherGeoCrisisSectionProps>
           </label>
           <select
             id="geo-select-country"
-            value={formData.countryName || 'فلسطين (غزة والضفة)'}
+            required={availableCountries.length > 0}
+            disabled={availableCountries.length === 0}
+            value={formData.countryName || ''}
             onChange={(e) => {
               const selectedCountry = e.target.value;
               onUpdateField('countryName', selectedCountry);
@@ -160,8 +165,11 @@ export const PublisherGeoCrisisSection: React.FC<PublisherGeoCrisisSectionProps>
                 onUpdateField('location', suggestedLoc);
               }
             }}
-            className="w-full bg-white dark:bg-slate-900 border border-stone-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-slate-200 focus:outline-none focus:border-emerald-500 font-medium cursor-pointer transition"
+            className="w-full bg-white dark:bg-slate-900 border border-stone-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-slate-200 focus:outline-none focus:border-emerald-500 font-medium cursor-pointer transition disabled:opacity-60"
           >
+            <option value="" disabled className="bg-white dark:bg-slate-900 text-slate-500">
+              {pDict.geoSelectPlaceholder}
+            </option>
             {availableCountries.map((c) => (
               <option key={c} value={c} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">
                 📍 {getLocalizedCountryLabel(c, effectiveLang)}
@@ -180,10 +188,14 @@ export const PublisherGeoCrisisSection: React.FC<PublisherGeoCrisisSectionProps>
           </label>
           <select
             id="geo-select-crisis"
-            value={formData.crisisNature || 'WAR_CONFLICT'}
+            required
+            value={formData.crisisNature || ''}
             onChange={(e) => onUpdateField('crisisNature', e.target.value as CrisisNatureType)}
             className="w-full bg-white dark:bg-slate-900 border border-stone-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-slate-200 focus:outline-none focus:border-emerald-500 font-medium cursor-pointer transition"
           >
+            <option value="" disabled className="bg-white dark:bg-slate-900 text-slate-500">
+              {pDict.geoSelectPlaceholder}
+            </option>
             {crisisGroups.map((grp) => (
               <optgroup
                 key={grp.group}
@@ -224,7 +236,11 @@ export const PublisherGeoCrisisSection: React.FC<PublisherGeoCrisisSectionProps>
           required
           value={formData.location}
           onChange={(e) => onUpdateField('location', e.target.value)}
-          placeholder={`${pDict.fieldLocationPlaceholderPrefix} ${activeCountryDisplay} - ...`}
+          placeholder={
+            formData.countryName
+              ? `${pDict.fieldLocationPlaceholderPrefix} ${activeCountryDisplay} - ...`
+              : pDict.fieldLocationPlaceholderPrefix
+          }
           className="w-full bg-white dark:bg-slate-900 border border-stone-200 dark:border-slate-700 rounded-xl px-3.5 py-2 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 font-medium transition"
         />
         <p className="text-[10px] text-slate-600 dark:text-slate-400 mt-1">

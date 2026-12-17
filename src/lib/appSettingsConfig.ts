@@ -213,3 +213,61 @@ export function getProfileEditTargetForRole(role: UserRole): ProfileEditTarget {
       };
   }
 }
+
+export function clearLegacyGoogTransCookie(): void {
+  if (typeof document === 'undefined' || !document.cookie.includes('googtrans=')) return;
+  const host = typeof window !== 'undefined' ? window.location.hostname : '';
+  document.cookie = 'googtrans=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/;';
+  if (host) {
+    document.cookie = `googtrans=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/; domain=${host};`;
+    const dotHost = host.startsWith('.') ? host : `.${host}`;
+    document.cookie = `googtrans=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/; domain=${dotHost};`;
+  }
+}
+
+export async function executeAuditorMfaStep(params: {
+  step: 'PIN' | 'MFA';
+  pin: string;
+  challengeId: string | null;
+  mfaCode: string;
+}): Promise<{
+  outcome: 'MFA_CHALLENGE' | 'AUTHENTICATED' | 'ERROR';
+  challengeId?: string;
+  devOtpPreview?: string | null;
+  error?: string;
+}> {
+  if (params.step === 'PIN') {
+    const challenge = await governanceAuthService.requestMfaChallenge('AUDITOR', params.pin);
+    if (challenge.mfaRequired && challenge.challengeId) {
+      return {
+        outcome: 'MFA_CHALLENGE',
+        challengeId: challenge.challengeId,
+        devOtpPreview: challenge.devOtpPreview || null,
+      };
+    }
+    return { outcome: 'ERROR', error: challenge.error || 'تعذر بدء تحدي المصادقة الثنائية.' };
+  }
+  const verified = await governanceAuthService.authenticateGovernanceSession('AUDITOR', params.pin, {
+    challengeId: params.challengeId || undefined,
+    mfaCode: params.mfaCode,
+  });
+  if (verified.success) {
+    return { outcome: 'AUTHENTICATED' };
+  }
+  return { outcome: 'ERROR', error: verified.error || 'فشل التحقق الثنائي.' };
+}
+
+export function resolveSettingsProfileTarget(
+  role: UserRole,
+  hasSupporterAccount: boolean
+): ProfileEditTarget {
+  if (role === 'CONTENT_SUPPORTER' && !hasSupporterAccount) {
+    return {
+      supported: true,
+      targetTab: 'contentSupporterRegister',
+      navigationContext: { source: 'settings_edit_profile' },
+    };
+  }
+  return getProfileEditTargetForRole(role);
+}
+

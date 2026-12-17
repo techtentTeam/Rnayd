@@ -5,7 +5,8 @@
  * Protocol 18, 19, 88 & LAW 99 Compliant.
  */
 
-import { PublisherEntityType } from '../types';
+import { Language, PublisherEntityType } from '../types';
+import { getTaxonomyUi } from './i18n/taxonomy';
 
 export type TaxonomyEntityAffinity = 'INDIVIDUAL_ONLY' | 'COLLECTIVE_ONLY' | 'HYBRID_COMMON';
 
@@ -109,15 +110,21 @@ export function matchesEntityAffinity(
 /**
  * Visual badge representation for UI Cards
  */
-export function getAffinityBadgeData(affinity: TaxonomyEntityAffinity): {
+export function getAffinityBadgeData(
+  affinity: TaxonomyEntityAffinity,
+  lang: Language = 'ar'
+): {
+  label: string;
   labelAr: string;
   labelEn: string;
   badgeClass: string;
   iconName: string;
 } {
+  const ui = getTaxonomyUi(lang);
   switch (affinity) {
     case 'INDIVIDUAL_ONLY':
       return {
+        label: ui.affinityIndividual,
         labelAr: 'صانع فردي',
         labelEn: 'Creator Solo',
         badgeClass: 'bg-sky-50 text-sky-800 border-sky-200 dark:bg-sky-950/80 dark:text-sky-300 dark:border-sky-600/40',
@@ -125,6 +132,7 @@ export function getAffinityBadgeData(affinity: TaxonomyEntityAffinity): {
       };
     case 'COLLECTIVE_ONLY':
       return {
+        label: ui.affinityCollective,
         labelAr: 'مبادرة جماعية',
         labelEn: 'Collective Initiative',
         badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/80 dark:text-emerald-300 dark:border-emerald-600/40',
@@ -133,6 +141,7 @@ export function getAffinityBadgeData(affinity: TaxonomyEntityAffinity): {
     case 'HYBRID_COMMON':
     default:
       return {
+        label: ui.affinityHybrid,
         labelAr: 'مشترك (أفراد ومبادرات)',
         labelEn: 'Hybrid Common',
         badgeClass: 'bg-purple-50 text-purple-800 border-purple-200 dark:bg-purple-950/80 dark:text-purple-300 dark:border-purple-600/40',

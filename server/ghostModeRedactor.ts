@@ -24,6 +24,15 @@ export interface StoredProfileRecord {
   sponsoredPublisherIds: string[];
   supportedChannelIds?: string[];
   frozenChannelIds?: string[];
+  stopwatchStats?: {
+    completedSessions: number;
+    totalDonatedMinutes: number;
+    lastDonatedDate?: string;
+    lastCompletedAt?: string;
+    targetPublisherId?: string;
+    targetPublisherName?: string;
+    targetPublisherPlatform?: string;
+  };
   isGhostMode: boolean;
   aliasName?: string;
   version: number;

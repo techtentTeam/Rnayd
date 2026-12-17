@@ -170,4 +170,11 @@ export const PUBLISHER_HI: PublisherPortalDictionary = {
   defaultPendingDescription: 'फील्ड सत्यापन के लिए प्रतीक्षारत पंजीकृत मीडिया चैनल।',
   defaultVerifiedDescription: 'ईमेल-सत्यापित फील्ड प्रकाशक खाता।',
   defaultLocationCity: 'गाजा',
+  verifiedAccountNoChannelTitle: 'ईमेल सत्यापित — आपका पहला चैनल अभी सूचीबद्ध नहीं है',
+  verifiedAccountNoChannelDesc: 'नीचे अपने चैनल या पहल का विवरण पूरा करें और खाता दोबारा बनाए बिना इसे सर्वर पर सबमिट करें।',
+  completeFirstChannelBtn: 'पहला चैनल पंजीकरण पूरा करें',
+  geoSelectPlaceholder: '-- चुनें --',
+  geoUnselectedHint: 'अभी चयनित नहीं',
+  valGeoClassificationRequired: 'कृपया महाद्वीप, भू-राजनीतिक क्षेत्र, देश और संकट की प्रकृति का चयन करें।',
+  valCategoryRequired: 'कृपया इस चैनल या पहल के लिए मुख्य श्रेणी या कार्यक्षेत्र का चयन करें।',
 };

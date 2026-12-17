@@ -1,91 +1,87 @@
-/**
- * Noor Al-Amani Production Relational Database Schema Specification
- * PostgreSQL / Prisma / Drizzle ORM Compatible Definitions
- * Phase 2 - Production Readiness Upgrade (NATVD v1.0)
- */
+import { integer, jsonb, pgTable, serial, text, timestamp } from 'drizzle-orm/pg-core';
 
-export interface PublisherDbSchema {
-  id: string; // VARCHAR(64) PRIMARY KEY
-  name: string; // VARCHAR(255) NOT NULL
-  avatar: string; // TEXT
-  location: string; // VARCHAR(100)
-  description: string; // TEXT
-  category: string; // VARCHAR(50) NOT NULL
-  platform: string; // VARCHAR(50) NOT NULL
-  external_url: string; // TEXT NOT NULL
-  verification_level: 'BASIC' | 'GOLD' | 'PLATINUM'; // VARCHAR(20) DEFAULT 'BASIC'
-  status: 'PENDING' | 'VERIFIED' | 'SUSPENDED'; // VARCHAR(20) DEFAULT 'PENDING'
-  lifecycle_stage: string; // VARCHAR(50) NOT NULL DEFAULT 'ACTIVE_SUPPORT'
-  total_visits: number; // INTEGER DEFAULT 0
-  last_impression_time: Date; // TIMESTAMP WITH TIME ZONE
-  trust_score: number; // INTEGER DEFAULT 80 (0-100)
-  data_completeness_score: number; // INTEGER DEFAULT 90 (0-100)
-  reports_count: number; // INTEGER DEFAULT 0
-  joined_date: Date; // TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
-  contact_phone: string; // VARCHAR(50)
-  contact_email: string; // VARCHAR(255)
-  is_gaza_pilot: boolean; // BOOLEAN DEFAULT TRUE
-  created_at: Date; // TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
-  updated_at: Date; // TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
-}
+export const users = pgTable('users', {
+  id: serial('id').primaryKey(),
+  uid: text('uid').notNull().unique(),
+  email: text('email').notNull(),
+  role: text('role').notNull().default('SUPPORTER'),
+  createdAt: timestamp('created_at').defaultNow(),
+  updatedAt: timestamp('updated_at').defaultNow(),
+});
 
-export interface PublisherChannelDbSchema {
-  id: string; // VARCHAR(64) PRIMARY KEY
-  publisher_id: string; // VARCHAR(64) REFERENCES publishers(id)
-  platform: string; // VARCHAR(50) NOT NULL
-  external_url: string; // TEXT NOT NULL
-  subscribers_count: string; // VARCHAR(50)
-  is_primary: boolean; // BOOLEAN DEFAULT TRUE
-  is_verified: boolean; // BOOLEAN DEFAULT FALSE
-  last_checked_at: Date; // TIMESTAMP WITH TIME ZONE
-}
+export const publishers = pgTable('publishers', {
+  id: text('id').primaryKey(),
+  ownerIdentityId: text('owner_identity_id'),
+  name: text('name').notNull(),
+  platform: text('platform').notNull(),
+  externalUrl: text('external_url').notNull(),
+  status: text('status').notNull().default('PENDING'),
+  verificationLevel: text('verification_level').notNull().default('BASIC'),
+  lifecycleStage: text('lifecycle_stage').notNull().default('VERIFICATION_PENDING'),
+  fairScore: integer('fair_score').notNull().default(50),
+  trustScore: integer('trust_score').notNull().default(50),
+  totalVisits: integer('total_visits').notNull().default(0),
+  version: integer('version').notNull().default(1),
+  payload: jsonb('payload').notNull(),
+  updatedAt: timestamp('updated_at').defaultNow(),
+});
 
-export interface VisitEventDbSchema {
-  id: string; // VARCHAR(64) PRIMARY KEY
-  publisher_id: string; // VARCHAR(64) REFERENCES publishers(id)
-  supporter_id_hash: string; // VARCHAR(128)
-  platform: string; // VARCHAR(50) NOT NULL
-  ip_hash: string; // VARCHAR(128) NOT NULL
-  session_token: string; // VARCHAR(128) NOT NULL
-  anti_fraud_status: 'VERIFIED' | 'THROTTLED' | 'FLAGGED'; // VARCHAR(20) DEFAULT 'VERIFIED'
-  timestamp: Date; // TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
-}
+export const channelProposals = pgTable('channel_proposals', {
+  id: text('id').primaryKey(),
+  publisherId: text('publisher_id').notNull(),
+  status: text('status').notNull().default('PENDING'),
+  payload: jsonb('payload').notNull(),
+  createdAt: timestamp('created_at').defaultNow(),
+  updatedAt: timestamp('updated_at').defaultNow(),
+});
 
-export interface ReportDbSchema {
-  id: string; // VARCHAR(64) PRIMARY KEY
-  publisher_id: string; // VARCHAR(64) REFERENCES publishers(id)
-  reporter_type: 'SUPPORTER' | 'AUDITOR' | 'AUTOMATED'; // VARCHAR(20) NOT NULL
-  reason_category: string; // VARCHAR(100) NOT NULL
-  evidence_details: string; // TEXT
-  status: 'OPEN' | 'INVESTIGATING' | 'RESOLVED' | 'DISMISSED'; // VARCHAR(20) DEFAULT 'OPEN'
-  resolution_action?: string; // TEXT
-  created_at: Date; // TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
-}
+export const profiles = pgTable('profiles', {
+  id: text('id').primaryKey(),
+  role: text('role').notNull(),
+  version: integer('version').notNull().default(1),
+  payload: jsonb('payload').notNull(),
+  updatedAt: timestamp('updated_at').defaultNow(),
+});
 
-export interface AuditLogDbSchema {
-  id: string; // VARCHAR(64) PRIMARY KEY
-  actor_id: string; // VARCHAR(128) NOT NULL
-  role: 'ADMIN' | 'REVIEWER' | 'SYSTEM' | 'AUDITOR'; // VARCHAR(20) NOT NULL
-  action_type: string; // VARCHAR(100) NOT NULL
-  details: string; // JSONB / TEXT
-  timestamp: Date; // TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
-}
+export const auditLogs = pgTable('audit_logs', {
+  id: text('id').primaryKey(),
+  sequenceNumber: integer('sequence_number').notNull().unique(),
+  serverTimestamp: text('server_timestamp').notNull(),
+  actor: text('actor').notNull(),
+  action: text('action').notNull(),
+  details: jsonb('details').notNull(),
+  previousHash: text('previous_hash').notNull(),
+  recordHash: text('record_hash').notNull(),
+});
 
-export interface FairEngineWeightsDbSchema {
-  id: string; // VARCHAR(64) PRIMARY KEY
-  visits_weight: number; // INTEGER DEFAULT 35
-  verification_weight: number; // INTEGER DEFAULT 20
-  trust_score_weight: number; // INTEGER DEFAULT 15
-  report_penalty_weight: number; // INTEGER DEFAULT 15
-  recency_weight: number; // INTEGER DEFAULT 10
-  lifecycle_weight: number; // INTEGER DEFAULT 5
-  updated_at: Date; // TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
-}
+export const reports = pgTable('reports', {
+  id: text('id').primaryKey(),
+  publisherId: text('publisher_id').notNull(),
+  status: text('status').notNull().default('OPEN'),
+  payload: jsonb('payload').notNull(),
+  createdAt: timestamp('created_at').defaultNow(),
+});
 
-export interface AiGovernanceLogDbSchema {
-  id: string; // VARCHAR(64) PRIMARY KEY
-  prompt_hash: string; // VARCHAR(128) NOT NULL
-  safety_status: 'PASSED' | 'POLICY_BLOCKED' | 'FLAGGED'; // VARCHAR(20) NOT NULL
-  policy_check_details: string; // TEXT
-  timestamp: Date; // TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
-}
+export const notifications = pgTable('notifications', {
+  id: text('id').primaryKey(),
+  targetRole: text('target_role').notNull().default('ALL'),
+  recipientId: text('recipient_id'),
+  payload: jsonb('payload').notNull(),
+  createdAt: timestamp('created_at').defaultNow(),
+});
+
+export const verificationQueue = pgTable('verification_queue', {
+  id: text('id').primaryKey(),
+  publisherId: text('publisher_id').notNull(),
+  reviewStatus: text('review_status').notNull().default('PENDING'),
+  revision: integer('revision').notNull().default(1),
+  payload: jsonb('payload').notNull(),
+  updatedAt: timestamp('updated_at').defaultNow(),
+});
+
+export const sovereignKvState = pgTable('sovereign_kv_state', {
+  key: text('key').primaryKey(),
+  category: text('category').notNull(),
+  payload: jsonb('payload').notNull(),
+  updatedAt: timestamp('updated_at').defaultNow(),
+});

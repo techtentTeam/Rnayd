@@ -57,7 +57,7 @@ export function useContentSupporterAccount({
   const resolvedLang: Language = lang || (isArProp === false ? 'en' : 'ar');
   const isAr = resolvedLang === 'ar';
   const t = translations[resolvedLang] || translations.en;
-  const apiLang: 'ar' | 'en' = isAr ? 'ar' : 'en';
+  const apiLang: Language = resolvedLang;
 
   const [internalSupportedIds, setInternalSupportedIds] = React.useState<string[]>(() => {
     const disk = readContentSupporterProfileFromDisk();

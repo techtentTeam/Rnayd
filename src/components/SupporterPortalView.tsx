@@ -21,7 +21,6 @@ import { SupporterPortalStages } from './SupporterPortal/SupporterPortalStages';
 import { SupporterPortalModalsLayer } from './SupporterPortal/SupporterPortalModalsLayer';
 import type { JasmineOnboardingData } from './JasmineOnboardingWizard';
 import { OneWayGuidanceNote } from '../services/jasmineService';
-import { sanitizeAndVerifyOutboundUrl } from '../lib/outboundSecurity';
 
 interface SupporterPortalViewProps {
   supporterActions: SupporterAction[];
@@ -93,18 +92,6 @@ export const SupporterPortalView: React.FC<SupporterPortalViewProps> = React.mem
     if (onClearNavigationContext) onClearNavigationContext();
   }, [navigationContext, isLoggedIn, setAccountTab, setGuidanceTargetChannelId, onClearNavigationContext]);
 
-  const totalEngagementHours = useMemo(() => {
-    if (sponsoredPublishers.length === 0) return 1240;
-    const total = sponsoredPublishers.reduce((acc, p) => acc + (p.totalVisitsFromPlatform || 0), 0);
-    return Math.max(120, Math.round(total * 0.35));
-  }, [sponsoredPublishers]);
-
-  const totalOutboundVisits = useMemo(() => {
-    if (sponsoredPublishers.length === 0) return 3850;
-    const total = sponsoredPublishers.reduce((acc, p) => acc + (p.totalVisitsFromPlatform || 0), 0);
-    return Math.max(380, total);
-  }, [sponsoredPublishers]);
-
   const handleOpenConceptGuide = useCallback(() => setIsConceptGuideOpen(true), [setIsConceptGuideOpen]);
   const handleCloseConceptGuide = useCallback(() => setIsConceptGuideOpen(false), [setIsConceptGuideOpen]);
   const handleOpenJasmineWizard = useCallback(() => setIsJasmineWizardOpen(true), [setIsJasmineWizardOpen]);
@@ -123,32 +110,6 @@ export const SupporterPortalView: React.FC<SupporterPortalViewProps> = React.mem
       setAccountTab('guidance');
     },
     [setGuidanceTargetChannelId, setAccountTab]
-  );
-
-  const handleRevisitChannel = useCallback(
-    (action: SupporterAction) => {
-      const pub = publishers.find((p) => p.id === action.publisherId);
-      if (pub) {
-        setActiveOutboundPublisher(pub);
-        return;
-      }
-      const rawUrl =
-        (action as { publisherUrl?: string; referenceUrl?: string }).publisherUrl ||
-        (action as { publisherUrl?: string; referenceUrl?: string }).referenceUrl ||
-        '';
-      const verification = sanitizeAndVerifyOutboundUrl(rawUrl, action.platform);
-      if (verification.isValid && verification.safeUrl) {
-        window.open(verification.safeUrl, '_blank', 'noopener,noreferrer');
-      } else {
-        setVaultNoticeModal({
-          title: s.pvUnverifiedTitle,
-          message: s.pvUnverifiedFallback,
-          sealHash: 'OUTBOUND-GUARD',
-          type: 'archive',
-        });
-      }
-    },
-    [publishers, setActiveOutboundPublisher, setVaultNoticeModal, s.pvUnverifiedTitle, s.pvUnverifiedFallback]
   );
 
   const handleCloseOutboundModal = useCallback(() => setActiveOutboundPublisher(null), [setActiveOutboundPublisher]);
@@ -184,7 +145,7 @@ export const SupporterPortalView: React.FC<SupporterPortalViewProps> = React.mem
           name: data.celebrityName || s.pvProtectedSponsorFallback,
           count: adoptedCount,
         }),
-        sealHash: `JASMINE-${Date.now().toString(36).toUpperCase()}`,
+        sealHash: 'JASMINE-ONBOARDED',
         type: 'archive',
       });
     },
@@ -309,7 +270,7 @@ export const SupporterPortalView: React.FC<SupporterPortalViewProps> = React.mem
             supporterActions={supporterActions}
             publishers={publishers}
             lang={lang}
-            onRevisitChannel={handleRevisitChannel}
+            onRevisitChannel={portal.handleRevisitChannel}
           />
         </>
       )}
@@ -332,8 +293,9 @@ export const SupporterPortalView: React.FC<SupporterPortalViewProps> = React.mem
         filterState={portal.filterState}
         memoizedVaultCertificates={memoizedVaultCertificates}
         memoizedVaultRecords={memoizedVaultRecords}
-        totalEngagementHours={totalEngagementHours}
-        totalOutboundVisits={totalOutboundVisits}
+        totalEngagementHours={portal.totalEngagementHours}
+        totalOutboundVisits={portal.totalOutboundVisits}
+        autonomyGrowthPercent={portal.autonomyGrowthPercent}
         radarChannelItems={portal.radarChannelItems}
         overallPurityPercent={portal.overallPurityPercent}
         onRecordAction={recordActionWithCooldown}

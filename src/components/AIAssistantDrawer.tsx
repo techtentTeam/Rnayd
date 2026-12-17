@@ -156,7 +156,15 @@ export const AIAssistantDrawer: React.FC<AIAssistantDrawerProps> = ({
           language: lang,
         });
 
-        const reply = result.response || k.aiFallbackEmpty;
+        if (!result.success) {
+          setMessages((prev) => [
+            ...prev,
+            { role: 'assistant', text: k.aiFallbackError },
+          ]);
+          return;
+        }
+
+        const reply = result.response || result.text || k.aiFallbackEmpty;
         setMessages((prev) => [...prev, { role: 'assistant', text: reply }]);
       } catch (err) {
         console.error('Error in Noor Al-Amani Module:', err);

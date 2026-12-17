@@ -4,9 +4,12 @@ import {
   CrisisNatureType,
   FieldProofType,
   GeopoliticalRegionCode,
+  IndividualContentDomain,
   PlatformType,
   Publisher,
   PublisherEntityType,
+  VerificationQueueItem,
+  VolunteerWorkDomain,
 } from '../types';
 import { governanceAuthService } from './governanceAuthService';
 
@@ -22,6 +25,17 @@ export interface RegisterPublisherV1Payload {
   crisisNature?: CrisisNatureType;
   category?: CategoryType;
   entityType?: PublisherEntityType;
+  primaryCategoryId?: string;
+  primaryCategoryPath?: string[];
+  secondaryCategoryIds?: string[];
+  humanitarianPrimaryCategoryId?: string;
+  humanitarianSecondaryCategoryIds?: string[];
+  humanitarianInterventionIds?: string[];
+  humanitarianBeneficiaryIds?: string[];
+  humanitarianContextIds?: string[];
+  humanitarianPhaseId?: string;
+  volunteerDomain?: VolunteerWorkDomain;
+  contentDomain?: IndividualContentDomain;
   fieldProofType?: FieldProofType;
   contactEmail?: string;
   contactPhone?: string;
@@ -51,11 +65,8 @@ export function buildSafeProposalBaseline(publisher: Publisher) {
   };
 }
 
-async function resolvePublisherToken(publisherId?: string): Promise<string | null> {
-  return (
-    governanceAuthService.getAuthToken('PUBLISHER') ||
-    governanceAuthService.ensureScopedSession('PUBLISHER', publisherId)
-  );
+async function resolvePublisherToken(): Promise<string | null> {
+  return governanceAuthService.getAuthToken('PUBLISHER');
 }
 
 export function createPublisherV1Api(publisherETagCache: Map<string, string>) {
@@ -94,6 +105,7 @@ export function createPublisherV1Api(publisherETagCache: Map<string, string>) {
     ): Promise<{
       success: boolean;
       publisher?: Publisher;
+      verificationQueueItem?: VerificationQueueItem;
       version?: number;
       etag?: string;
       error?: string;
@@ -126,6 +138,7 @@ export function createPublisherV1Api(publisherETagCache: Map<string, string>) {
         return {
           success: true,
           publisher: data.publisher,
+          verificationQueueItem: data.verificationQueueItem,
           version: data.version,
           etag: nextEtag || undefined,
         };
@@ -145,7 +158,7 @@ export function createPublisherV1Api(publisherETagCache: Map<string, string>) {
       error?: string;
     }> {
       try {
-        const token = await resolvePublisherToken(publisherId);
+        const token = await resolvePublisherToken();
         if (!token) return { success: false, error: 'NO_SESSION_TOKEN' };
 
         const headers: Record<string, string> = {

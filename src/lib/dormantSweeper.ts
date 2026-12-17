@@ -87,10 +87,21 @@ export function runDormantChannelSweeper(publishers: Publisher[]): SweeperExecut
       return transition.updatedPublisher;
     }
 
-    // Case 2: Channel is DORMANT_CHANNEL but has published new content within last 45 days -> Auto Reactivate
+    // Case 2: Channel is DORMANT_CHANNEL but has published new content within last 45 days -> Auto Reactivate via FSM
     if (pub.status === 'DORMANT_CHANNEL' && !evaluation.isDormant) {
+      const reason = `إعادة تفعيل تلقائية: رصد نشاط نشر جديد خلال ${evaluation.daysInactive} يوماً (ضمن عتبة 45 يوماً المعيارية).`;
+      const transition = transitionPublisherState(pub, 'VERIFIED', {
+        reason,
+        actorRole: 'SYSTEM',
+      });
+
+      if (!transition.isLegal || !transition.updatedPublisher) {
+        unaffectedCount++;
+        return pub;
+      }
+
       reactivatedCount++;
-      
+
       auditLogs.push({
         id: `aud-react-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
         timestamp: nowStr,
@@ -104,8 +115,7 @@ export function runDormantChannelSweeper(publishers: Publisher[]): SweeperExecut
       });
 
       return {
-        ...pub,
-        status: 'VERIFIED' as const,
+        ...transition.updatedPublisher,
         dormantReason: undefined,
       };
     }

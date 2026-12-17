@@ -69,7 +69,7 @@ export const RaedaGraduationCard: React.FC<PublisherCardProps> = React.memo(({
       joinedDate: item.graduationDate || '2026-01-01',
       contactPhone: '',
       contactEmail: '',
-      isGazaPilot: true,
+      isGazaPilot: false,
     };
 
     return {
@@ -122,11 +122,21 @@ export const RaedaGraduationCard: React.FC<PublisherCardProps> = React.memo(({
 
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <img
-            src={item.avatar}
-            alt={displayName}
-            className="w-12 h-12 rounded-xl object-cover border border-indigo-200 dark:border-indigo-500/40 shadow-sm shrink-0"
-          />
+          {item.avatar?.trim() ? (
+            <img
+              src={item.avatar}
+              alt={displayName}
+              className="w-12 h-12 rounded-xl object-cover border border-indigo-200 dark:border-indigo-500/40 shadow-sm shrink-0"
+            />
+          ) : (
+            <div
+              role="img"
+              aria-label={displayName}
+              className="w-12 h-12 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-500/40 flex items-center justify-center text-indigo-600 dark:text-indigo-300 shadow-sm shrink-0"
+            >
+              <Award className="w-5 h-5" />
+            </div>
+          )}
           <div>
             <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5 flex-wrap">
               <span>{displayName}</span>

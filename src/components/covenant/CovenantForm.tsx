@@ -24,6 +24,7 @@ interface CovenantFormProps {
   onToggleSpecialty: (spec: string) => void;
   allArticlesAccepted: boolean;
   isSubmitting: boolean;
+  sealError?: string | null;
   onSubmit: (e: React.FormEvent) => void;
 }
 
@@ -42,6 +43,7 @@ export const CovenantForm: React.FC<CovenantFormProps> = ({
   onToggleSpecialty,
   allArticlesAccepted,
   isSubmitting,
+  sealError,
   onSubmit,
 }) => {
   const effectiveLang = resolveUiLang(lang, isAr);
@@ -192,13 +194,19 @@ export const CovenantForm: React.FC<CovenantFormProps> = ({
 
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 pt-2">
         <div className="text-xs text-slate-600 dark:text-slate-400">
+          {sealError && (
+            <span className="text-rose-700 dark:text-rose-400 font-bold flex items-center gap-1.5 mb-1">
+              <AlertTriangle className="w-4 h-4 shrink-0" />
+              <span>{sealError}</span>
+            </span>
+          )}
           {!allArticlesAccepted && (
             <span className="text-amber-700 dark:text-amber-400 font-bold flex items-center gap-1.5">
               <AlertTriangle className="w-4 h-4 shrink-0" />
               <span>{o.covArticlesMissing}</span>
             </span>
           )}
-          {allArticlesAccepted && (
+          {allArticlesAccepted && !sealError && (
             <span className="text-emerald-700 dark:text-emerald-400 font-bold flex items-center gap-1.5">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
               <span>{o.covArticlesReady}</span>

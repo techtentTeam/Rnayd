@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { Award, Clock, Sparkles, Target, TrendingUp } from 'lucide-react';
 import { Language, Publisher } from '../../../types';
 import { translations } from '../../../lib/i18n';
+import { getBundle3cCore } from '../../../lib/i18n/bundles/bundle3c';
 import { calculateMonetizationProgress } from '../../../lib/monetizationEngine';
 
 interface OpportunityLifecycleBannerProps {
@@ -26,12 +27,11 @@ export const OpportunityLifecycleBanner: React.FC<OpportunityLifecycleBannerProp
   lang,
 }) => {
   const t = translations[lang] || translations.ar;
-  const isAr = lang === 'ar';
+  const c = getBundle3cCore(lang);
   const stage = publisher.lifecycleStage || 'ACTIVE_SUPPORT';
   const isPendingAudit = stage === 'REGISTRATION' || stage === 'VERIFICATION_PENDING' || publisher.status === 'PENDING';
   const isDalal = stage === 'DALAL_TRANSITION' || (!isPendingAudit && publisher.isNearMonetization);
   const isRaeda = stage === 'RAEDA_SUCCESS' || stage === 'GRADUATED';
-  const isActiveSupport = !isPendingAudit && !isDalal && !isRaeda;
 
   const monetizationProgress = useMemo(() => {
     if (!isDalal) return 0;
@@ -51,15 +51,15 @@ export const OpportunityLifecycleBanner: React.FC<OpportunityLifecycleBannerProp
           </div>
           <div className="min-w-0">
             <span className="font-extrabold text-amber-900 dark:text-amber-300 block truncate">
-              {isAr ? 'قيد التدقيق والاعتماد الميداني' : 'Field Audit & Verification Pending'}
+              {c.olAuditTitle}
             </span>
             <span className="text-[10px] text-amber-700 dark:text-amber-400/80 block truncate">
-              {isAr ? 'تخضع القناة لبروتوكول التحقق والنزاهة الرقمية' : 'Undergoing forensic integrity and verification review'}
+              {c.olAuditDesc}
             </span>
           </div>
         </div>
         <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-amber-100 text-amber-800 border-amber-300 dark:bg-amber-500/20 dark:text-amber-300 border dark:border-amber-500/30 shrink-0">
-          {isAr ? 'مراجعة أولية' : 'Pending'}
+          {c.olAuditBadge}
         </span>
       </div>
     );
@@ -76,7 +76,7 @@ export const OpportunityLifecycleBanner: React.FC<OpportunityLifecycleBannerProp
           <div className="flex items-center gap-1.5 min-w-0">
             <Target className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
             <span className="font-extrabold text-amber-800 dark:text-amber-300 text-[11px] truncate">
-              {isAr ? 'عتبة التسييل المستقل • قطاع دلال' : 'Monetization Threshold • Dalal Sector'}
+              {c.olDalalHeader}
             </span>
           </div>
           <span className="text-[10px] font-bold text-amber-800 bg-amber-100 border-amber-300 dark:text-amber-300 dark:bg-amber-500/20 px-2 py-0.5 rounded-full border dark:border-amber-500/30 shrink-0">
@@ -93,7 +93,7 @@ export const OpportunityLifecycleBanner: React.FC<OpportunityLifecycleBannerProp
             />
           </div>
           <div className="flex items-center justify-between text-[10px] text-slate-600 dark:text-slate-400">
-            <span>{t.dignityMonetizationReadinessLabel || (isAr ? 'الجاهزية للتسييل وعتبة الكرامة:' : 'Dignity Readiness:')}</span>
+            <span>{t.dignityMonetizationReadinessLabel}</span>
             <span className="text-amber-700 dark:text-amber-400 font-semibold">{monetizationProgress}%</span>
           </div>
         </div>
@@ -114,15 +114,15 @@ export const OpportunityLifecycleBanner: React.FC<OpportunityLifecycleBannerProp
           </div>
           <div className="min-w-0">
             <span className="font-extrabold text-amber-900 dark:text-amber-200 block truncate">
-              {isAr ? 'نجاح واكتفاء • تسييل مستدام موثق' : 'Sustainable Success • Verified Monetization'}
+              {c.olRaedaTitle}
             </span>
             <span className="text-[10px] text-emerald-700 dark:text-emerald-400 block truncate">
-              {isAr ? 'حققت القناة الاكتفاء الذاتي والتسييل الميداني بنجاح' : 'Achieved full independent monetization and self-reliance'}
+              {c.olRaedaDesc}
             </span>
           </div>
         </div>
         <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-amber-100 text-amber-800 border-amber-300 dark:bg-amber-400/20 dark:text-amber-200 border dark:border-amber-400/40 shrink-0">
-          {isAr ? 'قطاع رائدة' : 'Raeda Sector'}
+          {c.olRaedaBadge}
         </span>
       </div>
     );
@@ -137,7 +137,7 @@ export const OpportunityLifecycleBanner: React.FC<OpportunityLifecycleBannerProp
       <div className="flex items-center gap-1.5 min-w-0">
         <Sparkles className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
         <span className="font-bold text-emerald-800 dark:text-emerald-300 text-[11px] truncate">
-          {isAr ? 'فرصة عادلة • تكافؤ الظهور ومحرك العدالة' : 'Fair Opportunity • FairEngine Equity'}
+          {c.olFairTitle}
         </span>
       </div>
       <div className="flex items-center gap-1 text-[10px] text-emerald-700 dark:text-emerald-400 shrink-0 font-mono">

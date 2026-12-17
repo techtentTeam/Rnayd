@@ -71,11 +71,21 @@ export const StopwatchTargetChannelCard: React.FC<StopwatchTargetChannelCardProp
       {selectedPublisher ? (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#FAF8F4] dark:bg-slate-900/90 border border-emerald-300 dark:border-emerald-500/40 rounded-xl p-3 shadow-inner">
           <div className="flex items-center gap-3 min-w-0">
-            <img
-              src={selectedPublisher.avatar}
-              alt={selectedPublisher.name}
-              className="w-10 h-10 rounded-xl object-cover border border-emerald-400 dark:border-emerald-500/50 shrink-0 shadow"
-            />
+            {selectedPublisher.avatar?.trim() ? (
+              <img
+                src={selectedPublisher.avatar}
+                alt={selectedPublisher.name}
+                className="w-10 h-10 rounded-xl object-cover border border-emerald-400 dark:border-emerald-500/50 shrink-0 shadow"
+              />
+            ) : (
+              <div
+                role="img"
+                aria-label={selectedPublisher.name}
+                className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-400 dark:border-emerald-500/50 flex items-center justify-center text-emerald-700 dark:text-emerald-300 shrink-0 shadow"
+              >
+                <Target className="w-5 h-5" />
+              </div>
+            )}
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <h4 className="text-xs font-black text-slate-900 dark:text-white truncate">{selectedPublisher.name}</h4>

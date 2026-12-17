@@ -170,4 +170,11 @@ export const PUBLISHER_TR: PublisherPortalDictionary = {
   defaultPendingDescription: 'Doğrulama bekleyen kayıtlı saha medya kanalı.',
   defaultVerifiedDescription: 'E-posta doğrulamalı saha yayıncısı hesabı.',
   defaultLocationCity: 'Gazze',
+  verifiedAccountNoChannelTitle: 'E-posta doğrulandı — ilk kanalınız henüz listelenmedi',
+  verifiedAccountNoChannelDesc: 'Aşağıdaki kanal veya girişim bilgilerini tamamlayıp hesabı yeniden açmadan sunucuya gönderin.',
+  completeFirstChannelBtn: 'İlk Kanal Kaydını Tamamla',
+  geoSelectPlaceholder: '-- Seçiniz --',
+  geoUnselectedHint: 'Henüz seçilmedi',
+  valGeoClassificationRequired: 'Lütfen kıta, jeopolitik bölge, ülke ve kriz türünü seçin.',
+  valCategoryRequired: 'Lütfen bu kanal veya girişim için birincil kategoriyi veya alanı seçin.',
 };

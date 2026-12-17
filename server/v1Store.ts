@@ -7,6 +7,8 @@ import type {
   UserRole,
 } from '../src/types';
 import type { StoredProfileRecord } from './ghostModeRedactor.ts';
+import { atomicWriteJsonSync } from './atomicFileStore.ts';
+import { persistV1SnapshotToCloudSql } from './cloudSqlBridge.ts';
 import {
   checkVersionPrecondition,
   ConcurrencyCheckResult,
@@ -42,6 +44,7 @@ export interface V1DatabaseSnapshot {
   profiles: Record<string, StoredProfileRecord>;
   publishers: Record<string, Publisher>;
   proposals: ChannelUpdateProposal[];
+  visitTimeline?: Record<string, number>;
 }
 
 const DEFAULT_DB_FILE = path.resolve(process.cwd(), '.sovereign_v1_db.json');
@@ -52,6 +55,7 @@ function emptyDb(): V1DatabaseSnapshot {
     profiles: {},
     publishers: {},
     proposals: [],
+    visitTimeline: {},
   };
 }
 
@@ -74,6 +78,7 @@ export class V1SovereignStore {
           profiles: parsed.profiles && typeof parsed.profiles === 'object' ? parsed.profiles : {},
           publishers: parsed.publishers && typeof parsed.publishers === 'object' ? parsed.publishers : {},
           proposals: Array.isArray(parsed.proposals) ? parsed.proposals : [],
+          visitTimeline: parsed.visitTimeline && typeof parsed.visitTimeline === 'object' ? parsed.visitTimeline : {},
         };
       }
     } catch (err) {
@@ -84,15 +89,32 @@ export class V1SovereignStore {
 
   private persistToDisk(): void {
     try {
-      const dir = path.dirname(this.dbFilePath);
-      if (!fs.existsSync(dir)) {
-        fs.mkdirSync(dir, { recursive: true });
+      atomicWriteJsonSync(this.dbFilePath, this.state);
+      if (this.dbFilePath === DEFAULT_DB_FILE) {
+        void persistV1SnapshotToCloudSql(this.state);
       }
-      const tmpPath = `${this.dbFilePath}.tmp-${process.pid}-${Date.now()}`;
-      fs.writeFileSync(tmpPath, JSON.stringify(this.state, null, 2), 'utf-8');
-      fs.renameSync(tmpPath, this.dbFilePath);
     } catch (err) {
       console.error('[V1 STORE] Failed to persist database snapshot:', err);
+    }
+  }
+
+  public hydrateFromSnapshot(data: {
+    publishers?: Record<string, Publisher>;
+    proposals?: ChannelUpdateProposal[];
+    profiles?: Record<string, StoredProfileRecord>;
+    visitTimeline?: Record<string, number>;
+  }): void {
+    if (data.publishers && Object.keys(data.publishers).length > 0) {
+      this.state.publishers = { ...this.state.publishers, ...data.publishers };
+    }
+    if (Array.isArray(data.proposals) && data.proposals.length > 0) {
+      this.state.proposals = data.proposals;
+    }
+    if (data.profiles && Object.keys(data.profiles).length > 0) {
+      this.state.profiles = { ...this.state.profiles, ...data.profiles };
+    }
+    if (data.visitTimeline && Object.keys(data.visitTimeline).length > 0) {
+      this.state.visitTimeline = { ...this.state.visitTimeline, ...data.visitTimeline };
     }
   }
 
@@ -202,6 +224,173 @@ export class V1SovereignStore {
 
   public getPublisher(publisherId: string): Publisher | null {
     return this.state.publishers[publisherId] || null;
+  }
+
+  private redactPublicPublisher(
+    pub: Publisher
+  ): Omit<Publisher, 'contactEmail' | 'contactPhone' | 'evidenceLinks' | 'ownerIdentityId'> {
+    const {
+      contactEmail: _contactEmail,
+      contactPhone: _contactPhone,
+      evidenceLinks: _evidenceLinks,
+      ownerIdentityId: _ownerIdentityId,
+      ...publicFields
+    } = pub;
+    return publicFields;
+  }
+
+  public seedPublishersIfEmpty(seeds: Publisher[]): number {
+    if (Object.keys(this.state.publishers).length > 0 || !Array.isArray(seeds) || seeds.length === 0) {
+      return 0;
+    }
+    const now = new Date().toISOString();
+    let count = 0;
+    for (const seed of seeds) {
+      if (!seed || !seed.id) continue;
+      this.state.publishers[seed.id] = {
+        ...seed,
+        version: seed.version ?? 1,
+        updatedAt: seed.updatedAt || seed.joinedDate || now,
+      };
+      count++;
+    }
+    if (count > 0) {
+      this.persistToDisk();
+    }
+    return count;
+  }
+
+  public listPublicPublishers(): Array<
+    Omit<Publisher, 'contactEmail' | 'contactPhone' | 'evidenceLinks' | 'ownerIdentityId'>
+  > {
+    return Object.values(this.state.publishers).map((pub) => this.redactPublicPublisher(pub));
+  }
+
+  public listAllPublishers(): Publisher[] {
+    return Object.values(this.state.publishers);
+  }
+
+  public recordVerifiedVisit(publisherId: string): {
+    found: boolean;
+    publisher?: Omit<Publisher, 'contactEmail' | 'contactPhone' | 'evidenceLinks' | 'ownerIdentityId'>;
+  } {
+    const existing = this.state.publishers[publisherId];
+    if (!existing) {
+      return { found: false };
+    }
+    const now = new Date().toISOString();
+    const monthKey = now.slice(0, 7);
+    if (!this.state.visitTimeline) {
+      this.state.visitTimeline = {};
+    }
+    this.state.visitTimeline[monthKey] = (this.state.visitTimeline[monthKey] || 0) + 1;
+    const timelineKeys = Object.keys(this.state.visitTimeline).sort();
+    if (timelineKeys.length > 24) {
+      for (const oldKey of timelineKeys.slice(0, timelineKeys.length - 24)) {
+        delete this.state.visitTimeline[oldKey];
+      }
+    }
+
+    const updated: Publisher = {
+      ...existing,
+      totalVisitsFromPlatform: (existing.totalVisitsFromPlatform || 0) + 1,
+      lastImpressionTime: now,
+      updatedAt: now,
+      version: (existing.version || 1) + 1,
+    };
+    this.state.publishers[publisherId] = updated;
+    this.persistToDisk();
+    return { found: true, publisher: this.redactPublicPublisher(updated) };
+  }
+
+  public getVisitTimelineSummary(): Array<{ month: string; visits: number }> {
+    const timeline = this.state.visitTimeline || {};
+    return Object.keys(timeline)
+      .sort()
+      .map((month) => ({ month, visits: Number(timeline[month]) || 0 }));
+  }
+
+  public recordStopwatchSession(
+    profileId: string,
+    role: UserRole,
+    session: {
+      sessionMinutes: number;
+      targetPublisherId?: string;
+      targetPublisherName?: string;
+      targetPublisherPlatform?: string;
+    }
+  ): NonNullable<StoredProfileRecord['stopwatchStats']> {
+    const current = this.getOrInitProfile(profileId, role);
+    const prev = current.stopwatchStats;
+    const mins = Math.max(1, Math.min(240, Math.round(Number(session.sessionMinutes) || 0)));
+    const now = new Date().toISOString();
+    const nextStats: NonNullable<StoredProfileRecord['stopwatchStats']> = {
+      completedSessions: (prev?.completedSessions || 0) + 1,
+      totalDonatedMinutes: (prev?.totalDonatedMinutes || 0) + mins,
+      lastDonatedDate: now.slice(0, 10),
+      lastCompletedAt: now,
+      targetPublisherId: session.targetPublisherId || prev?.targetPublisherId,
+      targetPublisherName: session.targetPublisherName || prev?.targetPublisherName,
+      targetPublisherPlatform: session.targetPublisherPlatform || prev?.targetPublisherPlatform,
+    };
+    this.state.profiles[profileId] = {
+      ...current,
+      stopwatchStats: nextStats,
+      version: current.version + 1,
+      updatedAt: now,
+    };
+    this.persistToDisk();
+    return nextStats;
+  }
+
+  public updatePublisherGovernanceStatus(params: {
+    publisherId: string;
+    status: Publisher['status'];
+    verificationLevel?: Publisher['verificationLevel'];
+    lifecycleStage?: Publisher['lifecycleStage'];
+    trustScore?: number;
+    rubricScores?: Publisher['rubricScores'];
+    dormantReason?: string | null;
+    lastPublishDate?: string;
+  }):
+    | { ok: true; publisher: Omit<Publisher, 'contactEmail' | 'contactPhone' | 'evidenceLinks' | 'ownerIdentityId'> }
+    | { ok: false; statusCode: 404; error: string; message: string } {
+    const existing = this.state.publishers[params.publisherId];
+    if (!existing) {
+      return {
+        ok: false,
+        statusCode: 404,
+        error: 'PUBLISHER_NOT_FOUND',
+        message: 'Publisher record not found in server directory.',
+      };
+    }
+    const now = new Date().toISOString();
+    let nextDormantReason: string | undefined = existing.dormantReason;
+    if (params.dormantReason === null) {
+      nextDormantReason = undefined;
+    } else if (typeof params.dormantReason === 'string') {
+      nextDormantReason = params.dormantReason;
+    } else if (params.status === 'VERIFIED') {
+      nextDormantReason = undefined;
+    }
+
+    const updated: Publisher = {
+      ...existing,
+      status: params.status,
+      ...(params.verificationLevel ? { verificationLevel: params.verificationLevel } : {}),
+      ...(params.lifecycleStage ? { lifecycleStage: params.lifecycleStage } : {}),
+      ...(typeof params.trustScore === 'number' && Number.isFinite(params.trustScore)
+        ? { trustScore: Math.max(0, Math.min(100, Math.round(params.trustScore))) }
+        : {}),
+      ...(params.rubricScores ? { rubricScores: params.rubricScores } : {}),
+      dormantReason: nextDormantReason,
+      ...(params.lastPublishDate ? { lastPublishDate: params.lastPublishDate } : {}),
+      updatedAt: now,
+      version: (existing.version || 1) + 1,
+    };
+    this.state.publishers[params.publisherId] = updated;
+    this.persistToDisk();
+    return { ok: true, publisher: this.redactPublicPublisher(updated) };
   }
 
   public listPublishersByOwner(ownerIds: string[]): Publisher[] {

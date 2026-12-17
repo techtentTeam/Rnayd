@@ -22,7 +22,10 @@ export interface JasmineCelebrity {
   isAnonymous?: boolean;
   aliasName?: string;
   country?: string;
+  countryCode?: string;
   category?: string;
+  categoryKey?: string;
+  supporterTypeKey?: string;
   platform?: PlatformType;
 }
 

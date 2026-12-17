@@ -170,4 +170,11 @@ export const PUBLISHER_DE: PublisherPortalDictionary = {
   defaultPendingDescription: 'Registrierter Feldmedienkanal zur Prüfung ausstehend.',
   defaultVerifiedDescription: 'E-Mail-verifiziertes Feld-Publisher-Konto.',
   defaultLocationCity: 'Gaza',
+  verifiedAccountNoChannelTitle: 'E-Mail bestätigt — Ihr erster Kanal ist noch nicht eingetragen',
+  verifiedAccountNoChannelDesc: 'Vervollständigen Sie unten die Kanal- oder Initiativdaten und senden Sie sie ohne erneute Kontoregistrierung ab.',
+  completeFirstChannelBtn: 'Ersten Kanal jetzt eintragen',
+  geoSelectPlaceholder: '-- Auswählen --',
+  geoUnselectedHint: 'Noch nicht ausgewählt',
+  valGeoClassificationRequired: 'Bitte wählen Sie Kontinent, geopolitische Region, Land und Art der Krise aus.',
+  valCategoryRequired: 'Bitte wählen Sie die Hauptkategorie oder den Bereich für diesen Kanal oder diese Initiative aus.',
 };

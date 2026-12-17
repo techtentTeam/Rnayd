@@ -170,4 +170,11 @@ export const PUBLISHER_ID: PublisherPortalDictionary = {
   defaultPendingDescription: 'Saluran media lapangan terdaftar menunggu verifikasi.',
   defaultVerifiedDescription: 'Akun penerbit lapangan terverifikasi email.',
   defaultLocationCity: 'Gaza',
+  verifiedAccountNoChannelTitle: 'Email terverifikasi — saluran pertama Anda belum terdaftar',
+  verifiedAccountNoChannelDesc: 'Lengkapi detail saluran atau inisiatif Anda di bawah dan kirim ke server tanpa mendaftar ulang akun.',
+  completeFirstChannelBtn: 'Lengkapi Pendaftaran Saluran Pertama',
+  geoSelectPlaceholder: '-- Pilih --',
+  geoUnselectedHint: 'Belum dipilih',
+  valGeoClassificationRequired: 'Harap pilih benua, kawasan geopolitik, negara, dan jenis krisis.',
+  valCategoryRequired: 'Harap pilih kategori utama atau bidang untuk saluran atau inisiatif ini.',
 };

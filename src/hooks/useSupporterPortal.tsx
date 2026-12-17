@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useCallback, useRef } from 'react';
 import { apiAdapter } from '../services/apiAdapter';
+import { vaultV1Api } from '../services/vaultV1Api';
 import {
   Publisher,
   SupporterAction,
@@ -15,6 +16,7 @@ import { eventBus } from '../services/eventBus';
 import { sectorInterconnector } from '../services/sectorInterconnector';
 import { getPlatformIcon } from '../lib/platformIcons';
 import { normalizeChannelId, syncSupportedChannelsStorage } from '../lib/supporterStorageSync';
+import { sanitizeAndVerifyOutboundUrl } from '../lib/outboundSecurity';
 import { getBundle3bSupporter } from '../lib/i18n/bundles/bundle3b';
 import { formatI18nTemplate } from '../lib/i18n/bundles/bundle3a';
 
@@ -40,7 +42,6 @@ export function useSupporterPortal({
   const isAr = lang === 'ar';
   const s = getBundle3bSupporter(lang);
 
-  // 1. Profile, Auth, and Tab State Management (Protocol 43 Loose Coupling)
   const {
     isLoggedIn,
     handleToggleLogin,
@@ -60,18 +61,15 @@ export function useSupporterPortal({
     saveSupporterMediaProfile,
   } = useSupporterProfileState({ isAr, lang });
 
-  // 2. Guidance & Jasmine Sector State
   const [guidanceTargetChannelId, setGuidanceTargetChannelId] = useState<string>('pub-001');
   const [isJasmineWizardOpen, setIsJasmineWizardOpen] = useState(false);
   const [isJasmineGuidanceOpen, setIsJasmineGuidanceOpen] = useState(false);
   const [jasmineGuidanceNotes, setJasmineGuidanceNotes] = useState<OneWayGuidanceNote[]>(INITIAL_GUIDANCE_NOTES);
 
-  // 3. Active Outbound & Reporting State + Cooldown Shield
   const [activeOutboundPublisher, setActiveOutboundPublisher] = useState<Publisher | null>(null);
   const [reportingPublisher, setReportingPublisher] = useState<Publisher | null>(null);
   const outboundCooldownRef = useRef<Map<string, number>>(new Map());
 
-  // 4. Fair Engine & Search / Filters
   const { calculateScore, calculateTrust } = useFairEngine(publishers, weights);
   const filterState = useSupporterFilters({
     publishers,
@@ -79,7 +77,6 @@ export function useSupporterPortal({
     calculateTrust,
   });
 
-  // 5. Sponsored Publishers Memoization
   const sponsoredPublishers = useMemo(() => {
     const set = new Set(supporterProfile.sponsoredPublisherIds);
     return publishers.filter(
@@ -87,7 +84,28 @@ export function useSupporterPortal({
     );
   }, [publishers, supporterProfile.sponsoredPublisherIds]);
 
-  // 6. Sovereign Vault & Integrity Health Radar Delegation
+  const totalOutboundVisits = useMemo(() => {
+    if (sponsoredPublishers.length === 0) return 0;
+    return sponsoredPublishers.reduce((acc, p) => acc + (p.totalVisitsFromPlatform || 0), 0);
+  }, [sponsoredPublishers]);
+
+  const totalEngagementHours = useMemo(() => {
+    if (sponsoredPublishers.length === 0 || totalOutboundVisits === 0) return 0;
+    return Math.round((totalOutboundVisits * 4.5) / 60);
+  }, [sponsoredPublishers.length, totalOutboundVisits]);
+
+  const autonomyGrowthPercent = useMemo(() => {
+    if (sponsoredPublishers.length === 0) return 0;
+    const sumProgress = sponsoredPublishers.reduce((acc, p) => {
+      const ratio =
+        typeof p.monetizationProgressPercent === 'number'
+          ? Math.min(100, Math.max(0, Math.round(p.monetizationProgressPercent)))
+          : Math.min(100, Math.round(((p.totalVisitsFromPlatform || 0) / 1000) * 100));
+      return acc + ratio;
+    }, 0);
+    return Math.min(100, Math.round(sumProgress / sponsoredPublishers.length));
+  }, [sponsoredPublishers]);
+
   const {
     inspectedChannel,
     setInspectedChannel,
@@ -99,6 +117,7 @@ export function useSupporterPortal({
     overallPurityPercent,
     supporterCertificates,
     supporterVaultRecords,
+    refreshVaultFromServer,
     handleExportImpactReport,
     handleInspectChannel,
     handlePreviewCertificate,
@@ -108,12 +127,15 @@ export function useSupporterPortal({
     isAr,
     lang,
     isGhostMode,
+    isLoggedIn,
     supporterName: supporterProfile.name,
     sponsoredPublisherIds: supporterProfile.sponsoredPublisherIds,
     sponsoredPublishers,
+    totalEngagementHours,
+    totalOutboundVisits,
+    autonomyGrowthPercent,
   });
 
-  // 7. Sponsorship Toggle Handler
   const handleToggleSponsorship = useCallback(async (publisherId: string) => {
     const normalizedId = normalizeChannelId(publisherId);
     const targetPub = publishers.find(
@@ -134,19 +156,34 @@ export function useSupporterPortal({
     eventBus.publish('SUPPORTED_CHANNELS_UPDATED', { channelIds: synced });
 
     if (targetPub && isNowAdopted) {
-      const sealHash = `NA-SPONSOR-2026-${publisherId.toUpperCase().slice(0, 6)}`;
-      setTimeout(() => {
-        setVaultNoticeModal({
-          title: s.hkSponsorNoticeTitle,
-          message: formatI18nTemplate(s.hkSponsorNoticeMsgTpl, { name: targetPub.name }),
-          sealHash,
-          type: 'report',
-        });
-      }, 20);
+      const roleScope = isLoggedIn ? 'CELEBRITY' : 'SUPPORTER';
+      const issued = await vaultV1Api.issueCertificate(roleScope, {
+        title: targetPub.name,
+        category: s.hkDefaultCertCategory,
+        issuer: s.hkDefaultIssuer,
+        type: 'CHANNEL_ADOPTION',
+        endorsedChannelId: targetPub.id,
+        isGhostMode,
+      });
+      await refreshVaultFromServer();
+      setVaultNoticeModal({
+        title: s.hkSponsorNoticeTitle,
+        message: formatI18nTemplate(s.hkSponsorNoticeMsgTpl, { name: targetPub.name }),
+        sealHash: issued.certificate?.watermarkSeal || 'LEDGER-PENDING',
+        type: 'report',
+      });
     }
-  }, [publishers, supporterProfile.sponsoredPublisherIds, s, setSupporterProfile, setVaultNoticeModal]);
+  }, [
+    publishers,
+    supporterProfile.sponsoredPublisherIds,
+    isLoggedIn,
+    isGhostMode,
+    s,
+    setSupporterProfile,
+    refreshVaultFromServer,
+    setVaultNoticeModal,
+  ]);
 
-  // 8. Outbound Visit Confirmation Handler with 5-Second Cooldown Shield (Law 99)
   const handleConfirmOutbound = useCallback(() => {
     if (!activeOutboundPublisher) return;
 
@@ -159,45 +196,76 @@ export function useSupporterPortal({
     }
     outboundCooldownRef.current.set(publisherId, now);
 
-    const updatedPublisher = {
-      ...activeOutboundPublisher,
-      totalVisitsFromPlatform: activeOutboundPublisher.totalVisitsFromPlatform + 1,
-      lastImpressionTime: new Date().toISOString(),
-    };
-
-    setPublishers((prev) =>
-      prev.map((p) => (p.id === activeOutboundPublisher.id ? updatedPublisher : p))
-    );
-
-    onRecordAction({
-      id: `act-${Date.now()}`,
-      publisherId: activeOutboundPublisher.id,
-      publisherName: activeOutboundPublisher.name,
-      platform: activeOutboundPublisher.platform,
-      timestamp: new Date().toISOString(),
-    });
-
-    // Arterial Cross-Sector Broadcast (Protocol 18 & Protocol 43)
-    sectorInterconnector.notifyPublisherVisited(updatedPublisher, activeOutboundPublisher.platform);
-
-    const targetUrl = activeOutboundPublisher.externalUrl?.trim();
+    const currentPublisher = activeOutboundPublisher;
+    const targetUrl = currentPublisher.externalUrl?.trim();
     if (targetUrl && /^https:\/\//i.test(targetUrl)) {
-      apiAdapter.recordOutboundVisit({
-        publisherId: activeOutboundPublisher.id,
-        platform: activeOutboundPublisher.platform,
-        targetUrl: targetUrl,
-      }).catch((err) => {
-        console.error('Error in Noor Al-Amani Module:', err);
-      });
-
       window.open(targetUrl, '_blank', 'noopener,noreferrer');
+
+      void apiAdapter
+        .recordOutboundVisit({
+          publisherId: currentPublisher.id,
+          platform: currentPublisher.platform,
+          targetUrl: targetUrl,
+        })
+        .then((res) => {
+          if (!res.success || res.incrementCount === false) {
+            return;
+          }
+          const updatedPublisher = {
+            ...currentPublisher,
+            totalVisitsFromPlatform:
+              typeof res.totalVisitsFromPlatform === 'number'
+                ? res.totalVisitsFromPlatform
+                : currentPublisher.totalVisitsFromPlatform + 1,
+            lastImpressionTime: new Date().toISOString(),
+          };
+          setPublishers((prev) =>
+            prev.map((p) => (p.id === currentPublisher.id ? updatedPublisher : p))
+          );
+          onRecordAction({
+            id: `act-${Date.now()}`,
+            publisherId: currentPublisher.id,
+            publisherName: currentPublisher.name,
+            platform: currentPublisher.platform,
+            timestamp: new Date().toISOString(),
+          });
+          sectorInterconnector.notifyPublisherVisited(updatedPublisher, currentPublisher.platform);
+        })
+        .catch((err) => {
+          console.error('Error recording outbound visit:', err);
+        });
     }
     setActiveOutboundPublisher(null);
   }, [activeOutboundPublisher, onRecordAction, setPublishers]);
 
-  // 9. Report Submission Handler
+  const handleRevisitChannel = useCallback(
+    (action: SupporterAction) => {
+      const pub = publishers.find((p) => p.id === action.publisherId);
+      if (pub) {
+        setActiveOutboundPublisher(pub);
+        return;
+      }
+      const rawUrl =
+        (action as { publisherUrl?: string; referenceUrl?: string }).publisherUrl ||
+        (action as { publisherUrl?: string; referenceUrl?: string }).referenceUrl ||
+        '';
+      const verification = sanitizeAndVerifyOutboundUrl(rawUrl, action.platform);
+      if (verification.isValid && verification.safeUrl) {
+        window.open(verification.safeUrl, '_blank', 'noopener,noreferrer');
+      } else {
+        setVaultNoticeModal({
+          title: s.pvUnverifiedTitle,
+          message: s.pvUnverifiedFallback,
+          sealHash: 'OUTBOUND-GUARD',
+          type: 'archive',
+        });
+      }
+    },
+    [publishers, setActiveOutboundPublisher, setVaultNoticeModal, s.pvUnverifiedTitle, s.pvUnverifiedFallback]
+  );
+
   const handleReportSubmit = useCallback(
-    (publisherId: string, _publisherName: string, reason: string, evidence: string) => {
+    (publisherId: string, publisherName: string, reason: string, evidence: string) => {
       setPublishers((prev) =>
         prev.map((p) => (p.id === publisherId ? { ...p, reportsCount: p.reportsCount + 1 } : p))
       );
@@ -206,7 +274,7 @@ export function useSupporterPortal({
         onAddReport({
           id: `rep-${Date.now()}`,
           publisherId,
-          publisherName: _publisherName,
+          publisherName,
           reporterType: 'SUPPORTER',
           reason,
           evidenceDetails: evidence,
@@ -230,9 +298,10 @@ export function useSupporterPortal({
     reportingPublisher, setReportingPublisher,
     inspectedChannel, setInspectedChannel, inspectedCertificate, setInspectedCertificate,
     vaultNoticeModal, setVaultNoticeModal, sponsoredPublishers, radarChannelItems,
-    overallPurityPercent, supporterCertificates, supporterVaultRecords, filterState,
+    overallPurityPercent, totalEngagementHours, totalOutboundVisits, autonomyGrowthPercent,
+    supporterCertificates, supporterVaultRecords, filterState, refreshVaultFromServer,
     handleExportImpactReport, handleInspectChannel, handlePreviewCertificate,
     handleDownloadCertificate, handleExportVaultArchive, getPlatformIcon,
-    handleToggleSponsorship, handleConfirmOutbound, handleReportSubmit,
+    handleToggleSponsorship, handleConfirmOutbound, handleRevisitChannel, handleReportSubmit,
   };
 }

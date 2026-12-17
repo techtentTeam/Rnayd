@@ -12,17 +12,28 @@ import {
 
 import { Language } from '../../types';
 import { isRTL } from '../../lib/i18n/translator';
+import { formatI18nTemplate } from '../../lib/i18n/bundles/bundle3a';
 import { getBundle3cOps } from '../../lib/i18n/bundles/bundle3c/opsResolvers';
+import type { PredictiveGrowthPoint } from '../../lib/analyticsMetrics';
 import { HelpTooltip } from '../common/HelpTooltip';
 
 interface PredictiveGrowthChartProps {
   lang: Language;
-  data: Array<Record<string, unknown>>;
+  data: Array<PredictiveGrowthPoint | Record<string, unknown>>;
+  projectedGrowthPct?: number;
 }
 
-export const PredictiveGrowthChart: React.FC<PredictiveGrowthChartProps> = ({ lang, data }) => {
+export const PredictiveGrowthChart: React.FC<PredictiveGrowthChartProps> = ({
+  lang,
+  data,
+  projectedGrowthPct = 0,
+}) => {
   const rtl = isRTL(lang);
   const o = useMemo(() => getBundle3cOps(lang), [lang]);
+  const badgeText = useMemo(
+    () => formatI18nTemplate(o.pgBadgeTpl, { pct: projectedGrowthPct }),
+    [o.pgBadgeTpl, projectedGrowthPct]
+  );
 
   return (
     <div
@@ -41,7 +52,7 @@ export const PredictiveGrowthChart: React.FC<PredictiveGrowthChartProps> = ({ la
         <div className="mt-3 sm:mt-0 flex items-center gap-2">
           <span className="flex items-center gap-1.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 px-2 py-1 rounded-md border border-emerald-200 dark:border-emerald-500/20">
             <TrendingUp className="w-3 h-3" />
-            <span>{o.pgBadge}</span>
+            <span>{badgeText}</span>
           </span>
           <HelpTooltip id="cqm-analytics-predictive-btn" helpKey="analyticsPredictive" lang={lang} accent="emerald" />
         </div>
@@ -63,7 +74,9 @@ export const PredictiveGrowthChart: React.FC<PredictiveGrowthChartProps> = ({ la
               fontSize={10}
               tickLine={false}
               axisLine={false}
-              tickFormatter={(value) => `${(value / 1000).toFixed(0)}k`}
+              tickFormatter={(value: number) =>
+                value >= 1000 ? `${(value / 1000).toFixed(0)}k` : String(value)
+              }
             />
             <Tooltip
               contentStyle={{

@@ -165,11 +165,21 @@ export const SupportChannelPickerModal: React.FC<SupportChannelPickerModalProps>
                       }`}
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <img
-                          src={pub.avatar}
-                          alt={pub.name}
-                          className="w-10 h-10 rounded-xl object-cover border border-stone-200 dark:border-slate-700 shrink-0"
-                        />
+                        {pub.avatar?.trim() ? (
+                          <img
+                            src={pub.avatar}
+                            alt={pub.name}
+                            className="w-10 h-10 rounded-xl object-cover border border-stone-200 dark:border-slate-700 shrink-0"
+                          />
+                        ) : (
+                          <div
+                            role="img"
+                            aria-label={pub.name}
+                            className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-stone-200 dark:border-slate-700 flex items-center justify-center text-emerald-700 dark:text-emerald-300 shrink-0"
+                          >
+                            <Target className="w-4 h-4" />
+                          </div>
+                        )}
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
                             <h4 className="text-xs font-bold text-slate-900 dark:text-white truncate">

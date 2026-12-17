@@ -1,15 +1,22 @@
 import React from 'react';
-import { PublisherEntityType } from '../../types';
+import { Language, PublisherEntityType } from '../../types';
+import { resolveTaxonomyLang } from '../../lib/i18n/taxonomy';
 import { PublisherFormData } from '../../hooks/usePublisherPortalLogic';
 import { useCreatorTaxonomy } from '../../hooks/useCreatorTaxonomy';
 import { CreatorTaxonomySelector } from '../common/CreatorTaxonomySelector';
 import { useHumanitarianTaxonomy } from '../../hooks/useHumanitarianTaxonomy';
 import { HumanitarianTaxonomySelector } from '../common/HumanitarianTaxonomySelector';
+import {
+  deriveCategoryFromCreatorTaxonomy,
+  deriveCategoryFromHumanitarianTaxonomy,
+} from '../../services/publisherEntityBuilder';
 
 interface PublisherTaxonomySectionProps {
   entityType: PublisherEntityType;
   formData: PublisherFormData;
   onUpdateField: <K extends keyof PublisherFormData>(field: K, value: PublisherFormData[K]) => void;
+  lang?: Language;
+  isAr?: boolean;
 }
 
 /**
@@ -21,7 +28,11 @@ export const PublisherTaxonomySection: React.FC<PublisherTaxonomySectionProps> =
   entityType,
   formData,
   onUpdateField,
+  lang,
+  isAr,
 }) => {
+  const effectiveLang = resolveTaxonomyLang(lang, isAr);
+
   const {
     searchQuery,
     setSearchQuery,
@@ -33,6 +44,7 @@ export const PublisherTaxonomySection: React.FC<PublisherTaxonomySectionProps> =
     subCategories,
     specializations,
     primaryCategory,
+    primaryPath,
     primaryPathArabic,
     secondaryCategories,
     isAddingSecondary,
@@ -46,11 +58,12 @@ export const PublisherTaxonomySection: React.FC<PublisherTaxonomySectionProps> =
     handleSelectSearchResult,
     handleSelectCategoryItem,
   } = useCreatorTaxonomy({
-    initialPrimaryId: formData.primaryCategoryId || 'cat-media-info',
+    initialPrimaryId: formData.primaryCategoryId || undefined,
     initialSecondaryIds: formData.secondaryCategoryIds || [],
     onSelectPrimary: (catId, pathNames) => {
       onUpdateField('primaryCategoryId', catId);
       onUpdateField('primaryCategoryPath', pathNames);
+      onUpdateField('category', deriveCategoryFromCreatorTaxonomy(catId));
     },
     onUpdateSecondary: (catIds) => {
       onUpdateField('secondaryCategoryIds', catIds);
@@ -59,18 +72,38 @@ export const PublisherTaxonomySection: React.FC<PublisherTaxonomySectionProps> =
 
   const humanitarian = useHumanitarianTaxonomy({
     initialProfile: {
-      primaryCategoryId: formData.humanitarianPrimaryCategoryId || 'hum-cat-02',
-      secondaryCategoryIds: formData.humanitarianSecondaryCategoryIds || [],
-      interventionTypeIds: formData.humanitarianInterventionIds || ['int-direct-aid'],
-      beneficiaryGroupIds: formData.humanitarianBeneficiaryIds || ['ben-children-orphans', 'ben-displaced-refugees'],
-      crisisContextIds: formData.humanitarianContextIds || ['ctx-war-armed-conflict'],
-      operationalPhaseId: formData.humanitarianPhaseId || 'phase-response',
+      primaryCategoryId: formData.humanitarianPrimaryCategoryId ?? '',
+      secondaryCategoryIds: formData.humanitarianSecondaryCategoryIds ?? [],
+      interventionTypeIds: formData.humanitarianInterventionIds ?? [],
+      beneficiaryGroupIds: formData.humanitarianBeneficiaryIds ?? [],
+      crisisContextIds: formData.humanitarianContextIds ?? [],
+      operationalPhaseId: formData.humanitarianPhaseId ?? '',
+    },
+    onSelectPrimary: (catId) => {
+      onUpdateField('humanitarianPrimaryCategoryId', catId);
+      onUpdateField('category', deriveCategoryFromHumanitarianTaxonomy(catId));
+    },
+    onUpdateSecondary: (catIds) => {
+      onUpdateField('humanitarianSecondaryCategoryIds', catIds);
+    },
+    onUpdateInterventions: (invIds) => {
+      onUpdateField('humanitarianInterventionIds', invIds);
+    },
+    onUpdateBeneficiaries: (benIds) => {
+      onUpdateField('humanitarianBeneficiaryIds', benIds);
+    },
+    onUpdateContexts: (ctxIds) => {
+      onUpdateField('humanitarianContextIds', ctxIds);
+    },
+    onSelectPhase: (phaseId) => {
+      onUpdateField('humanitarianPhaseId', phaseId);
     },
   });
 
   if (entityType === 'INDIVIDUAL_CREATOR') {
     return (
       <CreatorTaxonomySelector
+        lang={effectiveLang}
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
         searchResults={searchResults}
@@ -81,6 +114,7 @@ export const PublisherTaxonomySection: React.FC<PublisherTaxonomySectionProps> =
         subCategories={subCategories}
         specializations={specializations}
         primaryCategory={primaryCategory}
+        primaryPath={primaryPath}
         primaryPathArabic={primaryPathArabic}
         secondaryCategories={secondaryCategories}
         isAddingSecondary={isAddingSecondary}
@@ -101,6 +135,7 @@ export const PublisherTaxonomySection: React.FC<PublisherTaxonomySectionProps> =
 
   return (
     <HumanitarianTaxonomySelector
+      lang={effectiveLang}
       naturalStatement={humanitarian.naturalStatement}
       onNaturalStatementChange={humanitarian.setNaturalStatement}
       isAnalyzing={humanitarian.isAnalyzing}
@@ -109,6 +144,7 @@ export const PublisherTaxonomySection: React.FC<PublisherTaxonomySectionProps> =
       onApplySuggestion={(sug) => {
         humanitarian.applySuggestion(sug);
         onUpdateField('humanitarianPrimaryCategoryId', sug.suggestedPrimaryCategory.id);
+        onUpdateField('category', deriveCategoryFromHumanitarianTaxonomy(sug.suggestedPrimaryCategory.id));
         onUpdateField(
           'humanitarianSecondaryCategoryIds',
           sug.suggestedSecondaryCategories.map((c) => c.id)
@@ -132,14 +168,9 @@ export const PublisherTaxonomySection: React.FC<PublisherTaxonomySectionProps> =
       activeTab={humanitarian.activeTab}
       onTabChange={humanitarian.setActiveTab}
       primaryCategoryId={humanitarian.primaryCategoryId}
-      onSelectPrimaryCategory={(catId) => {
-        humanitarian.setPrimaryCategoryId(catId);
-        onUpdateField('humanitarianPrimaryCategoryId', catId);
-      }}
+      onSelectPrimaryCategory={humanitarian.selectPrimaryCategory}
       secondaryCategoryIds={humanitarian.secondaryCategoryIds}
-      onToggleSecondaryCategory={(catId) => {
-        humanitarian.toggleSecondaryCategory(catId);
-      }}
+      onToggleSecondaryCategory={humanitarian.toggleSecondaryCategory}
       interventionTypeIds={humanitarian.interventionTypeIds}
       onToggleIntervention={humanitarian.toggleIntervention}
       beneficiaryGroupIds={humanitarian.beneficiaryGroupIds}
@@ -147,7 +178,7 @@ export const PublisherTaxonomySection: React.FC<PublisherTaxonomySectionProps> =
       crisisContextIds={humanitarian.crisisContextIds}
       onToggleContext={humanitarian.toggleContext}
       operationalPhaseId={humanitarian.operationalPhaseId}
-      onSelectPhase={humanitarian.setOperationalPhaseId}
+      onSelectPhase={humanitarian.selectOperationalPhase}
       orgNatureId={humanitarian.orgNatureId}
       onSelectOrgNature={humanitarian.setOrgNatureId}
       selectedChannels={humanitarian.selectedChannels}

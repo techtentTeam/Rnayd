@@ -41,7 +41,17 @@ export const AdminRegisteredPublishersList: React.FC<AdminRegisteredPublishersLi
               className="py-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs"
             >
               <div className="flex items-center gap-3">
-                <img src={p.avatar} alt={p.name} className="w-9 h-9 rounded-lg object-cover border border-stone-200 dark:border-slate-700" />
+                {p.avatar?.trim() ? (
+                  <img src={p.avatar} alt={p.name} className="w-9 h-9 rounded-lg object-cover border border-stone-200 dark:border-slate-700 shrink-0" />
+                ) : (
+                  <div
+                    role="img"
+                    aria-label={p.name}
+                    className="w-9 h-9 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 border border-stone-200 dark:border-slate-700 flex items-center justify-center text-emerald-700 dark:text-emerald-300 shrink-0"
+                  >
+                    <ShieldCheck className="w-4 h-4" />
+                  </div>
+                )}
                 <div>
                   <h4 className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5 flex-wrap">
                     <span>{p.name}</span>

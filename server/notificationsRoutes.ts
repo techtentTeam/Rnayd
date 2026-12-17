@@ -8,6 +8,11 @@ import {
   VerifiedTokenPayload,
   verifyServerToken,
 } from './governanceAuth.ts';
+import { atomicWriteJsonSync } from './atomicFileStore.ts';
+import {
+  deleteNotificationRows,
+  persistNotificationRow,
+} from '../src/db/sovereignPersistence.ts';
 
 export interface ServerNotifRecord {
   id: string;
@@ -15,6 +20,7 @@ export interface ServerNotifRecord {
   body: string;
   timestamp: string;
   isRead: boolean;
+  readByKeys?: string[];
   type?: string;
   linkUrl?: string;
   targetRole?: string;
@@ -22,6 +28,9 @@ export interface ServerNotifRecord {
   actionTab?: string;
   actionLabelAr?: string;
   actionLabelEn?: string;
+  templateKey?: string;
+  templateParams?: Record<string, string>;
+  actionLabelKey?: string;
 }
 
 const NOTIFICATIONS_LEDGER_FILE = path.resolve(process.cwd(), '.sovereign_notifications.json');
@@ -42,9 +51,16 @@ try {
 
 function persistNotifsToDisk(): void {
   try {
-    fs.writeFileSync(NOTIFICATIONS_LEDGER_FILE, JSON.stringify(persistentNotifications, null, 2), 'utf-8');
+    atomicWriteJsonSync(NOTIFICATIONS_LEDGER_FILE, persistentNotifications);
   } catch (err) {
     console.error('[NOTIF LEDGER] Persist warning:', err);
+  }
+}
+
+export function hydrateNotificationsFromCloudSql(records: ServerNotifRecord[]): void {
+  if (!Array.isArray(records) || records.length === 0) return;
+  if (persistentNotifications.length === 0) {
+    persistentNotifications.push(...records.slice(0, MAX_SERVER_NOTIFS));
   }
 }
 
@@ -62,19 +78,41 @@ function notifMatchesSession(n: ServerNotifRecord, session: VerifiedTokenPayload
   return false;
 }
 
-function notifOwnedBySession(n: ServerNotifRecord, session: VerifiedTokenPayload): boolean {
-  if (n.recipientId && session.recipientId && n.recipientId !== session.recipientId) {
-    return false;
+function isSharedBroadcastNotif(n: ServerNotifRecord): boolean {
+  return !n.recipientId && ((n.targetRole || 'ALL') === 'ALL' || !n.recipientId);
+}
+
+function resolveSessionReaderKey(session: VerifiedTokenPayload): string {
+  return session.recipientId || `${session.role}:${session.sub}`;
+}
+
+function projectNotifForSession(n: ServerNotifRecord, session: VerifiedTokenPayload): ServerNotifRecord {
+  if (!n.recipientId) {
+    const readerKey = resolveSessionReaderKey(session);
+    return {
+      ...n,
+      isRead: Array.isArray(n.readByKeys) ? n.readByKeys.includes(readerKey) : false,
+    };
   }
-  if (n.recipientId && !session.recipientId && session.role !== 'ADMIN') {
+  return n;
+}
+
+function notifOwnedBySession(n: ServerNotifRecord, session: VerifiedTokenPayload): boolean {
+  if (session.role === 'ADMIN') {
+    if (n.recipientId && session.recipientId && n.recipientId !== session.recipientId) {
+      return false;
+    }
+    const target = n.targetRole || 'ALL';
+    return target === 'ADMIN' || target === 'SYSTEM' || Boolean(n.recipientId && n.recipientId === session.recipientId);
+  }
+  // Non-ADMIN roles may only delete notifications explicitly scoped to their own recipientId
+  if (!n.recipientId || !session.recipientId || n.recipientId !== session.recipientId) {
     return false;
   }
   const target = n.targetRole || 'ALL';
   if (target === 'ALL') return false;
-  if (session.role === 'ADMIN') return target === 'ADMIN' || target === 'SYSTEM';
   if (session.role === 'AUDITOR') return target === 'AUDITOR';
   if (session.role === 'CELEBRITY') return target === 'SPONSOR' || target === 'CELEBRITY';
-  if (session.role === 'CONTENT_SUPPORTER') return target === 'CONTENT_SUPPORTER';
   return target === session.role;
 }
 
@@ -102,6 +140,7 @@ export function recordServerNotification(payload: Partial<ServerNotifRecord> & {
       timestamp: new Date(nowMs).toISOString(),
     };
     persistNotifsToDisk();
+    void persistNotificationRow(persistentNotifications[dupIdx] as unknown as { id: string; targetRole?: string; recipientId?: string });
     return persistentNotifications[dupIdx];
   }
 
@@ -118,12 +157,16 @@ export function recordServerNotification(payload: Partial<ServerNotifRecord> & {
     actionTab: payload.actionTab,
     actionLabelAr: payload.actionLabelAr,
     actionLabelEn: payload.actionLabelEn,
+    templateKey: payload.templateKey,
+    templateParams: payload.templateParams,
+    actionLabelKey: payload.actionLabelKey,
   };
   persistentNotifications.unshift(record);
   if (persistentNotifications.length > MAX_SERVER_NOTIFS) {
     persistentNotifications.length = MAX_SERVER_NOTIFS;
   }
   persistNotifsToDisk();
+  void persistNotificationRow(record as unknown as { id: string; targetRole?: string; recipientId?: string });
   return record;
 }
 
@@ -173,7 +216,9 @@ export function registerNotificationsRoutes(app: Express): void {
       }
     }
 
-    const items = persistentNotifications.filter((n) => notifMatchesSession(n, session));
+    const items = persistentNotifications
+      .filter((n) => notifMatchesSession(n, session))
+      .map((n) => projectNotifForSession(n, session));
     return res.json({ status: 'ok', total: items.length, notifications: items });
   });
 
@@ -208,6 +253,12 @@ export function registerNotificationsRoutes(app: Express): void {
         actionTab: payload.actionTab,
         actionLabelAr: payload.actionLabelAr,
         actionLabelEn: payload.actionLabelEn,
+        templateKey: typeof payload.templateKey === 'string' ? payload.templateKey : undefined,
+        templateParams:
+          payload.templateParams && typeof payload.templateParams === 'object'
+            ? (payload.templateParams as Record<string, string>)
+            : undefined,
+        actionLabelKey: typeof payload.actionLabelKey === 'string' ? payload.actionLabelKey : undefined,
       });
 
       return res.json({ status: 'created', notification: record });
@@ -220,18 +271,32 @@ export function registerNotificationsRoutes(app: Express): void {
     (req, res) => {
       const session = (req as Request & { authSession: VerifiedTokenPayload }).authSession;
       const { id } = req.body || {};
+      const readerKey = resolveSessionReaderKey(session);
       let updated = 0;
 
       persistentNotifications.forEach((n) => {
         if (!notifMatchesSession(n, session)) return;
         if (id && n.id !== id) return;
-        if (!n.isRead) {
+        if (isSharedBroadcastNotif(n) && !n.recipientId) {
+          const readers = Array.isArray(n.readByKeys) ? n.readByKeys : [];
+          if (!readers.includes(readerKey)) {
+            n.readByKeys = [...readers.slice(-99), readerKey];
+            updated++;
+          }
+        } else if (!n.isRead) {
           n.isRead = true;
           updated++;
         }
       });
 
-      if (updated > 0) persistNotifsToDisk();
+      if (updated > 0) {
+        persistNotifsToDisk();
+        for (const n of persistentNotifications) {
+          if (notifMatchesSession(n, session) && (!id || n.id === id)) {
+            void persistNotificationRow(n as unknown as { id: string; targetRole?: string; recipientId?: string });
+          }
+        }
+      }
       return res.json({ status: 'ok', updated });
     }
   );
@@ -251,11 +316,15 @@ export function registerNotificationsRoutes(app: Express): void {
       }
 
       const before = persistentNotifications.length;
+      const removedIds = persistentNotifications.filter((n) => notifOwnedBySession(n, session)).map((n) => n.id);
       const kept = persistentNotifications.filter((n) => !notifOwnedBySession(n, session));
       persistentNotifications.length = 0;
       persistentNotifications.push(...kept);
       const deleted = before - persistentNotifications.length;
-      if (deleted > 0) persistNotifsToDisk();
+      if (deleted > 0) {
+        persistNotifsToDisk();
+        void deleteNotificationRows(removedIds);
+      }
 
       return res.json({ status: 'ok', deleted });
     }

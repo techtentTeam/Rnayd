@@ -12,6 +12,7 @@ import {
 import { getPublisherDictionary } from '../lib/i18n/publisher';
 import { v1ApiClient } from '../services/v1ApiClient';
 import { eventBus } from '../services/eventBus';
+import { sanitizeLocalizedServerError } from '../services/publisherValidationService';
 
 interface UsePublisherChannelEditProps {
   activeChannel: Publisher | null;
@@ -178,7 +179,7 @@ export function usePublisherChannelEdit({
           await refreshChannelProposalsFromServer(activeChannel.id);
           void v1ApiClient.fetchMyPublishersV1();
         } else {
-          setFormError(apiRes.error || pDict.editErrPersistFailed);
+          setFormError(sanitizeLocalizedServerError(apiRes.error, pDict.editErrPersistFailed));
         }
         return false;
       }
@@ -293,7 +294,7 @@ export function usePublisherChannelEdit({
           setFormError(pDict.editErrWithdrawConflict);
           await refreshChannelProposalsFromServer(activeChannel.id);
         } else {
-          setFormError(res.error || pDict.editErrWithdrawFailed);
+          setFormError(sanitizeLocalizedServerError(res.error, pDict.editErrWithdrawFailed));
         }
         return;
       }

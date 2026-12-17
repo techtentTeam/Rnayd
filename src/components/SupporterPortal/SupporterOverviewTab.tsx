@@ -78,14 +78,18 @@ export const SupporterOverviewTab: React.FC<SupporterOverviewTabProps> = React.m
     onSetAccountTab('vault');
   }, [onSetAccountTab]);
 
-  // Executive Live Impact Metrics (Calculated cleanly without side-effects)
+  // Executive Live Impact Metrics (Calculated cleanly without hardcoded defaults)
   const executiveMetrics = useMemo(() => {
-    const totalChannels = sponsoredPublishers.length || supporterProfile.sponsoredPublisherIds.length;
-    const totalVisits = sponsoredPublishers.reduce((acc, p) => acc + (p.totalVisitsFromPlatform || 0), 0) || (totalChannels * 1420);
-    const cleanRate = sponsoredPublishers.length > 0
-      ? Math.round((sponsoredPublishers.filter((p) => p.reportsCount === 0).length / sponsoredPublishers.length) * 100)
-      : 100;
-    const estimatedHours = Math.round((totalVisits * 4.5) / 60);
+    const totalChannels = sponsoredPublishers.length;
+    const totalVisits = sponsoredPublishers.reduce((acc, p) => acc + (p.totalVisitsFromPlatform || 0), 0);
+    const cleanRate =
+      sponsoredPublishers.length > 0
+        ? Math.round(
+            (sponsoredPublishers.filter((p) => p.reportsCount === 0).length / sponsoredPublishers.length) *
+              100
+          )
+        : 0;
+    const estimatedHours = totalVisits > 0 ? Math.round((totalVisits * 4.5) / 60) : 0;
 
     return {
       totalChannels,
@@ -93,7 +97,7 @@ export const SupporterOverviewTab: React.FC<SupporterOverviewTabProps> = React.m
       cleanRate,
       estimatedHours,
     };
-  }, [sponsoredPublishers, supporterProfile.sponsoredPublisherIds.length]);
+  }, [sponsoredPublishers]);
 
   return (
     <div className="space-y-3 sm:space-y-4 animate-fade-in" id="supporter-overview-tab-root">

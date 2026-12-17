@@ -84,13 +84,23 @@ export function useCorePlatformEvents({
 
     const unsubscribeVisited = eventBus.subscribe('PUBLISHER_VISITED', (event: any) => {
       if (event.payload?.source !== 'core' && event.payload?.publisherId) {
+        const authoritativeCount =
+          typeof event.payload?.totalVisitsFromPlatform === 'number'
+            ? event.payload.totalVisitsFromPlatform
+            : undefined;
         setPublishers((prev) =>
           prev.map((p) =>
             p.id === event.payload.publisherId
               ? {
                   ...p,
-                  totalVisitsFromPlatform: (p.totalVisitsFromPlatform || 0) + 1,
-                  lastImpressionTime: new Date().toISOString(),
+                  totalVisitsFromPlatform:
+                    authoritativeCount !== undefined
+                      ? authoritativeCount
+                      : (p.totalVisitsFromPlatform || 0) + 1,
+                  lastImpressionTime:
+                    typeof event.payload?.lastImpressionTime === 'string'
+                      ? event.payload.lastImpressionTime
+                      : new Date().toISOString(),
                 }
               : p
           )

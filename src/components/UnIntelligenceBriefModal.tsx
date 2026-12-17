@@ -10,7 +10,7 @@ import {
   CrisisNatureType,
 } from '../types';
 import { isRTL } from '../lib/i18n/translator';
-import { formatI18nTemplate } from '../lib/i18n/bundles/bundle3a';
+import { formatI18nTemplate, getTimeLocaleForLang } from '../lib/i18n/bundles/bundle3a';
 import { getBundle3cOps } from '../lib/i18n/bundles/bundle3c/opsResolvers';
 import { useUnRadarLogic } from '../hooks/useUnRadarLogic';
 import { AgencyFilterBar } from './unRadar/AgencyFilterBar';
@@ -28,6 +28,8 @@ interface UnIntelligenceBriefModalProps {
   selectedCountry: string;
   selectedGeopoliticalRegion?: GeopoliticalRegionCode | 'ALL';
   selectedContinent?: ContinentCode | 'ALL';
+  sourceMode?: 'LIVE_RELIEFWEB' | 'VERIFIED_SNAPSHOT';
+  lastSyncedAt?: string | null;
   onApplyHotspotFilter: (params: {
     continent: ContinentCode;
     region: GeopoliticalRegionCode;
@@ -44,10 +46,21 @@ export const UnIntelligenceBriefModal: React.FC<UnIntelligenceBriefModalProps> =
   countryProfile,
   selectedCountry,
   selectedGeopoliticalRegion,
+  sourceMode = 'VERIFIED_SNAPSHOT',
+  lastSyncedAt,
   onApplyHotspotFilter,
 }) => {
   const rtl = isRTL(lang);
   const o = useMemo(() => getBundle3cOps(lang), [lang]);
+  const formattedSyncedAt = useMemo(() => {
+    if (!lastSyncedAt) return null;
+    const parsed = new Date(lastSyncedAt);
+    if (Number.isNaN(parsed.getTime())) return null;
+    return parsed.toLocaleString(getTimeLocaleForLang(lang), {
+      dateStyle: 'short',
+      timeStyle: 'short',
+    });
+  }, [lastSyncedAt, lang]);
 
   const {
     searchQuery,
@@ -100,6 +113,21 @@ export const UnIntelligenceBriefModal: React.FC<UnIntelligenceBriefModalProps> =
                   <Sparkles className="w-3 h-3 text-sky-600 dark:text-blue-400" />
                   <span>{o.unCmdBadge}</span>
                 </span>
+                <span
+                  data-testid="un-radar-source-badge"
+                  className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                    sourceMode === 'LIVE_RELIEFWEB'
+                      ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/40'
+                      : 'bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-500/40'
+                  }`}
+                >
+                  {sourceMode === 'LIVE_RELIEFWEB' ? o.unSourceLive : o.unSourceSnapshot}
+                </span>
+                {formattedSyncedAt && (
+                  <span className="text-[10px] text-slate-600 dark:text-slate-400 font-mono">
+                    {formatI18nTemplate(o.unLastSyncedTpl, { date: formattedSyncedAt })}
+                  </span>
+                )}
               </div>
             </div>
           </div>

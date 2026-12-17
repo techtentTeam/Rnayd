@@ -3,6 +3,7 @@ import { isRTL } from '../../translator';
 import type { NotificationCenterLabels, ScopedNotification } from '../../../notificationRoleUtils';
 import { NOTIF_CORE_LOCALES, type NotifStrings } from './notifCenterCoreLocales';
 import { NOTIF_INTL_LOCALES } from './notifCenterIntlLocales';
+import { resolveNotificationActionByKey } from './notifEventsResolver';
 
 type LangMap = Record<Language, string>;
 
@@ -188,6 +189,7 @@ export function resolveNotificationActionLabel(
   lang: Language,
   defaultLabel: string
 ): string {
+  if (msg.actionLabelKey) return resolveNotificationActionByKey(msg.actionLabelKey, lang);
   if (lang === 'ar') return msg.actionLabelAr || defaultLabel;
   if (lang === 'en') return msg.actionLabelEn || defaultLabel;
   return defaultLabel;

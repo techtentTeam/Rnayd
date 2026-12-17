@@ -9,5 +9,5 @@ export const AIAssistantBackend = {
   aiQueryEndpoint: '/api/ai-assistant',
   aiGovernanceLayer: 'server/aiGovernance.ts',
   rateLimitCategory: 'aiAssistant',
-  model: 'gemini-2.5-flash (Humanitarian & Fact-Checking Standard)',
+  model: 'gemini-4-hydrogen (Humanitarian Governance & Fact-Checking Standard)',
 };

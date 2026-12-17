@@ -28,6 +28,7 @@ import { sectorInterconnector } from '../services/sectorInterconnector';
 import { eventBus } from '../services/eventBus';
 import { cronSterilizationService } from '../services/cronSterilizationService';
 import { runArchiveSyncJob } from '../services/archiveSyncService';
+import { sectorLifecycleApi } from '../services/sectorLifecycleApi';
 import { governanceAuthService } from '../services/governanceAuthService';
 import { parseBlogRouteFromSearch, sanitizeBlogSection } from '../lib/blogAddressUtils';
 import { canAccessTab, enforceTabRole, isValidUserRole } from '../lib/roleGuard';
@@ -41,6 +42,9 @@ import {
   writeContentSupporterChannelsStorage,
   writeGhostModeStorage,
 } from '../lib/supporterStorageSync';
+import { useServerDirectorySync } from './useServerDirectorySync';
+import { useWakeLock } from './useWakeLock';
+import { clearLegacyGoogTransCookie } from '../lib/appSettingsConfig';
 
 const MAX_LOCAL_AUDIT_LOGS = 200;
 
@@ -301,7 +305,7 @@ export function useAppState() {
     }
   }, [celebrities]);
 
-  const [dalalChannels] = useState<DalalTransitionChannel[]>(initialDalalChannels);
+  const [dalalChannels, setDalalChannels] = useState<DalalTransitionChannel[]>(initialDalalChannels);
   const [raedaArchive, setRaedaArchive] = useState<RaedaSuccessArchive[]>(() => {
     try {
       const saved = localStorage.getItem('noor_raeda_archive');
@@ -385,6 +389,13 @@ export function useAppState() {
     }
   });
 
+  useServerDirectorySync({
+    setPublishers,
+    setFairEngineWeights,
+    setDalalChannels,
+    setRaedaArchive,
+  });
+
   // 7.5 Unified Sovereign Sponsorship & Supported Channels SSOT (Zero Guest Channel Leakage)
   const [isContentSupporterOpened, setIsContentSupporterOpened] = useState<boolean>(() =>
     isContentSupporterAccountOpened(readContentSupporterProfileFromDisk())
@@ -421,17 +432,6 @@ export function useAppState() {
     return sanitizeBlogSection(parseBlogRouteFromSearch(window.location.search).sectionId);
   });
 
-  const [pwaInstalled, setPwaInstalled] = useState<boolean>(() => {
-    try {
-      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone;
-      if (isStandalone) return true;
-      return localStorage.getItem('noor_pwa_installed') === 'true';
-    } catch (error) {
-      console.error("Error in Noor Al-Amani Module:", error);
-      return false;
-    }
-  });
-
   // Arterial Sync to localStorage with strict debounced persistence
   useEffect(() => {
     const syncTimeout = setTimeout(() => {
@@ -462,9 +462,11 @@ export function useAppState() {
     const isDirectionRtl = isRTL(lang);
     document.documentElement.dir = isDirectionRtl ? 'rtl' : 'ltr';
     document.documentElement.lang = lang;
+    clearLegacyGoogTransCookie();
   }, [lang]);
 
   // Reading Mode Sync
+  const readingWakeLock = useWakeLock(isReadingMode);
   useEffect(() => {
     try {
       localStorage.setItem('noor_reading_mode', String(isReadingMode));
@@ -491,64 +493,6 @@ export function useAppState() {
       metaTheme.setAttribute('content', isDarkMode ? '#090d16' : '#FAF8F4');
     }
   }, [isDarkMode]);
-
-  // Sovereign Rule: PWA Prompt triggers on Home Screen if not installed and not dismissed in this session
-  useEffect(() => {
-    if (pwaInstalled) {
-      setIsPwaPromptOpen(false);
-      return;
-    }
-    const hasDismissed = sessionStorage.getItem('noor_pwa_dismissed') === 'true';
-    if (!hasDismissed && currentTab === 'home') {
-      // Gentle delayed reveal or keep closed until user interaction
-      // We do not force-block the home screen hero card
-      setIsPwaPromptOpen(false);
-    }
-  }, [currentTab, pwaInstalled]);
-
-  // PWA Lifecycle Event Listeners
-  useEffect(() => {
-    const handleBeforeInstallPrompt = (e: Event) => {
-      e.preventDefault();
-      if (currentTab === 'home' && !pwaInstalled) {
-        setIsPwaPromptOpen(true);
-      }
-    };
-
-    const handleAppInstalled = () => {
-      setPwaInstalled(true);
-      setIsPwaPromptOpen(false);
-      try {
-        localStorage.setItem('noor_pwa_installed', 'true');
-      } catch (e) {
-        console.error("Error in Noor Al-Amani Module:", e);
-      }
-    };
-
-    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
-    window.addEventListener('appinstalled', handleAppInstalled);
-
-    return () => {
-      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
-      window.removeEventListener('appinstalled', handleAppInstalled);
-    };
-  }, [currentTab, pwaInstalled]);
-
-  const handleConfirmPwaInstall = useCallback(() => {
-    setPwaInstalled(true);
-    setIsPwaPromptOpen(false);
-    try {
-      localStorage.setItem('noor_pwa_installed', 'true');
-    } catch (e) {
-      console.error("Error in Noor Al-Amani Module:", e);
-    }
-  }, []);
-
-  // Sync RTL / LTR document attributes
-  useEffect(() => {
-    document.documentElement.dir = isRTL(lang) ? 'rtl' : 'ltr';
-    document.documentElement.lang = lang;
-  }, [lang]);
 
   // Interconnector Cross-Sector Navigation Listener (Arterial Sync)
   useEffect(() => {
@@ -650,6 +594,9 @@ export function useAppState() {
       if (Array.isArray(event.payload?.archive)) {
         setRaedaArchive(event.payload.archive);
       }
+      if (Array.isArray(event.payload?.dalalChannels)) {
+        setDalalChannels(event.payload.dalalChannels);
+      }
     });
     return () => {
       unsubProfile();
@@ -689,34 +636,43 @@ export function useAppState() {
     setAuditLogs((prev) => [newAudit, ...prev]);
   }, [lang]);
 
-  // Report submission with decoupled API adapter
+  // Report submission with decoupled API adapter (Fail-Closed rollback on server rejection)
   const handleAddReport = useCallback((newReport: ReportItem) => {
     setReports((prev) => [newReport, ...prev]);
-    sectorInterconnector.notifyReportSubmitted(newReport);
 
-    apiAdapter.submitReport({
-      publisherId: newReport.publisherId,
-      publisherName: newReport.publisherName,
-      reporterType: newReport.reporterType,
-      reason: newReport.reason,
-      details: newReport.evidenceDetails,
-      evidenceDetails: newReport.evidenceDetails,
-    }).catch((err) => {
-      console.error("Error in Noor Al-Amani Module:", err);
-    });
-
-    const newAudit: AuditLog = {
-      id: `aud-rep-${Date.now()}`,
-      timestamp: new Date().toISOString(),
-      actor: lang === 'ar' ? 'داعم إنساني' : 'Supporter',
-      role: 'SYSTEM',
-      action: 'تقديم بلاغ حوكمي (علم أحمر)',
-      details: `تقديم بلاغ للتحقق من القناة: ${newReport.publisherName}`,
-    };
-    setAuditLogs((prev) => [newAudit, ...prev]);
+    void apiAdapter
+      .submitReport({
+        publisherId: newReport.publisherId,
+        publisherName: newReport.publisherName,
+        reporterType: newReport.reporterType,
+        reason: newReport.reason,
+        details: newReport.evidenceDetails,
+        evidenceDetails: newReport.evidenceDetails,
+      })
+      .then((res) => {
+        if (!res.success) {
+          setReports((prev) => prev.filter((r) => r.id !== newReport.id));
+          console.error('Error in Noor Al-Amani Module: Report submission rejected', res.error || res.message);
+          return;
+        }
+        sectorInterconnector.notifyReportSubmitted(newReport);
+        const newAudit: AuditLog = {
+          id: `aud-rep-${Date.now()}`,
+          timestamp: new Date().toISOString(),
+          actor: lang === 'ar' ? 'داعم إنساني' : 'Supporter',
+          role: 'SYSTEM',
+          action: 'تقديم بلاغ حوكمي (علم أحمر)',
+          details: `تقديم بلاغ للتحقق من القناة: ${newReport.publisherName}`,
+        };
+        setAuditLogs((prev) => [newAudit, ...prev]);
+      })
+      .catch((err) => {
+        setReports((prev) => prev.filter((r) => r.id !== newReport.id));
+        console.error('Error in Noor Al-Amani Module:', err);
+      });
   }, [lang]);
 
-  // Sovereign Raeda Archive Sync & Graduation Handler (Protocol 20 & Protocol 16)
+  // Sovereign Raeda Archive Sync & Graduation Handler (Protocol 20 & Server SSOT)
   const handleRunArchiveSync = useCallback(() => {
     const result = runArchiveSyncJob(publishers, raedaArchive);
     if (result.report.migratedCount > 0) {
@@ -733,6 +689,14 @@ export function useAppState() {
       };
       setAuditLogs((prev) => [auditLog, ...prev]);
     }
+    void sectorLifecycleApi.syncRaedaArchiveV1(publishers).then((srvRes) => {
+      if (srvRes.success && Array.isArray(srvRes.archive)) {
+        setRaedaArchive(srvRes.archive);
+      }
+      if (srvRes.success && Array.isArray(srvRes.dalalChannels)) {
+        setDalalChannels(srvRes.dalalChannels);
+      }
+    });
     return result.report;
   }, [publishers, raedaArchive, setPublishers]);
 
@@ -829,6 +793,7 @@ export function useAppState() {
     celebrities,
     setCelebrities,
     dalalChannels,
+    setDalalChannels,
     raedaArchive,
     setRaedaArchive,
     handleRunArchiveSync,
@@ -862,7 +827,7 @@ export function useAppState() {
     setIsBlogModalOpen,
     blogInitialSection,
     setBlogInitialSection,
-    handleConfirmPwaInstall,
+    isReadingWakeLockActive: readingWakeLock.isWakeLockActive,
     handleRecordAction,
     handleAddReport,
     totalVisitsCount,

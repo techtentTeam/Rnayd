@@ -130,11 +130,21 @@ export const SupporterAccountChannelCard: React.FC<SupporterAccountChannelCardPr
         {/* Card Header: Avatar, Name, Badges */}
         <div className="flex items-start justify-between gap-3 mb-3 pt-1">
           <div className="flex items-center gap-3">
-            <img
-              src={pub.avatar}
-              alt={cardTexts.name}
-              className="w-12 h-12 rounded-2xl object-cover border border-stone-200 dark:border-slate-700 shrink-0"
-            />
+            {pub.avatar?.trim() ? (
+              <img
+                src={pub.avatar.trim()}
+                alt={cardTexts.name}
+                className="w-12 h-12 rounded-2xl object-cover border border-stone-200 dark:border-slate-700 shrink-0"
+              />
+            ) : (
+              <div
+                role="img"
+                aria-label={cardTexts.name}
+                className="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-950/70 border border-stone-200 dark:border-slate-700 shrink-0 flex items-center justify-center text-emerald-700 dark:text-emerald-300"
+              >
+                {getPlatformIcon(pub.platform, 'w-5 h-5')}
+              </div>
+            )}
             <div>
               <div className="flex items-center gap-2 flex-wrap">
                 <h4 className="text-sm font-black text-slate-900 dark:text-white line-clamp-1">{cardTexts.name}</h4>

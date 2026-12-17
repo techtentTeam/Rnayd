@@ -74,11 +74,21 @@ export const ReportModal: React.FC<ReportModalProps> = ({
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="bg-[#FAF8F4] dark:bg-slate-950 p-3.5 rounded-2xl border border-stone-200 dark:border-slate-800 flex items-center gap-3">
-              <img
-                src={publisher.avatar}
-                alt={publisher.name}
-                className="w-10 h-10 rounded-xl object-cover border border-stone-300 dark:border-slate-700"
-              />
+              {publisher.avatar?.trim() ? (
+                <img
+                  src={publisher.avatar}
+                  alt={publisher.name}
+                  className="w-10 h-10 rounded-xl object-cover border border-stone-300 dark:border-slate-700 shrink-0"
+                />
+              ) : (
+                <div
+                  role="img"
+                  aria-label={publisher.name}
+                  className="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-stone-300 dark:border-slate-700 flex items-center justify-center text-rose-600 dark:text-rose-400 shrink-0"
+                >
+                  <ShieldAlert className="w-5 h-5" />
+                </div>
+              )}
               <div className="text-xs">
                 <div className="font-bold text-slate-900 dark:text-white">{publisher.name}</div>
                 <div className="text-slate-600 dark:text-slate-400 font-mono text-[11px]">

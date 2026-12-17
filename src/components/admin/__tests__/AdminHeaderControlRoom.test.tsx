@@ -50,10 +50,21 @@ describe('Header exclusion & Admin screen Governance / Error Dictionary placemen
         verificationQueue={[]}
         pendingChannelProposalsCount={0}
         reports={[]}
-        isEncryptionActive={true}
+        securityPosture={{
+          httpsActive: true,
+          protocol: 'HTTPS / TLS (Edge-Terminated)',
+          sessionSigningConfigured: true,
+          mfaRequiredForGovernance: true,
+          xContentTypeOptions: 'nosniff',
+          referrerPolicy: 'strict-origin-when-cross-origin',
+          sweeperScheduleMode: 'in-process-interval+cloud-scheduler',
+          checkedAt: '2026-12-08T00:00:00.000Z',
+          authoritySource: 'SOURCE_OF_TRUTH',
+          reachable: true,
+        }}
         activeSubTab="WEIGHTS"
         setActiveSubTab={setActiveSubTab}
-        onToggleEncryption={vi.fn()}
+        onRefreshSecurityPosture={vi.fn()}
         onLogout={vi.fn()}
       />
     );

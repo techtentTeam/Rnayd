@@ -2,7 +2,6 @@ import { useState, useCallback, useMemo, useEffect } from 'react';
 import { Language, Publisher } from '../types';
 import { governanceAuthService, type SovereignPortalProfile } from '../services/governanceAuthService';
 import { v1ApiClient } from '../services/v1ApiClient';
-import { buildEmailVerifiedPlaceholderPublisher } from '../services/publisherValidationService';
 import {
   activateOwnerDevSectorAccess,
   createOwnerDevMockProfile,
@@ -15,8 +14,16 @@ import { canonicalizeEmail, normalizePhoneDigits } from '../lib/identityNormaliz
 export const PUB_AUTH_MODE_KEY = 'noor_publisher_auth_mode';
 export const PUB_LOGGED_IN_KEY = 'noor_publisher_logged_in';
 export const PUB_PROFILE_SESSION_KEY = 'noor_publisher_session_profile';
+export const PUB_VERIFIED_ACCOUNT_KEY = 'noor_publisher_verified_account';
 export const PUB_ACTIVE_CHANNEL_KEY = 'noor_publisher_active_channel_id';
 export const PUB_FORM_DRAFT_KEY = 'noor_publisher_form_draft_v1';
+
+export interface VerifiedPublisherAccount {
+  id: string;
+  name: string;
+  email: string;
+  mainRegion?: string;
+}
 
 export type PublisherAuthMode = 'OVERVIEW' | 'LOGIN' | 'REGISTER';
 
@@ -46,7 +53,6 @@ export function usePublisherSessionPortfolio({
   isAr = true,
   lang,
   defaultLocationGaza = 'غزة',
-  pendingSubscribersText = '',
   onFlashSuccessMsg,
 }: UsePublisherSessionPortfolioProps) {
   const pDict = useMemo(() => getPublisherDictionary(lang, isAr), [lang, isAr]);
@@ -96,6 +102,19 @@ export function usePublisherSessionPortfolio({
     }
   });
 
+  const [verifiedAccount, setVerifiedAccount] = useState<VerifiedPublisherAccount | null>(() => {
+    if (typeof window === 'undefined') return null;
+    try {
+      const hasToken = Boolean(governanceAuthService.getAuthToken('PUBLISHER'));
+      if (!hasToken || window.sessionStorage.getItem(PUB_LOGGED_IN_KEY) !== 'true') {
+        return null;
+      }
+      return readStorageJson<VerifiedPublisherAccount | null>(window.sessionStorage, PUB_VERIFIED_ACCOUNT_KEY, null);
+    } catch {
+      return null;
+    }
+  });
+
   const [showOwnerDevModal, setShowOwnerDevModal] = useState(false);
   const [devBypassLoadingSector, setDevBypassLoadingSector] = useState<OwnerDevSectorTarget | null>(null);
 
@@ -109,6 +128,11 @@ export function usePublisherSessionPortfolio({
       } else {
         window.sessionStorage.removeItem(PUB_PROFILE_SESSION_KEY);
       }
+      if (verifiedAccount) {
+        window.sessionStorage.setItem(PUB_VERIFIED_ACCOUNT_KEY, JSON.stringify(verifiedAccount));
+      } else {
+        window.sessionStorage.removeItem(PUB_VERIFIED_ACCOUNT_KEY);
+      }
       if (activeChannelId) {
         window.sessionStorage.setItem(PUB_ACTIVE_CHANNEL_KEY, activeChannelId);
       } else {
@@ -117,30 +141,51 @@ export function usePublisherSessionPortfolio({
     } catch {
       // Ignore restricted session storage
     }
-  }, [authMode, isPublisherLoggedIn, loggedInPublisher, activeChannelId]);
+  }, [authMode, isPublisherLoggedIn, loggedInPublisher, verifiedAccount, activeChannelId]);
 
   const clearPublisherSessionKeys = useCallback(() => {
     setIsPublisherLoggedIn(false);
     setLoggedInPublisher(null);
+    setVerifiedAccount(null);
     setActiveChannelId(null);
     setAuthMode('OVERVIEW');
     try {
       if (typeof window !== 'undefined' && window.sessionStorage) {
         window.sessionStorage.removeItem(PUB_LOGGED_IN_KEY);
         window.sessionStorage.removeItem(PUB_PROFILE_SESSION_KEY);
+        window.sessionStorage.removeItem(PUB_VERIFIED_ACCOUNT_KEY);
         window.sessionStorage.removeItem(PUB_ACTIVE_CHANNEL_KEY);
+        window.sessionStorage.removeItem(PUB_FORM_DRAFT_KEY);
         window.sessionStorage.setItem(PUB_AUTH_MODE_KEY, 'OVERVIEW');
       }
+      if (typeof window !== 'undefined' && window.localStorage) {
+        window.localStorage.removeItem(PUB_FORM_DRAFT_KEY);
+      }
     } catch {
-      // Ignore restricted session storage
+      // Ignore restricted storage
     }
   }, []);
 
+  const markVerifiedAccountSession = useCallback((profile: SovereignPortalProfile) => {
+    setVerifiedAccount({
+      id: profile.id,
+      name: profile.name,
+      email: profile.email,
+      mainRegion: profile.mainRegion,
+    });
+    setIsPublisherLoggedIn(true);
+  }, []);
+
   const hydrateMyChannelsFromServer = useCallback(
-    async (fallbackProfileId?: string): Promise<Publisher[]> => {
+    async (fallbackProfileId?: string): Promise<{ success: boolean; publishers: Publisher[] }> => {
       const res = await v1ApiClient.fetchMyPublishersV1();
-      if (!res.success || !Array.isArray(res.publishers) || res.publishers.length === 0) {
-        return [];
+      if (!res.success || !Array.isArray(res.publishers)) {
+        return { success: false, publishers: [] };
+      }
+      if (res.publishers.length === 0) {
+        setLoggedInPublisher(null);
+        setActiveChannelId(null);
+        return { success: true, publishers: [] };
       }
       const serverChannels = res.publishers;
       setPublishers((prev) => {
@@ -158,15 +203,15 @@ export function usePublisherSessionPortfolio({
         const exactMatch = serverChannels.find((c) => c.id === prev.id);
         if (exactMatch) return { ...prev, ...exactMatch };
         if (fallbackProfileId && prev.id === fallbackProfileId) return serverChannels[0];
-        return prev;
+        return serverChannels[0];
       });
       setActiveChannelId((prevId) => {
         if (!prevId || (fallbackProfileId && prevId === fallbackProfileId)) {
           return serverChannels[0].id;
         }
-        return prevId;
+        return serverChannels.some((c) => c.id === prevId) ? prevId : serverChannels[0].id;
       });
-      return serverChannels;
+      return { success: true, publishers: serverChannels };
     },
     [setPublishers]
   );
@@ -274,29 +319,44 @@ export function usePublisherSessionPortfolio({
   );
 
   const activateVerifiedPublisherSession = useCallback(
-    (profile: SovereignPortalProfile) => {
+    async (profile: SovereignPortalProfile): Promise<void> => {
+      markVerifiedAccountSession(profile);
       const targetEmail = canonicalizeEmail(profile.email);
-      const matched =
-        publishers.find(
-          (p) =>
-            p.ownerIdentityId === profile.id ||
-            (targetEmail && canonicalizeEmail(p.contactEmail) === targetEmail)
-        ) || buildEmailVerifiedPlaceholderPublisher(profile, isAr, pendingSubscribersText, lang);
+      const localMatch = publishers.find(
+        (p) =>
+          p.ownerIdentityId === profile.id ||
+          (targetEmail && canonicalizeEmail(p.contactEmail) === targetEmail)
+      );
 
-      setIsPublisherLoggedIn(true);
-      setLoggedInPublisher(matched);
-      setActiveChannelId(matched.id);
-      onFlashSuccessMsg?.(`${pDict.loginSuccessWelcome} ${matched.name}`);
-      setAuthMode('OVERVIEW');
-      void hydrateMyChannelsFromServer(profile.id);
+      if (localMatch) {
+        setLoggedInPublisher(localMatch);
+        setActiveChannelId(localMatch.id);
+        setAuthMode('OVERVIEW');
+      }
+
+      const hydrated = await hydrateMyChannelsFromServer(profile.id);
+      if (hydrated.publishers.length > 0) {
+        setAuthMode('OVERVIEW');
+        onFlashSuccessMsg?.(`${pDict.loginSuccessWelcome} ${hydrated.publishers[0].name}`);
+        return;
+      }
+
+      if (!hydrated.success && localMatch) {
+        onFlashSuccessMsg?.(`${pDict.loginSuccessWelcome} ${localMatch.name}`);
+        return;
+      }
+
+      setLoggedInPublisher(null);
+      setActiveChannelId(null);
+      setAuthMode('REGISTER');
+      onFlashSuccessMsg?.(pDict.verifiedAccountNoChannelTitle, 4500);
     },
     [
       hydrateMyChannelsFromServer,
-      isAr,
-      lang,
+      markVerifiedAccountSession,
       onFlashSuccessMsg,
       pDict.loginSuccessWelcome,
-      pendingSubscribersText,
+      pDict.verifiedAccountNoChannelTitle,
       publishers,
     ]
   );
@@ -308,12 +368,14 @@ export function usePublisherSessionPortfolio({
     setIsPublisherLoggedIn,
     loggedInPublisher,
     setLoggedInPublisher,
+    verifiedAccount,
     activeChannelId,
     setActiveChannelId,
     publisherChannels,
     activeChannel,
     setActiveChannel,
     clearPublisherSessionKeys,
+    markVerifiedAccountSession,
     hydrateMyChannelsFromServer,
     activateVerifiedPublisherSession,
     showOwnerDevModal,

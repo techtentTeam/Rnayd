@@ -360,4 +360,35 @@ describe('ContentSupporterPortalView Strict Guest Gate & Unified Auth Convergenc
     fireEvent.click(screen.getByTestId('auth-return-home-btn'));
     expect(onBackToHome).toHaveBeenCalledTimes(3);
   });
+
+  it('renders accessible avatar fallback instead of empty src="" and produces zero React src warnings', () => {
+    window.localStorage.setItem(
+      CONTENT_SUPPORTER_PROFILE_KEY,
+      JSON.stringify({
+        id: 'cs-avatar-check',
+        name: 'ليلى',
+        email: 'layla@noor-alamani.org',
+        isGuest: false,
+        role: 'CONTENT_SUPPORTER',
+      })
+    );
+
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { container } = render(
+      <ContentSupporterPortalView
+        lang="ar"
+        publishers={samplePublishers}
+        supportedChannelIds={['pub-001']}
+      />
+    );
+
+    const imgs = Array.from(container.querySelectorAll('img'));
+    expect(imgs.some((img) => (img.getAttribute('src') ?? '') === '')).toBe(false);
+    expect(screen.getByRole('img', { name: 'صوت الأمل الميداني' })).toBeInTheDocument();
+
+    const emptySrcWarnings = errorSpy.mock.calls.filter((args) =>
+      args.some((arg) => typeof arg === 'string' && arg.includes('empty string') && arg.includes('src'))
+    );
+    expect(emptySrcWarnings).toEqual([]);
+  });
 });

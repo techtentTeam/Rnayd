@@ -134,6 +134,10 @@
 | **207** | `CMD-2026-1117-HEADER-BELL-SESSION-ISOLATION-207` | إنفاذ العزل السياقي والشخصي في جرس الهيدر: فصل وضع الزائر العام (`Guest`) عن الحسابات الموثقة، ودعم عزل `recipientId` لكل مستخدم، وفلترة رباعية (`ALL`/`UNREAD`/`PUBLIC`/`SCOPED`). | **نافذ 🟢** |
 | **208** | `CMD-2026-1117-CROSS-SECTOR-NOTIF-INTERCONNECT-208` | الربط العابر للقطاعات: مخزن إشعارات `/api/notifications` وتطهير المكنسة الفعلي بـ `server.ts`، وبث أحداث `useAppState` و`useAdminOperations` و`useSupporterActions` و`App.tsx`، وتوحيد `AppSettingsModal` و`firebase-messaging-sw.js`. | **نافذ 🟢** |
 | **218** | `CMD-2026-1124-SUPPORTER-GUEST-GATE-UNIFIED-AUTH-218` | بوابة الزائر الصارمة وتوحيد بطاقة دخول/فتح حساب الداعم: منع تسرب الإحصائيات والقنوات الافتراضية والمجمدة قبل الدخول، وتمرير القناة المختارة من زر «دعم القناة» في المنصة الأساسية إلى البطاقة الموحدة. | **نافذ 🟢** |
+| **241** | `CMD-2026-1209-AI-RADAR-ANALYTICS-STOPWATCH-241` | ترقية المستشار الذكي إلى `gemini-4-hydrogen` ودعم اللغات الـ 15، وربط رادار الأمم المتحدة بـ `ReliefWeb v2`، واشتقاق التحليلات والأثر الهجين من البيانات الحقيقية، وتصفير/مزامنة ساعة الإسناد عبر الخادم. | **نافذ 🟢** |
+| **244** | `CMD-2026-1209-PUBLISHER-NEUTRAL-DEFAULTS-AVATAR-244` | إلغاء حقن بيانات Unsplash والموقع الجغرافي/الحربي المنحاز (`ASIA`/`MIDDLE_EAST_LEVANT`/`WAR_CONFLICT`/`FIELD_REPORTING`) في نموذج التسجيل والخادم، وإضافة بدائل أيقونية لصورة الملف الفارغة، مع الامتناع الجزئي وفق قانون 99 عن تعديل `contactPhone`/`contactEmail` المنجز في `CMD-224`. | **نافذ 🟢** |
+| **245** | `CMD-2026-1211-PWA-NOTIF-WORKBOX-I18N-245` | تحصين كاش Workbox (`NetworkOnly` على `/api/`)، توحيد `public/manifest.json` و`public/sw-notifications.js` وحذف `firebase-messaging-sw.js`، توحيد `beforeinstallprompt` في `usePwaInstall`، تصفير `INITIAL_NOTIFICATIONS` و`mockToken`، وتعريب أحداث الإشعارات وإعدادات PWA/الصوت عبر الـ 15 لغة (مع رفض `CMD-2026-NQL-0109` وفق قانون 99). | **نافذ 🟢** |
+| **246** | `CMD-2026-1211-PWA-BUNDLE3C-WAKELOCK-PURGE-246` | تطهير مفاتيح `pwaSubtitle`/`pwaIos1Title`/`pwaIos3Title`/`pwaIos3Desc` عبر اللغات الـ 15 في `bundle3c/core/*.ts`، وإضافة الخطاف المعزول `useWakeLock.ts` لوضع القراءة والمؤقت، مع الامتناع وفق قانون 99 عن إعادة تعديل `pwaGuidance.ts` و`useAppState.ts`. | **نافذ 🟢** |
 
 ---
 
@@ -1463,6 +1467,336 @@
   3. **حزمة 3ج — العمليات، رادار الأمم المتحدة، المعرفة، وميثاق المشاهير (`src/lib/i18n/bundles/bundle3c/`):** استخلاص `core` و`ops` و`knowledge` للغات الـ 15 وتطهير `features/*` و`covenant/*` و`unRadar/*` و`AdminPortalView`/`SupervisorLinksReview`، وتفكيك `VerificationQueueTab` و`BlogArticleModal` و`ErrorDictionaryExplorer` و`AIAssistantDrawer` ضمن سقف `<= 400` سطر وبفئات اتجاهية منطقية `RTL/LTR` دون `isAr ?`.
   4. **الحارس الآلي والأرشيف:** إضافة `src/lib/__tests__/zeroHybridGuard.test.ts` للتحقق من خلو المكونات المطهرة من الثنائيات الصلبة، وتطابق اللغات الـ 15، وسقف الأسطر، مع إدراج `aud-028` وتحديث `AI_COPILOT_SSOT.md`.
 - **الحالة:** المرحلة 3 نافذة ومطهرة وموثقة بنسبة 100% 🟢💎.
+
+<a id="cmd-2026-1207-infra-persistence-splitbrain-234"></a>
+### 🛡️ [CMD-2026-1207-INFRA-PERSISTENCE-SPLITBRAIN-234] تصحيح التشغيل الإنتاجي وفحص قاعدة البيانات والكتابة الذرية وإغلاق انقسام الحالة (Split-Brain)
+- **المرجع الدستوري:** المادة (100)، بروتوكول (12)، بروتوكول (14)، بروتوكول (18/19)، وقانون (99) (الامتناع عن تثبيت حزم SQL بعد رفض تفعيل Cloud SQL).
+- **التعديلات المنفذة:**
+  1. **التشغيل الإنتاجي وفحص قاعدة البيانات (`package.json`, `server/dbConfig.ts`, `server.ts`):** تعديل `"start"` إلى `NODE_ENV=production node dist/server.cjs`، وتحديث `probeDatabaseHealth()` لإظهار حقيقة توفر السائق ووضع التخزين دون إيهام اتصال SQL فعلي.
+  2. **الكتابة الذرية (`server/atomicFileStore.ts`):** تعميم `atomicWriteJsonSync` (كتابة مؤقتة + `renameSync`) على `auditRoutes.ts` و`reportsRoutes.ts` و`notificationsRoutes.ts` و`governanceRoutes.ts` و`v1Store.ts`.
+  3. **إغلاق انقسام الحالة واختبار التحمل (`server/v1ProposalRoutes.ts`, `server/v1Store.ts`, `src/hooks/useServerDirectorySync.ts`, `load_testing/k6-load-test.js`):** إطلاق `GET /api/v1/publishers` ومزامنة السوق المركزي والزيارات الموثقة من الخادم عبر `apiAdapter.fetchPublicPublishers()`، وتوجيه اختبار التحمل `k6` إلى `/api/v1/publishers`.
+- **الحالة:** المرحلة أ نافذة وموثقة 100% 🟢💎.
+
+<a id="cmd-2026-1207-auth-proxy-failclosed-235"></a>
+### 🛡️ [CMD-2026-1207-AUTH-PROXY-FAILCLOSED-235] تحصين MFA الإداري بالإنتاج وديمومة الحالة والـ Proxy والفشل المغلق بمحول العميل
+- **المرجع الدستوري:** المادة (100)، بروتوكول (12)، بروتوكول (14)، بروتوكول (18/19)، وقانون (99) (الحفاظ على اختبار `NODE_ENV=development` في `serverGovernanceAuth.test.ts`، وحرية فتح الرابط للداعم دون حجب مع منع التظاهر بالنجاح، وإيضاح حدود التخزين المحلي مقابل التوسع الأفقي).
+- **التعديلات المنفذة:**
+  1. **توصيل MFA الإداري بالبريد والفشل المغلق بالإنتاج (`server/mailerService.ts`, `server/mfaEngine.ts`, `server/governanceAuth.ts`, `src/services/governanceAuthService.ts`, `.env.example`):**
+     - إضافة قالب `GOVERNANCE_MFA_CHALLENGE` وتوجيه رمز OTP الثنائي عبر `dispatchTransactionalAuthEmail` حصراً إلى البريد المعتمد في `GOVERNANCE_ADMIN_EMAIL` / `GOVERNANCE_AUDITOR_EMAIL`.
+     - فرض `503 MFA_DELIVERY_NOT_CONFIGURED` في الإنتاج فقط عند غياب TOTP والرمز الثابت وبريد الإدارة + مزود الإرسال، مع حفظ توافق بيئة التطوير والاختبارات.
+  2. **سر التوقيع الإنتاجي وديمومة حالة الأمان (`server/governanceAuth.ts`, `server/mfaEngine.ts`, `server/rateLimiter.ts`):**
+     - رفض إصدار التوكنات في الإنتاج بـ `503 SESSION_SECRET_NOT_CONFIGURED` عند غياب `GOVERNANCE_SESSION_SECRET` و`CRON_SECRET` (ما لم يُفعّل `ALLOW_EPHEMERAL_SESSION_SECRET=true`).
+     - ترحيل `pendingMfaChallenges` و`roleMfaFailures` و`rolePinFailures` إلى مخازن ذرية بصلاحيات `0o600` (عبر `atomicWriteJsonSync`)، وتقييد حجم `rateLimitMap` وإضافة `.unref()` لمؤقت التنظيف.
+  3. **تكوين `trust proxy` وتوحيد استخراج IP (`server.ts`, `server/rateLimiter.ts`, `server/governanceAuth.ts`, `.env.example`):**
+     - تصدير `extractTrustedClientIp` و`resolveTrustProxyConfig` مع دعم `TRUST_PROXY_HOPS`، وضبط `app.set('trust proxy', ...)` في `server.ts` وتوحيد استخراج IP في `/api/visits/record` وسجل تنبيهات `PIN`.
+  4. **القضاء على Fail-Open بالعميل (`src/services/apiAdapter.ts`, `src/hooks/useCorePlatformLogic.ts`, `src/hooks/useSupporterPortal.tsx`, `src/hooks/useAppState.ts`):**
+     - تحويل `verifyAuditLedger` عند انقطاع الشبكة إلى `verified: false`، ومنع `recordOutboundVisit` و`submitReport` من إرجاع `success: true` أو `incrementCount: true` عند رفض الخادم أو فشل الشبكة، مع تقييد الزيادة والتوثيق في المتصلين باستجابة الخادم المؤكدة.
+- **الترحيل للأرشيف والمساعد الذكي:** إدراج `aud-029` و`aud-030` في `governanceData.ts` وتحديث `AI_COPILOT_SSOT.md` وإضافة 3 أزواج سؤال وجواب في `assistantKnowledge.ts` وتغطيتها بـ `serverGovernanceAuth.test.ts` و`apiAdapterFailClosed.test.ts`.
+- **الحالة:** نافذ ومطهر وموثق بنسبة 100% 🟢💎.
+
+<a id="cmd-2026-1207-core-fairengine-server-authority-236"></a>
+### 🛡️ [CMD-2026-1207-CORE-FAIRENGINE-SERVER-AUTHORITY-236] توحيد ترتيب محرك العدالة خادمياً وإغلاق انقسام كاش السوق المركزي ومضاعفة الزيارات
+- **المرجع الدستوري:** المادة (100)، بروتوكول (12)، بروتوكول (14)، بروتوكول (18/19)، وقانون (99) (الامتناع الإلزامي عن تكرار تعديل `handleOpenPublisher` في `useCorePlatformLogic.ts` لتحققه المسبق في `234`/`235`، والحفاظ على الفلاتر التفاعلية والفرز المحلي كإسقاط عرضي فوق الدليل الموحد).
+- **التعديلات المنفذة:**
+  1. **مركزية حساب وترتيب محرك العدالة على الخادم (`server/governanceRoutes.ts`, `server/v1ProposalRoutes.ts`):**
+     - تصدير `getCurrentFairWeights()` من `server/governanceRoutes.ts`، وحقن `sortPublishersByFairness` (من `src/lib/fairEngine.ts`) داخل `GET /api/v1/publishers` لإرجاع القنوات مرتبةً ومحسوبةً (`fairScore`, `trustScore`) خادمياً لجميع الزوار مع إرفاق `fairWeights` و`rankingAuthority: 'SERVER_FAIR_ENGINE'`.
+  2. **إلغاء هيمنة الكاش المحلي عند المزامنة (`src/services/apiAdapter.ts`, `src/hooks/useServerDirectorySync.ts`):**
+     - تمرير `fairWeights` و`rankingAuthority` عبر `apiAdapter.fetchPublicPublishers()`.
+     - إزالة تضخم `Math.max` للزيارات وحذف الإبقاء على القنوات المحلية المحذوفة من الخادم داخل `mergeServerPublishersWithLocal` لتصبح استجابة الخادم هي المرجع الحصري لقائمة القنوات والدرجات والزيارات، مع مزامنة `fairEngineWeights` من الخادم.
+  3. **منع مضاعفة احتساب الزيارات عبر الحافلة (`src/services/sectorInterconnector.ts`, `src/hooks/useCorePlatformEvents.ts`, `src/App.tsx`):**
+     - تمرير `totalVisitsFromPlatform` و`lastImpressionTime` و`source: 'interconnector'` في `notifyPublisherVisited`، ومعالجة الحدث في `useCorePlatformEvents` بالقيمة الخادمية الموحدة دون إضافة `+1` مكررة، مع تفعيل الفشل المغلق (`visitResult.success && visitResult.incrementCount !== false`) في `App.tsx`.
+- **الترحيل للأرشيف والمساعد الذكي والاختبارات:** إدراج `aud-031` في `governanceData.ts` وتحديث `AI_COPILOT_SSOT.md` وإضافة سؤال وجواب `faq-server-fair-directory-sync` في `assistantKnowledge.ts` واجتياز `src/services/__tests__/coreDirectorySync.test.ts`.
+- **الحالة:** نافذ ومطهر وموثق بنسبة 100% 🟢💎.
+
+<a id="cmd-2026-1207-publisher-auth-state-i18n-hardening-237"></a>
+### 🛡️ [CMD-2026-1207-PUBLISHER-AUTH-STATE-I18N-HARDENING-237] تحصين جلسات عميل الناشر وآلة حالة ما بعد تفعيل البريد وتوحيد `effectiveLang`
+- **المرجع الدستوري:** المادة (100)، بروتوكول (12)، بروتوكول (14)، بروتوكول (18/19)، وقانون (99) (الإبقاء على بوابة المطور المحمية في `publisherDevProfiles.ts:172` وواجهة `isAr?: boolean` المتوافقة عكسياً مع حزم الاختبار وحزمة الـ 15 لغة في `src/lib/i18n/publisher/`).
+- **التعديلات المنفذة:**
+  1. **إلغاء السقوط التلقائي إلى `ensureScopedSession` (`src/services/publisherV1Api.ts`, `src/services/v1ApiClient.ts`):**
+     - تعديل `resolvePublisherToken()` و`resolveRoleToken('PUBLISHER')` لإرجاع `governanceAuthService.getAuthToken('PUBLISHER')` حصراً والفشل المغلق بـ `NO_SESSION_TOKEN` عند غياب الجلسة المصادقة.
+  2. **إصلاح آلة حالة الحساب الموثّق بلا قناة (`src/hooks/usePublisherSessionPortfolio.ts`, `src/hooks/usePublisherPortalLogic.ts`, `src/components/PublisherPortalView.tsx`, `src/lib/i18n/publisher/`):**
+     - استحداث حالة `verifiedAccount` (مع `PUB_VERIFIED_ACCOUNT_KEY`) وفصلها عن `loggedInPublisher` وإلغاء توليد الكيان الوهمي `buildEmailVerifiedPlaceholderPublisher` عند امتلاك صفر قنوات بالخادم.
+     - إبقاء الناشر مصادقاً (`isPublisherLoggedIn=true`) في مسار `onEmailVerified` و`registerAccount` إذا تعثّر `POST /api/v1/publishers` ليعاود الإرسال مباشرة دون تكرار التسجيل (`409`)، وتوجيه حسابات الدخول ذات الـ 0 قنوات مباشرة لإتمام تسجيل القناة الأولى مع إرشاد مترجم باللغات الـ 15.
+  3. **توحيد `effectiveLang` عبر مكونات الناشر (`PublisherPlatformUrlSection.tsx`, `PublisherEntityTypeSelector.tsx`, `DigitalHarmonyAgreement.tsx`, `PublisherOwnerDevModal.tsx`, `PublisherRegisterForm.tsx`, `publisherValidationService.ts`):**
+     - إزالة الشرط المباشر `isAr ?` واستبداله بـ `effectiveLang === 'ar'` وتمرير `resolvePublisherLang(lang, isAr)` الموحّد ضمن سقف 400 سطر.
+- **الترحيل للأرشيف والمساعد الذكي والاختبارات:** إدراج `aud-032` في `governanceData.ts` وتحديث `AI_COPILOT_SSOT.md` وإضافة `faq-publisher-verified-account-flow` في `assistantKnowledge.ts` وتغطية `usePublisherVerificationFlow.test.ts` و`v1ApiClient.test.ts` و`PublisherWave3Localization.test.tsx`.
+- **الحالة:** نافذ ومطهر وموثق بنسبة 100% 🟢💎.
+
+<a id="cmd-2026-1207-content-supporter-p16-sync-hygiene-238"></a>
+### 🛡️ [CMD-2026-1207-CONTENT-SUPPORTER-P16-SYNC-HYGIENE-238] التعقيم الماسي لبوابة داعم المحتوى: حفظ اللغات الـ 15 بالمزامنة ونظافة البطاقات وتفكيك بطاقة التسجيل
+- **المرجع الدستوري:** المادة (100)، بروتوكول (16 - قانون التعقيم الماسي)، بروتوكول (18/88)، وقانون (99) (الحفاظ على العقود التوافقية للبطاقات الأخرى وملف `UnifiedPublisherCard.tsx`).
+- **التعديلات المنفذة:**
+  1. **تمرير اللغات الـ 15 دون بتر (`src/hooks/useContentSupporterAuth.ts`, `src/hooks/useContentSupporterAccount.ts`):**
+     - تمرير `lang` الكامل في `v1ApiClient.syncProfileV1` داخل `finalizeAuthSession`، وتحديث `apiLang` في `useContentSupporterAccount.ts` ليمرّر `resolvedLang` كاملاً إلى `syncProfileV1` و`fetchProfileV1`.
+  2. **إزالة Props المكررة وتحذير `src=""` (`src/components/ContentSupporterPortalView.tsx`, `src/components/common/SupporterAccountChannelCard.tsx`):**
+     - إزالة `pub={pub}` المكرر عند استدعاء `UnifiedPublisherCard` والاكتفاء بـ `publisher={pub}` مع حفظ معالجات التبويبات عبر `React.useCallback`.
+     - حراسة `pub.avatar?.trim()` في `SupporterAccountChannelCard.tsx` لعرض `<div role="img" aria-label={cardTexts.name}>` مع أيقونة المنصة عند خلو رابط الصورة بدلاً من `<img src="" />`.
+  3. **تفكيك بطاقة التسجيل ضمن السقف (`src/components/ContentSupporterRegistrationView.tsx`, `src/components/auth/ContentSupporterAuthForm.tsx`):**
+     - استخلاص نموذج الحقول والميثاق وأزرار التذييل إلى مكون العرض الصامت `ContentSupporterAuthForm.tsx` (`React.memo`) لتقليص `ContentSupporterRegistrationView.tsx` من `406` أسطر إلى `< 200` سطر مع تمرير معالجات `useCallback` والالتزام بحارس `zeroHybridGuard`.
+- **الترحيل للأرشيف والمساعد الذكي والاختبارات:** إدراج `aud-033` في `governanceData.ts` وتحديث `AI_COPILOT_SSOT.md` وإضافة `faq-content-supporter-multilang-sync-and-ui-sterilization` في `assistantKnowledge.ts` وتغطية `useContentSupporterAuth.andGate.test.ts` و`ContentSupporterPortalView.test.tsx`.
+- **الحالة:** نافذ ومطهر وموثق بنسبة 100% 🟢💎.
+
+<a id="cmd-2026-1208-supporter-jasmine-trust-oembed-239"></a>
+### 🛡️ [CMD-2026-1208-SUPPORTER-JASMINE-TRUST-OEMBED-239] سجل الثقة الموقّع خادمياً بـ HMAC-SHA256، المؤشرات الحية الصفرية، وكيل oEmbed الآمن، وتفكيك الياسمين باللغات الـ 15
+- **المرجع الدستوري:** المادة (100)، بروتوكول (12)، بروتوكول (14)، بروتوكول (16)، بروتوكول (18)، وقانون (99) (دون تفعيل Cloud SQL).
+- **التعديلات المنفذة:**
+  1. **سجل الثقة الخادمي والتوقيع المشفر (`server/sovereignLedgerCrypto.ts`, `server/sovereignLedgerStore.ts`, `server/sovereignTrustRoutes.ts`, `server.ts`, `src/services/vaultV1Api.ts`, `src/services/vaultExportService.ts`, `src/services/apiAdapter.ts`, `src/hooks/useSupporterVault.ts`, `src/hooks/useCelebrityCovenant.ts`):**
+     - إنشاء مخزن ذري بالقرص (`.sovereign_trust_ledger.json` بصلاحيات `0o600`) وتوقيع الشهادات وتقارير الأثر وأرشيف الخزانة وتزكيات الياسمين وميثاق المشاهير عبر `HMAC-SHA256` مع نقطة التحقق `/api/v1/vault/verify/:sealHash`.
+     - إزالة توليد التواقيع العشوائية (`Math.random()`) وبيانات التجربة الوهمية، وتطبيق الفشل المغلق عند تعذر الجلسة أو الخادم مع تمرير `sealError` في `SovereignCelebrityCovenant.tsx` و`CovenantForm.tsx`.
+  2. **المؤشرات الحية الصفرية وفك الارتباط (`src/hooks/useSupporterPortal.tsx`, `src/components/SupporterPortalView.tsx`, `src/components/SupporterPortal/SupporterOverviewTab.tsx`, `src/components/SupporterPortal/SupporterPortalStages.tsx`):**
+     - استئصال الأرقام الافتراضية (`1240` ساعة، `3850` زيارة، `1420` لكل قناة، `78%` نمو، `100%` نقاء عند الفراغ) بحيث ترجع `0` بدقة عند امتلاك `0` قنوات مكفولة، ونقل معالجة إعادة الزيارة والعدادات إلى `useSupporterPortal.tsx`.
+  3. **وكيل oEmbed الآمن وإزالة الصور الافتراضية (`server/sovereignTrustRoutes.ts`, `src/services/jasmineService.ts`, `src/data/seed/jasmineSeedData.ts`, `src/hooks/useJasmineWizard.ts`, `src/components/JasminePortal/JasmineStep1Identity.tsx`, `src/components/JasmineOnboardingWizard.tsx`, `src/components/JasmineMediaCard.tsx`, `src/data/seed/sectorsData.ts`, `src/App.tsx`):**
+     - إطلاق `GET /api/jasmine/oembed` المحمي ضد `SSRF` لمزودي YouTube وVimeo وTikTok مع إرجاع `verified: false` للمنصات المقيدة بالمصادقة أو التعذر، وإزالة الروابط التجريبية وصور Unsplash الوهمية وعرض شارة وأيقونة نظيفة عند خلو الصورة.
+  4. **تفكيك فلاتر الياسمين عبر 15 لغة (`src/hooks/useJasmineSectorFilters.ts`, `src/components/JasmineSectorView.tsx`, `src/lib/geo/continentsAndRegions.ts`):**
+     - نقل `sessionStorage` ونسخ الحافظة ومنطق الفلترة والتبديل إلى `useJasmineSectorFilters.ts`، وتعريب `getJasmineSupportedCountries` لجميع اللغات الـ 15 عبر `Intl.DisplayNames` ومعجم الأقاليم الدولية.
+- **الترحيل للأرشيف والمساعد الذكي والاختبارات:** إدراج `aud-034` في `governanceData.ts` وتحديث `AI_COPILOT_SSOT.md` وإضافة `faq-supporter-vault-hmac-and-jasmine-oembed` في `assistantKnowledge.ts` واجتياز `sovereignTrustLedgerAndOEmbed.test.ts` و`SupporterJasmineHardening.test.tsx`.
+- **الحالة:** نافذ ومطهر وموثق بنسبة 100% 🟢💎.
+
+<a id="cmd-2026-1208-dalal-raeda-lifecycle-hardening-240"></a>
+### 🛡️ [CMD-2026-1208-DALAL-RAEDA-LIFECYCLE-HARDENING-240] تفكيك محول قطاعي دلال ورائدة، تحصين المسار الاحتياطي للروابط، وتأسيس المزامنة الخادمية الذرية
+- **المرجع الدستوري:** المادة (100)، بروتوكول (12)، بروتوكول (14)، بروتوكول (18)، بروتوكول (88)، وقانون (99) (الحفاظ على البطاقة الموحدة `UnifiedPublisherCard` وربط `handleOpenPublisherLink` في `App.tsx` ودون تفعيل Cloud SQL).
+- **التعديلات المنفذة:**
+  1. **عزل تحويل النماذج عن طبقة العرض (`src/services/sectorPublisherMapper.ts`, `src/components/DalalSectorView.tsx`, `src/components/RaedaSectorView.tsx`, `src/App.tsx`):**
+     - استئصال بناء كائنات `Publisher` التركيبية وحقن `new Date().toISOString()` و`'2026-01-01'` و`isGazaPilot: true` من داخل `DalalSectorView.tsx` و`RaedaSectorView.tsx`.
+     - استحداث محوّلات حتمية نقية (`mapDalalChannelToPublisher`, `mapRaedaArchiveToPublisher`) تستفيد من سجل الناشر الفعلي عند توفره عبر `publishers` وتثبت الدوال عبر `useMemo` و`useCallback`.
+  2. **تحصين المسار الاحتياطي لفتح الروابط (`src/services/sectorPublisherMapper.ts`, `DalalSectorView.tsx`, `RaedaSectorView.tsx`):**
+     - استبدال `window.open(targetUrl)` المباشر عند غياب `onOpenPublisherLink` بدالة `dispatchSectorOutboundLink` التي تمرّر الرابط إلزامياً عبر `sanitizeAndVerifyOutboundUrl` لرفض الروابط غير الآمنة أو الفارغة (`#`, `javascript:`, مختصرات، إعادة توجيه مفتوحة).
+  3. **المخزن الخادمي والمزامنة عبر الأجهزة (`server/sectorLifecycleStore.ts`, `server/sectorLifecycleRoutes.ts`, `server.ts`, `src/services/sectorLifecycleApi.ts`, `src/hooks/useServerDirectorySync.ts`, `src/hooks/useAppState.ts`, `src/hooks/useAdminOperations.ts`):**
+     - إنشاء مخزن ذري بالقرص (`.sovereign_sectors_db.json` عبر `atomicWriteJsonSync`) وإطلاق مسارات `GET /api/v1/sectors/dalal` و`GET /api/v1/sectors/raeda` و`POST /api/v1/sectors/dalal` و`POST /api/v1/sectors/raeda/sync` المحمية بأدوار `ADMIN`/`AUDITOR` مع توثيق التدقيق وربط عداد زيارات دلال والمكنسة الخادمية `runSovereignSweeperJob`.
+     - ترقية `useAppState.ts` و`useServerDirectorySync.ts` و`useAdminOperations.ts` لمزامنة قنوات دلال وأرشيف رائدة مباشرة من الخادم وإزالة القراءة/الكتابة المباشرة لـ `noor_raeda_archive` من `handleRunSweeper`.
+- **الترحيل للأرشيف والمساعد الذكي والاختبارات:** إدراج `aud-035` في `governanceData.ts` وتحديث `AI_COPILOT_SSOT.md` وإضافة `faq-dalal-raeda-lifecycle-and-outbound-sync` في `assistantKnowledge.ts` واجتياز `sectorLifecycleHardening.test.ts` و`CrossSectorSupportNavigation.test.tsx`.
+- **الحالة:** نافذ ومطهر وموثق بنسبة 100% 🟢💎.
+
+<a id="cmd-2026-1209-ai-radar-analytics-stopwatch-241"></a>
+### 🛡️ [CMD-2026-1209-AI-RADAR-ANALYTICS-STOPWATCH-241] تحصين الذكاء الاصطناعي (`gemini-4-hydrogen`) ورادار الأمم المتحدة الحي والتحليلات الواقعية وساعة الإسناد المستدامة
+- **المرجع الدستوري:** المادة (100)، بروتوكول (12)، بروتوكول (14)، بروتوكول (18)، بروتوكول (88)، وقانون (99) (دون تفعيل Cloud SQL).
+- **التعديلات المنفذة:**
+  1. **المساعد الذكي واللغات الـ 15 (`package.json`, `server/aiGovernance.ts`, `server/aiAssistantRoutes.ts`, `server.ts`, `src/services/apiAdapter.ts`, `src/components/AIAssistantDrawer.tsx`, `src/sectors/ai-assistant/index.ts`, `src/sectors/system-domains.ts`):**
+     - ترقية `@google/genai` إلى `^3.9.0` واستخدام النموذج السيادي `gemini-4-hydrogen` دون ضبط `temperature` مع تمرير جميع اللغات الـ 15 عبر `normalizeAiLanguage` و`AI_SUPPORTED_LANGUAGE_LABELS`، وتحديث قائمة الحظر في `aiGovernance.ts` إلى `Vite, React, Express, TypeScript`.
+     - توحيد استجابة `POST /api/ai-assistant` بصيغة `{ success, response, text, blockedByGovernance, language, model, mode }` مع الفشل المغلق (`503 AI_NOT_CONFIGURED` / `502 AI_UPSTREAM_ERROR`).
+  2. **رادار الأمم المتحدة الحي (`server/unRadarRoutes.ts`, `server.ts`, `.env.example`, `src/services/unCrisisIntelligenceService.ts`, `src/hooks/useCorePlatformLogic.ts`, `src/components/CorePlatformView.tsx`, `src/components/UnIntelligenceBriefModal.tsx`):**
+     - إنشاء مسار `GET /api/v1/un-radar` المحمي ضد `SSRF` لجلب تقارير `https://api.reliefweb.int/v2/reports` بمهلة 4 ثوانٍ وسقف 256KB وذاكرة مؤقتة 30 دقيقة، مع شارة صريحة (`LIVE_RELIEFWEB` أو `VERIFIED_SNAPSHOT`) وتوقيت المزامنة المحلي عبر الـ 15 لغة.
+  3. **التحليلات الواقعية والأثر الهجين (`src/lib/analyticsMetrics.ts`, `src/hooks/usePredictiveGrowth.ts`, `src/components/AnalyticsView.tsx`, `src/components/features/PredictiveGrowthChart.tsx`, `src/components/features/GeographicalHeatmap.tsx`, `src/components/PublisherWeeklyGrowthChart.tsx`, `src/components/HybridImpactView.tsx`, `server/v1Store.ts`, `server/v1ProposalRoutes.ts`):**
+     - استئصال الأرقام الصلبة (`4000..42000`, `+45%`, إحداثيات غزة الثابتة `320..290`, `+12.4%`) واشتقاق السلاسل والانتشار الجغرافي ونبض القطاعات حتمياً من بيانات `publishers` و`supporterActions` الفعلية مع عودة صريحة للصفر عند الفراغ، وإصلاح `-100%` في `PublisherWeeklyGrowthChart.tsx`.
+  4. **ساعة الإسناد الصفرية والحفظ الخادمي (`src/hooks/useSupportStopwatch.ts`, `src/components/SupportStopwatchWidget.tsx`, `server/ghostModeRedactor.ts`, `server/v1Store.ts`, `server/v1Routes.ts`, `src/services/apiAdapter.ts`):**
+     - تصفير القيم الابتدائية إلى `0` جلسات و`0` دقائق، وتعقيم الرابط الاحتياطي عبر `sanitizeAndVerifyOutboundUrl`، ومزامنة الجلسات للمستخدمين الموثقين عبر `GET/POST /api/v1/profile/stopwatch`.
+  5. **مواءمة اللغات الـ 15 (`src/lib/i18n/bundles/bundle3c/opsTypes.ts`, `src/lib/i18n/bundles/bundle3c/ops/*.ts`):**
+     - إضافة المفاتيح `hmEmptyNotice`, `pgBadgeTpl`, `unSourceLive`, `unSourceSnapshot`, `unLastSyncedTpl` مترجمة بالكامل في اللغات الـ 15.
+- **الترحيل للأرشيف والمساعد الذكي والاختبارات:** إدراج `aud-036` في `governanceData.ts` وتحديث `AI_COPILOT_SSOT.md` وإضافة `faq-ai-gemini4-un-radar-analytics-stopwatch-sync` في `assistantKnowledge.ts` وتغطية `aiUnRadarAnalyticsStopwatchHardening.test.ts`.
+- **الحالة:** نافذ ومطهر وموثق بنسبة 100% 🟢💎.
+
+<a id="aud-2026-1209-publisher-auth-forensic-242"></a>
+### 🛡️ [AUD-2026-1209-PUBLISHER-AUTH-FORENSIC-242] تقرير الفحص الجنائي (بروتوكول 12) وقرار قانون (99) وخارطة طريق المادة (100) لفخ التفعيل البريدي وتحديث الجلسة في بوابة الناشر
+- **المرجع الدستوري:** بروتوكول (12) الفحص الجنائي المبكر، قانون (99) للرفض والامتناع الجزئي، المادة (100) بروتوكول أولوية خارطة الطريق، وبروتوكول (14/18/20/88) بالاستناد إلى `CMD-2026-1207-PUBLISHER-AUTH-STATE-I18N-HARDENING-237`.
+- **نتائج الفحص الجنائي وقرار قانون (99):**
+  1. **الرفض الجزئي للادعاءات المتجاوزة في البلاغ:**
+     - المرجع السطري `(519–528)` في `src/hooks/usePublisherPortalLogic.ts` غير موجود لأن الملف يبلغ `367` سطراً بعد التفكيك (`CMD-224` و`CMD-237`).
+     - دالة `activateVerifiedPublisherSession` (`src/hooks/usePublisherSessionPortfolio.ts:317–358`) لا تنشئ كياناً مؤقتاً فارغاً بموقع `'غزة'` (أُزيل في `CMD-237` وأصبحت `buildEmailVerifiedPlaceholderPublisher` في `publisherEntityBuilder.ts:312–344` كوداً ميتاً غير مستدعى)، بل تفصل `verifiedAccount` عن `loggedInPublisher` وتحوّل `authMode` إلى `'REGISTER'` عند امتلاك `0` قنوات.
+     - لا يوجد قفل دائم للحساب: عند بقاء `isPublisherLoggedIn = true` يتجاوز `handleSubmit` (`usePublisherPortalLogic.ts:284`) مسار `/api/auth/register`، كما يمكن الدخول عبر `LOGIN` لإكمال القناة الأولى (`usePublisherVerificationFlow.test.ts:19–182`).
+  2. **تثبيت الفخين الفعليين المرصودين بالأدلة السطرية:**
+     - **الفخ (1) — تطاير الحزمة المعلقة وانهيار WebView المعزول:** `pendingSubmissionRef` (`src/hooks/usePublisherPortalLogic.ts:95`) مرجع ذاكرة متطاير يُفرغ عند `F5` أو النقر على رابط التفعيل (`useSovereignEmailAuth.ts:315–335`)، ورغم حفظ معظم الحقول في `localStorage` (`noor_publisher_form_draft_v1`) فإن فتح رابط البريد في `WebView` معزول على الجوال يفقد المسودة لأن `/api/auth/register` (`usePublisherPortalLogic.ts:292–296`) لا يرسل تفاصيل القناة الكاملة والأدلة الميدانية.
+     - **الفخ (2) — تبخّر توكن `PUBLISHER` عند تحديث الصفحة:** دالة `storeInMemorySession` (`src/services/governanceAuthService.ts:249–260`) المستدعاة في `loginAccount` (`333`) و`verifyEmail` (`369`) تحفظ التوكن في `inMemoryScopedTokens` (ذاكرة RAM فقط) ولا تحفظه في `sessionStorage[SCOPED_STORAGE_KEY]`. عند التحديث `F5` تُرجع `getAuthToken('PUBLISHER')` (`567–603`) قيمة `null` وتُصفّى الجلسة في `usePublisherSessionPortfolio.ts:72, 218–222` مع بقاء مسودة `REGISTER` في `localStorage`؛ فيصطدم الناشر عند إعادة الإرسال بـ `409 ACCOUNT_ALREADY_EXISTS` (`server/identityAuthEngine.ts:545–551`).
+- **خارطة الطريق المعتمدة توثيقياً (المادة 100 — الخيار ب) بانتظار أمر التنفيذ البرمجي:**
+  - حفظ توكنات الأدوار غير الامتيازية في `sessionStorage[SCOPED_STORAGE_KEY]` داخل `governanceAuthService.ts:249–260`.
+  - استحداث `server/pendingPublisherDraft.ts` (`< 160` سطراً) وربط مسودة القناة غير السرية المصدّقة بـ `registerPublisherSchema` بمدة `TTL = 24h` في `identityAuthEngine.ts` و`governanceAuth.ts` و`v1ProposalRoutes.ts` مع تطهيرها عبر المكنسة البرمجية (`server.ts:191`) وإكمالها تلقائياً في `usePublisherPortalLogic.ts` و`usePublisherSessionPortfolio.ts` و`publisherValidationService.ts`، مع إزالة الكود الميت `312–344` في `publisherEntityBuilder.ts` وإضافة زر التحويل لـ `LOGIN` عند `409 ACCOUNT_ALREADY_EXISTS` بـ `PublisherRegisterForm.tsx` واللغات الـ 15.
+- **الترحيل للأرشيف والمساعد الذكي:** إدراج `aud-037` في `src/data/seed/governanceData.ts` وتحديث `AI_COPILOT_SSOT.md` وإضافة `faq-publisher-email-verify-audit-roadmap` في `src/data/assistantKnowledge.ts`.
+- **الحالة:** تقرير جنائي وخارطة طريق موثقة بالكامل — بانتظار أمر القيادة بالتنفيذ البرمجي (لم يُعدّل كود التشغيل الفعلي بعد) 🟡📋.
+
+<a id="cmd-2026-1209-publisher-draft-logout-privacy-243"></a>
+### 🛡️ [CMD-2026-1209-PUBLISHER-DRAFT-LOGOUT-PRIVACY-243] تحصين خصوصية مسودة تسجيل الناشر ومنع تسرب بيانات الاتصال والمنسقين عبر `localStorage` على الأجهزة المشتركة بعد تسجيل الخروج
+- **المرجع الدستوري:** بروتوكول (12) الفحص الجنائي المبكر، قانون (99) للرفض الجزئي للمراجع المتقادمة (`43`، `160–176`، `575–600`)، بروتوكول (14) الحقن الموضعي بسقف `<= 400` سطر، وبروتوكولات (18/88).
+- **التعديلات الجراحية المنفذة:**
+  1. **نقل المسودة من `localStorage` الدائم إلى `sessionStorage` وتطهير الإرث القديم (`src/services/publisherValidationService.ts`):**
+     - استحداث `clearPublisherFormDraft(storageKey)` و`isDefaultPublisherDraft(...)` لتنظيف المسودة الفارغة تلقائياً، وقراءة/حفظ المسودة عبر `sessionStorage` حصراً مع تطهير أي مفتاح قديم في `localStorage['noor_publisher_form_draft_v1']` فوراً.
+  2. **تصفير الحالة والمسودة عند الخروج أو انتهاء الجلسة (`src/hooks/usePublisherPortalLogic.ts`, `src/hooks/usePublisherSessionPortfolio.ts`, `src/services/governanceAuthService.ts`):**
+     - استدعاء `setFormData(INITIAL_PUBLISHER_FORM_DATA)` و`clearPublisherFormDraft(PUB_FORM_DRAFT_KEY)` في `handleLogout` و`commitSubmittedChannel` وعند انتقال `isPublisherLoggedIn` من `true` إلى `false`، وتنظيف `PUB_FORM_DRAFT_KEY` داخل `clearPublisherSessionKeys()` و`clearGovernanceSession('PUBLISHER')` لتغطية تسجيل الخروج من نافذة الإعدادات أيضاً.
+  3. **عزل بيانات الجلسة الموثقة عن المسودة (`src/components/PublisherPortalView.tsx`, `src/components/PublisherPortal/PublisherRegisterForm.tsx`, `src/components/PublisherPortal/PublisherCredentialsSection.tsx`, `src/hooks/usePublisherPortalLogic.ts`):**
+     - إزالة حقن `contactPhone` و`contactEmail` و`ownerIdentityId` في `handleAddChannel` و`onEmailVerified` داخل `formData`، وعرضها للقراءة فقط عبر `sessionContact` في `PublisherCredentialsSection.tsx` مع اعتماد `effectiveFormData` عند الإرسال.
+- **التحقق والاختبارات:** إضافة اختبارات الخصوصية وتنظيف الجلسة في `src/hooks/__tests__/usePublisherVerificationFlow.test.ts` واجتياز جميع الاختبارات والبناء والتدقيق بنجاح (جميع الملفات المعدلة في القطاع `< 400` سطر).
+- **الترحيل للأرشيف والمساعد الذكي:** إدراج `aud-038` في `src/data/seed/governanceData.ts` وتحديث `AI_COPILOT_SSOT.md` وإضافة `faq-publisher-draft-shared-device-privacy` في `src/data/assistantKnowledge.ts`.
+- **الحالة:** نافذ ومطهر وموثق بنسبة 100% 🟢💎.
+
+<a id="cmd-2026-1209-publisher-neutral-defaults-avatar-244"></a>
+### 🛡️ [CMD-2026-1209-PUBLISHER-NEUTRAL-DEFAULTS-AVATAR-244] إلغاء البيانات الصامتة المتحيزة وحماية هوية الناشر الميداني عبر بدائل أيقونية محايدة (مع الامتناع الجزئي وفق قانون 99)
+- **المرجع الدستوري:** بروتوكول (12) الفحص الجنائي المبكر، قانون (99) للرفض والامتناع الجزئي، بروتوكول (14) الحقن الموضعي بسقف `<= 400` سطر، وبروتوكولات (18/43/88).
+- **قرار الامتناع الجزئي (قانون 99):**
+  - الامتناع الإلزامي عن تعديل معالجة `contactPhone` و`contactEmail` وفحص سقف القنوات لأن حقن `+970599000000` و`'publisher@gaza-relief.org'` قد أُزيل مسبقاً في `CMD-224` (`src/services/publisherEntityBuilder.ts`) وتم تحصينه في `src/services/__tests__/publisherValidationService.test.ts`، تفادياً لإعادة المعالجة والتضخم.
+- **التعديلات الجراحية المنفذة:**
+  1. **تصفير الافتراضيات الجغرافية والقطاعية المنحازة (`src/services/publisherEntityBuilder.ts`, `src/services/publisherValidationService.ts`, `src/hooks/useGeoHierarchy.ts`, `src/hooks/useHumanitarianTaxonomy.ts`, `server/v1ProposalSchemas.ts`):**
+     - إزالة رابط Unsplash الثابت وضبط `avatar: ''` و`isGazaPilot: false` في `buildRegisteredPublisher` وتكافؤ الحقول في `RaedaGraduationCard.tsx`.
+     - تصفير `INITIAL_PUBLISHER_FORM_DATA` (`category: ''`, `continent: ''`, `geopoliticalRegion: ''`, `crisisNature: ''`, `countryName: ''`) ومنع السقوط الصامت للموقع إلى `countryName`، وفرض الاختيار الصريح للنطاق الجغرافي والتصنيف الإنساني (مع مراعاة خلو `OCEANIA` من الأقاليم الفرعية)، وإزالة افتراضيات `'ASIA'`/`'MIDDLE_EAST_LEVANT'`/`'WAR_CONFLICT'`/`'FIELD_REPORTING'` من الخادم ومكونات `PublisherGeoCrisisSection.tsx` و`PublisherTaxonomySection.tsx` و`PublisherChannelEditModal.tsx` و`channelUpdateGovernance.ts`.
+  2. **تعريب مفاتيح الحسم الجغرافي عبر 15 لغة (`src/lib/i18n/publisher/types.ts` و`locales/*.ts`):**
+     - إضافة المفاتيح الـ 4 (`geoSelectPlaceholder`, `geoUnselectedHint`, `valGeoClassificationRequired`, `valCategoryRequired`) بالتساوي عبر اللغات الـ 15.
+  3. **حراسة الصور الفارغة عبر 11 مكون عرض (`PublisherOpportunityCard`, `SpotlightPublisherCard`, `CompactNearMonetizationCard`, `SupporterExploreChannelCard`, `AdminRegisteredPublishersList`, `OutboundNoticeModal`, `FocusedModeViews`, `StopwatchTargetChannelCard`, `SupportChannelPickerModal`, `ReportModal`, `RaedaGraduationCard`):**
+     - عرض بديل أيقوني متاح (`role="img"`) بدلاً من `<img src="">` المكسورة عند خلو `avatar`.
+- **التحقق والاختبارات:** تحديث اختبارات التسجيل والتحقق وإضافة اختبارات الانحدار في `src/hooks/__tests__/usePublisherVerificationFlow.test.ts` واجتياز جميع الاختبارات والبناء والتدقيق ضمن سقف `<= 400` سطر.
+- **الترحيل للأرشيف والمساعد الذكي:** إدراج `aud-039` في `src/data/seed/governanceData.ts` وتحديث `AI_COPILOT_SSOT.md` وإضافة `faq-publisher-neutral-defaults-no-mock-avatar` في `src/data/assistantKnowledge.ts`.
+- **الحالة:** نافذ ومطهر وموثق بنسبة 100% 🟢💎.
+
+<a id="cmd-2026-1211-pwa-notif-workbox-i18n-245"></a>
+### 🛡️ [CMD-2026-1211-PWA-NOTIF-WORKBOX-I18N-245] تحصين قطاع PWA وWorkbox وتوحيد Service Worker/Manifest وتصفير الإشعارات الوهمية وتعريب الـ 15 لغة
+- **المرجع الدستوري:** بروتوكول (12) الفحص الجنائي المبكر، قانون (99) للرفض، بروتوكول (14) الحقن الموضعي بسقف `<= 400` سطر، وبروتوكولات (18/19/43/88).
+- **قرار قانون (99) للرفض:**
+  - رفض إعادة تطبيق `CMD-2026-NQL-0109` لثبوت وجود البنية الأحدث والأشمل مسبقاً في `src/lib/pwaGuidance.ts` و`src/hooks/usePwaInstall.ts` و`src/components/PwaInstallBanner.tsx` و`src/App.tsx` وتطابقها مع `bundle3c/core`.
+- **التعديلات الجراحية المنفذة (المرحلتان 1 و 2):**
+  1. **تحصين Workbox وتوحيد Manifest وService Worker (`vite.config.ts`, `public/sw-notifications.js`, `src/main.tsx`, `eslint.config.js`):**
+     - فرض `handler: 'NetworkOnly'` على مسارات `/^\/api\/.*/i` و`navigateFallbackDenylist: [/^\/api\//]` ومنع تخزين API أو تداخل الكاش؛ واعتماد `manifest: false` في `VitePWA` لتبقى `public/manifest.json` مصدر الحقيقة الوحيد.
+     - حذف `public/firebase-messaging-sw.js` (ببيانات Firebase الوهمية واستيراد CDN الخارجي)، واستبداله بـ `public/sw-notifications.js` المدمج في Workbox عبر `importScripts` وشامل لكل تبويبات `VALID_SOVEREIGN_TABS` بما فيها `'celebrity'` و`'celebrityCovenant'`، مع تنظيف أي تسجيلات قديمة في `src/main.tsx` وإضافة `'firebase/messaging'` لقائمة الحظر في `eslint.config.js`.
+  2. **توحيد `beforeinstallprompt` وتحييد المفردات (`src/hooks/useAppState.ts`, `src/hooks/usePwaInstall.ts`, `src/App.tsx`, `src/lib/pwaGuidance.ts`):**
+     - إزالة مستمعي `beforeinstallprompt`/`appinstalled` وتأثير `dir/lang` المكررين من `useAppState.ts` وحصر ملكية التثبيت في `usePwaInstall.ts`، ومزامنة التثبيت عبر `isConfirmedInstalled` في `App.tsx`، وتنقية مفردات `pwaGuidance.ts` لهوية المنصة المرجعية.
+  3. **تنظيف محرك الإشعارات وعزل الصوت والحدث (`src/hooks/useNotifications.ts`, `src/services/notificationAudioService.ts`, `src/services/notificationEventMapper.ts`, `src/lib/notificationRoleUtils.ts`, `src/components/NotificationManager.tsx`, `src/components/Header.tsx`):**
+     - استئصال `INITIAL_NOTIFICATIONS` و`mockToken`/`fcmToken` وتسجيل `/firebase-messaging-sw.js`، ونقل `playSovereignChime` إلى `src/services/notificationAudioService.ts` ومحوّل الأحداث إلى `src/services/notificationEventMapper.ts`، وإزالة `getNotificationCenterLabels` الثنائية الميتة من `notificationRoleUtils.ts` وتحويل `NotificationManager.tsx` إلى `getLocalizedNotificationCenterLabels` ومكتبة `pwaGuidance.ts`.
+  4. **التعريب الكامل عبر 15 لغة (`src/types/core.types.ts`, `src/lib/i18n/bundles/bundle3a/notifEvents*.ts`, `headerNavLabels.ts`, `NotificationPopoverList.tsx`, `src/lib/appSettingsGeneralLocales.ts`, `src/lib/appSettingsLabels.ts`):**
+     - إضافة `templateKey`/`templateParams`/`actionLabelKey` وتعريب كافة أحداث الإشعارات وأزرار الإجراءات ورسائل الأخطاء وإعدادات PWA والصوت والمكنسة وتنبيهات الداعم بالتساوي عبر اللغات الـ 15.
+- **التحقق والاختبارات:** إضافة `src/lib/__tests__/pwaNotificationsHardening.test.ts` واجتياز اختبارات `vitest` و`compile_applet` و`lint_applet` ضمن سقف `<= 400` سطر.
+- **الترحيل للأرشيف:** إدراج `aud-040` في `src/data/seed/governanceData.ts` وتحديث `AI_COPILOT_SSOT.md`.
+- **الحالة:** نافذ ومطهر وموثق بنسبة 100% 🟢💎.
+
+<a id="cmd-2026-1211-pwa-bundle3c-wakelock-purge-246"></a>
+### 🛡️ [CMD-2026-1211-PWA-BUNDLE3C-WAKELOCK-PURGE-246] تنقية نصوص PWA عبر 15 لغة في `bundle3c/core` واستحداث خطاف `useWakeLock.ts` المعزول
+- **المرجع الدستوري:** قانون (99) للامتناع عن تكرار المنجز، الحقن الموضعي الصارم، وبروتوكولات (18/88).
+- **قرار الامتناع الجزئي (قانون 99):**
+  - الامتناع عن إعادة تعديل `src/lib/pwaGuidance.ts` (`51–78`، `110–113`) و`src/hooks/useAppState.ts` (`518–544`) لثبوت استيفائهما التام في `CMD-245`.
+- **التعديلات الموضعية المنفذة:**
+  1. **تطهير `src/lib/i18n/bundles/bundle3c/core/*.ts` (جميع اللغات الـ 15):**
+     - إزالة `(PROT-2026-NQL)` ومصطلحات مكتب العمل/القمرة من مفاتيح `pwaSubtitle` و`pwaIos1Title` و`pwaIos3Title` و`pwaIos3Desc` واستبدالها بصياغة موحدة متوافقة مع هوية نور الأماني مع الحفاظ الكامل على `zeroHybridGuard.test.ts`.
+  2. **استحداث `src/hooks/useWakeLock.ts`:**
+     - خطاف معزول يستخدم `navigator.wakeLock` مع الاستعادة التلقائية عبر `visibilitychange` لوضع القراءة (`useAppState`) ومؤقت الإسناد (`useSupportStopwatch`) فقط، مع اختبارات `useWakeLock.test.ts` وتحديث `pwaNotificationsHardening.test.ts` و`aud-041`.
+- **الحالة:** نافذ ومطهر وموثق بنسبة 100% 🟢💎.
+
+<a id="cmd-2026-1211-translation-proxy-hardening-247"></a>
+### 🛡️ [CMD-2026-1211-TRANSLATION-PROXY-HARDENING-247] استئصال نقطة `client=gtx` وحاقن `element.js` وإطلاق وسيط الترجمة الدفعي الخادمي `/api/v1/translate`
+- **المرجع الدستوري:** المادة (100)، بروتوكول (12) الفحص الجنائي المبكر، قانون (99)، بروتوكول (14) الحقن الموضعي بسقف `<= 400` سطر، وقانون كتالوج الحدود البرمجية وبروتوكولات (18/43/88).
+- **قرار قانون (99):**
+  - الامتناع عن إصلاح أو تفعيل حاوية `google_translate_element` لأن المنصة أتمت التعريب الأصيل للواجهات عبر 15 لغة (`CMD-231..233`)، والامتناع عن كشف أي مفاتيح ترجمة في المتصفح.
+- **التعديلات الموضعية المنفذة:**
+  1. **استئصال حقن السكريبت والازدواجية بالواجهة (`src/hooks/useHeaderDropdown.ts`, `src/hooks/useAppSettings.ts`, `src/App.tsx`):**
+     - إزالة `triggerGoogleWebTranslate` من مبدّل اللغة في الهيدر ومن قمرة الإعدادات، وحذف `handleSelectSettingsLanguage` المكررة في `App.tsx` وتمرير `setLang` مباشرة إلى `AppSettingsModal` مع تنظيف أي كوكي قديم لـ `googtrans`.
+  2. **إطلاق وسيط التجميع الخادمي (`server/translateRoutes.ts`, `server/rateLimiter.ts`, `server.ts`):**
+     - إنشاء مسار `POST /api/v1/translate` المحمي بفئة حد معدل `dynamicTranslate`، مع التحقق الصارم من اللغات الـ 15 وحدود الدفعة (`25` نصاً × `1200` حرفاً) وكاش خادمي مقيد (`2000` قيد / `6h` TTL)، والاستعلام المهيكل عبر `@google/genai` (`gemini-4-hydrogen`, `ThinkingLevel.LOW`) والفشل المغلق (`503`/`502`) عند غياب المفتاح أو تعثر المزود.
+  3. **ترقية خدمة الترجمة وخطاف البطاقات (`src/services/translationService.ts`, `src/hooks/usePublisherCardAutoTranslation.ts`):**
+     - إزالة `translate.googleapis.com/translate_a/single?client=gtx` وحقن `element.js` بالكامل، والحفاظ على معجم `HIGH_FREQUENCY_LOCALES` (14 لغة دون شبكة) مع إضافة `translateBatchTexts` وتجميع الطلبات المتزامنة عبر `queueMicrotask` داخل `translateDynamicText`، وتضمين بصمة الحقول وسقف `500` قيد في `PUBLISHER_TRANSLATION_CACHE`.
+- **التحقق والترحيل للأرشيف والمساعد الذكي:** إضافة اختبارات `src/services/__tests__/translationProxyHardening.test.ts`، وإدراج `aud-042` في `governanceData.ts`، وتحديث `AI_COPILOT_SSOT.md` وإضافة `faq-dynamic-translation-server-proxy-and-15-locales` في `src/data/assistantKnowledge.ts`.
+- **الحالة:** نافذ ومطهر وموثق بنسبة 100% 🟢💎.
+
+<a id="cmd-2026-1213-sovereign-forensic-closure-248"></a>
+### 🛡️ [CMD-2026-1213-SOVEREIGN-FORENSIC-CLOSURE-248] الإغلاق الجنائي الشامل لثغرات `CMD-245/246/247` وتحصين CSP والترجمة ثنائية الاتجاه وعزل الإشعارات والـ Wake Lock
+- **المرجع الدستوري:** المادة (100) أولوية خارطة الطريق، بروتوكول (12) الفحص الجنائي المبكر، بروتوكول (14) الحقن الموضعي البحت بسقف `<= 400` سطر، وبروتوكولات (18/19/43/88).
+- **التعديلات الجراحية المنفذة:**
+  1. **تحصين الخادم، ترويسة CSP، والوسيط الخادمي للترجمة (`server.ts`, `server/rateLimiter.ts`, `server/translateRoutes.ts`, `server/notificationsRoutes.ts`):**
+     - حقن ترويسة `Content-Security-Policy` صريحة في `server.ts` (حظر حقن النطاقات الدخيلة و`object-src 'none'`)، وتشديد حد معدل `dynamicTranslate` وإضافة محدد ميزانية الأحرف `createCharBudgetLimiter('dynamicTranslate', 60_000)`، مع حارس مصدر `isAllowedTranslateCaller` وقناع `translatedMask: boolean[]` في `server/translateRoutes.ts`.
+     - ترقية `server/notificationsRoutes.ts` لتتبع حالة القراءة لكل قارئ (`readByKeys`) على الإشعارات المشتركة ومنع حذف الإشعارات العامة/المشتركة من غير `ADMIN` (`notifOwnedBySession`) وحفظ `templateKey`/`templateParams`/`actionLabelKey`.
+  2. **الترجمة ثنائية الاتجاه وتفكيك القاموس وحذف الكود الميت (`src/services/translationLocalesDict.ts`, `src/services/translationService.ts`, `src/hooks/usePublisherCardAutoTranslation.ts`, `src/hooks/useHeaderDropdown.ts`, `src/hooks/useAppSettings.ts`, `src/lib/appSettingsConfig.ts`):**
+     - استخراج `HIGH_FREQUENCY_LOCALES` إلى `translationLocalesDict.ts` وإضافة الكاشف النصي `detectTextSourceLanguage` (دعم ترجمة البطاقات غير العربية إلى العربية والعكس)، وتجاهل تخزين النتائج عند `translatedMask[idx] === false`، ومنع الوميض المتزامن في `usePublisherCardAutoTranslation.ts`، وحذف `src/hooks/useInlineTranslation.ts` الميت، ومسح كوكي `googtrans` عبر مسارات الدومين والفرعيات (`clearLegacyGoogTransCookie`).
+  3. **عزل الجلسات المشتركة، سباق Wake Lock، وتوحيد دورة PWA (`src/hooks/useWakeLock.ts`, `src/hooks/useNotifications.ts`, `src/hooks/useSupportStopwatch.ts`, `src/services/cronSterilizationService.ts`, `src/hooks/useAppState.ts`, `src/App.tsx`):**
+     - حقن `requestSeqRef` في `useWakeLock.ts` لإلغاء القفل المتأخر فور اختفاء التبويب؛ ونقل سجل الإشعارات وساعة الإسناد إلى `sessionStorage` مع تطهير الإرث في `cronSterilizationService.ts` وتوجيه تنبيهات المتصفح عبر `ServiceWorkerRegistration.showNotification`؛ وإزالة `pwaInstalled`/`handleConfirmPwaInstall` المكررة من `useAppState.ts` و`App.tsx`.
+  4. **تطهير جميع مفاتيح PWA عبر اللغات الـ 15 و`manifest.json` و`eslint.config.js`:**
+     - تنقية `src/lib/pwaGuidance.ts` وجميع مفاتيح `pwa*` عبر حزم `bundle3c/core/*.ts` الـ 15 من مصطلحات القمرة/الكوكبت والشاحن و`0KB WASM`، وإزالة تكرار الأيقونات مع إضافة `shortcuts` في `public/manifest.json`، وتوثيق أخطاء `catch` التشخيصية في `src/main.tsx` و`public/sw-notifications.js`، وتعميم حظر `firebase/*` على كامل `src/` في `eslint.config.js`.
+- **التحقق والترحيل للأرشيف والمساعد الذكي:** تحديث `translationProxyHardening.test.ts` و`pwaNotificationsHardening.test.ts` و`useWakeLock.test.ts`، وإدراج `aud-043` في `governanceData.ts`، وتحديث `AI_COPILOT_SSOT.md` وإضافة الأسئلة الحوكمية المنقّاة في `src/data/assistantKnowledge.ts` مع اجتياز `vitest` و`compile_applet` و`lint_applet` بنسبة 100%.
+- **الحالة:** نافذ ومطهر وموثق بنسبة 100% 🟢💎.
+
+<a id="cmd-2026-1213-humanitarian-taxonomy-sync-249"></a>
+### 🛡️ [CMD-2026-1213-HUMANITARIAN-TAXONOMY-SYNC-249] إغلاق الفقدان الصامت لاختيارات التصنيف متعدد المحاور للمبادرات الإنسانية ومزامنتها مع الخادم
+- **المرجع الدستوري:** المادة (100) أولوية خارطة الطريق، بروتوكول (12) الفحص الجنائي المبكر، بروتوكول (14) الحقن الموضعي البحت بسقف `<= 400` سطر، وبروتوكولات (18/19/43/88).
+- **التعديلات الجراحية المنفذة:**
+  1. **فصل منطق المزامنة داخل الخطافات (`src/hooks/useHumanitarianTaxonomy.ts`, `src/hooks/useCreatorTaxonomy.ts`):**
+     - إضافة استدعاءات المزامنة الاختيارية (`onSelectPrimary`, `onUpdateSecondary`, `onUpdateInterventions`, `onUpdateBeneficiaries`, `onUpdateContexts`, `onSelectPhase`) إلى `UseHumanitarianTaxonomyProps` مع مرايا `useRef` متزامنة لحساب الحالة التالية خارج دوال `setState` واستحداث `selectPrimaryCategory` (التي تنقّي الأم المرقّاة من `secondaryCategoryIds`) و`selectOperationalPhase` مع إبقاء `setPrimaryCategoryId`/`setOperationalPhaseId` للتوافق التام مع لوحة الإدارة.
+     - ترقية `setAsPrimary` في `useCreatorTaxonomy.ts` لتمرير `onUpdateSecondary` عند ترقية تخصص مساند إلى رئيسي.
+  2. **الواجهة العرضية وحزمة التسجيل (`src/components/PublisherPortal/PublisherTaxonomySection.tsx`, `src/services/publisherV1Api.ts`, `src/services/publisherEntityBuilder.ts`):**
+     - ربط جميع الاستدعاءات الستة في `PublisherTaxonomySection.tsx` بدالة `onUpdateField` وتمرير المعالجات الصافية إلى `HumanitarianTaxonomySelector` دون أي منطق أعمال داخل الـ JSX.
+     - توسيع `RegisterPublisherV1Payload` و`toRegisterPublisherV1Payload` بحقول التصنيف الفردي والإنساني الخماسي و`volunteerDomain`/`contentDomain` المشتقة لضمان عدم سقوط أي محور عند الإرسال أو حفظ المسودة.
+  3. **التحقق والاستمرارية بالخادم (`server/v1ProposalSchemas.ts`):**
+     - تعريف قوائم `VOLUNTEER_DOMAIN_VALUES` و`CONTENT_DOMAIN_VALUES` وتوسيع `registerPublisherSchema` و`createRegisteredPublisherRecord` لحفظ كافة حقول التصنيف في سجل الناشر المعتمد على القرص مع تفعيل اختبارات المصفوفة الخماسية والحفظ الخادمي في `src/hooks/__tests__/usePublisherVerificationFlow.test.ts` وإدراج `aud-044` و`AI_COPILOT_SSOT.md` وسؤال المساعد الذكي في `src/data/assistantKnowledge.ts`.
+- **الحالة:** نافذ ومطهر وموثق بنسبة 100% 🟢💎.
+
+<a id="cmd-2026-1213-publisher-auth-readiness-verif-sync-250"></a>
+### 🛡️ [CMD-2026-1213-PUBLISHER-AUTH-READINESS-VERIF-SYNC-250] مواءمة رسائل كلمات المرور بالـ 15 لغة ومركزة مؤشر الجاهزية الصادق وإلغاء التوثيق الوهمي بطابور التحقق
+- **المرجع الدستوري:** المادة (100) أولوية خارطة الطريق، بروتوكول (12) الفحص الجنائي المبكر، قانون (99) الامتناع الإلزامي، بروتوكول (14) الحقن الموضعي البحت بسقف `<= 400` سطر، وبروتوكول (18) الفك السيادي.
+- **قرار قانون (99):**
+  - الامتناع عن تعديل فحص مختصرات الروابط في `src/lib/outboundSecurity.ts` (لأن الفحص يطابق النطاق `host === s || host.endsWith('.' + s)` ولا يحظر معرفات `@artist.company` أو `@mahmoud.is.gd`)، والامتناع عن التراجع عن حصر تسجيل دخول الناشر بالبريد الإلكتروني المعتمد (`CMD-229`).
+- **التعديلات الجراحية المنفذة:**
+  1. **مواءمة سياسة كلمات المرور عبر اللغات الـ 15 (`src/lib/i18n/types.ts`, `locales/*.ts`, `publisherValidationService.ts`, `usePublisherPortalLogic.ts`, `useSovereignEmailAuth.ts`):**
+     - تحديث `csAuthErrPassword` في جميع اللغات الـ 15 لإزالة الإشارة المتقادمة لـ `6` أحرف، وتوضيح متطلب `8` أحرف بمزج الحروف والأرقام/الرموز (أو عبارة عبور `14+` حرفاً) ومنع التكرار المفرط والبريد وسقف `128` حرفاً في `csAuthErrPassword` و`authResetErrWeakPassword` و`authPasswordPolicyHint`.
+     - إضافة `authErrCommonPassword` و`authErrPasswordTooLong` في المخطط واللغات الـ 15 وربط رموز الخادم `COMMON_PASSWORD` و`PASSWORD_TOO_LONG` في `mapPublisherAuthError` و`useSovereignEmailAuth.ts` والتحقق المسبق في `usePublisherPortalLogic.ts`.
+  2. **مركزة مؤشر الجاهزية الصادق (`src/services/publisherEntityBuilder.ts`, `src/components/PublisherPortal/PublisherRegisterForm.tsx`):**
+     - استخلاص `calculateDraftReadiness` داخل `publisherEntityBuilder.ts` بميزان متوافق مع `calculateProfileCompleteness` (الحقول الأساسية الخمسة = `60%`، مع البريد والهاتف = `80%`، ولا يصل إلى `100%` إلا باستيفاء الوصف `> 15` حرفاً ورابط الدليل الميداني `>= 10` أحرف)، وتطهير `PublisherRegisterForm.tsx` من الحساب المحلي.
+  3. **صدق شارات التوثيق بطابور التحقق (`src/services/publisherEntityBuilder.ts`, `usePublisherPortalLogic.ts`, `server/verificationQueueStore.ts`, `server/v1ProposalRoutes.ts`, `VerificationQueueItemCard.tsx`, `useAdminOperations.ts`):**
+     - إلغاء احتساب `phoneVerified` من طول الرقم و`emailVerified` من وجود `@` في العميل والخادم، وجعل `phoneVerified: false` واشتراط رمز جلسة موثقة بالبريد (`session.amr?.includes('email_verified')` أو `ADMIN`/`AUDITOR` أو إتمام `onEmailVerified`) قبل منح `emailVerified: true`، مع تحييد لون شارة الهاتف غير الموثق وإزالة `!item.phoneVerified` من شرط `isIncomplete`.
+- **التحقق والترحيل للأرشيف والمساعد الذكي:** إضافة اختبارات `calculateDraftReadiness` وحماية معرفات المختصرات بموجب قانون 99 في `publisherValidationService.test.ts`، واختبارات `amr: ['email_verified']` في `verificationQueueCrossDevice.test.ts`، وإدراج `aud-045` وتحديث `AI_COPILOT_SSOT.md` و`src/data/assistantKnowledge.ts`.
+- **الحالة:** نافذ ومطهر وموثق بنسبة 100% 🟢💎.
+
+<a id="cmd-2026-1213-publisher-platform-tags-i18n-251"></a>
+### 🛡️ [CMD-2026-1213-PUBLISHER-PLATFORM-TAGS-I18N-251] إغلاق تعريب أوصاف الـ 31 منصة ووسوم الدول والمناطق في محدد منصات الناشر عبر اللغات الـ 15
+- **المرجع الدستوري:** المادة (100) أولوية خارطة الطريق، بروتوكول (12) الفحص الجنائي المبكر، قانون (99) الامتناع الإلزامي، بروتوكول (14) الحقن الموضعي البحت بسقف `<= 400` سطر، وبروتوكول (18) الفك السيادي.
+- **قرار قانون (99):**
+  - الامتناع التام عن إعادة تعديل مكونات Wave 3 المنجزة في `CMD-225` و`CMD-237` (`PublisherRegisterForm.tsx`، `PublisherEntityTypeSelector.tsx`، `PublisherGeoCrisisSection.tsx`، `PublisherChannelEditModal.tsx`، `ChannelEditSensitiveSection.tsx`، `DigitalHarmonyAgreement.tsx`)، وإبقاء `PublisherTaxonomySection` خارج هذه الموجة لحماية سقف الـ 400 سطر.
+- **التعديلات الجراحية المنفذة:**
+  1. **توطين أوصاف المنصات الـ 31 (`src/lib/i18n/publisher/platformDescriptions.ts`):**
+     - إنشاء قاموس `PLATFORM_DESCRIPTIONS` لـ 31 منصة × 15 لغة في ملف مدمج (`43` سطراً <= `400`) مع دالة `getLocalizedPlatformDescription(platform, lang)`.
+  2. **توطين وسوم الدول والمناطق الـ 60 (`src/lib/i18n/publisher/countryLabels.ts`, `geoLabels.ts`, `index.ts`):**
+     - استكمال 22 دولة وإقليماً ناقصاً في `COUNTRY_NAME_MAP` (من ضمنها `أستراليا`، `إيران`، `تايوان`، `سنغافورة`، `ماليزيا`، `روسيا`، `ساحل العاج`، إلخ)، وإضافة `PLATFORM_REGION_TAG_MAP` لـ 12 وسماً إقليمياً مع دالة `getLocalizedPlatformRegionTag(tag, lang)` وتصديرهما عبر `index.ts`.
+  3. **الواجهة العرضية واختبارات التغطية (`PublisherPlatformUrlSection.tsx`, `PublisherWave3Localization.test.tsx`):**
+     - استبدال شرط `effectiveLang === 'ar' ? descriptionAr : descriptionEn` ووسوم `representativeCountries` العربية الخام في `<option>` بدوّال الترجمة للغات الـ 15، وإضافة الاختبار الشامل لتغطية جميع المنصات الـ 31 ووسومها الـ 60 ومنع التسرب العربي في `fr` و`ja`.
+- **التحقق والترحيل للأرشيف والمساعد الذكي:** إدراج `aud-046` في `governanceData.ts`، وتحديث `AI_COPILOT_SSOT.md` وإضافة FAQ في `src/data/assistantKnowledge.ts` مع اجتياز اختبارات `vitest` و`compile_applet` و`lint_applet`.
+- **الحالة:** نافذ ومطهر وموثق بنسبة 100% 🟢💎.
+
+<a id="cmd-2026-1216-taxonomy-selectors-15lang-matrix-split-252"></a>
+### 🛡️ [CMD-2026-1216-TAXONOMY-SELECTORS-15LANG-MATRIX-SPLIT-252] تنفيذ الخيار (ب): توطين شجرتي التصنيف الهرمية والمصفوفة الإنسانية باللغات الـ 15 وتفكيك `HumanitarianMatrixTab.tsx`
+- **المرجع الدستوري:** المادة (100) أولوية خارطة الطريق، بروتوكول (12) الفحص الجنائي المبكر، بروتوكول (14) الحقن الموضعي البحت بسقف `<= 400` سطر، وبروتوكولات (18/43/88).
+- **التعديلات الجراحية المنفذة:**
+  1. **حزمة القواميس الموحدة وترقية البحث (`src/lib/i18n/taxonomy/*`, `src/lib/i18n/publisher/index.ts`, `src/lib/taxonomyAffinity.ts`, `src/lib/contentCategorySearch.ts`, `src/modules/humanitarian-taxonomy/classifier.ts`):**
+     - إنشاء القواميس الموحدة (`uiLabels.ts`, `creatorLabelsPart1.ts`, `creatorLabelsPart2.ts`, `humanitarianCatsLabels.ts`, `humanitarianAxesLabels.ts`, `index.ts`) لتغطية الـ 15 لغة كاملةً (107 بنود في شجرة صناع المحتوى، و18 كتلة إنسانية بكل `subDomains`، و62 كياناً في المحاور الخمسة والطبقة الرقمية، وأمثلة المحلل الذكي، وشارات `getAffinityBadgeData`).
+     - ترقية `searchCreatorTaxonomy` و`classifyHumanitarianInitiativeStatement` و`searchHumanitarianCategories` لدعم الاستعلامات والمؤشرات الدلالية عبر اللغات الـ 15.
+  2. **تفكيك `HumanitarianMatrixTab.tsx` ضمن سقف `<= 400` سطر:**
+     - تفكيك `HumanitarianMatrixTab.tsx` (من `644` إلى `208` أسطر) إلى 3 مكونات عرضية صامتة: `HumanitarianMatrixCategoryAxis.tsx` (`218` سطراً)، `HumanitarianMatrixDimensionsAxes.tsx` (`267` سطراً)، و`HumanitarianMatrixDigitalLayer.tsx` (`126` سطراً) مع توافق `lang?: Language` الافتراضي للعربية.
+  3. **توطين كافة مكونات الاختيار والربط ببوابة الناشر (`CreatorTaxonomySelector` وفروعه الـ 4، `HumanitarianTaxonomySelector` وفروعه، `PublisherTaxonomySection`, `PublisherRegisterForm`):**
+     - ضبط `dir={isRtl ? 'rtl' : 'ltr'}` لـ (`ar | fa | ur`) مقابل LTR لبقية اللغات، واستبدال الفئات الموضعية الثابتة بفئات منطقية (`ps-*`/`pe-*`/`start-*`/`end-*`/`text-start`) وأسهم الاتجاه المنعكسة، مع تمرير `lang` و`primaryPath` من بوابة الناشر.
+- **التحقق والترحيل للأرشيف والمساعد الذكي:** إضافة `src/components/common/__tests__/TaxonomySelectorsLocalization.test.tsx`، وإدراج `aud-047` في `governanceData.ts`، وتحديث `AI_COPILOT_SSOT.md` وإضافة `faq-taxonomy-selectors-15langs-and-matrix` في `src/data/assistantKnowledge.ts` مع اجتياز `wc -l <= 400` و`vitest` و`compile_applet` و`lint_applet`.
+- **الحالة:** نافذ ومطهر وموثق بنسبة 100% 🟢💎.
+
+<a id="cmd-2026-1216-raw-machine-error-filter-253"></a>
+### 🛡️ [CMD-2026-1216-RAW-MACHINE-ERROR-FILTER-253] تصفية رموز الآلة الخام وتطبيق قانون (99) على خدمات وخطافات بوابة الناشر
+- **المرجع الدستوري:** المادة (100) أولوية خارطة الطريق، بروتوكول (12) الفحص الجنائي المبكر، قانون (99) الامتناع الإلزامي، بروتوكول (14) الحقن الموضعي البحت بسقف `<= 400` سطر، وبروتوكولات (18/88).
+- **قرار قانون (99):**
+  - الامتناع التام عن إعادة تعديل الملفات الخمسة المنجزة مسبقاً في `CMD-225` و`CMD-237` (`publisherUrlSecurity.ts`، `publisherEntityBuilder.ts`، `channelUpdateGovernance.ts`، `usePublisherPortalLogic.ts`، `usePublisherSessionPortfolio.ts`) لاكتمال دعمها للغات الـ 15 وحالة `isSubmitting` دون أي فجوة.
+- **الحقن الموضعي البحت المنفذ:**
+  1. **مرشح رموز الآلة الخام (`src/services/publisherValidationService.ts`):**
+     - تصدير الدالتين النقيتين `isRawMachineErrorToken` و`sanitizeLocalizedServerError`، وتحديث `mapPublisherV1RegisterError` لحجب `NO_SESSION_TOKEN` و`NETWORK_FALLBACK` ورموز `HTTP_*` وأكواد الخادم التقنية (`UPPER_SNAKE_CASE`) وإرجاع رسالة الخادم الموطّنة للغة المختارة عبر الـ 15 لغة مع الحفاظ على `CHANNEL_QUOTA_EXCEEDED` و`DUPLICATE_CHANNEL_URL`.
+  2. **تصفية أخطاء التعديل وسحب المقترح (`src/hooks/usePublisherChannelEdit.ts`):**
+     - تمرير أخطاء `submitChannelProposalV1` و`withdrawChannelProposalV1` غير المتعلقة بالتعارض عبر `sanitizeLocalizedServerError` لضمان عرض `pDict.editErrPersistFailed` و`pDict.editErrWithdrawFailed` باللغة المختارة دون أي تسرب للرموز الخام.
+- **التحقق والترحيل للأرشيف والمساعد الذكي:** إضافة `src/services/__tests__/publisherMachineErrorFilter.test.ts` (`<= 400` سطر)، وإدراج `aud-048` في `governanceData.ts`، وتحديث `AI_COPILOT_SSOT.md` وإضافة `faq-publisher-friendly-server-error-filtering` في `src/data/assistantKnowledge.ts` مع اجتياز `wc -l <= 400` و`vitest` و`compile_applet` و`lint_applet`.
+- **الحالة:** نافذ ومطهر وموثق بنسبة 100% 🟢💎.
+
+<a id="cmd-2026-1216-publisher-logical-inset-purity-254"></a>
+### 🛡️ [CMD-2026-1216-PUBLISHER-LOGICAL-INSET-PURITY-254] التطهير الشكلي المنطقي لأشرطة بوابة الناشر (`inset-x-0`)
+- **المرجع الدستوري:** المادة (100) أولوية خارطة الطريق، بروتوكول (14) الحقن الموضعي البحت بسقف `<= 400` سطر، وقانون (99) الإبقاء على المنجز المسبق.
+- **الحقن الموضعي المنفذ (دون مساس أي ملف آخر):**
+  1. `src/components/PublisherPortal/PublisherHeaderEntryCard.tsx` (السطر 43، `132` سطراً `<= 400`): استبدال `right-0 left-0` بالفئة المنطقية `inset-x-0` على الشريط الزخرفي العلوي.
+  2. `src/components/PublisherPortal/PublisherOwnerDevModal.tsx` (السطر 122، `212` سطراً `<= 400`): استبدال `right-0 left-0` بالفئة المنطقية `inset-x-0` على الشريط الكهرماني العلوي.
+- **التحقق والترحيل للأرشيف والمساعد الذكي:** التحقق عبر `grep` من خلو `src/components/PublisherPortal/` من أي فئات اتجاه فيزيائية، وإدراج `aud-049` في `governanceData.ts`، وتحديث `AI_COPILOT_SSOT.md` وإضافة `faq-publisher-logical-inset-purity-rtl` في `src/data/assistantKnowledge.ts` مع اجتياز `vitest` و`compile_applet` و`lint_applet`.
+- **الحالة:** نافذ ومطهر وموثق بنسبة 100% 🟢💎.
+
+<a id="cmd-2026-1216-publisher-p16-diamond-sterilization-255"></a>
+### 🛡️ [CMD-2026-1216-PUBLISHER-P16-DIAMOND-STERILIZATION-255] الرفع للأرشيف والتعقيم الماسي لقطاع الناشر (بروتوكول 16)
+- **المرجع الدستوري:** بروتوكول (16) قانون التعقيم الماسي، المادة (100)، بروتوكول (14) بسقف `<= 400` سطر، وبروتوكول (88).
+- **نتائج الفحص والتطهير الماسي:**
+  1. **ملفات التشغيل (`src/components/PublisherPortal/*`, `src/hooks/usePublisher*`, `src/services/publisher*`):** اجتياز كامل بصفر واردات غير مستخدمة، وصفر معاملات غير مستخدمة، وصفر أنماط مضمنة، وصفر تحذيرات تحت `--max-warnings=0`.
+  2. **استئصال الواردات الميتة في اختبارات القطاع:** حذف `import React from 'react'` غير المستخدم من 5 ملفات اختبار في `src/components/PublisherPortal/__tests__/` (`DigitalHarmonyAgreement.test.tsx`, `PublisherHeaderEntryCard.test.tsx`, `PublisherOwnerDevGate.test.tsx`, `PublisherOwnerDevModal.test.tsx`, `PublisherWave3Localization.test.tsx`) وحذف `PublisherStatus` غير المستخدم من `src/lib/__tests__/publisherStateMachine.test.ts` لتحقيق `0` ملاحظات تحت `--noUnusedLocals --noUnusedParameters`.
+- **التحقق والترحيل للأرشيف والمساعد الذكي:** إدراج `aud-050` في `governanceData.ts`، وتحديث `AI_COPILOT_SSOT.md` وإضافة `faq-protocol-16-diamond-sterilization-publisher` في `src/data/assistantKnowledge.ts` مع اجتياز `vitest` و`compile_applet` و`lint_applet`.
+- **الحالة:** نافذ ومطهر وموثق بنسبة 100% 🟢💎.
+
+<a id="cmd-2026-1216-cloudsql-postgres-p2-consolidation-256"></a>
+### 🛡️ [CMD-2026-1216-CLOUDSQL-POSTGRES-P2-CONSOLIDATION-256] تفعيل Cloud SQL PostgreSQL (`europe-west1`) ومصادقة Firebase Auth وإغلاق تطهير P2
+- **المرجع الدستوري:** المادة (100)، بروتوكول (14) بسقف `<= 400` سطر، بروتوكول (18) الواجهات الصامتة، بروتوكول (19) البنية المعمارية، وبروتوكول (88).
+- **الحزمة الأولى — البنية السحابية Cloud SQL PostgreSQL + Drizzle ORM + Firebase Auth:**
+  1. **المثيل والمخطط (`src/db/*`):** إنشاء مثيل Cloud SQL في `europe-west1` (`refined-oven-l4cnq:europe-west1:ai-studio-fc75b0b0`)، وتثبيت `drizzle-orm` و`pg` و`firebase` و`firebase-admin`، وبناء `schema.ts` (9 جداول: `users`, `publishers`, `channel_proposals`, `profiles`, `audit_logs`, `reports`, `notifications`, `verification_queue`, `sovereign_kv_state`) ودفعها وتأكيدها عبر `UpdateSchema` و`ExecuteSql`.
+  2. **المصادقة وجسر الخادم (`server/*`, `src/middleware/auth.ts`):** تفعيل `src/lib/firebase.ts` و`src/lib/firebase-admin.ts` و`requireAuth` ومسارات `/api/auth/firebase-*`؛ وربط الكتابة المزدوجة والترطيب الكسول عند الطلب في `server/cloudSqlBridge.ts` وفحص `/api/health` في `server/dbConfig.ts` دون أي مسابير إقلاع، مع تحديث `.env.example` وإبقاء الحفظ الذري المحلي كمسار احتياطي موثوق.
+- **الحزمة الثانية — إغلاق تطهير P2 وتوطين البطاقات باللغات الـ 15 (`<= 400` سطر):**
+  1. **عزل التخزين بالواجهة الرئيسية:** نقل `HOME_BLOGS_OPEN_KEY` و`sessionStorage` من `HomeScreenView.tsx` (`369` سطراً) إلى `src/hooks/useHomeBlogsAccordion.ts` (`28` سطراً).
+  2. **تفكيك إداري التصنيف:** تقليص `AdminCreatorTaxonomyManager.tsx` (`288` سطراً) باستخراج `AdminCreatorTaxonomyTable.tsx` (`160`) و`AdminCreatorTaxonomyModal.tsx` (`188`)، وتقليص `AdminHumanitarianTaxonomyManager.tsx` (`343` سطراً) باستخراج `AdminHumanitarianRegistryAndAxes.tsx` (`160`).
+  3. **تصفير الثنائية في بطاقات الفرص والتسييل:** إضافة 14 مفتاحاً في `bundle3c/core/*` عبر الـ 15 لغة وإزالة جميع تعبيرات `isAr ?` من `OpportunityLifecycleBanner.tsx` (`151`), `CompactNearMonetizationCard.tsx` (`201`), و`SpotlightPublisherCard.tsx` (`313`) مع تشديد `zeroHybridGuard.test.ts`.
+- **التحقق والترحيل للأرشيف والمساعد الذكي:** إضافة `src/db/__tests__/cloudSqlAndP2Cleanup.test.ts`، وإدراج `aud-051` في `governanceData.ts`، وتحديث `AI_COPILOT_SSOT.md` وإضافة `faq-cloudsql-postgres-and-p2-purity` في `src/data/assistantKnowledge.ts` مع اجتياز `vitest` و`compile_applet` و`lint_applet`.
+- **الحالة:** نافذ ومطهر وموثق بنسبة 100% 🟢💎.
 
 ---
 ## 🏛️ خاتمة الاعتماد السيادي الشامل (Sovereign Architectural Sign-off)

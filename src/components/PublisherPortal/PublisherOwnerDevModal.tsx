@@ -9,11 +9,11 @@ import {
   X,
 } from 'lucide-react';
 import { Language } from '../../types';
-import { getPublisherDictionary } from '../../lib/i18n/publisher';
+import { getPublisherDictionary, resolvePublisherLang } from '../../lib/i18n/publisher';
 import type { OwnerDevSectorTarget } from '../../services/publisherDevProfiles';
 
 interface PublisherOwnerDevModalProps {
-  isAr: boolean;
+  isAr?: boolean;
   lang?: Language;
   loadingSector?: OwnerDevSectorTarget | null;
   onClose: () => void;
@@ -27,7 +27,8 @@ export const PublisherOwnerDevModal: React.FC<PublisherOwnerDevModalProps> = ({
   onClose,
   onSelectSector,
 }) => {
-  const pDict = getPublisherDictionary(lang, isAr);
+  const effectiveLang = resolvePublisherLang(lang, isAr);
+  const pDict = getPublisherDictionary(effectiveLang);
   const isBusy = loadingSector !== null;
 
   useEffect(() => {
@@ -118,7 +119,7 @@ export const PublisherOwnerDevModal: React.FC<PublisherOwnerDevModalProps> = ({
     >
       <div className="bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-500/40 rounded-2xl sm:rounded-3xl p-4 sm:p-5 max-w-lg w-full space-y-3.5 shadow-2xl text-slate-800 dark:text-slate-200 relative overflow-hidden">
         {/* Top Amber Accent Bar */}
-        <div className="absolute top-0 right-0 left-0 h-1 bg-gradient-to-r from-amber-500 via-yellow-400 to-rose-500" />
+        <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-amber-500 via-yellow-400 to-rose-500" />
 
         {/* Modal Header */}
         <div className="flex items-center justify-between border-b border-stone-200 dark:border-slate-800 pb-2.5 gap-2">

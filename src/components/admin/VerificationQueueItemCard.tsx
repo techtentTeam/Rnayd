@@ -26,7 +26,6 @@ export const VerificationQueueItemCard: React.FC<VerificationQueueItemCardProps>
     const timeLocale = getTimeLocaleForLang(lang);
     const isIncomplete =
       item.dataCompletenessScore < 70 ||
-      !item.phoneVerified ||
       !item.emailVerified ||
       !item.channelUrlValid;
 
@@ -159,7 +158,7 @@ export const VerificationQueueItemCard: React.FC<VerificationQueueItemCardProps>
             className={`p-2.5 rounded-xl border flex items-center justify-between ${
               item.phoneVerified
                 ? 'bg-emerald-50 border-emerald-200 text-emerald-800 dark:bg-emerald-950/20 dark:border-emerald-500/30 dark:text-emerald-300'
-                : 'bg-rose-50 border-rose-200 text-rose-800 dark:bg-rose-950/20 dark:border-rose-500/30 dark:text-rose-300'
+                : 'bg-stone-100 border-stone-200 text-slate-600 dark:bg-slate-900 dark:border-slate-700 dark:text-slate-400'
             }`}
           >
             <span className="font-bold">{o.vqPhoneLabel}</span>

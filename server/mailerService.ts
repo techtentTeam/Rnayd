@@ -1,7 +1,7 @@
 import nodemailer from 'nodemailer';
 import type { UserRole } from '../src/types';
 
-export type MailTemplateKind = 'EMAIL_VERIFICATION' | 'PASSWORD_RESET';
+export type MailTemplateKind = 'EMAIL_VERIFICATION' | 'PASSWORD_RESET' | 'GOVERNANCE_MFA_CHALLENGE';
 
 export interface OutboundAuthEmailPayload {
   kind: MailTemplateKind;
@@ -62,6 +62,8 @@ export function resolveAppBaseUrl(reqOrigin?: string): string {
 }
 
 function getRoleDisplayAr(role: UserRole): string {
+  if (role === 'ADMIN') return 'الإدارة العليا للحوكمة';
+  if (role === 'AUDITOR') return 'هيئة التدقيق والمراجعة';
   if (role === 'CONTENT_SUPPORTER') return 'داعم المحتوى الإنساني';
   if (role === 'PUBLISHER') return 'الناشر وصانع المحتوى الميداني';
   if (role === 'SUPPORTER' || role === 'CELEBRITY') return 'الداعم والكفيل الإنساني';
@@ -69,6 +71,8 @@ function getRoleDisplayAr(role: UserRole): string {
 }
 
 function getRoleDisplayEn(role: UserRole): string {
+  if (role === 'ADMIN') return 'Sovereign Governance Admin';
+  if (role === 'AUDITOR') return 'Governance & Integrity Auditor';
   if (role === 'CONTENT_SUPPORTER') return 'Humanitarian Content Supporter';
   if (role === 'PUBLISHER') return 'Field Publisher & Content Creator';
   if (role === 'SUPPORTER' || role === 'CELEBRITY') return 'Humanitarian Supporter & Sponsor';
@@ -136,6 +140,48 @@ function buildEmailContent(payload: OutboundAuthEmailPayload): {
           <a href="${safeUrl}" style="display:inline-block;background:#059669;color:#ffffff;text-decoration:none;font-weight:700;padding:12px 24px;border-radius:10px;">Verify & Activate Account</a>
         </div>
         <p style="font-size:12px;color:#94a3b8;margin:12px 0 0;">The 6-digit code expires in ${payload.expiresMinutes} minutes, and the activation link remains valid for ${linkHours} hours. If you did not request this, you can safely ignore this email.</p>
+      </div>
+    `;
+    return { subject, text, html };
+  }
+
+  if (payload.kind === 'GOVERNANCE_MFA_CHALLENGE') {
+    const subject =
+      lang === 'ar'
+        ? 'رمز التحقق الثنائي (MFA) لبوابة الحوكمة — منصة نور الأماني'
+        : 'Governance MFA Verification Code — Noor Al-Amani Platform';
+    const text = [
+      `تنبيه أمني — بوابة الحوكمة (${getRoleDisplayAr(payload.role)}):`,
+      `رمز التحقق الثنائي (MFA) لإتمام دخولك هو: ${payload.code}`,
+      `صلاحية الرمز: ${payload.expiresMinutes} دقائق فقط ويُستخدم لمرة واحدة.`,
+      'إن لم تحاول تسجيل الدخول إلى بوابة الحوكمة، يرجى مراجعة سجل الأمان وتغيير رمز PIN فوراً.',
+      '',
+      `Governance MFA Verification Code (${getRoleDisplayEn(payload.role)}): ${payload.code} (valid for ${payload.expiresMinutes} minutes).`,
+    ].join('\n');
+
+    const html = isRtl
+      ? `
+      <div dir="${dir}" style="font-family:Segoe UI,Tahoma,Arial,sans-serif;background:#0f172a;color:#e2e8f0;padding:24px;border-radius:16px;max-width:560px;margin:0 auto;">
+        <h2 style="color:#f59e0b;margin:0 0 12px;">منصة نور الأماني — التحقق الثنائي لبوابة الحوكمة</h2>
+        <p style="margin:0 0 12px;">مرحباً <strong>${safeName}</strong>،</p>
+        <p style="margin:0 0 16px;">تم طلب رمز تحقق ثنائي (MFA) للدخول إلى قطاع <strong>${roleLabelAr}</strong>:</p>
+        <div style="background:#020617;border:1px solid #f59e0b;border-radius:12px;padding:16px;text-align:center;margin:16px 0;">
+          <div style="font-size:12px;color:#94a3b8;margin-bottom:6px;">رمز التحقق الثنائي (للمرة الواحدة)</div>
+          <div style="font-size:28px;font-weight:800;letter-spacing:6px;color:#fbbf24;font-family:monospace;">${safeCode}</div>
+        </div>
+        <p style="font-size:12px;color:#94a3b8;margin:12px 0 0;">ينتهي هذا الرمز خلال ${payload.expiresMinutes} دقائق ولا يجوز مشاركته مع أي طرف.</p>
+      </div>
+    `
+      : `
+      <div dir="${dir}" style="font-family:Segoe UI,Tahoma,Arial,sans-serif;background:#0f172a;color:#e2e8f0;padding:24px;border-radius:16px;max-width:560px;margin:0 auto;">
+        <h2 style="color:#f59e0b;margin:0 0 12px;">Noor Al-Amani — Governance MFA Verification</h2>
+        <p style="margin:0 0 12px;">Hello <strong>${safeName}</strong>,</p>
+        <p style="margin:0 0 16px;">A two-factor authentication code was requested for <strong>${roleLabelEn}</strong>:</p>
+        <div style="background:#020617;border:1px solid #f59e0b;border-radius:12px;padding:16px;text-align:center;margin:16px 0;">
+          <div style="font-size:12px;color:#94a3b8;margin-bottom:6px;">One-Time Governance MFA Code</div>
+          <div style="font-size:28px;font-weight:800;letter-spacing:6px;color:#fbbf24;font-family:monospace;">${safeCode}</div>
+        </div>
+        <p style="font-size:12px;color:#94a3b8;margin:12px 0 0;">This code expires in ${payload.expiresMinutes} minutes and is single-use only.</p>
       </div>
     `;
     return { subject, text, html };

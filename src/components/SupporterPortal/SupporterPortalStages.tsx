@@ -40,6 +40,7 @@ interface SupporterPortalStagesProps {
   memoizedVaultRecords: any[];
   totalEngagementHours: number;
   totalOutboundVisits: number;
+  autonomyGrowthPercent?: number;
   radarChannelItems: any[];
   overallPurityPercent: number;
   onRecordAction: (action: SupporterAction) => void;
@@ -75,6 +76,7 @@ export const SupporterPortalStages: React.FC<SupporterPortalStagesProps> = React
   memoizedVaultRecords,
   totalEngagementHours,
   totalOutboundVisits,
+  autonomyGrowthPercent = 0,
   radarChannelItems,
   overallPurityPercent,
   onRecordAction,
@@ -205,9 +207,9 @@ export const SupporterPortalStages: React.FC<SupporterPortalStagesProps> = React
           <ImpactCalculator
             totalEngagementHours={totalEngagementHours}
             totalOutboundVisits={totalOutboundVisits}
-            sponsoredChannelsCount={supporterProfile.sponsoredPublisherIds.length}
+            sponsoredChannelsCount={sponsoredPublishers.length}
             integrityHealthPercent={overallPurityPercent}
-            autonomyGrowthPercent={78}
+            autonomyGrowthPercent={autonomyGrowthPercent}
             lang={lang}
             onExportReport={onExportImpactReport}
           />

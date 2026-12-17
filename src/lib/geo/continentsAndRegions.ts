@@ -391,27 +391,80 @@ export interface JasmineCountryFormattedOption {
   flag: string;
 }
 
+const JASMINE_COUNTRY_ISO_MAP: Record<string, string> = {
+  'فلسطين': 'PS',
+  'الأردن': 'JO',
+  'مصر': 'EG',
+  'الإمارات': 'AE',
+  'قطر': 'QA',
+  'السعودية': 'SA',
+  'الكويت': 'KW',
+  'العراق': 'IQ',
+  'لبنان': 'LB',
+  'السودان': 'SD',
+  'اليمن': 'YE',
+};
+
+const INTERNATIONAL_LABELS: Record<Language, string> = {
+  ar: 'دولة أخرى / إقليم دولي',
+  en: 'International',
+  fa: 'بین‌المللی',
+  ur: 'بین الاقوامی',
+  fr: 'International',
+  es: 'Internacional',
+  de: 'International',
+  tr: 'Uluslararası',
+  id: 'Internasional',
+  ru: 'Международный',
+  ja: '国際',
+  zh: '国际',
+  pt: 'Internacional',
+  hi: 'अंतरराष्ट्रीय',
+  sw: 'Kimataifa',
+};
+
 /**
  * getJasmineSupportedCountries
- * Returns unified and localized country list for Jasmine Sector selectors.
+ * Returns unified and localized country list for Jasmine Sector selectors across all 15 languages.
  * Complies with Protocol 18 (SSOT & Decoupling).
  */
 export function getJasmineSupportedCountries(
-  lang: Language = 'ar',
+  lang: Language = 'en',
   includeInternational: boolean = true
 ): JasmineCountryFormattedOption[] {
-  const isAr = lang === 'ar';
   const list = includeInternational
     ? JASMINE_REGIONAL_COUNTRIES
     : JASMINE_REGIONAL_COUNTRIES.filter((c) => c.code !== 'دولية');
 
-  return list.map((c) => ({
-    code: c.code,
-    nameAr: c.nameAr,
-    nameEn: c.nameEn,
-    flag: c.flag,
-    label: `${c.flag} ${isAr ? c.nameAr : c.nameEn}`,
-  }));
+  let regionNames: Intl.DisplayNames | null = null;
+  try {
+    if (typeof Intl !== 'undefined' && typeof Intl.DisplayNames === 'function') {
+      regionNames = new Intl.DisplayNames([lang], { type: 'region' });
+    }
+  } catch {
+    regionNames = null;
+  }
+
+  return list.map((c) => {
+    let localizedName: string;
+    if (c.code === 'دولية') {
+      localizedName = INTERNATIONAL_LABELS[lang] || INTERNATIONAL_LABELS.en;
+    } else if (lang === 'ar') {
+      localizedName = c.nameAr;
+    } else {
+      const iso = JASMINE_COUNTRY_ISO_MAP[c.code];
+      const intlName = iso && regionNames ? regionNames.of(iso) : undefined;
+      localizedName = intlName || c.nameEn;
+    }
+
+    return {
+      code: c.code,
+      nameAr: c.nameAr,
+      nameEn: c.nameEn,
+      flag: c.flag,
+      label: `${c.flag} ${localizedName}`,
+    };
+  });
 }
 
 export interface UnifiedHotspotOption {

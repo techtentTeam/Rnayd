@@ -6,3 +6,6 @@ coverage/
 *.log
 .env*
 !.env.example
+.sovereign_*.json
+.sovereign_*.tmp*
+

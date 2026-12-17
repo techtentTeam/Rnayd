@@ -170,4 +170,11 @@ export const PUBLISHER_EN: PublisherPortalDictionary = {
   defaultPendingDescription: 'Registered field media channel pending verification.',
   defaultVerifiedDescription: 'Email-verified field publisher account.',
   defaultLocationCity: 'Gaza',
+  verifiedAccountNoChannelTitle: 'Email verified — your first channel is not listed yet',
+  verifiedAccountNoChannelDesc: 'Complete your channel or initiative details below and submit to list it on the server without re-registering.',
+  completeFirstChannelBtn: 'Complete First Channel Listing',
+  geoSelectPlaceholder: '-- Select --',
+  geoUnselectedHint: 'Not selected yet',
+  valGeoClassificationRequired: 'Please select the continent, geopolitical region, country, and crisis nature.',
+  valCategoryRequired: 'Please select the primary category or domain for this channel or initiative.',
 };

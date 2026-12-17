@@ -5,6 +5,7 @@ import { renderHook, act } from '@testing-library/react';
 import { useAppState } from '../useAppState';
 import { useContentSupporterAuth } from '../useContentSupporterAuth';
 import { governanceAuthService } from '../../services/governanceAuthService';
+import { v1ApiClient } from '../../services/v1ApiClient';
 import { findMatchingFaqAnswer } from '../../data/assistantKnowledge';
 import {
   CONTENT_SUPPORTER_PROFILE_KEY,
@@ -314,5 +315,50 @@ describe('Content Supporter Core Gate & Unified Auth Hook', () => {
     expect(resetSpy).toHaveBeenCalled();
     expect(result.current.emailAuth.forgotStep).toBe('DONE');
     expect(result.current.isLoginMode).toBe(true);
+  });
+
+  it('forwards all 15 supported language codes (e.g. fr) intact to v1ApiClient.syncProfileV1 without ar/en truncation', async () => {
+    vi.spyOn(governanceAuthService, 'authenticateContentSupporter').mockResolvedValueOnce({
+      success: true,
+      token: 'SOV-HMAC-v1.fr-signup',
+      profile: {
+        id: 'cs-claire-fr',
+        name: 'Claire Dupont',
+        email: 'claire@noor-alamani.org',
+        role: 'CONTENT_SUPPORTER',
+        isGuest: false,
+        covenantAccepted: true,
+      },
+    });
+    const syncSpy = vi.spyOn(v1ApiClient, 'syncProfileV1').mockResolvedValueOnce({
+      success: true,
+      version: 1,
+    });
+
+    const onAuthSuccess = vi.fn();
+    const { result } = renderHook(() =>
+      useContentSupporterAuth({
+        lang: 'fr',
+        onAuthSuccess,
+      })
+    );
+
+    act(() => {
+      result.current.updateField('name', 'Claire Dupont');
+      result.current.updateField('email', 'claire@noor-alamani.org');
+      result.current.updateField('password', 'ClairePass!2026');
+      result.current.toggleCovenant();
+    });
+
+    await act(async () => {
+      await result.current.handleSubmit({ preventDefault: () => {} } as React.FormEvent);
+    });
+
+    expect(syncSpy).toHaveBeenCalledWith(
+      'CONTENT_SUPPORTER',
+      expect.objectContaining({ id: 'cs-claire-fr', email: 'claire@noor-alamani.org' }),
+      expect.objectContaining({ subjectId: 'cs-claire-fr', mode: 'quick_edit', lang: 'fr' })
+    );
+    expect(onAuthSuccess).toHaveBeenCalled();
   });
 });

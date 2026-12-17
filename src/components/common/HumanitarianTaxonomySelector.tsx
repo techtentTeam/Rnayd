@@ -12,7 +12,7 @@
 
 import React, { useState, useMemo } from 'react';
 import { BookOpen, Layers, Sparkles } from 'lucide-react';
-
+import type { Language } from '../../types';
 import {
   HumanitarianCategory,
   HumanitarianInterventionType,
@@ -29,59 +29,50 @@ import {
   getHumanitarianCategoryAffinity,
   matchesEntityAffinity,
 } from '../../lib/taxonomyAffinity';
+import {
+  getTaxonomyUi,
+  isRtlTaxonomyLang,
+  resolveTaxonomyLang,
+} from '../../lib/i18n/taxonomy';
 import { HumanitarianNaturalParserTab } from './HumanitarianNaturalParserTab';
 import { HumanitarianMatrixTab } from './HumanitarianMatrixTab';
 import { HumanitarianTaxonomyExplorerTab } from './HumanitarianTaxonomyExplorerTab';
 import { HumanitarianFormulaStrip } from './HumanitarianFormulaStrip';
 
 export interface HumanitarianTaxonomySelectorProps {
-  // Free text query & suggestion
+  lang?: Language;
   naturalStatement: string;
   onNaturalStatementChange: (val: string) => void;
   isAnalyzing: boolean;
   suggestion: HumanitarianClassificationSuggestion | null;
   onRunAnalysis: (text?: string) => void;
   onApplySuggestion: (sug: HumanitarianClassificationSuggestion) => void;
-
-  // Active View Tab
   activeTab: 'NATURAL_PARSER' | 'MANUAL_MATRIX' | 'TAXONOMY_EXPLORER';
   onTabChange: (tab: 'NATURAL_PARSER' | 'MANUAL_MATRIX' | 'TAXONOMY_EXPLORER') => void;
-
-  // Selected State
   primaryCategoryId: string;
   onSelectPrimaryCategory: (catId: string) => void;
   secondaryCategoryIds: string[];
   onToggleSecondaryCategory: (catId: string) => void;
-
   interventionTypeIds: string[];
   onToggleIntervention: (invId: string) => void;
-
   beneficiaryGroupIds: string[];
   onToggleBeneficiary: (benId: string) => void;
-
   crisisContextIds: string[];
   onToggleContext: (ctxId: string) => void;
-
   operationalPhaseId: string;
   onSelectPhase: (phaseId: string) => void;
-
   orgNatureId: string;
   onSelectOrgNature: (orgId: string) => void;
-
   selectedChannels: { platform: string; handleOrUrl: string }[];
   onToggleChannel: (platformName: string) => void;
   onUpdateChannelUrl: (platformName: string, url: string) => void;
-
   contentGoalIds: string[];
   onToggleContentGoal: (goalId: string) => void;
-
   fundingModelIds: string[];
   onToggleFundingModel: (modelId: string) => void;
-
-  // Reference lists
   categories: HumanitarianCategory[];
   allCategories: HumanitarianCategory[];
-  primaryCategory: HumanitarianCategory;
+  primaryCategory?: HumanitarianCategory;
   secondaryCategories: HumanitarianCategory[];
   interventions: HumanitarianInterventionType[];
   beneficiaries: TargetBeneficiaryGroup[];
@@ -91,16 +82,13 @@ export interface HumanitarianTaxonomySelectorProps {
   contentGoals: ContentGoal[];
   fundingModels: FundingModel[];
   orgStructures: OrganizationalNature[];
-
-  // Search
   categorySearchQuery: string;
   onCategorySearchChange: (q: string) => void;
-
-  // Optional View Optimization
   hideDigitalLayer?: boolean;
 }
 
 export const HumanitarianTaxonomySelector: React.FC<HumanitarianTaxonomySelectorProps> = React.memo(({
+  lang,
   naturalStatement,
   onNaturalStatementChange,
   isAnalyzing,
@@ -145,9 +133,11 @@ export const HumanitarianTaxonomySelector: React.FC<HumanitarianTaxonomySelector
   onCategorySearchChange,
   hideDigitalLayer = false,
 }) => {
+  const effectiveLang = resolveTaxonomyLang(lang);
+  const ui = getTaxonomyUi(effectiveLang);
+  const isRtl = isRtlTaxonomyLang(effectiveLang);
   const [humanitarianAffinityFilter, setHumanitarianAffinityFilter] = useState<'ALL' | 'COLLECTIVE_ONLY' | 'HYBRID_COMMON'>('ALL');
 
-  // Filter humanitarian categories by search query and entity affinity
   const filteredHumanitarianCategories = useMemo(() => {
     return categories.filter((cat) => {
       const affinity = getHumanitarianCategoryAffinity(cat.id);
@@ -156,8 +146,7 @@ export const HumanitarianTaxonomySelector: React.FC<HumanitarianTaxonomySelector
   }, [categories, humanitarianAffinityFilter]);
 
   return (
-    <div className="space-y-6" dir="rtl">
-      {/* Top Selector Navigation Tabs */}
+    <div className="space-y-6 text-start" dir={isRtl ? 'rtl' : 'ltr'}>
       <div className="flex flex-wrap items-center justify-between gap-3 p-2 bg-white dark:bg-slate-900/90 border border-stone-200 dark:border-slate-800 rounded-2xl shadow-sm dark:shadow-none">
         <div className="flex items-center gap-2 flex-wrap">
           <button
@@ -170,7 +159,7 @@ export const HumanitarianTaxonomySelector: React.FC<HumanitarianTaxonomySelector
             }`}
           >
             <Sparkles className={`w-4 h-4 ${activeTab === 'NATURAL_PARSER' ? 'text-amber-200' : 'text-amber-500 dark:text-amber-300'}`} />
-            <span>المحلل الذكي للوصف البشري (NLP)</span>
+            <span>{ui.humTabNlp}</span>
           </button>
 
           <button
@@ -183,7 +172,7 @@ export const HumanitarianTaxonomySelector: React.FC<HumanitarianTaxonomySelector
             }`}
           >
             <Layers className={`w-4 h-4 ${activeTab === 'MANUAL_MATRIX' ? 'text-white' : 'text-emerald-600 dark:text-emerald-400'}`} />
-            <span>المصفوفة الخماسية + طبقة المحتوى</span>
+            <span>{ui.humTabMatrix}</span>
           </button>
 
           <button
@@ -196,19 +185,19 @@ export const HumanitarianTaxonomySelector: React.FC<HumanitarianTaxonomySelector
             }`}
           >
             <BookOpen className={`w-4 h-4 ${activeTab === 'TAXONOMY_EXPLORER' ? 'text-white' : 'text-cyan-600 dark:text-cyan-400'}`} />
-            <span>دليل الأمهات الـ 18 والمعايير الدولية</span>
+            <span>{ui.humTabExplorer}</span>
           </button>
         </div>
 
         <div className="flex items-center gap-2 px-3 py-1 bg-[#FAF8F4] dark:bg-slate-950/80 rounded-lg border border-stone-200 dark:border-slate-800/80 text-[11px] text-slate-600 dark:text-slate-400">
           <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-          <span>معايير WHO & UN Cluster System</span>
+          <span>{ui.humWhoBadge}</span>
         </div>
       </div>
 
-      {/* TAB 1: NATURAL LANGUAGE PARSER */}
       {activeTab === 'NATURAL_PARSER' && (
         <HumanitarianNaturalParserTab
+          lang={effectiveLang}
           naturalStatement={naturalStatement}
           onNaturalStatementChange={onNaturalStatementChange}
           isAnalyzing={isAnalyzing}
@@ -218,9 +207,9 @@ export const HumanitarianTaxonomySelector: React.FC<HumanitarianTaxonomySelector
         />
       )}
 
-      {/* TAB 2: MANUAL MULTI-DIMENSIONAL MATRIX */}
       {activeTab === 'MANUAL_MATRIX' && (
         <HumanitarianMatrixTab
+          lang={effectiveLang}
           primaryCategoryId={primaryCategoryId}
           onSelectPrimaryCategory={onSelectPrimaryCategory}
           secondaryCategoryIds={secondaryCategoryIds}
@@ -260,13 +249,12 @@ export const HumanitarianTaxonomySelector: React.FC<HumanitarianTaxonomySelector
         />
       )}
 
-      {/* TAB 3: TAXONOMY EXPLORER */}
       {activeTab === 'TAXONOMY_EXPLORER' && (
-        <HumanitarianTaxonomyExplorerTab allCategories={allCategories} />
+        <HumanitarianTaxonomyExplorerTab lang={effectiveLang} allCategories={allCategories} />
       )}
 
-      {/* CONSOLIDATED SOVEREIGN FORMULA STRIP (Rule 18) */}
       <HumanitarianFormulaStrip
+        lang={effectiveLang}
         primaryCategory={primaryCategory}
         beneficiaries={beneficiaries}
         beneficiaryGroupIds={beneficiaryGroupIds}

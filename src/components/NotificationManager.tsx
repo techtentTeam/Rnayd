@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { PlusSquare, Share, Smartphone, X } from 'lucide-react';
 import { Language } from '../types';
-import { getNotificationCenterLabels } from '../lib/notificationRoleUtils';
+import { getLocalizedNotificationCenterLabels } from '../lib/i18n/bundles/bundle3a/headerNavLabels';
+import { checkIsStandalone, detectDeviceOS } from '../lib/pwaGuidance';
 
 export interface NotificationManagerProps {
   lang: Language;
@@ -22,25 +23,14 @@ export const NotificationManager: React.FC<NotificationManagerProps> = React.mem
   notificationError,
   onDismissError,
 }) => {
-  const labels = useMemo(() => getNotificationCenterLabels(lang), [lang]);
+  const labels = useMemo(() => getLocalizedNotificationCenterLabels(lang), [lang]);
   const [isIOS, setIsIOS] = useState(false);
   const [isStandalone, setIsStandalone] = useState(false);
   const [showIosGuide, setShowIosGuide] = useState(false);
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-
-    const ua = navigator.userAgent || '';
-    const isIosDevice =
-      /iPad|iPhone|iPod/.test(ua) ||
-      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-
-    const standaloneMode =
-      window.matchMedia('(display-mode: standalone)').matches ||
-      ('standalone' in navigator && (navigator as Navigator & { standalone?: boolean }).standalone === true);
-
-    setIsIOS(isIosDevice);
-    setIsStandalone(standaloneMode);
+    setIsIOS(detectDeviceOS() === 'iOS');
+    setIsStandalone(checkIsStandalone());
   }, []);
 
   const handleEnableClick = useCallback(async () => {

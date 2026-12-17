@@ -95,6 +95,11 @@ export const ContentSupporterPortalView: React.FC<ContentSupporterPortalViewProp
   });
 
   const handleSetTab = React.useCallback((tab: FilterTabType) => setFilterTab(tab), [setFilterTab]);
+  const handleTabAll = React.useCallback(() => handleSetTab('ALL'), [handleSetTab]);
+  const handleTabActive = React.useCallback(() => handleSetTab('ACTIVE'), [handleSetTab]);
+  const handleTabFrozen = React.useCallback(() => handleSetTab('FROZEN'), [handleSetTab]);
+  const handleTabDalal = React.useCallback(() => handleSetTab('DALAL'), [handleSetTab]);
+  const handleTabRaeda = React.useCallback(() => handleSetTab('RAEDA'), [handleSetTab]);
   const handleNavigateToDirectory = React.useCallback(() => {
     eventBus.publish('SECTOR_TAB_CHANGED', { to: 'core' });
   }, []);
@@ -152,8 +157,8 @@ export const ContentSupporterPortalView: React.FC<ContentSupporterPortalViewProp
         onNavigateToDirectory={handleNavigateToDirectory}
         onOpenQuickEdit={openQuickEdit}
         onLogoutAccount={handleLogoutAccount}
-        onFilterDalal={() => handleSetTab('DALAL')}
-        onFilterRaeda={() => handleSetTab('RAEDA')}
+        onFilterDalal={handleTabDalal}
+        onFilterRaeda={handleTabRaeda}
       />
 
       {/* Channels Toolbar: Tabs & Search */}
@@ -161,7 +166,7 @@ export const ContentSupporterPortalView: React.FC<ContentSupporterPortalViewProp
         <div className="flex items-center gap-1.5 bg-[#F4EFE6] dark:bg-slate-900 border border-stone-200 dark:border-slate-800 p-1 rounded-xl sm:rounded-2xl overflow-x-auto tabular-nums">
           <button
             type="button"
-            onClick={() => handleSetTab('ALL')}
+            onClick={handleTabAll}
             className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer shrink-0 ${
               filterTab === 'ALL' ? 'bg-[#7030A0] text-white shadow' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             }`}
@@ -171,7 +176,7 @@ export const ContentSupporterPortalView: React.FC<ContentSupporterPortalViewProp
 
           <button
             type="button"
-            onClick={() => handleSetTab('ACTIVE')}
+            onClick={handleTabActive}
             className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer shrink-0 flex items-center gap-1 ${
               filterTab === 'ACTIVE' ? 'bg-[#7030A0] text-white shadow' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             }`}
@@ -183,7 +188,7 @@ export const ContentSupporterPortalView: React.FC<ContentSupporterPortalViewProp
           {frozenCount > 0 && (
             <button
               type="button"
-              onClick={() => handleSetTab('FROZEN')}
+              onClick={handleTabFrozen}
               className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer shrink-0 flex items-center gap-1 ${
                 filterTab === 'FROZEN' ? 'bg-blue-600 text-white shadow' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
@@ -196,7 +201,7 @@ export const ContentSupporterPortalView: React.FC<ContentSupporterPortalViewProp
           {dalalCandidatesCount > 0 && (
             <button
               type="button"
-              onClick={() => handleSetTab('DALAL')}
+              onClick={handleTabDalal}
               className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer shrink-0 flex items-center gap-1 ${
                 filterTab === 'DALAL' ? 'bg-amber-600 text-white shadow' : 'text-amber-700 dark:text-amber-400/80 hover:text-amber-800 dark:hover:text-amber-300'
               }`}
@@ -209,7 +214,7 @@ export const ContentSupporterPortalView: React.FC<ContentSupporterPortalViewProp
           {raedaSuccessCount > 0 && (
             <button
               type="button"
-              onClick={() => handleSetTab('RAEDA')}
+              onClick={handleTabRaeda}
               className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer shrink-0 flex items-center gap-1 ${
                 filterTab === 'RAEDA' ? 'bg-indigo-600 text-white shadow' : 'text-indigo-700 dark:text-indigo-400/80 hover:text-indigo-800 dark:hover:text-indigo-300'
               }`}
@@ -263,7 +268,6 @@ export const ContentSupporterPortalView: React.FC<ContentSupporterPortalViewProp
             <UnifiedPublisherCard
               key={pub.id}
               variant="supporter-portfolio"
-              pub={pub}
               publisher={pub}
               lang={lang}
               isAr={isAr}

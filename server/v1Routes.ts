@@ -19,6 +19,7 @@ import {
   v1Store,
 } from './v1Store.ts';
 import { registerV1ProposalRoutes } from './v1ProposalRoutes.ts';
+import { VerificationQueueStore, verificationQueueStore } from './verificationQueueStore.ts';
 
 const ALL_AUTHENTICATED_ROLES: readonly UserRole[] = [
   'SUPPORTER',
@@ -61,7 +62,11 @@ function sendVersionConflict(
   });
 }
 
-export function registerV1Routes(app: Express, store: V1SovereignStore = v1Store): void {
+export function registerV1Routes(
+  app: Express,
+  store: V1SovereignStore = v1Store,
+  queueStore: VerificationQueueStore = verificationQueueStore
+): void {
   app.get(
     '/api/v1/profile/me',
     requireGovernanceRoles(ALL_AUTHENTICATED_ROLES, { ssotReference: 'SOVP-V1-PROFILE-001' }),
@@ -273,5 +278,62 @@ export function registerV1Routes(app: Express, store: V1SovereignStore = v1Store
     });
   });
 
-  registerV1ProposalRoutes(app, store);
+  app.get(
+    '/api/v1/profile/stopwatch',
+    requireGovernanceRoles(ALL_AUTHENTICATED_ROLES, { ssotReference: 'SOVP-V1-STOPWATCH-001' }),
+    (req: AuthenticatedRequest, res) => {
+      const session = req.authSession!;
+      const profileId = resolveSessionProfileId(
+        session,
+        typeof req.query.profileId === 'string' ? req.query.profileId : undefined
+      );
+      const profile = store.getProfile(profileId);
+      const stats = profile?.stopwatchStats || {
+        completedSessions: 0,
+        totalDonatedMinutes: 0,
+      };
+      res.setHeader('Cache-Control', 'no-store');
+      return res.json({
+        status: 'ok',
+        stats,
+      });
+    }
+  );
+
+  app.post(
+    '/api/v1/profile/stopwatch',
+    requireGovernanceRoles(ALL_AUTHENTICATED_ROLES, { ssotReference: 'SOVP-V1-STOPWATCH-001' }),
+    (req: AuthenticatedRequest, res) => {
+      const session = req.authSession!;
+      const body = req.body && typeof req.body === 'object' ? req.body : {};
+      const sessionMinutes = Number(body.sessionMinutes);
+      if (!Number.isFinite(sessionMinutes) || sessionMinutes < 1 || sessionMinutes > 240) {
+        return res.status(400).json({
+          error: 'INVALID_STOPWATCH_SESSION',
+          message: 'sessionMinutes must be between 1 and 240.',
+        });
+      }
+      const profileId = resolveSessionProfileId(
+        session,
+        typeof body.profileId === 'string' ? body.profileId : undefined
+      );
+      const stats = store.recordStopwatchSession(profileId, session.role, {
+        sessionMinutes,
+        targetPublisherId:
+          typeof body.targetPublisherId === 'string' ? sanitizeText(body.targetPublisherId, 80) : undefined,
+        targetPublisherName:
+          typeof body.targetPublisherName === 'string' ? sanitizeText(body.targetPublisherName, 120) : undefined,
+        targetPublisherPlatform:
+          typeof body.targetPublisherPlatform === 'string'
+            ? sanitizeText(body.targetPublisherPlatform, 40)
+            : undefined,
+      });
+      return res.json({
+        status: 'ok',
+        stats,
+      });
+    }
+  );
+
+  registerV1ProposalRoutes(app, store, queueStore);
 }

@@ -2,6 +2,11 @@ import React, { useState, useCallback, useMemo } from 'react';
 import { BookOpen, Award, Sparkles } from 'lucide-react';
 import { DalalTransitionChannel, Language, Publisher } from '../types';
 import { sectorInterconnector } from '../services/sectorInterconnector';
+import {
+  buildPublishersLookup,
+  dispatchSectorOutboundLink,
+  mapDalalChannelToPublisher,
+} from '../services/sectorPublisherMapper';
 import { translations, isRTL } from '../lib/i18n';
 import { getBundle3cCore } from '../lib/i18n/bundles/bundle3c/coreResolvers';
 import { OutboundNoticeModal } from './common/OutboundNoticeModal';
@@ -12,6 +17,7 @@ import { normalizeChannelId } from '../lib/supporterStorageSync';
 interface DalalSectorViewProps {
   setCurrentTab?: (tab: string, context?: Record<string, unknown>) => void;
   channels: DalalTransitionChannel[];
+  publishers?: Publisher[];
   lang: Language;
   onOpenPublisherLink?: (publisher: Publisher) => void;
   supportedChannelIds?: string[];
@@ -20,6 +26,7 @@ interface DalalSectorViewProps {
 
 export const DalalSectorView: React.FC<DalalSectorViewProps> = ({
   channels,
+  publishers,
   lang,
   setCurrentTab,
   onOpenPublisherLink,
@@ -46,30 +53,63 @@ export const DalalSectorView: React.FC<DalalSectorViewProps> = ({
     [t]
   );
 
-  const handleSupportClick = useCallback((channel: DalalTransitionChannel) => {
-    const pub: Publisher = {
-      id: channel.publisherId || channel.id,
-      name: channel.publisherName,
-      platform: channel.platform || 'YouTube',
-      externalUrl: channel.externalUrl,
-      category: channel.category,
-      subscribersCount: String(channel.growthTargetVisits),
-      avatar: channel.avatar,
-      location: channel.location || c.dlDefaultLocation,
-      description: channel.supportNeedsDescription,
-      verificationLevel: 'PLATINUM',
-      status: 'VERIFIED',
-      lifecycleStage: 'STABILIZATION',
-      totalVisitsFromPlatform: channel.currentVisitsAchieved,
-      lastImpressionTime: new Date().toISOString(),
-      reportsCount: 0,
-      joinedDate: '2026-01-01',
-      contactPhone: '',
-      contactEmail: '',
-      isGazaPilot: true,
-    };
-    setActiveOutboundPublisher(pub);
-  }, [c.dlDefaultLocation]);
+  const mappedItems = useMemo(() => {
+    const lookup = buildPublishersLookup(publishers);
+    return channels.map((channel) => {
+      const linkedPublisher =
+        lookup.get(channel.publisherId || channel.id) ||
+        lookup.get(normalizeChannelId(channel.publisherId || channel.id));
+      return mapDalalChannelToPublisher(channel, {
+        defaultLocation: c.dlDefaultLocation,
+        linkedPublisher,
+      });
+    });
+  }, [channels, publishers, c.dlDefaultLocation]);
+
+  const itemByCardId = useMemo(() => {
+    const map = new Map<string, (typeof mappedItems)[number]>();
+    for (const item of mappedItems) {
+      map.set(item.cardPublisher.id, item);
+    }
+    return map;
+  }, [mappedItems]);
+
+  const handleOpenCardPublisher = useCallback(
+    (cardPublisher: Publisher) => {
+      const mapped = itemByCardId.get(cardPublisher.id);
+      setActiveOutboundPublisher(mapped ? mapped.outboundPublisher : cardPublisher);
+    },
+    [itemByCardId]
+  );
+
+  const handleToggleCardSupport = useCallback(
+    (cardId: string) => {
+      if (!onToggleSupport) return;
+      const mapped = itemByCardId.get(cardId);
+      onToggleSupport(mapped ? mapped.canonicalId : normalizeChannelId(cardId));
+    },
+    [itemByCardId, onToggleSupport]
+  );
+
+  const handleViewCardInCore = useCallback(
+    (cardId: string) => {
+      if (!setCurrentTab) return;
+      const mapped = itemByCardId.get(cardId);
+      const targetChannel = mapped?.source;
+      sectorInterconnector.navigateCrossSector(
+        {
+          sourceSector: 'dalal',
+          targetTab: 'core',
+          contextData: {
+            targetPublisherId: targetChannel?.publisherId || targetChannel?.id || cardId,
+            focusPublisher: targetChannel?.publisherName || '',
+          },
+        },
+        setCurrentTab
+      );
+    },
+    [itemByCardId, setCurrentTab]
+  );
 
   const handleCloseOutboundModal = useCallback(() => {
     setActiveOutboundPublisher(null);
@@ -77,12 +117,7 @@ export const DalalSectorView: React.FC<DalalSectorViewProps> = ({
 
   const handleConfirmOutbound = useCallback(() => {
     if (!activeOutboundPublisher) return;
-    if (onOpenPublisherLink) {
-      onOpenPublisherLink(activeOutboundPublisher);
-    } else {
-      const targetUrl = activeOutboundPublisher.externalUrl || '#';
-      window.open(targetUrl, '_blank', 'noopener,noreferrer');
-    }
+    dispatchSectorOutboundLink(activeOutboundPublisher, onOpenPublisherLink);
     setActiveOutboundPublisher(null);
   }, [activeOutboundPublisher, onOpenPublisherLink]);
 
@@ -134,67 +169,19 @@ export const DalalSectorView: React.FC<DalalSectorViewProps> = ({
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {channels.map((channel) => {
-          const progressPercent = Math.min(
-            100,
-            Math.round((channel.currentVisitsAchieved / channel.growthTargetVisits) * 100)
-          );
-
-          const pub: Publisher = {
-            id: channel.id,
-            name: channel.publisherName,
-            platform: channel.platform || 'YouTube',
-            externalUrl: channel.externalUrl,
-            category: channel.category,
-            subscribersCount: String(channel.growthTargetVisits),
-            avatar: channel.avatar,
-            location: channel.location || c.dlDefaultLocation,
-            description: channel.supportNeedsDescription,
-            verificationLevel: 'GOLD',
-            status: 'VERIFIED',
-            lifecycleStage: 'DALAL_TRANSITION',
-            isNearMonetization: true,
-            monetizationProgressPercent: progressPercent,
-            monetizationNeedsNote: channel.supportNeedsDescription,
-            totalVisitsFromPlatform: channel.currentVisitsAchieved,
-            lastImpressionTime: new Date().toISOString(),
-            reportsCount: 0,
-            joinedDate: '2026-01-01',
-            contactPhone: '',
-            contactEmail: '',
-            isGazaPilot: true,
-          };
-
-          const canonicalId = normalizeChannelId(channel.publisherId || channel.id);
-
-          return (
-            <UnifiedPublisherCard
-              key={channel.id}
-              publisher={pub}
-              variant="compact-near-monetization"
-              lang={lang}
-              showCognitiveHelp
-              isSupported={supportedSet.has(canonicalId)}
-              onSupportChannel={onToggleSupport ? () => onToggleSupport(canonicalId) : undefined}
-              onOpenPublisher={() => handleSupportClick(channel)}
-              onViewInCore={() => {
-                if (setCurrentTab) {
-                  sectorInterconnector.navigateCrossSector(
-                    {
-                      sourceSector: 'dalal',
-                      targetTab: 'core',
-                      contextData: {
-                        targetPublisherId: channel.publisherId || channel.id,
-                        focusPublisher: channel.publisherName,
-                      },
-                    },
-                    setCurrentTab
-                  );
-                }
-              }}
-            />
-          );
-        })}
+        {mappedItems.map((item) => (
+          <UnifiedPublisherCard
+            key={item.source.id}
+            publisher={item.cardPublisher}
+            variant="compact-near-monetization"
+            lang={lang}
+            showCognitiveHelp
+            isSupported={supportedSet.has(item.canonicalId)}
+            onSupportChannel={onToggleSupport ? handleToggleCardSupport : undefined}
+            onOpenPublisher={handleOpenCardPublisher}
+            onViewInCore={setCurrentTab ? handleViewCardInCore : undefined}
+          />
+        ))}
       </div>
 
       {activeOutboundPublisher && (

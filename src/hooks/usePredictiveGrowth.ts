@@ -1,15 +1,17 @@
 import { useMemo } from 'react';
+import type { Language, Publisher } from '../types';
+import {
+  buildPredictiveGrowthMetrics,
+  type PredictiveGrowthResult,
+} from '../lib/analyticsMetrics';
 
-export function usePredictiveGrowth() {
-  return useMemo(() => {
-    return [
-      { month: 'Jan', volunteers: 4000, isPredictive: false },
-      { month: 'Feb', volunteers: 6500, isPredictive: false },
-      { month: 'Mar', volunteers: 9200, isPredictive: false },
-      { month: 'Apr', volunteers: 13500, isPredictive: false },
-      { month: 'May', volunteers: 19000, isPredictive: true },
-      { month: 'Jun', volunteers: 28500, isPredictive: true },
-      { month: 'Jul', volunteers: 42000, isPredictive: true },
-    ];
-  }, []);
+export function usePredictiveGrowth(
+  publishers: Publisher[] = [],
+  lang: Language = 'en'
+): PredictiveGrowthResult {
+  return useMemo(
+    () => buildPredictiveGrowthMetrics(publishers, lang),
+    [publishers, lang]
+  );
 }
+

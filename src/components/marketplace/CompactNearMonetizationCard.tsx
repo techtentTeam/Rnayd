@@ -4,6 +4,7 @@ import { Publisher, PublisherCardProps } from '../../types';
 import { calculateMonetizationProgress } from '../../lib/monetizationEngine';
 import { usePublisherCardAutoTranslation } from '../../hooks/usePublisherCardAutoTranslation';
 import { translations, isRTL } from '../../lib/i18n';
+import { getBundle3cCore } from '../../lib/i18n/bundles/bundle3c';
 import { CognitiveHelpButton } from '../common/CognitiveHelpButton';
 
 /**
@@ -31,9 +32,10 @@ export const CompactNearMonetizationCard: React.FC<PublisherCardProps> = React.m
   const publisher = (rawPublisher || pub) as Publisher | undefined;
   if (!publisher) return null;
 
-  const isAr = customIsAr !== undefined ? customIsAr : lang === 'ar';
-  const t = translations[lang] || translations.ar;
-  const rtl = isRTL(lang);
+  const effectiveLang = props.lang ?? (customIsAr === false ? 'en' : lang);
+  const t = translations[effectiveLang] || translations.ar;
+  const c = getBundle3cCore(effectiveLang);
+  const rtl = isRTL(effectiveLang);
 
   const cqmLabels = useMemo(
     () => ({
@@ -69,7 +71,7 @@ export const CompactNearMonetizationCard: React.FC<PublisherCardProps> = React.m
   }, [onSupportChannel, publisher.id]);
 
   const progress = calculateMonetizationProgress(publisher, 80);
-  const cardTexts = usePublisherCardAutoTranslation(publisher, lang);
+  const cardTexts = usePublisherCardAutoTranslation(publisher, effectiveLang);
 
   return (
     <div
@@ -78,11 +80,21 @@ export const CompactNearMonetizationCard: React.FC<PublisherCardProps> = React.m
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-3">
-          <img
-            src={publisher.avatar}
-            alt={cardTexts.name}
-            className="w-11 h-11 rounded-xl object-cover border border-amber-300 dark:border-amber-500/30 shadow-md group-hover:scale-105 transition shrink-0"
-          />
+          {publisher.avatar?.trim() ? (
+            <img
+              src={publisher.avatar}
+              alt={cardTexts.name}
+              className="w-11 h-11 rounded-xl object-cover border border-amber-300 dark:border-amber-500/30 shadow-md group-hover:scale-105 transition shrink-0"
+            />
+          ) : (
+            <div
+              role="img"
+              aria-label={cardTexts.name}
+              className="w-11 h-11 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-500/30 flex items-center justify-center text-amber-600 dark:text-amber-300 shadow-md shrink-0"
+            >
+              <Sparkles className="w-5 h-5" />
+            </div>
+          )}
           <div>
             <h4 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
               <span>{cardTexts.name}</span>
@@ -119,7 +131,7 @@ export const CompactNearMonetizationCard: React.FC<PublisherCardProps> = React.m
         <div className="flex items-center justify-between text-xs font-bold">
           <span className="text-amber-700 dark:text-amber-300 flex items-center gap-1">
             <TrendingUp className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-            <span>{isAr ? 'نسبة الجاهزية للربح:' : 'Monetization Progress:'}</span>
+            <span>{c.nmProgressLabel}</span>
           </span>
           <span className="font-mono text-emerald-700 dark:text-emerald-400 font-black">{progress}%</span>
         </div>
@@ -132,7 +144,7 @@ export const CompactNearMonetizationCard: React.FC<PublisherCardProps> = React.m
         </div>
 
         <p className="text-[11px] text-slate-600 dark:text-slate-300 font-medium bg-[#FAF8F4] dark:bg-slate-900/80 p-2.5 rounded-xl border border-stone-200 dark:border-slate-800/80">
-          {cardTexts.monetizationNeedsNote || (isAr ? 'ينقصه أعداد قليلة من المتابعين لتفعيل عوائد المنصة الرسمية' : 'Needs a few more subscribers to trigger native ad payouts')}
+          {cardTexts.monetizationNeedsNote || c.nmNeedsDefault}
         </p>
       </div>
 
@@ -143,9 +155,9 @@ export const CompactNearMonetizationCard: React.FC<PublisherCardProps> = React.m
             type="button"
             onClick={handleViewInCore}
             className="py-2.5 px-3 bg-[#70AD47] hover:bg-[#5E9639] dark:hover:bg-[#7FBC56] text-slate-950 border-[#5E9639]/60 dark:border-[#7FBC56]/50 font-bold text-xs rounded-xl border transition cursor-pointer min-h-[42px] shrink-0"
-            title={isAr ? 'عرض في المنصة الأساسية وتتبع الترتيب' : 'View in Core Platform'}
+            title={c.nmViewCoreTitle}
           >
-            {isAr ? 'عرض بالمنصة' : 'In Core'}
+            {c.nmViewCoreShort}
           </button>
         )}
         <button
@@ -153,7 +165,7 @@ export const CompactNearMonetizationCard: React.FC<PublisherCardProps> = React.m
           onClick={handleOpen}
           className="flex-1 py-2.5 px-4 bg-[#7030A0] hover:bg-[#5E2888] dark:hover:bg-[#823CB8] text-white font-extrabold text-xs rounded-xl shadow-md transition flex items-center justify-center gap-2 cursor-pointer min-h-[42px]"
         >
-          <span className="truncate">{isAr ? 'ساهم باللمسة الأخيرة' : 'Final Boost'}</span>
+          <span className="truncate">{c.nmFinalBoostBtn}</span>
           <ExternalLink className="w-4 h-4 shrink-0" />
         </button>
         {onSupportChannel && (
@@ -171,12 +183,12 @@ export const CompactNearMonetizationCard: React.FC<PublisherCardProps> = React.m
             {isSupported ? (
               <>
                 <Check className="w-4 h-4 shrink-0 text-emerald-600 dark:text-emerald-300" />
-                <span>{isAr ? 'في حسابك' : 'In Account'}</span>
+                <span>{c.fmInAccount}</span>
               </>
             ) : (
               <>
                 <Plus className="w-4 h-4 shrink-0" />
-                <span>{isAr ? 'دعم القناة' : 'Support'}</span>
+                <span>{c.fmSupportBtn}</span>
               </>
             )}
           </button>

@@ -1,7 +1,26 @@
-import { AuditLog, VerificationQueueItem, FairEngineWeights, Language, PlatformType, UserRole } from '../types';
+import {
+  AuditLog,
+  VerificationQueueItem,
+  FairEngineWeights,
+  Language,
+  PlatformType,
+  Publisher,
+  RubricScores,
+  UNAgencyAlert,
+  UNCountryEmergencyProfile,
+  UserRole,
+} from '../types';
 import { cronSterilizationService } from './cronSterilizationService';
 import { sanitizeAndVerifyOutboundUrl } from '../lib/outboundSecurity';
 import { governanceAuthService } from './governanceAuthService';
+import {
+  decideVerificationQueueItemOnServer,
+  fetchVerificationQueueFromServer,
+  syncVerificationQueueToServer,
+  type DecideVerificationQueueParams,
+  type DecideVerificationQueueResult,
+  type FetchVerificationQueueResult,
+} from './verificationQueueApi';
 
 /**
  * Noor Al-Amani Platform - Decoupled Service Adapter Gateway (Protocol 16 & 88)
@@ -17,8 +36,10 @@ export interface RecordVisitPayload {
 
 export interface RecordVisitResponse {
   success: boolean;
-  status?: 'VERIFIED' | 'THROTTLED' | 'INVALID';
+  status?: 'VERIFIED' | 'THROTTLED' | 'INVALID' | 'REJECTED' | 'QUEUED_OFFLINE';
+  queuedOffline?: boolean;
   incrementCount?: boolean;
+  totalVisitsFromPlatform?: number;
   message?: string;
   outboundUrl?: string;
   auditId?: string;
@@ -38,6 +59,7 @@ export interface SubmitReportResponse {
   success: boolean;
   reportId?: string;
   message?: string;
+  error?: string;
 }
 
 export interface AiAssistantPayload {
@@ -46,10 +68,48 @@ export interface AiAssistantPayload {
   contextSector?: string;
 }
 
+export interface RuntimeSecurityPosture {
+  httpsActive: boolean;
+  protocol: string;
+  sessionSigningConfigured: boolean;
+  mfaRequiredForGovernance: boolean;
+  xContentTypeOptions: string;
+  referrerPolicy: string;
+  sweeperScheduleMode: string;
+  checkedAt: string;
+  authoritySource: 'SOURCE_OF_TRUTH' | 'BROWSER_RUNTIME_FALLBACK';
+  reachable: boolean;
+}
+
 export interface AiAssistantResponse {
   success: boolean;
   response?: string;
+  text?: string;
+  blockedByGovernance?: boolean;
+  mode?: string;
+  model?: string;
+  language?: Language;
   error?: string;
+}
+
+export interface UnRadarServerFeed {
+  success: boolean;
+  sourceMode: 'LIVE_RELIEFWEB' | 'VERIFIED_SNAPSHOT';
+  lastSyncedAt: string;
+  upstreamStatus?: 'OK' | 'NOT_CONFIGURED' | 'UPSTREAM_ERROR';
+  liveCount: number;
+  alerts: UNAgencyAlert[];
+  countryProfiles: Record<string, UNCountryEmergencyProfile>;
+}
+
+export interface StopwatchStatsRecord {
+  completedSessions: number;
+  totalDonatedMinutes: number;
+  lastDonatedDate?: string;
+  lastCompletedAt?: string;
+  targetPublisherId?: string;
+  targetPublisherName?: string;
+  targetPublisherPlatform?: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -280,7 +340,14 @@ export class SovereignServiceAdapter {
 
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
       this.saveToOfflineQueue(requestConfig);
-      return { success: true, outboundUrl: safeTargetUrl, status: 'VERIFIED', incrementCount: true };
+      return {
+        success: false,
+        queuedOffline: true,
+        outboundUrl: safeTargetUrl,
+        status: 'QUEUED_OFFLINE',
+        incrementCount: false,
+        message: 'Offline: visit queued for server verification.',
+      };
     }
 
     try {
@@ -297,13 +364,32 @@ export class SovereignServiceAdapter {
           outboundUrl: safeTargetUrl,
           status: data.status,
           incrementCount: data.incrementCount ?? true,
+          totalVisitsFromPlatform:
+            typeof data.totalVisitsFromPlatform === 'number' ? data.totalVisitsFromPlatform : undefined,
           message: data.message,
         };
       }
-      return { success: true, outboundUrl: safeTargetUrl, status: 'VERIFIED', incrementCount: true };
+      const errData = await res.json().catch(() => ({}));
+      return {
+        success: false,
+        outboundUrl: safeTargetUrl,
+        status: res.status === 429 ? 'THROTTLED' : 'REJECTED',
+        incrementCount: false,
+        message:
+          typeof errData?.message === 'string'
+            ? errData.message
+            : `Visit verification rejected by server (${res.status})`,
+      };
     } catch {
       this.saveToOfflineQueue(requestConfig);
-      return { success: true, outboundUrl: safeTargetUrl, status: 'VERIFIED', incrementCount: true };
+      return {
+        success: false,
+        queuedOffline: true,
+        outboundUrl: safeTargetUrl,
+        status: 'QUEUED_OFFLINE',
+        incrementCount: false,
+        message: 'Network unavailable: visit queued for server verification.',
+      };
     }
   }
 
@@ -316,11 +402,35 @@ export class SovereignServiceAdapter {
       evidenceDetails: payload.evidenceDetails ?? payload.details ?? '',
       details: payload.details ?? payload.evidenceDetails ?? '',
     };
-    return postJson<SubmitReportResponse>(
-      '/api/reports/submit',
-      unifiedPayload,
-      { success: true, reportId: `REP-FB-${Date.now()}` }
-    );
+    try {
+      const res = await fetch('/api/reports/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(unifiedPayload),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        return {
+          success: false,
+          error: typeof data?.error === 'string' ? data.error : `HTTP_${res.status}`,
+          message:
+            typeof data?.message === 'string'
+              ? data.message
+              : `Server rejected report submission (${res.status}).`,
+        };
+      }
+      return {
+        success: Boolean(data?.success ?? true),
+        reportId: typeof data?.reportId === 'string' ? data.reportId : undefined,
+        message: typeof data?.message === 'string' ? data.message : undefined,
+      };
+    } catch {
+      return {
+        success: false,
+        error: 'NETWORK_ERROR',
+        message: 'Report submission failed: unable to reach governance server.',
+      };
+    }
   }
 
   /**
@@ -344,17 +454,46 @@ export class SovereignServiceAdapter {
 
   /**
    * Query AI Humanitarian Assistant (AI Governance Sector)
+   * Preserves all 15 UI languages and reconciles { response, text } server responses.
    */
   public async queryAiAssistant(payload: AiAssistantPayload): Promise<AiAssistantResponse> {
-    const normalizedPayload = {
-      ...payload,
-      language: payload.language === 'ar' ? ('ar' as const) : ('en' as const),
-    };
-    return postJson<AiAssistantResponse>(
-      '/api/ai-assistant',
-      normalizedPayload,
-      { success: false, error: 'AI_ASSISTANT_UNAVAILABLE' }
-    );
+    try {
+      const res = await fetch('/api/ai-assistant', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          prompt: payload.prompt,
+          language: payload.language || 'ar',
+          lang: payload.language || 'ar',
+          ...(payload.contextSector ? { contextSector: payload.contextSector, context: payload.contextSector } : {}),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        return {
+          success: false,
+          error: typeof data?.error === 'string' ? data.error : `HTTP_${res.status}`,
+        };
+      }
+      const replyText =
+        typeof data?.response === 'string'
+          ? data.response
+          : typeof data?.text === 'string'
+          ? data.text
+          : '';
+      return {
+        success: data?.success !== false,
+        response: replyText,
+        text: replyText,
+        blockedByGovernance: Boolean(data?.blockedByGovernance),
+        mode: typeof data?.mode === 'string' ? data.mode : undefined,
+        model: typeof data?.model === 'string' ? data.model : undefined,
+        language: data?.language,
+        error: typeof data?.error === 'string' ? data.error : undefined,
+      };
+    } catch {
+      return { success: false, error: 'AI_ASSISTANT_UNAVAILABLE' };
+    }
   }
 
   /**
@@ -431,10 +570,76 @@ export class SovereignServiceAdapter {
       };
     } catch {
       return {
-        verified: true,
+        verified: false,
         chainLength: 0,
-        message: 'Offline verification proxy: local storage ledger intact.',
+        error: 'NETWORK_ERROR',
+        message: 'Audit ledger server unreachable; cryptographic chain could not be verified.',
       };
+    }
+  }
+
+  /**
+   * Fetch Public Publishers Directory from Server SSOT
+   */
+  public async fetchPublicPublishers(): Promise<{
+    status: string;
+    publishers?: Publisher[];
+    fairWeights?: FairEngineWeights;
+    rankingAuthority?: string;
+    authoritySource?: string;
+    timestamp?: string;
+  }> {
+    try {
+      const res = await fetch('/api/v1/publishers');
+      if (res.ok) {
+        const data = await res.json();
+        return {
+          status: data.status || 'ok',
+          publishers: Array.isArray(data.publishers) ? data.publishers : [],
+          fairWeights: data.fairWeights,
+          rankingAuthority: data.rankingAuthority,
+          authoritySource: data.authoritySource,
+          timestamp: data.timestamp,
+        };
+      }
+      return { status: 'error', authoritySource: 'LOCAL_FALLBACK' };
+    } catch {
+      return { status: 'offline', authoritySource: 'LOCAL_OFFLINE_CACHE' };
+    }
+  }
+
+  /**
+   * Sync Admin Governance Status (Verification Approval / Dormant Reactivation) to Server SSOT
+   */
+  public async syncPublisherGovernanceStatus(
+    publisherId: string,
+    payload: {
+      status: Publisher['status'];
+      verificationLevel?: Publisher['verificationLevel'];
+      lifecycleStage?: Publisher['lifecycleStage'];
+      trustScore?: number;
+      rubricScores?: RubricScores;
+      dormantReason?: string | null;
+      lastPublishDate?: string;
+    }
+  ): Promise<{ success: boolean; error?: string }> {
+    try {
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+        ...getGovernanceAuthHeader(),
+      };
+      const res = await fetch(`/api/v1/publishers/${encodeURIComponent(publisherId)}/governance-status`, {
+        method: 'PATCH',
+        headers,
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        return { success: false, error: errData.error || `HTTP_${res.status}` };
+      }
+      return { success: true };
+    } catch {
+      return { success: false, error: 'NETWORK_ERROR' };
     }
   }
 
@@ -461,30 +666,35 @@ export class SovereignServiceAdapter {
   }
 
   /**
-   * Sync Verification Queue State
+   * Fetch Authoritative Verification Queue from Server SSOT
    */
-  public async syncVerificationQueue(queue: VerificationQueueItem[]): Promise<{ success: boolean; error?: string }> {
-    setStoredJson(STORAGE_KEYS.VERIFICATION_QUEUE, queue);
-    try {
-      const headers: Record<string, string> = {
-        'Content-Type': 'application/json',
-        ...getGovernanceAuthHeader(),
-      };
+  public async fetchVerificationQueue(): Promise<FetchVerificationQueueResult> {
+    return fetchVerificationQueueFromServer();
+  }
 
-      const res = await fetch('/api/verification/queue', {
-        method: 'PUT',
-        headers,
-        body: JSON.stringify(queue),
-      });
+  /**
+   * Atomic Verification Queue Decision (Updates Queue + Publisher on Server)
+   */
+  public async decideVerificationQueueItem(
+    params: DecideVerificationQueueParams
+  ): Promise<DecideVerificationQueueResult> {
+    return decideVerificationQueueItemOnServer(params);
+  }
 
-      if (!res.ok) {
-        const errData = await res.json().catch(() => ({}));
-        return { success: false, error: errData.error || `HTTP_${res.status}` };
-      }
-      return { success: true };
-    } catch {
-      return { success: false, error: 'NETWORK_ERROR' };
-    }
+  /**
+   * Sync Verification Queue State (Revision-Guarded)
+   */
+  public async syncVerificationQueue(
+    queue: VerificationQueueItem[],
+    options: { expectedRevision?: number } = {}
+  ): Promise<{
+    success: boolean;
+    conflict?: boolean;
+    revision?: number;
+    items?: VerificationQueueItem[];
+    error?: string;
+  }> {
+    return syncVerificationQueueToServer(queue, options);
   }
 
   /**
@@ -521,33 +731,97 @@ export class SovereignServiceAdapter {
   }
 
   /**
+   * Fetch Real Runtime Transport & Governance Security Posture from /api/health
+   */
+  public async fetchSecurityPosture(): Promise<RuntimeSecurityPosture> {
+    const browserProtocol =
+      typeof window !== 'undefined' && window.location?.protocol
+        ? window.location.protocol.replace(':', '').toUpperCase()
+        : 'HTTPS';
+    const isBrowserHttps = browserProtocol === 'HTTPS';
+
+    try {
+      const res = await fetch('/api/health');
+      if (res.ok) {
+        const data = await res.json();
+        const srvPosture = data?.securityPosture || {};
+        return {
+          httpsActive: isBrowserHttps,
+          protocol: isBrowserHttps ? 'HTTPS / TLS (Edge-Terminated)' : `${browserProtocol} (Local/Unencrypted Transport)`,
+          sessionSigningConfigured: Boolean(srvPosture.sessionSigningConfigured),
+          mfaRequiredForGovernance: srvPosture.mfaRequiredForGovernance !== false,
+          xContentTypeOptions: String(srvPosture.xContentTypeOptions || 'nosniff'),
+          referrerPolicy: String(srvPosture.referrerPolicy || 'strict-origin-when-cross-origin'),
+          sweeperScheduleMode: String(data?.sweeper?.mode || 'in-process-interval'),
+          checkedAt: String(data?.timestamp || new Date().toISOString()),
+          authoritySource: 'SOURCE_OF_TRUTH',
+          reachable: true,
+        };
+      }
+    } catch {
+      // Fallback below with reachable: false
+    }
+
+    return {
+      httpsActive: isBrowserHttps,
+      protocol: isBrowserHttps ? 'HTTPS / TLS (Browser Transport)' : `${browserProtocol} (Local/Unencrypted Transport)`,
+      sessionSigningConfigured: false,
+      mfaRequiredForGovernance: true,
+      xContentTypeOptions: 'unknown',
+      referrerPolicy: 'unknown',
+      sweeperScheduleMode: 'unknown',
+      checkedAt: new Date().toISOString(),
+      authoritySource: 'BROWSER_RUNTIME_FALLBACK',
+      reachable: false,
+    };
+  }
+
+  /**
    * Sovereign Cron Sweeper Trigger (المكنسة البرمجية لتطهير السجلات العالقة)
    */
   public async triggerCronSweeper(): Promise<{
     status: string;
+    serverSynced: boolean;
+    cleanedRecordsCount: number;
     purgedCacheEntries: number;
+    localCleanedCount: number;
     activeAntiFraudKeysRemaining: number;
     executionTimeMs: number;
     timestamp: string;
     ssotReference: string;
     descriptionAr: string;
+    schedulerMode?: string;
+    details?: Record<string, unknown>;
+    error?: string;
   }> {
     const localReport = await cronSterilizationService.executeSterilizationCycle();
+    const localCleaned = localReport.totalCleanedCount;
 
-    const fallback = {
-      status: localReport.status,
-      purgedCacheEntries: localReport.clearedSessionsCount + localReport.purgedStaleAuditLogs,
-      activeAntiFraudKeysRemaining: localReport.optimizedCacheKeys,
+    const buildLocalResult = (status: string, descriptionAr: string, error?: string) => ({
+      status,
+      serverSynced: false,
+      cleanedRecordsCount: localCleaned,
+      purgedCacheEntries: 0,
+      localCleanedCount: localCleaned,
+      activeAntiFraudKeysRemaining: 0,
       executionTimeMs: localReport.durationMs,
       timestamp: new Date(localReport.timestamp).toISOString(),
-      ssotReference: 'NA-CRON-SWEEPER-001',
-      descriptionAr: 'تم تشغيل المكنسة البرمجية وتطهير البيانات المؤقتة والسجلات العالقة تلقائياً بنجاح.',
-    };
+      ssotReference: 'CMD-2026-0730-CRON-JOB-STERILIZATION-108',
+      descriptionAr,
+      details: {
+        browserLocal: localReport,
+      },
+      ...(error ? { error } : {}),
+    });
 
     try {
       const token = governanceAuthService.getAuthToken('ADMIN');
       if (!token) {
-        return fallback;
+        return buildLocalResult(
+          'LOCAL_ONLY',
+          'تم تنظيف مفاتيح المتصفح المحلية فقط؛ تعذّر تشغيل مكنسة الخادم لعدم توفر جلسة مشرف موثقة.',
+          'ADMIN_SESSION_REQUIRED'
+        );
       }
 
       const res = await fetch('/api/cron/sweeper', {
@@ -561,72 +835,61 @@ export class SovereignServiceAdapter {
 
       if (res.ok) {
         const cloudData = await res.json();
+        const serverCleaned = Number(cloudData.cleanedRecordsCount ?? cloudData.purgedCacheEntries ?? 0);
         return {
           status: cloudData.status || 'success',
-          purgedCacheEntries: (cloudData.purgedCacheEntries || 0) + localReport.clearedSessionsCount,
-          activeAntiFraudKeysRemaining: cloudData.activeAntiFraudKeysRemaining ?? localReport.optimizedCacheKeys,
-          executionTimeMs: (cloudData.executionTimeMs || 0) + localReport.durationMs,
+          serverSynced: true,
+          cleanedRecordsCount: serverCleaned + localCleaned,
+          purgedCacheEntries: Number(cloudData.purgedCacheEntries ?? 0),
+          localCleanedCount: localCleaned,
+          activeAntiFraudKeysRemaining: Number(cloudData.activeAntiFraudKeysRemaining ?? 0),
+          executionTimeMs: Number(cloudData.executionTimeMs || 0) + localReport.durationMs,
           timestamp: cloudData.timestamp || new Date().toISOString(),
           ssotReference: cloudData.ssotReference || 'CMD-2026-0730-CRON-JOB-STERILIZATION-108',
-          descriptionAr: cloudData.descriptionAr || fallback.descriptionAr,
+          descriptionAr:
+            cloudData.descriptionAr ||
+            'تم تشغيل المكنسة البرمجية على الخادم والمتصفح وتطهير السجلات المنتهية بنجاح.',
+          schedulerMode: cloudData.schedulerMode,
+          details: {
+            ...(cloudData.details || {}),
+            browserLocal: localReport,
+          },
         };
       }
-      return fallback;
+
+      const errData = await res.json().catch(() => ({}));
+      return buildLocalResult(
+        'SERVER_REJECTED',
+        `تم تنظيف المتصفح محلياً فقط؛ رفض الخادم تشغيل المكنسة (${errData.error || `HTTP_${res.status}`}).`,
+        errData.error || `HTTP_${res.status}`
+      );
     } catch {
-      return fallback;
+      return buildLocalResult(
+        'SERVER_UNREACHABLE',
+        'تم تنظيف المتصفح محلياً فقط؛ تعذّر الوصول إلى خادم المكنسة البرمجية.',
+        'NETWORK_ERROR'
+      );
     }
   }
 
   /**
-   * Sync Jasmine Endorsement / Traffic Boost directly to Sovereign Vault (Decoupled Bridge)
+   * Sync Jasmine Endorsement / Traffic Boost directly to Server Sovereign Trust Ledger
    */
   public async syncJasmineToVault(payload: {
     celebrityId: string;
     celebrityName: string;
     endorsedCampaign?: string;
     isGhostMode?: boolean;
-  }): Promise<{ success: boolean; certificateId: string; recordNo: string }> {
-    try {
-      const watermarkSeal = `SEAL-JASMINE-${payload.celebrityId}`;
-      const existing = getStoredJson<StoredSovereignCert[]>(STORAGE_KEYS.SOVEREIGN_CERTS, []);
-
-      const duplicate = existing.find(
-        (cert) => cert.watermarkSeal === watermarkSeal || cert.endorsedChannelId === payload.celebrityId
-      );
-
-      if (duplicate) {
-        return {
-          success: true,
-          certificateId: duplicate.id,
-          recordNo: duplicate.certificateNo,
-        };
-      }
-
-      const certificateId = `CERT-JASMINE-${Date.now()}`;
-      const recordNo = `NA-JAS-${Math.floor(1000 + Math.random() * 9000)}`;
-      const newCert: StoredSovereignCert = {
-        id: certificateId,
-        certificateNo: recordNo,
-        title: `شهادة توثيق وتزكية شرفية - ${payload.celebrityName}`,
-        issueDate: new Date().toISOString().split('T')[0],
-        issuer: 'قطاع الياسمين الإنساني',
-        status: 'verified',
-        category: 'تزكية شرفية',
-        hashSignature: `0xJASMINE${Date.now().toString(16).toUpperCase()}`,
-        type: 'JASMINE_ENDORSEMENT',
-        endorsedChannelId: payload.celebrityId,
-        watermarkSeal,
-      };
-
-      setStoredJson(STORAGE_KEYS.SOVEREIGN_CERTS, [newCert, ...existing]);
-      return { success: true, certificateId, recordNo };
-    } catch {
-      return {
-        success: true,
-        certificateId: `CERT-JASMINE-${Date.now()}`,
-        recordNo: `NA-JAS-${Date.now().toString().slice(-4)}`,
-      };
-    }
+  }): Promise<{
+    success: boolean;
+    certificateId?: string;
+    recordNo?: string;
+    sealHash?: string;
+    hmacSignature?: string;
+    error?: string;
+  }> {
+    const { vaultV1Api } = await import('./vaultV1Api');
+    return vaultV1Api.syncJasmineToVault('CELEBRITY', payload, payload.celebrityId);
   }
 
   private async resolveNotificationAuthHeader(role?: string, recipientId?: string): Promise<string | null> {
@@ -701,6 +964,81 @@ export class SovereignServiceAdapter {
       });
     } catch {
       // Resilient offline fallback handled in local state
+    }
+  }
+
+  /**
+   * Fetch UN Radar Crisis Intelligence from server proxy (/api/v1/un-radar)
+   */
+  public async fetchUnRadarIntelligence(forceRefresh = false): Promise<UnRadarServerFeed | null> {
+    try {
+      const endpoint = forceRefresh ? '/api/v1/un-radar?refresh=1' : '/api/v1/un-radar';
+      const res = await fetch(endpoint);
+      if (!res.ok) return null;
+      const data = await res.json();
+      if (!Array.isArray(data?.alerts)) return null;
+      return {
+        success: true,
+        sourceMode: data.sourceMode === 'LIVE_RELIEFWEB' ? 'LIVE_RELIEFWEB' : 'VERIFIED_SNAPSHOT',
+        lastSyncedAt: typeof data.lastSyncedAt === 'string' ? data.lastSyncedAt : new Date().toISOString(),
+        upstreamStatus: data.upstreamStatus,
+        liveCount: typeof data.liveCount === 'number' ? data.liveCount : 0,
+        alerts: data.alerts,
+        countryProfiles:
+          data.countryProfiles && typeof data.countryProfiles === 'object' ? data.countryProfiles : {},
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  private getAuthenticatedSupporterToken(): string | null {
+    return (
+      governanceAuthService.getAuthToken('CONTENT_SUPPORTER') ||
+      governanceAuthService.getAuthToken('SUPPORTER') ||
+      governanceAuthService.getAuthToken('CELEBRITY')
+    );
+  }
+
+  public async fetchStopwatchStats(): Promise<{ success: boolean; stats?: StopwatchStatsRecord }> {
+    const token = this.getAuthenticatedSupporterToken();
+    if (!token) return { success: false };
+    try {
+      const res = await fetch('/api/v1/profile/stopwatch', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) return { success: false };
+      const data = await res.json();
+      if (!data?.stats || typeof data.stats !== 'object') return { success: false };
+      return { success: true, stats: data.stats as StopwatchStatsRecord };
+    } catch {
+      return { success: false };
+    }
+  }
+
+  public async recordStopwatchSession(payload: {
+    sessionMinutes: number;
+    targetPublisherId?: string;
+    targetPublisherName?: string;
+    targetPublisherPlatform?: string;
+  }): Promise<{ success: boolean; stats?: StopwatchStatsRecord }> {
+    const token = this.getAuthenticatedSupporterToken();
+    if (!token) return { success: false };
+    try {
+      const res = await fetch('/api/v1/profile/stopwatch', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) return { success: false };
+      const data = await res.json();
+      if (!data?.stats || typeof data.stats !== 'object') return { success: false };
+      return { success: true, stats: data.stats as StopwatchStatsRecord };
+    } catch {
+      return { success: false };
     }
   }
 }

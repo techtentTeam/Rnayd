@@ -170,4 +170,11 @@ export const PUBLISHER_FR: PublisherPortalDictionary = {
   defaultPendingDescription: 'Chaîne média de terrain enregistrée en attente de vérification.',
   defaultVerifiedDescription: 'Compte éditeur de terrain avec e-mail vérifié.',
   defaultLocationCity: 'Gaza',
+  verifiedAccountNoChannelTitle: 'E-mail vérifié — votre première chaîne n’est pas encore répertoriée',
+  verifiedAccountNoChannelDesc: 'Complétez les informations de votre chaîne ou initiative ci-dessous et envoyez sans recréer de compte.',
+  completeFirstChannelBtn: 'Finaliser l’inscription de la première chaîne',
+  geoSelectPlaceholder: '-- Sélectionner --',
+  geoUnselectedHint: 'Pas encore sélectionné',
+  valGeoClassificationRequired: 'Veuillez sélectionner le continent, la région géopolitique, le pays et la nature de la crise.',
+  valCategoryRequired: 'Veuillez sélectionner la catégorie principale ou le domaine de cette chaîne ou initiative.',
 };

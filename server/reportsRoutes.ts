@@ -5,6 +5,8 @@ import { createRateLimiter } from './rateLimiter.ts';
 import { AuthenticatedRequest, requireGovernanceRoles } from './governanceAuth.ts';
 import { appendSovereignAuditRecord } from './auditRoutes.ts';
 import { recordServerNotification } from './notificationsRoutes.ts';
+import { atomicWriteJsonSync } from './atomicFileStore.ts';
+import { persistReportRow } from '../src/db/sovereignPersistence.ts';
 
 export interface ServerReportRecord {
   id: string;
@@ -35,9 +37,16 @@ try {
 
 function persistReportsToDisk(): void {
   try {
-    fs.writeFileSync(REPORTS_LEDGER_FILE, JSON.stringify(persistentReports, null, 2), 'utf-8');
+    atomicWriteJsonSync(REPORTS_LEDGER_FILE, persistentReports);
   } catch (err) {
     console.error('[REPORTS LEDGER] Failed to persist reports to disk:', err);
+  }
+}
+
+export function hydrateReportsFromCloudSql(records: ServerReportRecord[]): void {
+  if (!Array.isArray(records) || records.length === 0) return;
+  if (persistentReports.length === 0) {
+    persistentReports.push(...records);
   }
 }
 
@@ -75,6 +84,7 @@ export function registerReportsRoutes(app: Express): void {
 
     persistentReports.unshift(newReport);
     persistReportsToDisk();
+    void persistReportRow(newReport as unknown as { id: string; publisherId: string; status: string });
 
     appendSovereignAuditRecord(`REPORTER:${normalizedReporterType}`, 'RED_X_REPORT_SUBMITTED', {
       reportId: newReport.id,
@@ -128,6 +138,7 @@ export function registerReportsRoutes(app: Express): void {
       target.resolvedAt = new Date().toISOString();
       target.resolvedBy = actor;
       persistReportsToDisk();
+      void persistReportRow(target as unknown as { id: string; publisherId: string; status: string });
 
       appendSovereignAuditRecord(actor, 'REPORT_RESOLVED', { reportId: id, publisherId: target.publisherId });
       recordServerNotification({

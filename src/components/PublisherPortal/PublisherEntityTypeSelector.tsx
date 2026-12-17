@@ -1,12 +1,12 @@
 import React from 'react';
 import { User, HeartHandshake } from 'lucide-react';
 import { Language, PublisherEntityType } from '../../types';
-import { getPublisherDictionary } from '../../lib/i18n/publisher';
+import { getPublisherDictionary, resolvePublisherLang } from '../../lib/i18n/publisher';
 
 interface PublisherEntityTypeSelectorProps {
   entityType: PublisherEntityType;
   onSelectEntityType: (type: PublisherEntityType) => void;
-  isAr: boolean;
+  isAr?: boolean;
   lang?: Language;
 }
 
@@ -21,7 +21,8 @@ export const PublisherEntityTypeSelector: React.FC<PublisherEntityTypeSelectorPr
   isAr,
   lang,
 }) => {
-  const pDict = getPublisherDictionary(lang, isAr);
+  const effectiveLang = resolvePublisherLang(lang, isAr);
+  const pDict = getPublisherDictionary(effectiveLang);
 
   const entityOptions: Array<{
     type: PublisherEntityType;

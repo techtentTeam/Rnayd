@@ -1,6 +1,7 @@
 import { Language } from '../types';
 import { isRTL } from './i18n';
 import { SETTINGS_LOCALE_OVERRIDES } from './appSettingsLocaleOverrides';
+import { SETTINGS_GENERAL_PWA_NOTIF_OVERRIDES } from './appSettingsGeneralLocales';
 
 /**
  * Unified 15-Locale Labels for Header Settings Hub
@@ -290,9 +291,12 @@ export function getAppSettingsLabels(lang: Language): AppSettingsLabels {
   const isAr = lang === 'ar';
   const base = isAr ? AR_LABELS : EN_LABELS;
   const overrides = isAr || lang === 'en' ? undefined : SETTINGS_LOCALE_OVERRIDES[lang];
+  const generalOverrides =
+    isAr || lang === 'en' ? undefined : SETTINGS_GENERAL_PWA_NOTIF_OVERRIDES[lang];
   return {
     ...base,
     ...(overrides || {}),
+    ...(generalOverrides || {}),
     isAr,
     isRtl: isRTL(lang),
   };

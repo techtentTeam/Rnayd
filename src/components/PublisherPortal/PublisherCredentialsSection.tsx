@@ -11,6 +11,7 @@ interface PublisherCredentialsSectionProps {
   isNewAccount: boolean;
   lockedEmail?: boolean;
   lockedPhone?: boolean;
+  sessionContact?: { email?: string; phone?: string };
   phoneInput: string;
   emailInput: string;
   formData: PublisherFormData;
@@ -23,6 +24,7 @@ export const PublisherCredentialsSection: React.FC<PublisherCredentialsSectionPr
   isNewAccount,
   lockedEmail = false,
   lockedPhone = false,
+  sessionContact,
   phoneInput,
   emailInput,
   formData,
@@ -32,6 +34,8 @@ export const PublisherCredentialsSection: React.FC<PublisherCredentialsSectionPr
   const t = translations[effectiveLang] || translations.ar;
   const pDict = getPublisherDictionary(effectiveLang, isAr);
   const [showPwd, setShowPwd] = useState(false);
+  const displayedPhone = lockedPhone ? sessionContact?.phone || formData.phone : formData.phone;
+  const displayedEmail = lockedEmail ? sessionContact?.email || formData.email : formData.email;
 
   return (
     <div className="space-y-3">
@@ -44,7 +48,7 @@ export const PublisherCredentialsSection: React.FC<PublisherCredentialsSectionPr
             type="text"
             readOnly={lockedPhone}
             aria-readonly={lockedPhone ? 'true' : undefined}
-            value={formData.phone}
+            value={displayedPhone}
             onChange={(e) => {
               if (!lockedPhone) onUpdateField('phone', e.target.value);
             }}
@@ -67,7 +71,7 @@ export const PublisherCredentialsSection: React.FC<PublisherCredentialsSectionPr
             required={isNewAccount}
             readOnly={lockedEmail}
             aria-readonly={lockedEmail ? 'true' : undefined}
-            value={formData.email}
+            value={displayedEmail}
             onChange={(e) => {
               if (!lockedEmail) onUpdateField('email', e.target.value);
             }}

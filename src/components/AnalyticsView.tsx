@@ -60,7 +60,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ publishers, lang }
   }));
 
   const COLORS = ['#10b981', '#14b8a6', '#06b6d4', '#3b82f6', '#8b5cf6', '#ec4899'];
-  const predictiveGrowthData = usePredictiveGrowth();
+  const predictiveGrowth = usePredictiveGrowth(publishers, lang);
 
   return (
     <div dir={rtl ? 'rtl' : 'ltr'} className="space-y-8 text-start">
@@ -192,8 +192,12 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ publishers, lang }
         </div>
       </div>
 
-      <PredictiveGrowthChart lang={lang} data={predictiveGrowthData} />
-      <GeographicalHeatmap lang={lang} />
+      <PredictiveGrowthChart
+        lang={lang}
+        data={predictiveGrowth.series}
+        projectedGrowthPct={predictiveGrowth.projectedGrowthPct}
+      />
+      <GeographicalHeatmap lang={lang} publishers={publishers} />
     </div>
   );
 };

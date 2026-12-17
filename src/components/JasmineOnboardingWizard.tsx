@@ -53,6 +53,8 @@ export const JasmineOnboardingWizard: React.FC<JasmineOnboardingWizardProps> = (
     setAliasName,
     videoUrl,
     setVideoUrl,
+    oEmbedPreview,
+    isCheckingOEmbed,
     socialLinks,
     setSocialLinks,
     humanitarianPledgeAgreed,
@@ -242,6 +244,8 @@ export const JasmineOnboardingWizard: React.FC<JasmineOnboardingWizardProps> = (
               videoUrl={videoUrl}
               setVideoUrl={setVideoUrl}
               videoValidation={videoValidation}
+              oEmbedPreview={oEmbedPreview}
+              isCheckingOEmbed={isCheckingOEmbed}
               socialLinks={socialLinks}
               setSocialLinks={setSocialLinks}
               adoptedChannels={adoptedChannels}

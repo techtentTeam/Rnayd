@@ -24,8 +24,11 @@ export {
   getLocalizedCrisisNatureLabel,
   getLocalizedPlatformZoneLabel,
   getLocalizedPlatformLabel,
+  getLocalizedPlatformRegionTag,
+  getLocalizedPlatformDescription,
 } from './geoLabels';
 export { getLocalizedCountryLabel } from './countryLabels';
+export * from '../taxonomy';
 
 export const PUBLISHER_TRANSLATIONS: Record<Language, PublisherPortalDictionary> = {
   ar: PUBLISHER_AR,

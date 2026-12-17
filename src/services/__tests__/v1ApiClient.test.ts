@@ -223,4 +223,26 @@ describe('v1ApiClient (Hydration, ETag Concurrency & Proposals)', () => {
     expect(withdraw.success).toBe(true);
     expect(withdraw.version).toBe(1);
   });
+
+  it('fails closed with NO_SESSION_TOKEN for PUBLISHER V1 endpoints without auto-minting via /api/governance/session', async () => {
+    const fetchMock = vi.mocked(globalThis.fetch);
+
+    const mine = await v1ApiClient.fetchMyPublishersV1();
+    const reg = await v1ApiClient.registerPublisherV1({
+      name: 'قناة اختبار',
+      platform: 'Telegram',
+      externalUrl: 'https://t.me/test_only',
+      description: 'وصف اختباري طويل بما يكفي للتحقق.',
+      location: 'غزة',
+      contactEmail: 'test@example.org',
+      digitalHarmonyAccepted: true,
+    });
+    const withdraw = await v1ApiClient.withdrawChannelProposalV1('pub-901', 'cup-901', 1);
+
+    expect(mine).toEqual({ success: false, error: 'NO_SESSION_TOKEN' });
+    expect(reg.success).toBe(false);
+    expect(reg.errorCode).toBe('NO_SESSION_TOKEN');
+    expect(withdraw).toEqual({ success: false, error: 'NO_SESSION_TOKEN' });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
 });

@@ -3,7 +3,6 @@ import {
   validateStateTransition,
   assertValidTransition,
   transitionPublisherState,
-  PublisherStatus,
   ActorRole,
 } from '../publisherStateMachine';
 import { Publisher } from '../../types';

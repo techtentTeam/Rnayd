@@ -3,6 +3,8 @@ import fs from 'fs';
 import path from 'path';
 import type { Express } from 'express';
 import { AuthenticatedRequest, requireGovernanceRoles } from './governanceAuth.ts';
+import { atomicWriteJsonSync } from './atomicFileStore.ts';
+import { persistAuditRecordRow } from '../src/db/sovereignPersistence.ts';
 
 export interface SovereignAuditRecord {
   id: string;
@@ -49,7 +51,7 @@ function computeAuditHash(
 
 function persistLedgerToDisk(): void {
   try {
-    fs.writeFileSync(AUDIT_LEDGER_FILE, JSON.stringify(persistentAuditLogs, null, 2), 'utf-8');
+    atomicWriteJsonSync(AUDIT_LEDGER_FILE, persistentAuditLogs);
   } catch (err) {
     console.error('[AUDIT LEDGER] Failed to persist ledger to disk:', err);
   }
@@ -89,7 +91,15 @@ export function appendSovereignAuditRecord(
 
   persistentAuditLogs.push(logItem);
   persistLedgerToDisk();
+  void persistAuditRecordRow(logItem);
   return logItem;
+}
+
+export function hydrateAuditRecordsFromCloudSql(records: SovereignAuditRecord[]): void {
+  if (!Array.isArray(records) || records.length === 0) return;
+  if (persistentAuditLogs.length === 0) {
+    persistentAuditLogs.push(...records);
+  }
 }
 
 export function registerAuditRoutes(app: Express): void {

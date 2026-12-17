@@ -118,11 +118,21 @@ export const PublisherOpportunityCard: React.FC<PublisherOpportunityCardProps> =
         {/* Identity row: Avatar + Name + Trust Badge */}
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
-            <img
-              src={publisher.avatar}
-              alt={cardTexts.name}
-              className="w-12 h-12 rounded-xl object-cover border border-stone-200 dark:border-slate-700 shadow-sm dark:shadow-md group-hover:scale-105 transition shrink-0"
-            />
+            {publisher.avatar?.trim() ? (
+              <img
+                src={publisher.avatar}
+                alt={cardTexts.name}
+                className="w-12 h-12 rounded-xl object-cover border border-stone-200 dark:border-slate-700 shadow-sm dark:shadow-md group-hover:scale-105 transition shrink-0"
+              />
+            ) : (
+              <div
+                role="img"
+                aria-label={cardTexts.name}
+                className="w-12 h-12 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/70 flex items-center justify-center text-emerald-700 dark:text-emerald-300 shadow-sm shrink-0"
+              >
+                <ShieldCheck className="w-6 h-6" />
+              </div>
+            )}
             <div>
               <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5 flex-wrap">
                 <span>{cardTexts.name}</span>

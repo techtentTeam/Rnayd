@@ -9,11 +9,15 @@ export interface SterilizationReport {
   id: string;
   timestamp: number;
   clearedSessionsCount: number;
+  purgedTempKeysCount: number;
   purgedStaleAuditLogs: number;
-  optimizedCacheKeys: number;
+  totalCleanedCount: number;
   status: 'COMPLETED_CLEAN' | 'PARTIAL' | 'FAILED';
   durationMs: number;
 }
+
+const SESSION_STORAGE_KEYS = ['noor_governance_session_token', 'noor_scoped_session_token'] as const;
+const MAX_LOCAL_AUDIT_CACHE = 200;
 
 export class CronSterilizationService {
   private static instance: CronSterilizationService;
@@ -37,7 +41,6 @@ export class CronSterilizationService {
   public startBackgroundSterilization(intervalMs: number = 15 * 60 * 1000): void {
     if (this.intervalId) return;
 
-    // Run initial sterilization pass after cold start
     setTimeout(() => {
       this.executeSterilizationCycle().catch((err) => {
         console.error("Error in Noor Al-Amani Module:", err);
@@ -62,17 +65,18 @@ export class CronSterilizationService {
   }
 
   /**
-   * Executes a full sterilization & database index cleanup pass
+   * Executes a real local browser storage & session sterilization pass
    */
   public async executeSterilizationCycle(): Promise<SterilizationReport> {
     if (this.isRunning) {
       return (
         this.lastReport || {
-          id: `STERILIZE-RUNNING`,
+          id: 'STERILIZE-RUNNING',
           timestamp: Date.now(),
           clearedSessionsCount: 0,
+          purgedTempKeysCount: 0,
           purgedStaleAuditLogs: 0,
-          optimizedCacheKeys: 0,
+          totalCleanedCount: 0,
           status: 'COMPLETED_CLEAN',
           durationMs: 0,
         }
@@ -81,14 +85,15 @@ export class CronSterilizationService {
 
     this.isRunning = true;
     const startTime = Date.now();
+    const now = startTime;
 
     let clearedSessions = 0;
+    let purgedTempKeys = 0;
     let purgedLogs = 0;
-    let optimizedKeys = 0;
 
     try {
-      // 1. Clear expired local storage/session keys safely
       if (typeof window !== 'undefined' && window.localStorage) {
+        // 1. Remove explicit temp/expired cache keys + legacy activity storage migrated to sessionStorage
         const keysToRemove: string[] = [];
         for (let i = 0; i < localStorage.length; i++) {
           const key = localStorage.key(i);
@@ -97,34 +102,75 @@ export class CronSterilizationService {
           }
         }
         keysToRemove.forEach((k) => localStorage.removeItem(k));
-        clearedSessions = keysToRemove.length;
+        for (const legacyKey of ['noor_amani_sovereign_notifications_v1', 'noor_stopwatch_stats']) {
+          if (localStorage.getItem(legacyKey) !== null) {
+            localStorage.removeItem(legacyKey);
+            keysToRemove.push(legacyKey);
+          }
+        }
+        purgedTempKeys = keysToRemove.length;
+
+        // 2. Evict expired browser session records
+        for (const sessKey of SESSION_STORAGE_KEYS) {
+          const rawSess = localStorage.getItem(sessKey);
+          if (!rawSess) continue;
+          try {
+            const parsed = JSON.parse(rawSess) as { timestamp?: number; expiresAt?: number };
+            const ttlFallbackMs = 2 * 60 * 60 * 1000;
+            const expired =
+              (typeof parsed.expiresAt === 'number' && now > parsed.expiresAt) ||
+              (typeof parsed.timestamp === 'number' && !parsed.expiresAt && now - parsed.timestamp > ttlFallbackMs);
+            if (expired) {
+              localStorage.removeItem(sessKey);
+              clearedSessions++;
+            }
+          } catch {
+            localStorage.removeItem(sessKey);
+            clearedSessions++;
+          }
+        }
+        if (clearedSessions > 0 && window.sessionStorage) {
+          window.sessionStorage.removeItem('noor_amani_sovereign_notifications_v1');
+          window.sessionStorage.removeItem('noor_stopwatch_stats');
+        }
+
+        // 3. Prune stale local audit cache entries beyond bounded cap
+        const rawLogs = localStorage.getItem('noor_audit_logs');
+        if (rawLogs) {
+          try {
+            const parsedLogs = JSON.parse(rawLogs);
+            if (Array.isArray(parsedLogs) && parsedLogs.length > MAX_LOCAL_AUDIT_CACHE) {
+              purgedLogs = parsedLogs.length - MAX_LOCAL_AUDIT_CACHE;
+              localStorage.setItem('noor_audit_logs', JSON.stringify(parsedLogs.slice(0, MAX_LOCAL_AUDIT_CACHE)));
+            }
+          } catch {
+            // Leave malformed manual test entries untouched unless explicitly reset
+          }
+        }
       }
 
-      // 2. Local database cache index optimization count
-      purgedLogs = 0;
-      optimizedKeys = Math.min(clearedSessions, 3);
-
       const durationMs = Date.now() - startTime;
+      const totalCleanedCount = clearedSessions + purgedTempKeys + purgedLogs;
 
       const report: SterilizationReport = {
         id: `STERILIZE-${Date.now()}`,
         timestamp: Date.now(),
         clearedSessionsCount: clearedSessions,
+        purgedTempKeysCount: purgedTempKeys,
         purgedStaleAuditLogs: purgedLogs,
-        optimizedCacheKeys: optimizedKeys,
+        totalCleanedCount,
         status: 'COMPLETED_CLEAN',
         durationMs,
       };
 
       this.lastReport = report;
 
-      // Publish event via decoupled bus
       eventBus.publish('AUDIT_LOG_ADDED', {
         id: report.id,
         timestamp: new Date(report.timestamp).toISOString(),
         action: 'DATABASE_STERILIZATION_CRON',
         actor: 'Sovereign_Cron_Sweeper',
-        details: `Cleaned ${clearedSessions} sessions, purged ${purgedLogs} logs, optimized ${optimizedKeys} cache keys in ${durationMs}ms`,
+        details: `Cleaned ${clearedSessions} expired sessions, ${purgedTempKeys} temp keys, pruned ${purgedLogs} stale audit entries in ${durationMs}ms`,
       });
 
       return report;
@@ -134,8 +180,9 @@ export class CronSterilizationService {
         id: `STERILIZE-ERR-${Date.now()}`,
         timestamp: Date.now(),
         clearedSessionsCount: 0,
+        purgedTempKeysCount: 0,
         purgedStaleAuditLogs: 0,
-        optimizedCacheKeys: 0,
+        totalCleanedCount: 0,
         status: 'FAILED',
         durationMs: Date.now() - startTime,
       };

@@ -170,4 +170,11 @@ export const PUBLISHER_ZH: PublisherPortalDictionary = {
   defaultPendingDescription: '已登记等待实地核验的媒体频道。',
   defaultVerifiedDescription: '已完成邮箱验证的实地发布者账户。',
   defaultLocationCity: '加沙',
+  verifiedAccountNoChannelTitle: '邮箱已验证 — 您的首个频道尚未入库',
+  verifiedAccountNoChannelDesc: '请在下方补全频道或行动倡议资料并直接提交，无需重新注册账号。',
+  completeFirstChannelBtn: '完成首个频道登记',
+  geoSelectPlaceholder: '-- 请选择 --',
+  geoUnselectedHint: '尚未选择',
+  valGeoClassificationRequired: '请准确选择所在大洲、地缘政治区域、国家及危机性质。',
+  valCategoryRequired: '请为该频道或倡议选择主要分类或服务领域。',
 };

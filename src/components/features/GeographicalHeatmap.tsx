@@ -1,47 +1,53 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { MapPin } from 'lucide-react';
 import * as d3 from 'd3';
-import { Language } from '../../types';
+import { Language, Publisher } from '../../types';
 import { isRTL } from '../../lib/i18n/translator';
 import { getBundle3cOps } from '../../lib/i18n/bundles/bundle3c/opsResolvers';
+import { buildHeatmapNodes } from '../../lib/analyticsMetrics';
 import { HelpTooltip } from '../common/HelpTooltip';
 
 interface GeographicalHeatmapProps {
   lang: Language;
+  publishers?: Publisher[];
 }
 
-export const GeographicalHeatmap: React.FC<GeographicalHeatmapProps> = ({ lang }) => {
+export const GeographicalHeatmap: React.FC<GeographicalHeatmapProps> = ({
+  lang,
+  publishers = [],
+}) => {
   const svgRef = useRef<SVGSVGElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const rtl = isRTL(lang);
   const o = useMemo(() => getBundle3cOps(lang), [lang]);
 
-  const gazaRegions = useMemo(
-    () => [
-      { id: 'north', name: o.hmNorth, x: 70, y: 30, value: 320 },
-      { id: 'gaza', name: o.hmGaza, x: 65, y: 45, value: 580 },
-      { id: 'middle', name: o.hmMiddle, x: 60, y: 60, value: 410 },
-      { id: 'khan', name: o.hmKhan, x: 50, y: 75, value: 450 },
-      { id: 'rafah', name: o.hmRafah, x: 45, y: 90, value: 290 },
-    ],
-    [o.hmNorth, o.hmGaza, o.hmMiddle, o.hmKhan, o.hmRafah]
+  const heatmapNodes = useMemo(
+    () =>
+      buildHeatmapNodes(publishers, {
+        hmNorth: o.hmNorth,
+        hmGaza: o.hmGaza,
+        hmMiddle: o.hmMiddle,
+        hmKhan: o.hmKhan,
+        hmRafah: o.hmRafah,
+      }),
+    [publishers, o.hmNorth, o.hmGaza, o.hmMiddle, o.hmKhan, o.hmRafah]
   );
 
   useEffect(() => {
     if (!svgRef.current || !containerRef.current) return;
 
-    const width = containerRef.current.clientWidth;
-    const height = 400;
-
     const svg = d3.select(svgRef.current);
     svg.selectAll('*').remove();
+    if (heatmapNodes.length === 0) return;
 
+    const width = containerRef.current.clientWidth;
+    const height = 400;
     svg.attr('width', width).attr('height', height);
 
-    const maxValue = d3.max(gazaRegions, (d) => d.value) || 1000;
+    const maxValue = d3.max(heatmapNodes, (d) => d.value) || 1;
     const xScale = d3.scaleLinear().domain([0, 100]).range([0, width]);
     const yScale = d3.scaleLinear().domain([0, 100]).range([0, height]);
-    const radiusScale = d3.scaleSqrt().domain([0, maxValue]).range([10, 40]);
+    const radiusScale = d3.scaleSqrt().domain([0, maxValue]).range([12, 38]);
     const colorScale = d3.scaleSequential(d3.interpolate('#5eead4', '#0f766e')).domain([0, maxValue]);
 
     const lineGenerator = d3
@@ -82,7 +88,7 @@ export const GeographicalHeatmap: React.FC<GeographicalHeatmapProps> = ({ lang }
 
     const nodes = svg
       .selectAll('g.node')
-      .data(gazaRegions)
+      .data(heatmapNodes)
       .enter()
       .append('g')
       .attr('class', 'node')
@@ -97,23 +103,26 @@ export const GeographicalHeatmap: React.FC<GeographicalHeatmapProps> = ({ lang }
           .attr('stroke', '#14b8a6')
           .attr('stroke-width', 2);
 
+        tooltip.selectAll('*').remove();
         tooltip
-          .html(
-            `
-          <div style="font-weight: bold; color: #0d9488; margin-bottom: 4px;">${d.name}</div>
-          <div style="display: flex; align-items: center; gap: 6px;">
-            <span style="color: var(--noor-text); font-weight: 700;">${d.value}</span>
-            <span style="color: var(--noor-text-muted); font-size: 10px;">${o.hmCountLabel}</span>
-          </div>
-        `
-          )
-          .style('visibility', 'visible');
+          .append('div')
+          .style('font-weight', 'bold')
+          .style('color', '#0d9488')
+          .style('margin-bottom', '4px')
+          .text(d.name);
+        const row = tooltip
+          .append('div')
+          .style('display', 'flex')
+          .style('align-items', 'center')
+          .style('gap', '6px');
+        row.append('span').style('font-weight', '700').text(String(d.value));
+        row.append('span').style('font-size', '10px').text(o.hmCountLabel);
+        tooltip.style('visibility', 'visible');
       })
       .on('mousemove', function (event) {
         const containerRect = containerRef.current!.getBoundingClientRect();
         const mouseX = event.clientX - containerRect.left;
         const mouseY = event.clientY - containerRect.top;
-
         tooltip.style('top', `${mouseY - 60}px`).style('left', `${mouseX - 50}px`);
       })
       .on('mouseout', function (_event, d) {
@@ -123,7 +132,6 @@ export const GeographicalHeatmap: React.FC<GeographicalHeatmapProps> = ({ lang }
           .duration(200)
           .attr('r', radiusScale(d.value))
           .attr('stroke', 'none');
-
         tooltip.style('visibility', 'hidden');
       });
 
@@ -161,33 +169,10 @@ export const GeographicalHeatmap: React.FC<GeographicalHeatmapProps> = ({ lang }
       .delay((_d, i) => i * 150 + 500)
       .style('opacity', 1);
 
-    nodes
-      .append('circle')
-      .attr('r', (d) => radiusScale(d.value))
-      .attr('fill', 'none')
-      .attr('stroke', (d) => colorScale(d.value))
-      .attr('stroke-width', 1)
-      .style('opacity', 0.5)
-      .transition()
-      .duration(2000)
-      .delay((_d, i) => i * 200)
-      .on('start', function repeat(this: Element) {
-        d3.active(this)
-          ?.attr('r', (d: unknown) => radiusScale((d as { value: number }).value) + 15)
-          .style('opacity', 0)
-          .transition()
-          .duration(0)
-          .attr('r', (d: unknown) => radiusScale((d as { value: number }).value))
-          .style('opacity', 0.5)
-          .transition()
-          .duration(2000)
-          .on('start', repeat);
-      });
-
     return () => {
       tooltip.remove();
     };
-  }, [lang, rtl, gazaRegions, o.hmCountLabel]);
+  }, [lang, rtl, heatmapNodes, o.hmCountLabel]);
 
   return (
     <div dir={rtl ? 'rtl' : 'ltr'} className="bg-white dark:bg-slate-900 border border-stone-200 dark:border-slate-800 rounded-2xl p-6 shadow-lg shadow-stone-900/5 dark:shadow-xl space-y-4">
@@ -209,6 +194,11 @@ export const GeographicalHeatmap: React.FC<GeographicalHeatmapProps> = ({ lang }
         className="w-full relative h-[400px] bg-[#FAF8F4] dark:bg-slate-950/50 rounded-xl border border-stone-200 dark:border-slate-800/80 overflow-hidden"
       >
         <svg ref={svgRef} className="w-full h-full text-slate-800 dark:text-slate-200" />
+        {heatmapNodes.length === 0 && (
+          <div className="absolute inset-0 flex items-center justify-center p-6 text-center text-xs text-slate-500 dark:text-slate-400">
+            {o.hmEmptyNotice}
+          </div>
+        )}
       </div>
     </div>
   );

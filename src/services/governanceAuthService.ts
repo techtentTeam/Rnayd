@@ -198,6 +198,10 @@ class GovernanceAuthService {
             ? 'انتهت صلاحية رمز التحقق الثنائي، يرجى طلب رمز جديد.'
             : data?.error === 'MFA_LOCKED' || data?.error === 'GOVERNANCE_PIN_LOCKED'
             ? 'تم قفل التحقق مؤقتاً لكثرة المحاولات الخاطئة.'
+            : data?.error === 'MFA_DELIVERY_NOT_CONFIGURED' || data?.error === 'MFA_EMAIL_DELIVERY_FAILED'
+            ? 'تعذر إرسال رمز التحقق الثنائي (MFA) لعدم اكتمال تهيئة وسيلة التحقق في بيئة الإنتاج.'
+            : data?.error === 'SESSION_SECRET_NOT_CONFIGURED'
+            ? 'خدمة إصدار الجلسات متوقفة حتى ضبط GOVERNANCE_SESSION_SECRET في الخادم.'
             : data?.message || 'تعذر توثيق الجلسة من الخادم المركزي.';
         return {
           success: false,
@@ -802,6 +806,12 @@ class GovernanceAuthService {
     try {
       if (removeGovKey) sessionStorage.removeItem(this.SESSION_STORAGE_KEY);
       if (removeScopedKey) sessionStorage.removeItem(this.SCOPED_STORAGE_KEY);
+      if (!targetRole || targetRole === 'PUBLISHER') {
+        sessionStorage.removeItem('noor_publisher_form_draft_v1');
+        if (typeof localStorage !== 'undefined') {
+          localStorage.removeItem('noor_publisher_form_draft_v1');
+        }
+      }
       if (!preserveSandboxOrigin && (!targetRole || this.isProtectedRole(targetRole))) {
         sessionStorage.removeItem(this.SANDBOX_ORIGIN_KEY);
       }

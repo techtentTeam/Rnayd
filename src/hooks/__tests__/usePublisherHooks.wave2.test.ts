@@ -86,16 +86,12 @@ describe('Publisher Portal Hooks Wave 2 (V1 SSOT Wiring & Governance Sync)', () 
     });
 
     act(() => {
-      result.current.portal.handleUpdateFormField('name', 'قناة غزة الحرة الثانية');
-      result.current.portal.handleUpdateFormField('location', 'غزة - الرمال');
-      result.current.portal.handleUpdateFormField(
-        'description',
-        'تغطية ميدانية يومية وموثقة لحياة العائلات وجهود الإغاثة المستقلة.'
-      );
-      result.current.portal.handleUpdateFormField('platform', 'YouTube');
-      result.current.portal.handleUpdateFormField('externalUrl', 'https://youtube.com/@gaza_free_2');
-      result.current.portal.handleUpdateFormField('email', 'owner.wave2@example.org');
-      result.current.portal.handleUpdateFormField('digitalHarmonyAccepted', true);
+      const f = result.current.portal.handleUpdateFormField;
+      f('name', 'قناة غزة الحرة الثانية'); f('location', 'غزة - الرمال'); f('continent', 'ASIA');
+      f('geopoliticalRegion', 'MIDDLE_EAST_LEVANT'); f('countryName', 'فلسطين'); f('crisisNature', 'WAR_CONFLICT');
+      f('category', 'HUMANITARIAN_AID'); f('platform', 'YouTube'); f('externalUrl', 'https://youtube.com/@gaza_free_2');
+      f('description', 'تغطية ميدانية يومية وموثقة لحياة العائلات وجهود الإغاثة المستقلة.');
+      f('email', 'owner.wave2@example.org'); f('digitalHarmonyAccepted', true);
     });
 
     const fakeEvent = { preventDefault: vi.fn() } as unknown as React.FormEvent;
@@ -288,12 +284,11 @@ describe('Publisher Portal Hooks Wave 2 (V1 SSOT Wiring & Governance Sync)', () 
     });
 
     act(() => {
-      result.current.portal.handleUpdateFormField('name', 'قناة بلا اتصال');
-      result.current.portal.handleUpdateFormField('location', 'غزة');
-      result.current.portal.handleUpdateFormField('platform', 'YouTube');
-      result.current.portal.handleUpdateFormField('externalUrl', 'https://youtube.com/@no_phantom');
-      result.current.portal.handleUpdateFormField('email', 'tampered+evil@gmail.com');
-      result.current.portal.handleUpdateFormField('digitalHarmonyAccepted', true);
+      const f = result.current.portal.handleUpdateFormField;
+      f('name', 'قناة بلا اتصال'); f('location', 'الخرطوم'); f('continent', 'AFRICA');
+      f('geopoliticalRegion', 'NORTH_AFRICA_NILE'); f('countryName', 'السودان'); f('crisisNature', 'FAMINE_FOOD_CRISIS');
+      f('category', 'HUMANITARIAN_AID'); f('platform', 'YouTube'); f('externalUrl', 'https://youtube.com/@no_phantom');
+      f('email', 'tampered+evil@gmail.com'); f('digitalHarmonyAccepted', true);
     });
 
     const ev = { preventDefault: vi.fn() } as unknown as React.FormEvent;

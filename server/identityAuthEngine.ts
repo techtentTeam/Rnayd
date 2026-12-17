@@ -358,12 +358,30 @@ export class IdentityAuthEngine {
     }
   }
 
-  private purgeChallenges(now: number = Date.now()): void {
+  private purgeChallenges(now: number = Date.now()): number {
+    let removed = 0;
     for (const [id, ch] of this.challengesById.entries()) {
       if (now > ch.expiresAt) {
         this.challengesById.delete(id);
+        removed++;
       }
     }
+    return removed;
+  }
+
+  public purgeExpiredState(now: number = Date.now()): { purgedChallenges: number; clearedLockouts: number } {
+    const purgedChallenges = this.purgeChallenges(now);
+    let clearedLockouts = 0;
+    for (const [key, entry] of this.loginFailures.entries()) {
+      if (entry.lockedUntil > 0 && now > entry.lockedUntil) {
+        this.loginFailures.delete(key);
+        clearedLockouts++;
+      }
+    }
+    if (purgedChallenges > 0 || clearedLockouts > 0) {
+      this.persistAuthState();
+    }
+    return { purgedChallenges, clearedLockouts };
   }
 
   private clearChallengesForAccount(accountKey: string, kind: 'EMAIL_VERIFICATION' | 'PASSWORD_RESET'): void {

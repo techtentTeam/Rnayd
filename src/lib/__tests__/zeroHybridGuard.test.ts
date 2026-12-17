@@ -40,8 +40,7 @@ function collectComponentFiles(dir: string): string[] {
     if (entry.isDirectory()) {
       if (
         entry.name === '__tests__' ||
-        entry.name === 'PublisherPortal' ||
-        entry.name === 'opportunity'
+        entry.name === 'PublisherPortal'
       ) {
         continue;
       }
@@ -49,8 +48,10 @@ function collectComponentFiles(dir: string): string[] {
     } else if (entry.isFile() && /\.(ts|tsx)$/.test(entry.name)) {
       if (
         relPath.endsWith('/PublisherOpportunityCard.tsx') ||
-        relPath.endsWith('/SpotlightPublisherCard.tsx') ||
-        relPath.endsWith('/CompactNearMonetizationCard.tsx')
+        relPath.endsWith('/opportunity/OpportunityAdoptionBox.tsx') ||
+        relPath.endsWith('/opportunity/OpportunityFooterActions.tsx') ||
+        relPath.endsWith('/opportunity/OpportunityHeaderBadges.tsx') ||
+        relPath.endsWith('/opportunity/OpportunityTaxonomyBadges.tsx')
       ) {
         continue;
       }

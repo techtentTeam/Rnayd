@@ -68,6 +68,7 @@ export const CorePlatformView: React.FC<CorePlatformViewProps> = React.memo(({
     handleOpenPublisher,
     hasActiveFilters,
     resetAllFilters,
+    unRadarMeta,
   } = useCorePlatformLogic({
     publishers,
     setPublishers,
@@ -88,11 +89,11 @@ export const CorePlatformView: React.FC<CorePlatformViewProps> = React.memo(({
       return unCrisisIntelligenceService.getAlertsForCrisis(selectedCrisisNature);
     }
     return unCrisisIntelligenceService.getAllAlerts();
-  }, [selectedCountry, selectedGeopoliticalRegion, selectedCrisisNature]);
+  }, [selectedCountry, selectedGeopoliticalRegion, selectedCrisisNature, unRadarMeta]);
 
   const countryProfile = useMemo(() => {
     return unCrisisIntelligenceService.getCountryProfile(selectedCountry);
-  }, [selectedCountry]);
+  }, [selectedCountry, unRadarMeta]);
 
   const activeSupportedIds = useMemo(() => {
     return Array.isArray(externalSupportedChannelIds) ? externalSupportedChannelIds : [];
@@ -164,6 +165,8 @@ export const CorePlatformView: React.FC<CorePlatformViewProps> = React.memo(({
         selectedCountry={selectedCountry}
         selectedGeopoliticalRegion={selectedGeopoliticalRegion}
         selectedContinent={selectedContinent}
+        sourceMode={unRadarMeta.sourceMode}
+        lastSyncedAt={unRadarMeta.lastSyncedAt}
         onApplyHotspotFilter={handleSelectHotspot}
       />
 

@@ -9,6 +9,7 @@ import { normalizeChannelId } from '../lib/supporterStorageSync';
 import { isRTL, translations } from '../lib/i18n';
 import { formatI18nTemplate } from '../lib/i18n/bundles/bundle3a';
 import { getBundle3cCore } from '../lib/i18n/bundles/bundle3c/coreResolvers';
+import { computeSectorImpactPulse } from '../lib/analyticsMetrics';
 
 interface HybridImpactViewProps {
   publishers: Publisher[];
@@ -37,7 +38,7 @@ export const HybridImpactView: React.FC<HybridImpactViewProps> = ({
     [supportedChannelIds]
   );
 
-  useImpactAnalytics(supporterActions);
+  const { analytics } = useImpactAnalytics(supporterActions);
 
   const interactedPublisherIds = useMemo(() => {
     const ids = new Set<string>();
@@ -84,14 +85,17 @@ export const HybridImpactView: React.FC<HybridImpactViewProps> = ({
     );
   }
 
-  const sectorPublishers = publishers.filter((p) => p.category === dominantCategory);
-  const sectorTotalVisits = sectorPublishers.reduce((sum, p) => sum + p.totalVisitsFromPlatform, 0);
-  const sectorVerifiedCount = sectorPublishers.filter(
-    (p) => p.verificationLevel === 'PLATINUM' || p.verificationLevel === 'GOLD'
-  ).length;
-  const sectorProgress = Math.min(
-    100,
-    Math.round((sectorVerifiedCount / Math.max(1, sectorPublishers.length)) * 100)
+  const {
+    sectorPublishers,
+    sectorTotalVisits,
+    sectorVerifiedCount,
+    sectorProgress,
+    growthRatePct,
+  } = computeSectorImpactPulse(
+    publishers,
+    supporterActions,
+    dominantCategory,
+    analytics.contributionRatio
   );
 
   const getCategoryName = (cat: string) => {
@@ -250,13 +254,15 @@ export const HybridImpactView: React.FC<HybridImpactViewProps> = ({
             <div className="space-y-1">
               <div className="text-slate-600 dark:text-slate-400 text-xs">{c.hiTotalVisits}</div>
               <div className="text-xl font-bold text-teal-700 dark:text-teal-400">
-                {(sectorTotalVisits / 1000).toFixed(1)}k+
+                {sectorTotalVisits >= 1000
+                  ? `${(sectorTotalVisits / 1000).toFixed(1)}k+`
+                  : sectorTotalVisits.toLocaleString()}
               </div>
             </div>
             <div className="space-y-1">
               <div className="text-slate-600 dark:text-slate-400 text-xs">{c.hiGrowthRate}</div>
               <div className="text-xl font-bold text-emerald-700 dark:text-emerald-400 flex items-center gap-1">
-                <span>+12.4%</span>
+                <span>+{growthRatePct}%</span>
                 <LineChart className="w-4 h-4 opacity-70" />
               </div>
             </div>

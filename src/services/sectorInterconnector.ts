@@ -55,9 +55,12 @@ export class SectorInterconnectorService {
    */
   public notifyPublisherVisited(publisher: Publisher, platform: string): void {
     eventBus.publish('PUBLISHER_VISITED', {
+      source: 'interconnector',
       publisherId: publisher.id,
       publisherName: publisher.name,
       platform,
+      totalVisitsFromPlatform: publisher.totalVisitsFromPlatform,
+      lastImpressionTime: publisher.lastImpressionTime,
       timestamp: Date.now(),
     });
   }

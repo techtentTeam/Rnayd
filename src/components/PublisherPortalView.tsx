@@ -50,38 +50,18 @@ export const PublisherPortalView: React.FC<PublisherPortalViewProps> = ({
     setAuthMode,
     isPublisherLoggedIn,
     loggedInPublisher,
+    verifiedAccount,
     setLoggedInPublisher,
-    loginIdentifier,
-    setLoginIdentifier,
-    loginAccessCode,
-    setLoginAccessCode,
-    loginError,
-    loginSuccessMsg,
-    submittedSuccess,
-    formError,
-    isSubmitting,
-    formData,
-    setFormData,
-    publisherChannels,
-    activeChannel,
-    setActiveChannel,
-    handleUpdateFormField,
-    showOwnerDevModal,
-    setShowOwnerDevModal,
-    devBypassLoadingSector,
-    handleOwnerDevSectorEnter,
-    handleLoginSubmit,
-    handleSubmit,
-    handleLogout,
-    emailAuth,
-  } = usePublisherPortalLogic({
-    publishers,
-    setPublishers,
-    setVerificationQueue,
-    lang,
-  });
+    loginIdentifier, setLoginIdentifier, loginAccessCode, setLoginAccessCode,
+    loginError, loginSuccessMsg, submittedSuccess, formError, isSubmitting,
+    formData, setFormData, publisherChannels, activeChannel, setActiveChannel,
+    handleUpdateFormField, showOwnerDevModal, setShowOwnerDevModal,
+    devBypassLoadingSector, handleOwnerDevSectorEnter, handleLoginSubmit,
+    handleSubmit, handleLogout, emailAuth,
+  } = usePublisherPortalLogic({ publishers, setPublishers, setVerificationQueue, lang });
 
   const currentLiveChannel = activeChannel || loggedInPublisher;
+  const hasVerifiedAccountOnly = isPublisherLoggedIn && !currentLiveChannel && Boolean(verifiedAccount);
 
   const {
     isEditModalOpen,
@@ -155,9 +135,6 @@ export const PublisherPortalView: React.FC<PublisherPortalViewProps> = ({
       ...prev,
       name: '',
       externalUrl: '',
-      phone: currentPub.contactPhone || prev.phone,
-      email: currentPub.contactEmail || prev.email,
-      ownerIdentityId: currentPub.ownerIdentityId || currentPub.contactEmail || currentPub.contactPhone || currentPub.id,
     }));
     handleOpenRegister();
   }, [activeChannel, handleOpenRegister, loggedInPublisher, setFormData]);
@@ -208,6 +185,27 @@ export const PublisherPortalView: React.FC<PublisherPortalViewProps> = ({
         >
           <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
           <span>{loginSuccessMsg}</span>
+        </div>
+      )}
+
+      {hasVerifiedAccountOnly && (
+        <div
+          role="status"
+          className="rounded-xl p-3.5 border border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-500/40 dark:bg-amber-950/50 dark:text-amber-200 text-xs flex flex-wrap items-center justify-between gap-3"
+        >
+          <div>
+            <p className="font-bold">{pDict.verifiedAccountNoChannelTitle}</p>
+            <p className="text-[11px] opacity-90 mt-0.5">{pDict.verifiedAccountNoChannelDesc}</p>
+          </div>
+          {authMode !== 'REGISTER' && (
+            <button
+              type="button"
+              onClick={handleOpenRegister}
+              className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs cursor-pointer"
+            >
+              {pDict.completeFirstChannelBtn}
+            </button>
+          )}
         </div>
       )}
 
@@ -350,7 +348,7 @@ export const PublisherPortalView: React.FC<PublisherPortalViewProps> = ({
               onBackToHome={onBackToHome}
               onSubmit={handleSubmit}
               existingChannelsCount={publisherChannels?.length || 0}
-              sessionContact={isPublisherLoggedIn ? { email: currentLiveChannel?.contactEmail, phone: currentLiveChannel?.contactPhone } : undefined}
+              sessionContact={isPublisherLoggedIn ? { email: currentLiveChannel?.contactEmail || verifiedAccount?.email, phone: currentLiveChannel?.contactPhone } : undefined}
             />
           )}
         </>

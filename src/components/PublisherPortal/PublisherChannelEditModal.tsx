@@ -71,8 +71,8 @@ export const PublisherChannelEditModal: React.FC<PublisherChannelEditModalProps>
 
   const { continents, availableRegions, availableCountries, crisisGroups, getRegionsForContinent } =
     useGeoHierarchy({
-      continent: draft?.continent || channel.continent || 'ASIA',
-      geopoliticalRegion: draft?.geopoliticalRegion || channel.geopoliticalRegion || 'MIDDLE_EAST_LEVANT',
+      continent: draft?.continent ?? channel.continent ?? '',
+      geopoliticalRegion: draft?.geopoliticalRegion ?? channel.geopoliticalRegion ?? '',
     });
 
   if (!isOpen || !draft) return null;
@@ -199,6 +199,9 @@ export const PublisherChannelEditModal: React.FC<PublisherChannelEditModalProps>
                   }}
                   className={fieldClass('continent')}
                 >
+                  <option value="" disabled className="bg-white dark:bg-slate-900 text-slate-500">
+                    {pDict.geoSelectPlaceholder}
+                  </option>
                   {continents.map((c) => (
                     <option key={c.code} value={c.code} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">
                       {c.icon} {getLocalizedContinentLabel(c.code, effectiveLang)}
@@ -219,11 +222,14 @@ export const PublisherChannelEditModal: React.FC<PublisherChannelEditModalProps>
                     onUpdateField('geopoliticalRegion', nextReg);
                     const match = availableRegions.find((r) => r.code === nextReg);
                     if (match?.countries?.length && !match.countries.includes(draft.countryName)) {
-                      onUpdateField('countryName', match.countries[0]);
+                      onUpdateField('countryName', '');
                     }
                   }}
                   className={fieldClass('geopoliticalRegion')}
                 >
+                  <option value="" disabled className="bg-white dark:bg-slate-900 text-slate-500">
+                    {pDict.geoSelectPlaceholder}
+                  </option>
                   {availableRegions.map((r) => (
                     <option key={r.code} value={r.code} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">
                       {getLocalizedRegionLabel(r.code, effectiveLang)}
@@ -242,6 +248,9 @@ export const PublisherChannelEditModal: React.FC<PublisherChannelEditModalProps>
                   onChange={(e) => onUpdateField('countryName', e.target.value)}
                   className={fieldClass('countryName')}
                 >
+                  <option value="" disabled className="bg-white dark:bg-slate-900 text-slate-500">
+                    {pDict.geoSelectPlaceholder}
+                  </option>
                   {availableCountries.map((c) => (
                     <option key={c} value={c} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">
                       {getLocalizedCountryLabel(c, effectiveLang)}
@@ -260,6 +269,9 @@ export const PublisherChannelEditModal: React.FC<PublisherChannelEditModalProps>
                   onChange={(e) => onUpdateField('crisisNature', e.target.value as CrisisNatureType)}
                   className={fieldClass('crisisNature')}
                 >
+                  <option value="" disabled className="bg-white dark:bg-slate-900 text-slate-500">
+                    {pDict.geoSelectPlaceholder}
+                  </option>
                   {crisisGroups.map((grp) => (
                     <optgroup
                       key={grp.group}

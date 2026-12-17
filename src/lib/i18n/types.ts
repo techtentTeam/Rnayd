@@ -845,6 +845,8 @@ export interface TranslationSchema extends Bundle3aTranslationSchema {
   authResetSuccessMsg: string;
   authResetErrMismatch: string;
   authResetErrWeakPassword: string;
+  authErrCommonPassword: string;
+  authErrPasswordTooLong: string;
   authPasswordPolicyHint: string;
   authConfirmPasswordLabel: string;
   authReturnToHomeBtn: string;

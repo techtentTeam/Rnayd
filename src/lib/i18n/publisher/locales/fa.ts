@@ -170,4 +170,11 @@ export const PUBLISHER_FA: PublisherPortalDictionary = {
   defaultPendingDescription: 'کانال رسانه‌ای میدانی ثبت‌شده در انتظار راستی‌آزمایی.',
   defaultVerifiedDescription: 'حساب ناشر میدانی با ایمیل تأییدشده.',
   defaultLocationCity: 'غزه',
+  verifiedAccountNoChannelTitle: 'ایمیل شما تأیید شد — نخستین کانال هنوز در فهرست ثبت نشده است',
+  verifiedAccountNoChannelDesc: 'اطلاعات کانال یا ابتکار میدانی خود را در زیر تکمیل و بدون نیاز به ثبت‌نام مجدد حساب ارسال کنید.',
+  completeFirstChannelBtn: 'تکمیل ثبت نخستین کانال',
+  geoSelectPlaceholder: '-- انتخاب کنید --',
+  geoUnselectedHint: 'هنوز انتخاب نشده است',
+  valGeoClassificationRequired: 'لطفاً قاره، منطقه ژئوپلیتیکی، کشور و ماهیت بحران را با دقت انتخاب کنید.',
+  valCategoryRequired: 'لطفاً دسته‌بندی اصلی یا حوزه فعالیت کانال یا ابتکار را انتخاب کنید.',
 };

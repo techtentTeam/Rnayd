@@ -15,24 +15,13 @@ import { cronSterilizationService } from '../services/cronSterilizationService';
 import { apiAdapter } from '../services/apiAdapter';
 import { v1ApiClient } from '../services/v1ApiClient';
 import { governanceAuthService } from '../services/governanceAuthService';
-import { triggerGoogleWebTranslate } from '../services/translationService';
 import {
-  canAccessDevSandbox,
-  canSimulateTargetRole,
-  DATA_SAVER_KEY,
-  getDefaultSettingsTab,
-  getProfileEditTargetForRole,
-  getVisibleSettingsTabs,
-  readDataSaverStorage,
-  readNotificationSoundStorage,
-  readSupporterNotifyMinStorage,
-  resolveLivePublisherSummary,
-  SettingsTab,
-  SOUND_PREF_KEY,
-  SUPPORTER_NOTIFY_MIN_KEY,
-  writeDataSaverStorage,
-  writeNotificationSoundStorage,
-  writeSupporterNotifyMinStorage,
+  canAccessDevSandbox, canSimulateTargetRole, clearLegacyGoogTransCookie,
+  DATA_SAVER_KEY, executeAuditorMfaStep, getDefaultSettingsTab,
+  getVisibleSettingsTabs, readDataSaverStorage, readNotificationSoundStorage,
+  readSupporterNotifyMinStorage, resolveLivePublisherSummary, resolveSettingsProfileTarget,
+  SettingsTab, SOUND_PREF_KEY, SUPPORTER_NOTIFY_MIN_KEY,
+  writeDataSaverStorage, writeNotificationSoundStorage, writeSupporterNotifyMinStorage,
 } from '../lib/appSettingsConfig';
 import { getAppSettingsLabels } from '../lib/appSettingsLabels';
 
@@ -206,9 +195,7 @@ export function useAppSettings({
   const handleLanguageChange = useCallback(
     (nextLang: Language) => {
       setLang?.(nextLang);
-      if (nextLang !== 'ar') {
-        triggerGoogleWebTranslate(nextLang);
-      }
+      clearLegacyGoogTransCookie();
     },
     [setLang]
   );
@@ -293,23 +280,18 @@ export function useAppSettings({
       setAuditorAuthError(null);
       setIsAuditorSubmitting(true);
       try {
-        if (auditorMfaStep === 'PIN') {
-          const challenge = await governanceAuthService.requestMfaChallenge('AUDITOR', auditorPin);
-          if (challenge.mfaRequired && challenge.challengeId) {
-            setAuditorMfaChallengeId(challenge.challengeId);
-            setAuditorMfaDevPreview(challenge.devOtpPreview || null);
-            setAuditorMfaCode('');
-            setAuditorMfaStep('MFA');
-          } else {
-            setAuditorAuthError(challenge.error || 'تعذر بدء تحدي المصادقة الثنائية.');
-          }
-          return;
-        }
-        const verified = await governanceAuthService.authenticateGovernanceSession('AUDITOR', auditorPin, {
-          challengeId: auditorMfaChallengeId || undefined,
+        const res = await executeAuditorMfaStep({
+          step: auditorMfaStep,
+          pin: auditorPin,
+          challengeId: auditorMfaChallengeId,
           mfaCode: auditorMfaCode,
         });
-        if (verified.success) {
+        if (res.outcome === 'MFA_CHALLENGE') {
+          setAuditorMfaChallengeId(res.challengeId || null);
+          setAuditorMfaDevPreview(res.devOtpPreview || null);
+          setAuditorMfaCode('');
+          setAuditorMfaStep('MFA');
+        } else if (res.outcome === 'AUTHENTICATED') {
           setAuditorPin('');
           setAuditorMfaCode('');
           setAuditorMfaStep('PIN');
@@ -317,7 +299,7 @@ export function useAppSettings({
           setAuditorMfaDevPreview(null);
           setGovSessionNonce((n) => n + 1);
         } else {
-          setAuditorAuthError(verified.error || 'فشل التحقق الثنائي.');
+          setAuditorAuthError(res.error || 'فشل التحقق الثنائي.');
         }
       } finally {
         setIsAuditorSubmitting(false);
@@ -341,17 +323,10 @@ export function useAppSettings({
     setGovSessionNonce((n) => n + 1);
   }, [role]);
 
-  const profileEditTarget = useMemo(() => {
-    const target = getProfileEditTargetForRole(role);
-    if (role === 'CONTENT_SUPPORTER' && !isContentSupporterAccountOpened(readContentSupporterProfileFromDisk())) {
-      return {
-        supported: true,
-        targetTab: 'contentSupporterRegister',
-        navigationContext: { source: 'settings_edit_profile' },
-      };
-    }
-    return target;
-  }, [role, isOpen]);
+  const profileEditTarget = useMemo(
+    () => resolveSettingsProfileTarget(role, isContentSupporterAccountOpened(readContentSupporterProfileFromDisk())),
+    [role, isOpen]
+  );
 
   const navigateFromSettings = useCallback(
     (targetTab: string, context?: Record<string, unknown>) => {

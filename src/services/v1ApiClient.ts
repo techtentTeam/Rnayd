@@ -16,14 +16,8 @@ const profileETagCache = new Map<string, string>();
 const publisherETagCache = new Map<string, string>();
 
 async function resolveRoleToken(role: UserRole, subjectId?: string): Promise<string | null> {
-  if (governanceAuthService.isProtectedRole(role)) {
+  if (governanceAuthService.isProtectedRole(role) || role === 'PUBLISHER') {
     return governanceAuthService.getAuthToken(role);
-  }
-  if (role === 'PUBLISHER') {
-    return (
-      governanceAuthService.getAuthToken('PUBLISHER') ||
-      governanceAuthService.ensureScopedSession('PUBLISHER', subjectId)
-    );
   }
   return governanceAuthService.ensureScopedSession(role, subjectId);
 }

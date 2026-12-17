@@ -4,6 +4,7 @@ import {
   TaxonomySearchResult,
 } from '../types';
 import { CREATOR_TAXONOMY_ITEMS } from '../data/creatorTaxonomyData';
+import { getCreatorLocalizedSearchText } from './i18n/taxonomy';
 
 /**
  * دالة تطبيع النصوص العربية وإزالة التشكيل والفروق الإملائية الشائعة
@@ -216,23 +217,34 @@ export function searchCreatorTaxonomy(
       }
     }
 
-    // 4. تطابق الاسم الإنجليزي أو المعرّف
+    // 4. تطابق الاسم الإنجليزي أو المعرّف أو الترجمات العالمية الـ 15
     if (score < 60) {
-      if (normNameEn.includes(cleanQuery.toLowerCase()) || normSlug.includes(cleanQuery.toLowerCase())) {
+      const lowerQuery = cleanQuery.toLowerCase();
+      if (normNameEn.includes(lowerQuery) || normSlug.includes(lowerQuery)) {
         score = 50;
         matchType = 'ENGLISH';
+      } else {
+        const localizedBlob = getCreatorLocalizedSearchText(item.id);
+        if (localizedBlob.includes(lowerQuery) || localizedBlob.includes(normalizedQuery)) {
+          score = 48;
+          matchType = 'ENGLISH';
+          matchedToken = cleanQuery;
+        }
       }
     }
 
     // 5. تطابق الدلالات والرموز المستخرجة (Multi-token / Intent matching)
-    if (score < 50) {
+    if (score < 48) {
+      const localizedBlob = getCreatorLocalizedSearchText(item.id);
       let tokenOverlapCount = 0;
       for (const token of intentTokens) {
         if (
           normNameAr.includes(token) ||
           normKeywords.some((kw) => kw.includes(token)) ||
           normAliases.some((al) => al.includes(token)) ||
-          normDesc.includes(token)
+          normDesc.includes(token) ||
+          normNameEn.includes(token) ||
+          localizedBlob.includes(token)
         ) {
           tokenOverlapCount++;
           if (!matchedToken) matchedToken = token;
