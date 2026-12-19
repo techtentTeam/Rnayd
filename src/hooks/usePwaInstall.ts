@@ -84,21 +84,11 @@ export function usePwaInstall() {
     }
   }, [deferredPrompt]);
 
-  const confirmInstalledLocally = useCallback(() => {
-    setIsConfirmedInstalled(true);
-    try {
-      localStorage.setItem('noor_pwa_installed', 'true');
-    } catch (err) {
-      console.error('Error saving PWA confirmation:', err);
-    }
-  }, []);
-
   return {
     canNativeInstall: Boolean(deferredPrompt),
     isStandalone,
     isConfirmedInstalled,
     deviceOS,
     triggerNativeInstall,
-    confirmInstalledLocally,
   };
 }

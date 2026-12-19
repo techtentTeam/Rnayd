@@ -1,13 +1,47 @@
 import { Publisher, FairEngineWeights, UserRole } from '../types';
 import { governanceAuthService } from '../services/governanceAuthService';
 import { calculatePublisherFairScore, defaultFairEngineWeights } from './fairEngine';
+import {
+  isContentSupporterAccountOpened,
+  readContentSupporterProfileFromDisk,
+  readSupporterProfileFromDisk,
+  hasActiveSponsorSession,
+} from './supporterStorageSync';
+export {
+  SETTINGS_SCOPED_PREFIX,
+  readScopedSettings,
+  writeScopedSettingsPatch,
+  readDataSaverStorage,
+  writeDataSaverStorage,
+  readSupporterNotifyMinStorage,
+  writeSupporterNotifyMinStorage,
+  readNotificationSoundStorage,
+  writeNotificationSoundStorage,
+  clearLegacyGoogTransCookie,
+} from './appSettingsScopedStorage';
+export type { ScopedSettingsPreferences } from './appSettingsScopedStorage';
 
 /**
- * Sovereign Settings Hybrid Configuration & Security Policy (Yellow Zone SSOT)
+ * Sovereign Settings Isolated Persona Configuration & Security Policy (Yellow Zone SSOT)
  * [CMD-2026-1121-HEADER-SETTINGS-HYBRID-217]
  */
 
-export type SettingsTab = 'GENERAL' | 'SUPPORTER' | 'PUBLISHER' | 'SPONSOR' | 'AUDITOR' | 'DEV';
+export type SettingsTab =
+  | 'GENERAL'
+  | 'CONTENT_SUPPORTER'
+  | 'PUBLISHER'
+  | 'SPONSOR'
+  | 'AUDITOR'
+  | 'ADMIN'
+  | 'DEV';
+
+export type SettingsPersona =
+  | 'VISITOR'
+  | 'CONTENT_SUPPORTER'
+  | 'PUBLISHER'
+  | 'SPONSOR'
+  | 'AUDITOR'
+  | 'ADMIN';
 
 export const DATA_SAVER_KEY = 'noor_data_saver';
 export const SUPPORTER_NOTIFY_MIN_KEY = 'noor_notify_supporter_min';
@@ -23,60 +57,143 @@ export interface PublisherLiveSummary {
   fairScore?: number;
 }
 
-export function readDataSaverStorage(): boolean {
-  if (typeof window === 'undefined' || !window.localStorage) return false;
+export interface SettingsSessionFlags {
+  hasSponsorSession: boolean;
+  hasContentSupporterAccount: boolean;
+  hasPublisherSession: boolean;
+  hasPublisherChannel: boolean;
+  hasAuditorSession: boolean;
+  hasAdminSession: boolean;
+  sponsorAccountId?: string;
+  contentSupporterAccountId?: string;
+  publisherAccountId?: string;
+}
+
+function readActivePublisherChannelId(): string | undefined {
+  if (typeof window === 'undefined' || !window.sessionStorage) return undefined;
   try {
-    return window.localStorage.getItem(DATA_SAVER_KEY) === 'true';
+    const raw = window.sessionStorage.getItem(PUB_ACTIVE_CHANNEL_KEY);
+    if (!raw) return undefined;
+    const parsed = JSON.parse(raw);
+    return typeof parsed === 'string' && parsed.trim() ? parsed.trim() : undefined;
   } catch {
-    return false;
+    return undefined;
   }
 }
 
-export function writeDataSaverStorage(enabled: boolean): void {
-  if (typeof window === 'undefined' || !window.localStorage) return;
-  try {
-    window.localStorage.setItem(DATA_SAVER_KEY, String(enabled));
-  } catch (err) {
-    console.error('[AppSettings] Failed to write data saver:', err);
+export function resolveSettingsSessionFlags(): SettingsSessionFlags {
+  if (typeof window === 'undefined') {
+    return {
+      hasSponsorSession: false,
+      hasContentSupporterAccount: false,
+      hasPublisherSession: false,
+      hasPublisherChannel: false,
+      hasAuditorSession: false,
+      hasAdminSession: false,
+    };
   }
-}
-
-export function readSupporterNotifyMinStorage(): boolean {
-  if (typeof window === 'undefined' || !window.localStorage) return true;
+  let hasPub = false;
+  let pubChannelId: string | undefined;
   try {
-    return window.localStorage.getItem(SUPPORTER_NOTIFY_MIN_KEY) !== 'false';
+    const hasToken = Boolean(governanceAuthService.getAuthToken('PUBLISHER'));
+    hasPub = hasToken && window.sessionStorage?.getItem(PUB_LOGGED_IN_KEY) === 'true';
+    if (hasPub) {
+      pubChannelId = readActivePublisherChannelId();
+    }
   } catch {
-    return true;
+    hasPub = false;
+  }
+
+  const csProfile = readContentSupporterProfileFromDisk();
+  const hasCsAccount = isContentSupporterAccountOpened(csProfile);
+  const csAccountId =
+    hasCsAccount && typeof csProfile.id === 'string' && csProfile.id.trim()
+      ? csProfile.id.trim()
+      : undefined;
+
+  const hasSponsor = hasActiveSponsorSession();
+  const sponsorProfile = hasSponsor ? readSupporterProfileFromDisk() : {};
+  const sponsorAccountId =
+    hasSponsor && typeof sponsorProfile.id === 'string' && sponsorProfile.id.trim()
+      ? sponsorProfile.id.trim()
+      : undefined;
+
+  return {
+    hasSponsorSession: hasSponsor,
+    hasContentSupporterAccount: hasCsAccount,
+    hasPublisherSession: hasPub,
+    hasPublisherChannel: hasPub && Boolean(pubChannelId),
+    hasAuditorSession: governanceAuthService.isAuthorizedSession('AUDITOR'),
+    hasAdminSession: governanceAuthService.isAuthorizedSession('ADMIN'),
+    sponsorAccountId,
+    contentSupporterAccountId: csAccountId,
+    publisherAccountId: pubChannelId,
+  };
+}
+
+/**
+ * Strict Fail-Closed Persona Resolver:
+ * Any role lacking an active verified session/account is strictly isolated as VISITOR.
+ */
+export function resolveSettingsPersona(
+  role: UserRole,
+  flags: Partial<SettingsSessionFlags> = {}
+): SettingsPersona {
+  if (role === 'ADMIN') {
+    const hasAdm =
+      flags.hasAdminSession !== undefined
+        ? flags.hasAdminSession
+        : governanceAuthService.isAuthorizedSession('ADMIN');
+    return hasAdm ? 'ADMIN' : 'VISITOR';
+  }
+  if (role === 'AUDITOR') {
+    const hasAud =
+      flags.hasAuditorSession !== undefined
+        ? flags.hasAuditorSession
+        : governanceAuthService.isAuthorizedSession('AUDITOR');
+    return hasAud ? 'AUDITOR' : 'VISITOR';
+  }
+  if (role === 'PUBLISHER') return flags.hasPublisherSession ? 'PUBLISHER' : 'VISITOR';
+  if (role === 'CONTENT_SUPPORTER') return flags.hasContentSupporterAccount ? 'CONTENT_SUPPORTER' : 'VISITOR';
+  if (role === 'CELEBRITY' || role === 'SUPPORTER') {
+    return flags.hasSponsorSession ? 'SPONSOR' : 'VISITOR';
+  }
+  return 'VISITOR';
+}
+
+export function resolveSettingsStorageScope(
+  persona: SettingsPersona,
+  flags: Partial<SettingsSessionFlags> = {}
+): string {
+  switch (persona) {
+    case 'SPONSOR':
+      return flags.sponsorAccountId ? `sponsor:${flags.sponsorAccountId}` : 'sponsor';
+    case 'CONTENT_SUPPORTER':
+      return flags.contentSupporterAccountId ? `cs:${flags.contentSupporterAccountId}` : 'cs';
+    case 'PUBLISHER':
+      return flags.publisherAccountId ? `pub:${flags.publisherAccountId}` : 'pub';
+    case 'AUDITOR':
+      return 'auditor';
+    case 'ADMIN':
+      return 'admin';
+    case 'VISITOR':
+    default:
+      return 'visitor';
   }
 }
 
-export function writeSupporterNotifyMinStorage(enabled: boolean): void {
-  if (typeof window === 'undefined' || !window.localStorage) return;
-  try {
-    window.localStorage.setItem(SUPPORTER_NOTIFY_MIN_KEY, String(enabled));
-  } catch (err) {
-    console.error('[AppSettings] Failed to write supporter alert pref:', err);
-  }
+export function resolveActiveSettingsScope(role: UserRole): {
+  persona: SettingsPersona;
+  scope: string;
+  flags: SettingsSessionFlags;
+} {
+  const flags = resolveSettingsSessionFlags();
+  const persona = resolveSettingsPersona(role, flags);
+  const scope = resolveSettingsStorageScope(persona, flags);
+  return { persona, scope, flags };
 }
 
-export function readNotificationSoundStorage(): boolean {
-  if (typeof window === 'undefined' || !window.localStorage) return true;
-  try {
-    const raw = window.localStorage.getItem(SOUND_PREF_KEY);
-    return raw !== null ? JSON.parse(raw) !== false : true;
-  } catch {
-    return true;
-  }
-}
 
-export function writeNotificationSoundStorage(enabled: boolean): void {
-  if (typeof window === 'undefined' || !window.localStorage) return;
-  try {
-    window.localStorage.setItem(SOUND_PREF_KEY, JSON.stringify(Boolean(enabled)));
-  } catch (err) {
-    console.error('[AppSettings] Failed to write sound pref:', err);
-  }
-}
 
 /**
  * Security Gate: DEV Sandbox is strictly unlocked ONLY when the active role
@@ -96,30 +213,41 @@ export function canSimulateTargetRole(actorRole: UserRole, targetRole: UserRole)
   return true;
 }
 
-export function getVisibleSettingsTabs(role: UserRole): SettingsTab[] {
+export function getVisibleSettingsTabs(
+  role: UserRole,
+  flags: Partial<SettingsSessionFlags> = {}
+): SettingsTab[] {
+  const persona = resolveSettingsPersona(role, flags);
   const tabs: SettingsTab[] = ['GENERAL'];
-  if (role === 'SUPPORTER' || role === 'CONTENT_SUPPORTER') {
-    tabs.push('SUPPORTER');
-  }
-  if (role === 'PUBLISHER') {
+
+  if (persona === 'CONTENT_SUPPORTER') {
+    tabs.push('CONTENT_SUPPORTER');
+  } else if (persona === 'PUBLISHER') {
     tabs.push('PUBLISHER');
-  }
-  if (role === 'CELEBRITY') {
+  } else if (persona === 'SPONSOR') {
     tabs.push('SPONSOR');
-  }
-  if (role === 'AUDITOR' || role === 'ADMIN') {
+  } else if (persona === 'AUDITOR') {
     tabs.push('AUDITOR');
+  } else if (persona === 'ADMIN') {
+    tabs.push('ADMIN');
   }
-  if (canAccessDevSandbox(role)) {
+
+  if ((persona === 'ADMIN' || persona === 'AUDITOR') && canAccessDevSandbox(role)) {
     tabs.push('DEV');
   }
   return tabs;
 }
 
-export function getDefaultSettingsTab(role: UserRole): SettingsTab {
-  if (role === 'PUBLISHER') return 'PUBLISHER';
-  if (role === 'CELEBRITY') return 'SPONSOR';
-  if (role === 'AUDITOR') return 'AUDITOR';
+export function getDefaultSettingsTab(
+  role: UserRole,
+  flags: Partial<SettingsSessionFlags> = {}
+): SettingsTab {
+  const persona = resolveSettingsPersona(role, flags);
+  if (persona === 'PUBLISHER') return 'PUBLISHER';
+  if (persona === 'SPONSOR') return 'SPONSOR';
+  if (persona === 'CONTENT_SUPPORTER') return 'CONTENT_SUPPORTER';
+  if (persona === 'AUDITOR') return 'AUDITOR';
+  if (persona === 'ADMIN') return 'ADMIN';
   return 'GENERAL';
 }
 
@@ -136,8 +264,7 @@ export function resolveLivePublisherSummary(
     if (!isLoggedIn) {
       return { hasSession: false };
     }
-    const rawChannelId = window.sessionStorage?.getItem(PUB_ACTIVE_CHANNEL_KEY);
-    const activeId = rawChannelId ? (JSON.parse(rawChannelId) as string) : undefined;
+    const activeId = readActivePublisherChannelId();
     let pool = Array.isArray(publishers) ? publishers : [];
     if (pool.length === 0 && window.localStorage) {
       const saved = window.localStorage.getItem('noor_publishers');
@@ -171,10 +298,16 @@ export interface ProfileEditTarget {
   navigationContext?: Record<string, unknown>;
 }
 
-export function getProfileEditTargetForRole(role: UserRole): ProfileEditTarget {
-  switch (role) {
-    case 'SUPPORTER':
-    case 'CELEBRITY':
+export function getProfileEditTargetForRole(
+  role: UserRole,
+  flags: Partial<SettingsSessionFlags> = {}
+): ProfileEditTarget {
+  const persona = resolveSettingsPersona(role, flags);
+  switch (persona) {
+    case 'SPONSOR':
+      if (!flags.hasSponsorSession) {
+        return { supported: false, targetTab: 'celebrityCovenant' };
+      }
       return {
         supported: true,
         targetTab: 'supporter',
@@ -184,6 +317,9 @@ export function getProfileEditTargetForRole(role: UserRole): ProfileEditTarget {
         },
       };
     case 'CONTENT_SUPPORTER':
+      if (!flags.hasContentSupporterAccount) {
+        return { supported: false, targetTab: 'contentSupporterRegister' };
+      }
       return {
         supported: true,
         targetTab: 'contentSupporter',
@@ -193,6 +329,9 @@ export function getProfileEditTargetForRole(role: UserRole): ProfileEditTarget {
         },
       };
     case 'PUBLISHER':
+      if (!flags.hasPublisherSession || flags.hasPublisherChannel === false) {
+        return { supported: false, targetTab: 'publisher' };
+      }
       return {
         supported: true,
         targetTab: 'publisher',
@@ -200,30 +339,29 @@ export function getProfileEditTargetForRole(role: UserRole): ProfileEditTarget {
           source: 'settings_edit_profile',
         },
       };
+    case 'VISITOR':
     case 'ADMIN':
-      return {
-        supported: false,
-        targetTab: 'admin',
-      };
     case 'AUDITOR':
     default:
       return {
         supported: false,
-        targetTab: 'errors',
+        targetTab: persona === 'ADMIN' ? 'admin' : persona === 'AUDITOR' ? 'errors' : 'home',
       };
   }
 }
 
-export function clearLegacyGoogTransCookie(): void {
-  if (typeof document === 'undefined' || !document.cookie.includes('googtrans=')) return;
-  const host = typeof window !== 'undefined' ? window.location.hostname : '';
-  document.cookie = 'googtrans=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/;';
-  if (host) {
-    document.cookie = `googtrans=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/; domain=${host};`;
-    const dotHost = host.startsWith('.') ? host : `.${host}`;
-    document.cookie = `googtrans=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/; domain=${dotHost};`;
-  }
+export function resolveSettingsProfileTarget(
+  role: UserRole,
+  hasSupporterAccount: boolean,
+  flags: Partial<SettingsSessionFlags> = {}
+): ProfileEditTarget {
+  return getProfileEditTargetForRole(role, {
+    ...flags,
+    hasContentSupporterAccount: hasSupporterAccount,
+  });
 }
+
+
 
 export async function executeAuditorMfaStep(params: {
   step: 'PIN' | 'MFA';
@@ -256,18 +394,3 @@ export async function executeAuditorMfaStep(params: {
   }
   return { outcome: 'ERROR', error: verified.error || 'فشل التحقق الثنائي.' };
 }
-
-export function resolveSettingsProfileTarget(
-  role: UserRole,
-  hasSupporterAccount: boolean
-): ProfileEditTarget {
-  if (role === 'CONTENT_SUPPORTER' && !hasSupporterAccount) {
-    return {
-      supported: true,
-      targetTab: 'contentSupporterRegister',
-      navigationContext: { source: 'settings_edit_profile' },
-    };
-  }
-  return getProfileEditTargetForRole(role);
-}
-

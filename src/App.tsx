@@ -1,41 +1,79 @@
 import React from 'react';
-import { Publisher, Language } from './types';
+import { Publisher } from './types';
 import { useAppState } from './hooks/useAppState';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
 import { HomeScreenView } from './components/HomeScreenView';
-import { CorePlatformView } from './components/CorePlatformView';
-import { JasmineSectorView } from './components/JasmineSectorView';
-import { DalalSectorView } from './components/DalalSectorView';
-import { RaedaSectorView } from './components/RaedaSectorView';
-import { PublisherPortalView } from './components/PublisherPortalView';
-import { SupporterPortalView } from './components/SupporterPortalView';
-import { SovereignCelebrityCovenant } from './components/SovereignCelebrityCovenant';
-import { AdminPortalView } from './components/AdminPortalView';
-import { ContentSupporterRegistrationView } from './components/ContentSupporterRegistrationView';
-import { ContentSupporterPortalView } from './components/ContentSupporterPortalView';
-import { AnalyticsView } from './components/AnalyticsView';
-import { HybridImpactView } from './components/HybridImpactView';
-import { ErrorDictionaryExplorer } from './components/ErrorDictionaryExplorer';
-import { AIAssistantDrawer } from './components/AIAssistantDrawer';
-import { PwaInstallBanner } from './components/PwaInstallBanner';
-import { FairEngineConfigModal } from './components/FairEngineConfigModal';
-import { FocusedModeView } from './components/FocusedModeView';
-import { BlogArticleModal } from './components/BlogArticleModal';
 import { SectorErrorBoundary } from './components/common/SectorErrorBoundary';
-import { AppSettingsModal } from './components/AppSettingsModal';
 import { ContextualMobileNav } from './components/layout/ContextualMobileNav';
 import { usePwaInstall } from './hooks/usePwaInstall';
 import { sanitizeAndVerifyOutboundUrl } from './lib/outboundSecurity';
 import { sanitizeBlogSection } from './lib/blogAddressUtils';
 import { canAccessTab } from './lib/roleGuard';
-import { dispatchFooterTabNavigation } from './lib/headerNavigationUtils';
 import { mergeSupporterProfileOnDisk } from './lib/supporterStorageSync';
-import { type CelebrityCovenantData } from './hooks/useCelebrityCovenant';
+import type { CelebrityCovenantData } from './hooks/useCelebrityCovenant';
 import { apiAdapter } from './services/apiAdapter';
 import { sectorInterconnector } from './services/sectorInterconnector';
 import { initialRescuedStories } from './data/initialData';
 import { LanguageProvider } from './lib/i18n';
+
+const CorePlatformView = React.lazy(() =>
+  import('./components/CorePlatformView').then((m) => ({ default: m.CorePlatformView }))
+);
+const JasmineSectorView = React.lazy(() =>
+  import('./components/JasmineSectorView').then((m) => ({ default: m.JasmineSectorView }))
+);
+const DalalSectorView = React.lazy(() =>
+  import('./components/DalalSectorView').then((m) => ({ default: m.DalalSectorView }))
+);
+const RaedaSectorView = React.lazy(() =>
+  import('./components/RaedaSectorView').then((m) => ({ default: m.RaedaSectorView }))
+);
+const PublisherPortalView = React.lazy(() =>
+  import('./components/PublisherPortalView').then((m) => ({ default: m.PublisherPortalView }))
+);
+const SupporterPortalView = React.lazy(() =>
+  import('./components/SupporterPortalView').then((m) => ({ default: m.SupporterPortalView }))
+);
+const SovereignCelebrityCovenant = React.lazy(() =>
+  import('./components/SovereignCelebrityCovenant').then((m) => ({ default: m.SovereignCelebrityCovenant }))
+);
+const AdminPortalView = React.lazy(() =>
+  import('./components/AdminPortalView').then((m) => ({ default: m.AdminPortalView }))
+);
+const ContentSupporterRegistrationView = React.lazy(() =>
+  import('./components/ContentSupporterRegistrationView').then((m) => ({ default: m.ContentSupporterRegistrationView }))
+);
+const ContentSupporterPortalView = React.lazy(() =>
+  import('./components/ContentSupporterPortalView').then((m) => ({ default: m.ContentSupporterPortalView }))
+);
+const AnalyticsView = React.lazy(() =>
+  import('./components/AnalyticsView').then((m) => ({ default: m.AnalyticsView }))
+);
+const HybridImpactView = React.lazy(() =>
+  import('./components/HybridImpactView').then((m) => ({ default: m.HybridImpactView }))
+);
+const ErrorDictionaryExplorer = React.lazy(() =>
+  import('./components/ErrorDictionaryExplorer').then((m) => ({ default: m.ErrorDictionaryExplorer }))
+);
+const AIAssistantDrawer = React.lazy(() =>
+  import('./components/AIAssistantDrawer').then((m) => ({ default: m.AIAssistantDrawer }))
+);
+const PwaInstallBanner = React.lazy(() =>
+  import('./components/PwaInstallBanner').then((m) => ({ default: m.PwaInstallBanner }))
+);
+const FairEngineConfigModal = React.lazy(() =>
+  import('./components/FairEngineConfigModal').then((m) => ({ default: m.FairEngineConfigModal }))
+);
+const FocusedModeView = React.lazy(() =>
+  import('./components/FocusedModeView').then((m) => ({ default: m.FocusedModeView }))
+);
+const BlogArticleModal = React.lazy(() =>
+  import('./components/BlogArticleModal').then((m) => ({ default: m.BlogArticleModal }))
+);
+const AppSettingsModal = React.lazy(() =>
+  import('./components/AppSettingsModal').then((m) => ({ default: m.AppSettingsModal }))
+);
 
 /**
  * Noor Al-Amani Platform - Main Application Component
@@ -75,6 +113,7 @@ export default function App() {
     fairEngineWeights,
     setFairEngineWeights,
     isContentSupporterOpened,
+    canUnlockPwa,
     supportedChannelIds,
     addSupportedChannel,
     handleToggleSupport,
@@ -107,17 +146,16 @@ export default function App() {
     isStandalone: isAppStandalone,
     isConfirmedInstalled,
     triggerNativeInstall,
-    confirmInstalledLocally,
   } = usePwaInstall();
 
   React.useEffect(() => {
-    if (isAppStandalone || isConfirmedInstalled) {
+    if (isAppStandalone || isConfirmedInstalled || !canUnlockPwa) {
       setIsPwaPromptOpen(false);
     }
-  }, [isAppStandalone, isConfirmedInstalled, setIsPwaPromptOpen]);
+  }, [isAppStandalone, isConfirmedInstalled, canUnlockPwa, setIsPwaPromptOpen]);
 
   React.useEffect(() => {
-    if (!canNativeInstall || currentTab !== 'home' || isAppStandalone || isConfirmedInstalled) {
+    if (!canUnlockPwa || !canNativeInstall || currentTab !== 'home' || isAppStandalone || isConfirmedInstalled) {
       return;
     }
     try {
@@ -127,7 +165,7 @@ export default function App() {
     } catch {
       setIsPwaPromptOpen(true);
     }
-  }, [canNativeInstall, currentTab, isAppStandalone, isConfirmedInstalled, setIsPwaPromptOpen]);
+  }, [canUnlockPwa, canNativeInstall, currentTab, isAppStandalone, isConfirmedInstalled, setIsPwaPromptOpen]);
 
   // Local click cooldown memory (Map<publisherId, lastClickTimestamp>) to shield against click spamming (Protocol 88)
   const lastClickMapRef = React.useRef<Map<string, number>>(new Map());
@@ -257,8 +295,9 @@ export default function App() {
   }, [setBlogInitialSection, setIsBlogModalOpen]);
 
   const handleOpenPwaModal = React.useCallback(() => {
+    if (!canUnlockPwa) return;
     setIsPwaPromptOpen(true);
-  }, [setIsPwaPromptOpen]);
+  }, [canUnlockPwa, setIsPwaPromptOpen]);
 
   const handleClosePwaModal = React.useCallback(() => {
     setIsPwaPromptOpen(false);
@@ -268,11 +307,6 @@ export default function App() {
       // Ignore storage error
     }
   }, [setIsPwaPromptOpen]);
-
-  const handleInstallPwa = React.useCallback(() => {
-    confirmInstalledLocally();
-    setIsPwaPromptOpen(false);
-  }, [confirmInstalledLocally, setIsPwaPromptOpen]);
 
   const handleNativeInstallPwa = React.useCallback(async () => {
     const success = await triggerNativeInstall();
@@ -366,13 +400,6 @@ export default function App() {
     handleTabChange('home');
   }, [handleTabChange]);
 
-  const handleFooterNavigate = React.useCallback(
-    (tab: string) => {
-      dispatchFooterTabNavigation(tab, role, handleTabChange);
-    },
-    [role, handleTabChange]
-  );
-
   const handleNavigateToCore = React.useCallback(() => {
     handleTabChange('core');
   }, [handleTabChange]);
@@ -434,7 +461,7 @@ export default function App() {
       />
 
       {/* Main App Content Viewport (Zero-Wasted-Pixel Edge-to-Edge) */}
-      <main className="relative z-10 flex-1 w-full max-w-[1680px] mx-auto px-1.5 sm:px-3 lg:px-4 px-safe-edge py-1.5 sm:py-2.5 lg:py-3 pb-20 md:pb-4">
+      <main className="relative z-10 flex-1 w-full max-w-[1920px] mx-auto px-1.5 sm:px-2.5 md:px-3 lg:px-4 px-safe-edge py-1.5 sm:py-2 lg:py-2.5 pb-2 md:pb-3 min-w-0">
         {currentTab === 'home' && (
           <SectorErrorBoundary moduleName="HomeScreenView" fallbackTitleAr="تعثر مؤقت في عرض الشاشة الرئيسية">
             <React.Suspense fallback={<div className="flex h-[40vh] items-center justify-center text-slate-600 dark:text-slate-400 font-medium animate-pulse border border-stone-200 dark:border-slate-800/50 rounded-2xl bg-white/80 dark:bg-slate-900/20 mt-4">جاري تحميل مكونات القطاع السيادي...</div>}>
@@ -478,7 +505,6 @@ export default function App() {
                 celebrities={celebrities}
                 lang={lang}
                 isGhostMode={isGhostMode}
-                onNavigateToSupporterPortal={handleNavigateToSupporter}
               />
             </React.Suspense>
           </SectorErrorBoundary>
@@ -661,81 +687,115 @@ export default function App() {
       </main>
 
       {/* Platform Footer */}
-      <Footer currentTab={currentTab} lang={lang} role={role} onNavigate={handleFooterNavigate} />
+      <Footer currentTab={currentTab} lang={lang} onOpenBlogModal={handleOpenBlogModal} />
 
-      {/* Drawers & Modals */}
-      <AIAssistantDrawer
-        isOpen={isAiDrawerOpen}
-        onClose={handleCloseAiAssistant}
-        lang={lang}
-        initialPrompt={aiDrawerInitialPrompt}
-      />
-
-      <PwaInstallBanner
-        isOpen={isPwaPromptOpen}
-        onClose={handleClosePwaModal}
-        onInstall={handleInstallPwa}
-        canNativeInstall={canNativeInstall}
-        onNativeInstall={handleNativeInstallPwa}
-        isStandalone={isAppStandalone}
-        lang={lang}
-      />
-
-      <FairEngineConfigModal
-        isOpen={isFairEngineModalOpen}
-        onClose={handleCloseFairEngineModal}
-        weights={fairEngineWeights}
-        setWeights={setFairEngineWeights}
-        lang={lang}
-      />
-
-      {isFocusModeOpen && (
-        <FocusedModeView
-          publishers={Array.isArray(focusModePublishers) && focusModePublishers.length > 0 ? focusModePublishers : (Array.isArray(publishers) ? publishers : [])}
-          weights={fairEngineWeights}
-          lang={lang}
-          onRecordAction={handleRecordAction}
-          isFilteredSubset={Boolean(focusModePublishers)}
-          onResetToAll={handleResetFocusMode}
-          supportedChannelIds={isContentSupporterOpened ? supportedChannelIds : []}
-          onToggleSupport={handleToggleSupport}
-          isContentSupporterOpened={isContentSupporterOpened}
-          onClose={handleCloseFocusMode}
-        />
+      {/* Drawers & Modals (Lazy-mounted only when opened to minimize initial HTTP module requests) */}
+      {isAiDrawerOpen && (
+        <SectorErrorBoundary moduleName="AIAssistantDrawer" fallbackTitleAr="تعثر مؤقت في المساعد التوجيهي">
+          <React.Suspense fallback={null}>
+            <AIAssistantDrawer
+              isOpen={isAiDrawerOpen}
+              onClose={handleCloseAiAssistant}
+              lang={lang}
+              initialPrompt={aiDrawerInitialPrompt}
+            />
+          </React.Suspense>
+        </SectorErrorBoundary>
       )}
 
-      <BlogArticleModal
-        isOpen={isBlogModalOpen}
-        onClose={handleCloseBlogModal}
-        lang={lang}
-        isReadingMode={isReadingMode}
-        onToggleReadingMode={setIsReadingMode}
-        initialSection={blogInitialSection}
-      />
+      {isPwaPromptOpen && canUnlockPwa && (
+        <SectorErrorBoundary moduleName="PwaInstallBanner" fallbackTitleAr="تعثر مؤقت في نافذة التثبيت">
+          <React.Suspense fallback={null}>
+            <PwaInstallBanner
+              isOpen={isPwaPromptOpen}
+              onClose={handleClosePwaModal}
+              canNativeInstall={canNativeInstall}
+              onNativeInstall={handleNativeInstallPwa}
+              isStandalone={isAppStandalone}
+              lang={lang}
+            />
+          </React.Suspense>
+        </SectorErrorBoundary>
+      )}
 
-      <AppSettingsModal
-        isOpen={isSettingsOpen}
-        onClose={handleCloseSettings}
-        isReadingMode={isReadingMode}
-        onToggleReadingMode={setIsReadingMode}
-        isDarkMode={isDarkMode}
-        onToggleDarkMode={handleToggleDarkMode}
-        lang={lang}
-        setLang={setLang}
-        role={role}
-        setRole={setRole}
-        currentTab={currentTab}
-        onNavigateTab={handleTabChange}
-        onOpenPwaModal={handleOpenPwaModal}
-        isPwaInstalled={isAppStandalone}
-        publishers={publishers}
-        fairEngineWeights={fairEngineWeights}
-      />
+      {isFairEngineModalOpen && (
+        <SectorErrorBoundary moduleName="FairEngineConfigModal" fallbackTitleAr="تعثر مؤقت في إعدادات العدالة">
+          <React.Suspense fallback={null}>
+            <FairEngineConfigModal
+              isOpen={isFairEngineModalOpen}
+              onClose={handleCloseFairEngineModal}
+              weights={fairEngineWeights}
+              setWeights={setFairEngineWeights}
+              lang={lang}
+            />
+          </React.Suspense>
+        </SectorErrorBoundary>
+      )}
+
+      {isFocusModeOpen && (
+        <SectorErrorBoundary moduleName="FocusedModeView" fallbackTitleAr="تعثر مؤقت في وضع التركيز">
+          <React.Suspense fallback={null}>
+            <FocusedModeView
+              publishers={Array.isArray(focusModePublishers) && focusModePublishers.length > 0 ? focusModePublishers : (Array.isArray(publishers) ? publishers : [])}
+              weights={fairEngineWeights}
+              lang={lang}
+              onRecordAction={handleRecordAction}
+              isFilteredSubset={Boolean(focusModePublishers)}
+              onResetToAll={handleResetFocusMode}
+              supportedChannelIds={isContentSupporterOpened ? supportedChannelIds : []}
+              onToggleSupport={handleToggleSupport}
+              isContentSupporterOpened={isContentSupporterOpened}
+              onClose={handleCloseFocusMode}
+            />
+          </React.Suspense>
+        </SectorErrorBoundary>
+      )}
+
+      {isBlogModalOpen && (
+        <SectorErrorBoundary moduleName="BlogArticleModal" fallbackTitleAr="تعثر مؤقت في عرض المدونة">
+          <React.Suspense fallback={null}>
+            <BlogArticleModal
+              isOpen={isBlogModalOpen}
+              onClose={handleCloseBlogModal}
+              lang={lang}
+              isReadingMode={isReadingMode}
+              onToggleReadingMode={setIsReadingMode}
+              initialSection={blogInitialSection}
+            />
+          </React.Suspense>
+        </SectorErrorBoundary>
+      )}
+
+      {isSettingsOpen && (
+        <SectorErrorBoundary moduleName="AppSettingsModal" fallbackTitleAr="تعثر مؤقت في الإعدادات">
+          <React.Suspense fallback={null}>
+            <AppSettingsModal
+              isOpen={isSettingsOpen}
+              onClose={handleCloseSettings}
+              isReadingMode={isReadingMode}
+              onToggleReadingMode={setIsReadingMode}
+              isDarkMode={isDarkMode}
+              onToggleDarkMode={handleToggleDarkMode}
+              lang={lang}
+              setLang={setLang}
+              role={role}
+              setRole={setRole}
+              currentTab={currentTab}
+              onNavigateTab={handleTabChange}
+              onOpenPwaModal={handleOpenPwaModal}
+              isPwaInstalled={isAppStandalone}
+              publishers={publishers}
+              fairEngineWeights={fairEngineWeights}
+            />
+          </React.Suspense>
+        </SectorErrorBoundary>
+      )}
 
       {/* Contextual Mobile Bottom Navigation Bar [NA-SOVEREIGN-ORDER-057] */}
       <ContextualMobileNav
         currentTab={currentTab}
         setCurrentTab={handleTabChange}
+        onOpenAiAssistant={handleOpenAiAssistant}
         lang={lang}
         role={role}
       />

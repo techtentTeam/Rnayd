@@ -16,16 +16,29 @@ import {
   notificationMatchesRole,
   notificationOwnedByRole,
   readBrowserSessionSnapshot,
+  resolveEffectiveNotificationPersona,
   resolveNotificationSessionContext,
   sanitizeNotificationsList,
   ScopedNotification,
   sortAndFilterNotifications,
 } from '../lib/notificationRoleUtils';
-import { CONTENT_SUPPORTER_PROFILE_KEY } from '../lib/supporterStorageSync';
+import {
+  applyVisitorReadState,
+  dispatchBrowserPushAlert,
+  markVisitorReadIds,
+  mergeIncomingServerNotifications,
+  upsertScopedNotification,
+} from '../lib/visitorNotificationReadStore';
+import { CONTENT_SUPPORTER_PROFILE_KEY, SUPPORTER_PROFILE_KEY } from '../lib/supporterStorageSync';
+import {
+  readNotificationSoundStorage,
+  resolveActiveSettingsScope,
+  SETTINGS_SCOPED_PREFIX,
+  writeNotificationSoundStorage,
+} from '../lib/appSettingsConfig';
 import { getNotificationEventLocale } from '../lib/i18n/bundles/bundle3a/notifEventsResolver';
 
 const STORAGE_KEY = 'noor_amani_sovereign_notifications_v1';
-const SOUND_PREF_KEY = 'noor_amani_notification_sound_enabled';
 
 export function useNotifications(
   activeRole: UserRole = 'SUPPORTER',
@@ -46,15 +59,16 @@ export function useNotifications(
   });
 
   const [notificationError, setNotificationError] = useState<string | null>(null);
+  const [profileRevision, setProfileRevision] = useState<number>(0);
 
-  const [isSoundEnabled, setIsSoundEnabled] = useState<boolean>(() => {
-    try {
-      const pref = localStorage.getItem(SOUND_PREF_KEY);
-      return pref !== null ? JSON.parse(pref) : true;
-    } catch {
-      return true;
-    }
-  });
+  const activeSettingsScope = useMemo(() => {
+    void profileRevision;
+    return resolveActiveSettingsScope(activeRole).scope;
+  }, [activeRole, profileRevision]);
+
+  const [isSoundEnabled, setIsSoundEnabled] = useState<boolean>(() =>
+    readNotificationSoundStorage(resolveActiveSettingsScope(activeRole).scope)
+  );
 
   const [permission, setPermission] = useState<NotificationPermission>(() => {
     if (typeof window !== 'undefined' && 'Notification' in window) {
@@ -63,11 +77,12 @@ export function useNotifications(
     return 'default';
   });
 
-  const [hasSessionActivity, setHasSessionActivity] = useState<boolean>(false);
   const [filterMode, setFilterMode] = useState<NotificationFilterMode>('ALL');
-  const [profileRevision, setProfileRevision] = useState<number>(0);
 
-  // Sync ephemeral notification ledger to sessionStorage (prevents cross-session role leakage on shared devices)
+  useEffect(() => {
+    setIsSoundEnabled(readNotificationSoundStorage(activeSettingsScope));
+  }, [activeSettingsScope]);
+
   useEffect(() => {
     try {
       if (typeof window !== 'undefined' && window.sessionStorage) {
@@ -79,68 +94,63 @@ export function useNotifications(
   }, [notifications]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(SOUND_PREF_KEY, JSON.stringify(isSoundEnabled));
-    } catch (e) {
-      console.warn('Failed to save sound pref:', e);
-    }
-  }, [isSoundEnabled]);
-
-  // Sync live supporter profile & sound settings updates within the active tab or cross-tab storage
-  useEffect(() => {
     const bumpRevision = () => setProfileRevision((rev) => rev + 1);
     const handleStorage = (e: StorageEvent) => {
-      if (!e.key || e.key === 'noor_supporter_profile' || e.key === CONTENT_SUPPORTER_PROFILE_KEY) {
+      if (!e.key || e.key === SUPPORTER_PROFILE_KEY || e.key === CONTENT_SUPPORTER_PROFILE_KEY) {
         bumpRevision();
       }
-      if (!e.key || e.key === SOUND_PREF_KEY) {
-        try {
-          const pref = localStorage.getItem(SOUND_PREF_KEY);
-          setIsSoundEnabled(pref !== null ? JSON.parse(pref) !== false : true);
-        } catch {
-          setIsSoundEnabled(true);
-        }
+      if (!e.key || e.key.startsWith(SETTINGS_SCOPED_PREFIX)) {
+        setIsSoundEnabled(readNotificationSoundStorage(activeSettingsScope));
+        bumpRevision();
       }
     };
     window.addEventListener('storage', handleStorage);
+    window.addEventListener('focus', bumpRevision);
     const unsubSupported = eventBus.subscribe('SUPPORTED_CHANNELS_UPDATED', bumpRevision);
     const unsubProfile = eventBus.subscribe('SUPPORTER_PROFILE_UPDATED', bumpRevision);
-    const unsubSettings = eventBus.subscribe<{ key?: string; value?: boolean }>(
+    const unsubTab = eventBus.subscribe('SECTOR_TAB_CHANGED', bumpRevision);
+    const unsubSettings = eventBus.subscribe<{ key?: string; value?: boolean; scope?: string }>(
       'SETTINGS_PREF_UPDATED',
       (evt) => {
+        if (evt.payload?.scope && evt.payload.scope !== activeSettingsScope) return;
         if (evt.payload?.key === 'sound' && typeof evt.payload.value === 'boolean') {
           setIsSoundEnabled(evt.payload.value);
+        } else if (evt.payload?.key === 'supporterNotifyMin') {
+          bumpRevision();
         }
       }
     );
     return () => {
       window.removeEventListener('storage', handleStorage);
+      window.removeEventListener('focus', bumpRevision);
       unsubSupported();
       unsubProfile();
+      unsubTab();
       unsubSettings();
     };
-  }, []);
+  }, [activeSettingsScope]);
 
   const sessionContext = useMemo(() => {
     void profileRevision;
     const profileSnapshot = readBrowserSessionSnapshot(activeRole);
     return resolveNotificationSessionContext(activeRole, {
       ...profileSnapshot,
-      hasSessionActivity,
+      hasSessionActivity: false,
       currentTab,
     });
-  }, [activeRole, currentTab, hasSessionActivity, profileRevision]);
+  }, [activeRole, currentTab, profileRevision]);
+
+  const effectivePersona = useMemo(
+    () => resolveEffectiveNotificationPersona(activeRole, sessionContext),
+    [activeRole, sessionContext]
+  );
 
   const unreadCount = notifications.filter((n) => !n.isRead).length;
 
-  const roleNotifications = useMemo(
-    () =>
-      sortAndFilterNotifications(
-        notifications.filter((n) => notificationMatchesRole(n, activeRole, sessionContext)),
-        'ALL'
-      ),
-    [notifications, activeRole, sessionContext]
-  );
+  const roleNotifications = useMemo(() => {
+    const matched = notifications.filter((n) => notificationMatchesRole(n, activeRole, sessionContext));
+    return sortAndFilterNotifications(applyVisitorReadState(matched, sessionContext.isGuestMode), 'ALL');
+  }, [notifications, activeRole, sessionContext]);
 
   const filteredRoleNotifications = useMemo(
     () => sortAndFilterNotifications(roleNotifications, filterMode),
@@ -157,7 +167,6 @@ export function useNotifications(
     [roleNotifications, activeRole, sessionContext]
   );
 
-  // Sync OS Launcher App Badge API strictly with active role/session unread count
   useEffect(() => {
     if (typeof window === 'undefined' || !('navigator' in window)) return;
     const nav = navigator as Navigator & {
@@ -171,36 +180,63 @@ export function useNotifications(
     }
   }, [roleUnreadCount]);
 
-  // Fetch server notification ledger gracefully and merge without losing local items
   useEffect(() => {
     let active = true;
-    apiAdapter.fetchNotifications(activeRole, sessionContext.activeAccountId).then((res) => {
-      if (!active || !res.success || res.notifications.length === 0) return;
-      setNotifications((prev) => {
-        const byId = new Set(prev.map((n) => n.id));
-        const incoming = (res.notifications as ScopedNotification[]).filter((n) => n && n.id && !byId.has(n.id));
-        return incoming.length > 0 ? sanitizeNotificationsList([...incoming, ...prev]) : prev;
+    const fetchRole = sessionContext.isGuestMode ? 'VISITOR' : activeRole;
+    apiAdapter
+      .fetchNotifications(fetchRole, sessionContext.activeAccountId, {
+        isGuestMode: sessionContext.isGuestMode,
+      })
+      .then((res) => {
+        if (!active || !res.success || res.notifications.length === 0) return;
+        setNotifications((prev) =>
+          sanitizeNotificationsList(
+            mergeIncomingServerNotifications(
+              prev,
+              res.notifications as ScopedNotification[],
+              sessionContext.isGuestMode
+            )
+          )
+        );
       });
-    });
     return () => {
       active = false;
     };
-  }, [activeRole, sessionContext.activeAccountId]);
+  }, [activeRole, sessionContext.activeAccountId, sessionContext.isGuestMode]);
 
-  const markAsRead = useCallback((id: string) => {
-    setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, isRead: true } : n)));
-    void apiAdapter.markNotificationsRead({ id });
-  }, []);
+  const markAsRead = useCallback(
+    (id: string) => {
+      if (sessionContext.isGuestMode) {
+        markVisitorReadIds([id]);
+      } else {
+        void apiAdapter.markNotificationsRead({
+          id,
+          role: activeRole,
+          recipientId: sessionContext.activeAccountId,
+        });
+      }
+      setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, isRead: true } : n)));
+    },
+    [activeRole, sessionContext.activeAccountId, sessionContext.isGuestMode]
+  );
 
   const markAllAsRead = useCallback(
     (targetRole?: UserRole) => {
       const scopedRole = targetRole || activeRole;
+      if (sessionContext.isGuestMode) {
+        const guestIds = roleNotifications.filter((n) => !n.isRead).map((n) => n.id);
+        markVisitorReadIds(guestIds);
+      } else {
+        void apiAdapter.markNotificationsRead({
+          role: scopedRole,
+          recipientId: sessionContext.activeAccountId,
+        });
+      }
       setNotifications((prev) =>
         prev.map((n) => (notificationMatchesRole(n, scopedRole, sessionContext) ? { ...n, isRead: true } : n))
       );
-      void apiAdapter.markNotificationsRead({ role: scopedRole, recipientId: sessionContext.activeAccountId });
     },
-    [activeRole, sessionContext]
+    [activeRole, roleNotifications, sessionContext]
   );
 
   const clearAll = useCallback(() => setNotifications([]), []);
@@ -210,7 +246,9 @@ export function useNotifications(
       setNotifications((prev) =>
         scopedRole === 'ALL' ? [] : prev.filter((n) => !notificationOwnedByRole(n, scopedRole, sessionContext))
       );
-      void apiAdapter.clearServerNotifications(scopedRole, sessionContext.activeAccountId);
+      if (!sessionContext.isGuestMode) {
+        void apiAdapter.clearServerNotifications(scopedRole, sessionContext.activeAccountId);
+      }
     },
     [activeRole, sessionContext]
   );
@@ -218,62 +256,55 @@ export function useNotifications(
   const toggleSound = useCallback(() => {
     const next = !isSoundEnabled;
     setIsSoundEnabled(next);
-    eventBus.publish('SETTINGS_PREF_UPDATED', { key: 'sound', value: next });
-  }, [isSoundEnabled]);
+    writeNotificationSoundStorage(next, activeSettingsScope);
+    eventBus.publish('SETTINGS_PREF_UPDATED', {
+      key: 'sound',
+      value: next,
+      scope: activeSettingsScope,
+    });
+  }, [isSoundEnabled, activeSettingsScope]);
 
   const addNotification = useCallback(
     (notif: Omit<ScopedNotification, 'id' | 'timestamp' | 'isRead'>) => {
       const nowMs = Date.now();
-      const nowIso = new Date(nowMs).toISOString();
-
       setNotifications((prev) => {
-        const dupIdx = prev.findIndex(
-          (n) =>
-            !n.isRead &&
-            (notif.templateKey ? n.templateKey === notif.templateKey : n.title === notif.title) &&
-            n.targetRole === notif.targetRole &&
-            n.actionTab === notif.actionTab &&
-            Math.abs(nowMs - (Date.parse(n.timestamp) || 0)) < 5000
-        );
-        if (dupIdx !== -1) {
-          const merged = prev.map((item, idx) =>
-            idx === dupIdx
-              ? {
-                  ...item,
-                  title: notif.title,
-                  body: notif.body,
-                  templateParams: notif.templateParams ?? item.templateParams,
-                  timestamp: nowIso,
-                  actionContext: notif.actionContext ?? item.actionContext,
-                }
-              : item
-          );
-          return sanitizeNotificationsList(merged, nowMs);
+        const { next, created } = upsertScopedNotification(prev, notif, nowMs);
+        if (created) {
+          void apiAdapter.pushNotification(created as unknown as Record<string, unknown>);
         }
-        const newMsg: ScopedNotification = {
-          ...notif,
-          id: `msg-${nowMs}-${Math.random().toString(36).slice(2, 7)}`,
-          timestamp: nowIso,
-          isRead: false,
-        };
-        void apiAdapter.pushNotification(newMsg as unknown as Record<string, unknown>);
-        return sanitizeNotificationsList([newMsg, ...prev], nowMs);
+        return sanitizeNotificationsList(next, nowMs);
       });
-
-      if (isSoundEnabled) {
-        playSovereignChime();
-      }
+      if (isSoundEnabled) playSovereignChime();
     },
     [isSoundEnabled]
   );
 
-  // Sovereign Real Live Event Subscriptions (15-Locale Clean via notificationEventMapper)
   useEffect(() => {
     const unsubPublisher = eventBus.subscribe('PUBLISHER_VISITED', (event: SectorEvent) => {
-      setHasSessionActivity(true);
-      const notice = buildPublisherVisitedNotice(event, lang, activeRole, sessionContext.activeAccountId);
+      const notice = buildPublisherVisitedNotice(
+        event,
+        lang,
+        activeRole,
+        sessionContext.activeAccountId,
+        sessionContext.isGuestMode,
+        activeSettingsScope
+      );
       if (notice) addNotification(notice);
     });
+    const unsubAdminDispatch = eventBus.subscribe<ScopedNotification>(
+      'ADMIN_NOTIFICATION_DISPATCHED',
+      (event) => {
+        const dispatched = event.payload;
+        if (!dispatched || typeof dispatched.id !== 'string') return;
+        setNotifications((prev) => {
+          const withoutDup = prev.filter((item) => item.id !== dispatched.id);
+          return sanitizeNotificationsList([dispatched, ...withoutDup]);
+        });
+        if (isSoundEnabled && notificationMatchesRole(dispatched, activeRole, sessionContext)) {
+          playSovereignChime();
+        }
+      }
+    );
     const unsubWeights = eventBus.subscribe('FAIR_WEIGHTS_UPDATED', () => {
       addNotification(buildFairWeightsUpdatedNotice(lang));
     });
@@ -283,32 +314,7 @@ export function useNotifications(
     const unsubVerification = eventBus.subscribe('VERIFICATION_REQUEST_ADDED', (event: SectorEvent) => {
       const mapped = buildVerificationAddedNotice(event, lang);
       addNotification(mapped.notification);
-      if (mapped.pushAlert && typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
-        const pushAlert = mapped.pushAlert;
-        try {
-          if ('serviceWorker' in navigator && navigator.serviceWorker?.ready) {
-            void navigator.serviceWorker.ready
-              .then((reg) =>
-                reg.showNotification(pushAlert.title, {
-                  body: pushAlert.body,
-                  icon: '/pwa-icon-192.png',
-                  tag: pushAlert.tag,
-                })
-              )
-              .catch((err) => {
-                console.debug('[Noor Al-Amani] SW showNotification fallback omitted:', err);
-              });
-          } else {
-            new Notification(pushAlert.title, {
-              body: pushAlert.body,
-              icon: '/pwa-icon-192.png',
-              tag: pushAlert.tag,
-            });
-          }
-        } catch (e) {
-          console.warn('[Noor Al-Amani] Notification trigger note:', e);
-        }
-      }
+      dispatchBrowserPushAlert(mapped.pushAlert);
     });
     const unsubDecision = eventBus.subscribe('VERIFICATION_DECISION_MADE', (event: SectorEvent) => {
       addNotification(buildVerificationDecisionNotice(event, lang));
@@ -319,15 +325,15 @@ export function useNotifications(
 
     return () => {
       unsubPublisher();
+      unsubAdminDispatch();
       unsubWeights();
       unsubReport();
       unsubVerification();
       unsubDecision();
       unsubResolved();
     };
-  }, [addNotification, activeRole, sessionContext.activeAccountId, lang]);
+  }, [addNotification, activeRole, sessionContext, lang, isSoundEnabled, activeSettingsScope]);
 
-  // Request Notification Permission cleanly using unified Workbox SW (Zero mock tokens, zero window.alert)
   const requestPermission = useCallback(async () => {
     const copy = getNotificationEventLocale(lang);
     if (typeof window === 'undefined' || !('Notification' in window)) {
@@ -364,6 +370,7 @@ export function useNotifications(
     roleUnreadCount,
     hasOwnedRoleNotifications,
     isGuestMode: sessionContext.isGuestMode,
+    effectivePersona,
     permission,
     isSoundEnabled,
     notificationError,

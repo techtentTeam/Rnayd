@@ -5,7 +5,7 @@ import type {
   Publisher,
   SensitiveChannelField,
   UserRole,
-} from '../src/types';
+} from '../shared/types.ts';
 import type { StoredProfileRecord } from './ghostModeRedactor.ts';
 import { atomicWriteJsonSync } from './atomicFileStore.ts';
 import { persistV1SnapshotToCloudSql } from './cloudSqlBridge.ts';
@@ -24,11 +24,11 @@ import {
 import {
   getCanonicalChannelUrl,
   sanitizeAndVerifyOutboundUrl,
-} from '../src/lib/outboundSecurity.ts';
+} from '../shared/outboundSecurity.ts';
 import {
   canonicalizeEmail,
   normalizePhoneDigits,
-} from '../src/lib/identityNormalization.ts';
+} from '../shared/identityNormalization.ts';
 import {
   buildBaselinePublisherRecord,
   createRegisteredPublisherRecord,

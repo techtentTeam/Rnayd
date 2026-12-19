@@ -68,6 +68,10 @@ export default defineConfig(() => {
     ],
     
     build: {
+      modulePreload: {
+        resolveDependencies: (_filename, deps) =>
+          deps.filter((dep) => !dep.includes('i18n-')),
+      },
       rollupOptions: {
         output: {
           manualChunks(id) {

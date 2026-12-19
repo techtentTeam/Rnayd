@@ -1,16 +1,7 @@
 import React, { useMemo } from 'react';
 import {
-  Check,
-  Globe,
-  Heart,
-  Radio,
-  RotateCcw,
-  Settings,
-  Shield,
-  ShieldCheck,
-  UserCog,
-  Wrench,
-  X,
+  Check, Globe, Heart, Radio, RotateCcw,
+  Settings, Shield, ShieldAlert, ShieldCheck, UserCog, Wrench, X,
 } from 'lucide-react';
 import { FairEngineWeights, Language, Publisher, UserRole } from '../types';
 import { SettingsTab } from '../lib/appSettingsConfig';
@@ -38,7 +29,7 @@ interface AppSettingsModalProps {
 }
 
 /**
- * Sovereign Hybrid Settings Hub Shell (Pure Dumb UI <= 140 lines)
+ * Isolated Persona Settings Hub Shell (Pure Dumb UI)
  * [CMD-2026-1121-HEADER-SETTINGS-HYBRID-217]
  */
 export const AppSettingsModal: React.FC<AppSettingsModalProps> = React.memo(({
@@ -78,10 +69,11 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = React.memo(({
     () =>
       [
         { id: 'GENERAL' as SettingsTab, label: labels.tabGeneral, icon: Globe },
-        { id: 'SUPPORTER' as SettingsTab, label: labels.tabSupporter, icon: Heart },
+        { id: 'CONTENT_SUPPORTER' as SettingsTab, label: labels.tabContentSupporter, icon: Heart },
         { id: 'PUBLISHER' as SettingsTab, label: labels.tabPublisher, icon: Radio },
         { id: 'SPONSOR' as SettingsTab, label: labels.tabSponsor, icon: Shield },
         { id: 'AUDITOR' as SettingsTab, label: labels.tabAuditor, icon: ShieldCheck },
+        { id: 'ADMIN' as SettingsTab, label: labels.tabAdmin, icon: ShieldAlert },
         { id: 'DEV' as SettingsTab, label: labels.tabDev, icon: Wrench },
       ].filter((item) => visibleTabs.includes(item.id)),
     [labels, visibleTabs]
@@ -104,8 +96,11 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = React.memo(({
             <div className="min-w-0">
               <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2 flex-wrap">
                 <span>{labels.modalTitle}</span>
-                <span className="text-[10px] px-2 py-0.5 rounded-full font-mono font-bold bg-emerald-50 dark:bg-slate-800 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-slate-700">
-                  {role}
+                <span
+                  data-testid="settings-persona-badge"
+                  className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-emerald-50 dark:bg-slate-800 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-slate-700"
+                >
+                  {settings.personaBadgeLabel}
                 </span>
               </h2>
               <p className="text-[11px] text-slate-600 dark:text-slate-400 font-medium truncate">
@@ -124,38 +119,39 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = React.memo(({
           </button>
         </div>
 
-        {/* Hybrid Core + Isolated Role Wings Tabs */}
-        <div
-          role="tablist"
-          aria-label={labels.modalTitle}
-          className="bg-[#F4EFE6] dark:bg-slate-950/90 border-b border-stone-200 dark:border-slate-800 px-4 py-2 flex items-center gap-1.5 overflow-x-auto custom-scrollbar text-xs"
-        >
-          {tabMeta.map((tab) => {
-            const Icon = tab.icon;
-            const isActive = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                onClick={() => setActiveTab(tab.id)}
-                className={`px-3 py-1.5 min-h-[36px] rounded-xl font-bold transition flex items-center gap-1.5 shrink-0 cursor-pointer ${
-                  isActive
-                    ? 'bg-white dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-500/40 shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-white/60 dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-900'
-                }`}
-              >
-                <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500 dark:text-slate-400'}`} />
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
-        </div>
+        {/* Persona-Specific Tabs (Hidden when Visitor sees only GENERAL) */}
+        {tabMeta.length > 1 && (
+          <div
+            role="tablist"
+            aria-label={labels.modalTitle}
+            className="bg-[#F4EFE6] dark:bg-slate-950/90 border-b border-stone-200 dark:border-slate-800 px-4 py-2 flex items-center gap-1.5 overflow-x-auto custom-scrollbar text-xs"
+          >
+            {tabMeta.map((tab) => {
+              const Icon = tab.icon;
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`px-3 py-1.5 min-h-[36px] rounded-xl font-bold transition flex items-center gap-1.5 shrink-0 cursor-pointer ${
+                    isActive
+                      ? 'bg-white dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-500/40 shadow-sm'
+                      : 'text-slate-600 hover:text-slate-900 hover:bg-white/60 dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-900'
+                  }`}
+                >
+                  <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500 dark:text-slate-400'}`} />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         {/* Modal Body */}
-        <div className="p-5 space-y-4 overflow-y-auto custom-scrollbar flex-1 bg-white dark:bg-slate-900">
-          {/* Sandbox Simulation Restore Banner (prevents operator lockout) */}
+        <div className="p-4 sm:p-5 space-y-4 overflow-y-auto custom-scrollbar flex-1 bg-white dark:bg-slate-900">
           {settings.sandboxOriginRole && settings.sandboxOriginRole !== role && (
             <div className="p-3 rounded-xl bg-purple-50 dark:bg-purple-950/35 border border-purple-200 dark:border-purple-500/40 flex items-center justify-between gap-2">
               <span className="text-xs font-bold text-purple-900 dark:text-purple-200">
@@ -172,7 +168,6 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = React.memo(({
             </div>
           )}
 
-          {/* Single Unified Account Profile Edit Bar (SSOT — zero duplication across tabs) */}
           {settings.profileEditTarget.supported && (
             <div className="p-3.5 rounded-xl bg-gradient-to-r from-emerald-50 via-teal-50/70 to-amber-50/40 dark:from-emerald-950/35 dark:via-slate-950/90 dark:to-slate-950 border border-emerald-200 dark:border-emerald-500/35 flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 min-w-0">
@@ -181,7 +176,7 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = React.memo(({
                 </div>
                 <div className="min-w-0">
                   <h3 className="text-xs font-bold text-slate-900 dark:text-white">{labels.editProfileTitle}</h3>
-                  <p className="text-[11px] text-slate-600 dark:text-slate-400 truncate">{labels.editProfileDesc}</p>
+                  <p className="text-[11px] text-slate-600 dark:text-slate-400 truncate">{settings.editProfileDescription}</p>
                 </div>
               </div>
               <button
@@ -210,25 +205,28 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = React.memo(({
               onToggleDataSaver={settings.handleToggleDataSaver}
               isSoundEnabled={settings.isSoundEnabled}
               onToggleSound={settings.handleToggleSound}
+              canShowPwaSetup={settings.canShowPwaSetup}
               onOpenPwaModal={onOpenPwaModal}
               onCloseModal={onClose}
               isPwaInstalled={isPwaInstalled}
-              onPurgeTempCache={settings.handlePurgeTempCache}
-              tempCachePurgedNotice={settings.tempCachePurgedNotice}
-              confirmClearSupporterCache={settings.confirmClearSupporterCache}
-              onSetConfirmClearSupporterCache={settings.setConfirmClearSupporterCache}
-              onExecuteClearSupporterCache={settings.handleExecuteClearSupporterCache}
-              supporterCachePurgedNotice={settings.supporterCachePurgedNotice}
             />
           ) : (
             <SettingsRoleWingsPanel
               activeTab={activeTab}
               role={role}
+              sessionFlags={settings.sessionFlags}
               labels={labels}
               supporterNotifyMinReached={settings.supporterNotifyMinReached}
               onToggleSupporterNotify={settings.handleToggleSupporterNotify}
               silentGhostMode={settings.silentGhostMode}
               onToggleGhostMode={settings.handleToggleGhostMode}
+              confirmClearSupporterCache={settings.confirmClearSupporterCache}
+              onSetConfirmClearSupporterCache={settings.setConfirmClearSupporterCache}
+              onExecuteClearContentSupporterCache={settings.handleExecuteClearContentSupporterCache}
+              onExecuteClearSponsorCache={settings.handleExecuteClearSponsorCache}
+              supporterCachePurgedNotice={settings.supporterCachePurgedNotice}
+              onPurgeTempCache={settings.handlePurgeTempCache}
+              tempCachePurgedNotice={settings.tempCachePurgedNotice}
               publisherSummary={settings.publisherSummary}
               isGovernanceVerified={settings.isGovernanceVerified}
               onNavigateFromSettings={settings.navigateFromSettings}
@@ -253,7 +251,7 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = React.memo(({
 
         {/* Modal Footer */}
         <div className="bg-[#FAF8F4] dark:bg-slate-950 px-5 py-3 border-t border-stone-200 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-          <span className="font-mono text-[10px]">NA-SETTINGS-SOV-2026-v3.0</span>
+          <span className="text-[11px] font-medium">{labels.autoSaveNote}</span>
           <button
             type="button"
             onClick={onClose}

@@ -1,5 +1,5 @@
 import crypto from 'crypto';
-import type { UserRole } from '../src/types';
+import type { UserRole } from '../shared/types.ts';
 
 export const GHOST_ALIAS_AR = 'مناصر إنساني صامت';
 export const GHOST_ALIAS_EN = 'Silent Humanitarian Supporter';

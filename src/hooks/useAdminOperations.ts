@@ -35,6 +35,7 @@ export type AdminSubTab =
   | 'VERIFICATION'
   | 'CHANNEL_UPDATES'
   | 'REPORTS'
+  | 'BROADCAST'
   | 'SWEEPER'
   | 'ERRORS'
   | 'FUTURE_EXTENSIONS'
@@ -48,6 +49,7 @@ const VALID_ADMIN_SUBTABS: readonly AdminSubTab[] = [
   'VERIFICATION',
   'CHANNEL_UPDATES',
   'REPORTS',
+  'BROADCAST',
   'SWEEPER',
   'ERRORS',
   'FUTURE_EXTENSIONS',
@@ -115,6 +117,11 @@ export function useAdminOperations({
   const [adminActionError, setAdminActionError] = useState<string | null>(null);
   const [isAuthenticating, setIsAuthenticating] = useState(false);
   const [isCheckingSecurityPosture, setIsCheckingSecurityPosture] = useState(false);
+  const [isDispatchingNotif, setIsDispatchingNotif] = useState(false);
+  const [notifDispatchStatus, setNotifDispatchStatus] = useState<{ ok: boolean; message: string } | null>(null);
+  const [dispatchedNotifsLog, setDispatchedNotifsLog] = useState<
+    Array<{ id: string; title: string; body: string; targetRole: string; type: string; timestamp: string }>
+  >([]);
   const [securityPosture, setSecurityPosture] = useState<RuntimeSecurityPosture>(() => {
     const proto =
       typeof window !== 'undefined' && window.location?.protocol
@@ -855,6 +862,66 @@ export function useAdminOperations({
     void apiAdapter.resolveReport(reportId);
   }, [setReports, setAuditLogs]);
 
+  const clearNotifDispatchStatus = useCallback(() => setNotifDispatchStatus(null), []);
+
+  const handleDispatchAdminNotification = useCallback(
+    async (payload: {
+      targetRole: 'VISITOR' | 'ALL' | 'CONTENT_SUPPORTER' | 'PUBLISHER' | 'SUPPORTER' | 'SPONSOR' | 'AUDITOR';
+      title: string;
+      body: string;
+      type: 'INFO' | 'SUCCESS' | 'WARNING' | 'SYSTEM';
+    }): Promise<boolean> => {
+      setIsDispatchingNotif(true);
+      setNotifDispatchStatus(null);
+      try {
+        const res = await apiAdapter.dispatchAdminNotification(payload);
+        if (!res.success) {
+          setNotifDispatchStatus({
+            ok: false,
+            message: res.error || 'تعذر إرسال الإشعار عبر الخادم؛ تأكد من جلسة المشرف.',
+          });
+          return false;
+        }
+        const serverRecord = (res.notification || {}) as {
+          id?: string;
+          timestamp?: string;
+        };
+        const timestamp = serverRecord.timestamp || new Date().toISOString();
+        const noticeRecord = {
+          id: serverRecord.id || `adm-msg-${Date.now()}`,
+          title: payload.title,
+          body: payload.body,
+          timestamp,
+          isRead: false,
+          type: payload.type,
+          targetRole: payload.targetRole,
+        };
+        eventBus.publish('ADMIN_NOTIFICATION_DISPATCHED', noticeRecord);
+        setDispatchedNotifsLog((prev) => [noticeRecord, ...prev].slice(0, 30));
+
+        const auditEntry: AuditLog = {
+          id: `aud-${Date.now()}`,
+          timestamp,
+          actor: 'مدير المنظومة (Admin)',
+          role: 'ADMIN',
+          action: `بث إشعار موجه (${payload.targetRole})`,
+          details: `${payload.title}: ${payload.body}`,
+          category: 'PROCEDURAL',
+        };
+        setAuditLogs((prev) => [auditEntry, ...prev]);
+        void apiAdapter.syncAuditLog(auditEntry);
+        setNotifDispatchStatus({
+          ok: true,
+          message: `تم إرسال الإشعار بنجاح إلى جرس (${payload.targetRole === 'VISITOR' ? 'الزوار' : payload.targetRole}).`,
+        });
+        return true;
+      } finally {
+        setIsDispatchingNotif(false);
+      }
+    },
+    [setAuditLogs]
+  );
+
   return {
     isLoggedIn,
     adminEmail,
@@ -890,6 +957,9 @@ export function useAdminOperations({
     setVerificationNoteInput,
     sweeperRunning,
     lastSweeperReport,
+    isDispatchingNotif,
+    notifDispatchStatus,
+    dispatchedNotifsLog,
     getLogCategory,
     handleAdminLogin,
     handleAdminLogout,
@@ -902,5 +972,7 @@ export function useAdminOperations({
     handleRejectVerification,
     handleRequestInfoVerification,
     handleResolveReport,
+    handleDispatchAdminNotification,
+    clearNotifDispatchStatus,
   };
 }

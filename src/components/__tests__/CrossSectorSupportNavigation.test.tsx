@@ -116,8 +116,21 @@ describe('Cross-Sector Support Button Navigation & Register/Login Switch', () =>
         onToggleSupport={onDalalSupport}
       />
     );
+    // Dalal cards remain frozen until user chooses Region or Country
+    expect(document.getElementById('dalal-geo-frozen-gate')).toBeInTheDocument();
+    expect(screen.queryByText('مبادرة صمود الشباب - دير البلح')).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('الإقليم الجيوسياسي'), {
+      target: { value: 'MIDDLE_EAST_LEVANT' },
+    });
+    expect(screen.getByText('مبادرة صمود الشباب - دير البلح')).toBeInTheDocument();
+
     fireEvent.click(screen.getByRole('button', { name: /إضافة القناة إلى حسابك/ }));
     expect(onDalalSupport).toHaveBeenCalledWith('pub-003');
+
+    fireEvent.click(document.getElementById('dalal-geo-reset-btn')!);
+    expect(document.getElementById('dalal-geo-frozen-gate')).toBeInTheDocument();
+    expect(screen.queryByText('مبادرة صمود الشباب - دير البلح')).not.toBeInTheDocument();
 
     cleanup();
 
@@ -136,7 +149,7 @@ describe('Cross-Sector Support Button Navigation & Register/Login Switch', () =>
   it('sanitizes standalone fallback outbound links in DalalSectorView and RaedaSectorView and avoids synthetic 2026-01-01 / isGazaPilot: true injection', () => {
     const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
 
-    // 1. Unsafe link ('javascript:...') in standalone DalalSectorView must be blocked by outbound sanitizer
+    // 1. Unsafe link ('javascript:...') in standalone DalalSectorView must be blocked by outbound sanitizer after country unlock
     const unsafeDalal: DalalTransitionChannel[] = [
       {
         ...sampleDalalChannels[0],
@@ -146,6 +159,10 @@ describe('Cross-Sector Support Button Navigation & Register/Login Switch', () =>
       },
     ];
     render(<DalalSectorView channels={unsafeDalal} lang="ar" />);
+    expect(screen.queryByRole('button', { name: /ساهم باللمسة الأخيرة/ })).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('التضييق حسب الدولة'), {
+      target: { value: 'فلسطين (غزة والضفة)' },
+    });
     fireEvent.click(screen.getByRole('button', { name: /ساهم باللمسة الأخيرة/ }));
     fireEvent.click(screen.getByRole('button', { name: 'متابعة إلى المنصة الأصلية' }));
     expect(openSpy).not.toHaveBeenCalled();

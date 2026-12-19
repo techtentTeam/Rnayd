@@ -5,12 +5,12 @@ import { z } from 'zod';
 import { AuthenticatedRequest, requireGovernanceRoles } from './governanceAuth.ts';
 import { appendSovereignAuditRecord } from './auditRoutes.ts';
 import { atomicWriteJsonSync } from './atomicFileStore.ts';
-import { persistKvState } from '../src/db/sovereignPersistence.ts';
+import { persistKvState } from './db/sovereignPersistence.ts';
 import { formatETag } from './etagConcurrency.ts';
 import { VerificationQueueStore, verificationQueueStore } from './verificationQueueStore.ts';
 import { SupervisorLinksStore, supervisorLinksStore } from './supervisorLinksStore.ts';
 import { V1SovereignStore, v1Store } from './v1Store.ts';
-import type { UserRole, VerificationQueueItem, VerificationTier } from '../src/types';
+import type { UserRole, VerificationQueueItem, VerificationTier } from '../shared/types.ts';
 
 export interface FairWeightsRecord {
   visitsWeight: number;

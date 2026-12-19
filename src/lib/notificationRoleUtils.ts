@@ -1,6 +1,11 @@
 import { SovereignNotification, UserRole } from '../types';
+import { governanceAuthService } from '../services/governanceAuthService';
 import { canAccessTab } from './roleGuard';
-import { isContentSupporterAccountOpened, readContentSupporterProfileFromDisk } from './supporterStorageSync';
+import {
+  hasActiveSponsorSession,
+  isContentSupporterAccountOpened,
+  readContentSupporterProfileFromDisk,
+} from './supporterStorageSync';
 
 const MAX_STORED_NOTIFICATIONS = 50;
 const NOTIFICATION_TTL_MS = 14 * 24 * 60 * 60 * 1000;
@@ -24,9 +29,20 @@ export interface NotificationSessionContext {
   currentTab?: string;
 }
 
+export type NotificationPersona =
+  | 'VISITOR'
+  | 'CONTENT_SUPPORTER'
+  | 'PUBLISHER'
+  | 'SPONSOR'
+  | 'AUDITOR'
+  | 'ADMIN';
+
 export interface SessionProfileSnapshot {
   supporterId?: string;
   supporterIsGuest?: boolean;
+  hasSponsorSession?: boolean;
+  hasPublisherSession?: boolean;
+  hasGovernanceSession?: boolean;
   hasSessionActivity?: boolean;
   currentTab?: string;
 }
@@ -62,6 +78,8 @@ export interface NotificationCenterLabels {
   scopeAccountNotice: string;
   scopePublicTag: string;
   scopePrivateTag: string;
+  scopeVisitorTag: string;
+  scopeFooterNote: string;
   filterAllLabel: string;
   filterUnreadLabel: string;
   filterPublicLabel: string;
@@ -91,17 +109,32 @@ export function readBrowserSessionSnapshot(role: UserRole = 'SUPPORTER'): Sessio
         supporterIsGuest: !opened,
       };
     }
+    if (role === 'PUBLISHER') {
+      const hasToken = Boolean(governanceAuthService.getAuthToken('PUBLISHER'));
+      const loggedIn = window.sessionStorage?.getItem('noor_publisher_logged_in') === 'true';
+      return { hasPublisherSession: hasToken && loggedIn };
+    }
+    if (role === 'ADMIN' || role === 'AUDITOR') {
+      return { hasGovernanceSession: governanceAuthService.isAuthorizedSession(role) };
+    }
+    if (role === 'CELEBRITY') {
+      return { hasSponsorSession: hasActiveSponsorSession() };
+    }
+    const activeSponsor = hasActiveSponsorSession();
     const raw = window.localStorage.getItem('noor_supporter_profile');
-    if (!raw) return {};
-    const parsed = JSON.parse(raw) as {
-      id?: string;
-      email?: string;
-      isGuest?: boolean;
-    };
+    if (!raw || !activeSponsor) {
+      return {
+        supporterId: undefined,
+        supporterIsGuest: true,
+        hasSponsorSession: activeSponsor,
+      };
+    }
+    const parsed = JSON.parse(raw) as { id?: string; email?: string; isGuest?: boolean };
     const accountId = parsed.id || parsed.email || undefined;
     return {
       supporterId: accountId,
       supporterIsGuest: parsed.isGuest === true,
+      hasSponsorSession: activeSponsor,
     };
   } catch (err) {
     console.warn('[Noor Al-Amani Session] Failed to parse supporter profile:', err);
@@ -131,6 +164,13 @@ export function resolveNotificationSessionContext(
   }
 
   if (role === 'SUPPORTER') {
+    if (snapshot.hasSponsorSession === false) {
+      return {
+        isGuestMode: true,
+        activeAccountId: undefined,
+        currentTab: snapshot.currentTab,
+      };
+    }
     const isActiveSession =
       isRegisteredSupporter || Boolean(snapshot.hasSessionActivity) || isSupporterPortalTab;
     return {
@@ -144,6 +184,18 @@ export function resolveNotificationSessionContext(
     };
   }
 
+  if (role === 'PUBLISHER' && snapshot.hasPublisherSession === false) {
+    return { isGuestMode: true, activeAccountId: undefined, currentTab: snapshot.currentTab };
+  }
+
+  if (role === 'CELEBRITY' && snapshot.hasSponsorSession === false) {
+    return { isGuestMode: true, activeAccountId: undefined, currentTab: snapshot.currentTab };
+  }
+
+  if ((role === 'ADMIN' || role === 'AUDITOR') && snapshot.hasGovernanceSession === false) {
+    return { isGuestMode: true, activeAccountId: undefined, currentTab: snapshot.currentTab };
+  }
+
   return {
     isGuestMode: false,
     activeAccountId: `role:${role.toLowerCase()}`,
@@ -151,10 +203,24 @@ export function resolveNotificationSessionContext(
   };
 }
 
+export function resolveEffectiveNotificationPersona(
+  role: UserRole = 'SUPPORTER',
+  sessionContext?: NotificationSessionContext
+): NotificationPersona {
+  if (sessionContext?.isGuestMode) return 'VISITOR';
+  if (role === 'CELEBRITY') return 'SPONSOR';
+  if (role === 'SUPPORTER') return 'SPONSOR';
+  if (role === 'CONTENT_SUPPORTER') return 'CONTENT_SUPPORTER';
+  if (role === 'PUBLISHER') return 'PUBLISHER';
+  if (role === 'AUDITOR') return 'AUDITOR';
+  if (role === 'ADMIN') return 'ADMIN';
+  return 'VISITOR';
+}
+
 /**
  * Pure visibility predicate enforcing strict role + session + recipientId isolation.
  * - Rejects recipient-targeted notices if activeAccountId does not match.
- * - Restricts unauthenticated Guest visitors (role=SUPPORTER, isGuestMode=true) to public 'ALL' broadcasts only.
+ * - Restricts unauthenticated Guest visitors (isGuestMode=true) to public 'ALL' + Admin 'VISITOR' broadcasts only.
  * - Enforces AUDITOR, CONTENT_SUPPORTER, CELEBRITY->SPONSOR, PUBLISHER, ADMIN boundaries.
  */
 export function notificationMatchesRole(
@@ -163,7 +229,7 @@ export function notificationMatchesRole(
   sessionContext?: NotificationSessionContext
 ): boolean {
   if (notification.recipientId) {
-    if (!sessionContext?.activeAccountId || notification.recipientId !== sessionContext.activeAccountId) {
+    if (sessionContext?.isGuestMode || !sessionContext?.activeAccountId || notification.recipientId !== sessionContext.activeAccountId) {
       return false;
     }
   }
@@ -171,7 +237,7 @@ export function notificationMatchesRole(
   const target = notification.targetRole;
 
   if (sessionContext?.isGuestMode) {
-    return target === 'ALL';
+    return target === 'ALL' || target === 'VISITOR';
   }
 
   if (role === 'ADMIN' || role === 'AUDITOR') {
@@ -273,9 +339,9 @@ export function getRoleHeaderInfo(
   role: UserRole = 'SUPPORTER',
   isGuestMode: boolean = false
 ): RoleHeaderMeta {
-  if (isGuestMode && role === 'SUPPORTER') {
+  if (isGuestMode) {
     return {
-      badgeAr: 'تصفح زائر (بث عام)',
+      badgeAr: 'بوابة الزائر (إشعارات الإدارة)',
       badgeEn: 'Guest Visitor (Public)',
       color: 'border-stone-300 text-slate-700 bg-stone-100 dark:border-slate-600/70 dark:text-slate-300 dark:bg-slate-800/80',
     };

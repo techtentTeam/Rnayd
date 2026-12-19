@@ -1,11 +1,11 @@
-import { isCloudSqlConfigured } from '../src/db/index.ts';
+import { isCloudSqlConfigured } from './db/index.ts';
 import {
   loadCloudSqlSnapshot,
   persistPublishersBatch,
   persistProposalRow,
   persistProfileRow,
   persistKvState,
-} from '../src/db/sovereignPersistence.ts';
+} from './db/sovereignPersistence.ts';
 import type { V1DatabaseSnapshot } from './v1Store.ts';
 
 let hydrationPromise: Promise<void> | null = null;

@@ -315,3 +315,40 @@ export function getPublisherCardTooltips(
     },
   };
 }
+
+export interface CardUiLabels {
+  detailsBtn: string;
+  hideDetailsBtn: string;
+  visitsLabel: string;
+  fairScoreLabel: string;
+}
+
+const CARD_UI_LABELS_15: Record<Language, Pick<CardUiLabels, 'detailsBtn' | 'hideDetailsBtn'>> = {
+  ar: { detailsBtn: 'تفاصيل', hideDetailsBtn: 'إخفاء' },
+  en: { detailsBtn: 'Details', hideDetailsBtn: 'Hide' },
+  fa: { detailsBtn: 'جزئیات', hideDetailsBtn: 'پنهان' },
+  ur: { detailsBtn: 'تفصیلات', hideDetailsBtn: 'چھپائیں' },
+  fr: { detailsBtn: 'Détails', hideDetailsBtn: 'Masquer' },
+  es: { detailsBtn: 'Detalles', hideDetailsBtn: 'Ocultar' },
+  de: { detailsBtn: 'Details', hideDetailsBtn: 'Ausblenden' },
+  tr: { detailsBtn: 'Detaylar', hideDetailsBtn: 'Gizle' },
+  id: { detailsBtn: 'Detail', hideDetailsBtn: 'Tutup' },
+  ru: { detailsBtn: 'Детали', hideDetailsBtn: 'Скрыть' },
+  ja: { detailsBtn: '詳細', hideDetailsBtn: '閉じる' },
+  zh: { detailsBtn: '详情', hideDetailsBtn: '收起' },
+  pt: { detailsBtn: 'Detalhes', hideDetailsBtn: 'Ocultar' },
+  hi: { detailsBtn: 'विवरण', hideDetailsBtn: 'छुपाएं' },
+  sw: { detailsBtn: 'Maelezo', hideDetailsBtn: 'Ficha' },
+};
+
+export function getCardUiLabels(lang: Language): CardUiLabels {
+  const t = translations[lang] || translations.ar;
+  const pair = CARD_UI_LABELS_15[lang] || CARD_UI_LABELS_15.ar;
+  return {
+    detailsBtn: pair.detailsBtn,
+    hideDetailsBtn: pair.hideDetailsBtn,
+    visitsLabel: t.totalOutboundVisits,
+    fairScoreLabel: t.fairOpportunityScore,
+  };
+}
+

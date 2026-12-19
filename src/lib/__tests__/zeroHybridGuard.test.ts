@@ -87,7 +87,6 @@ const PHASE_3_REFACTORED_FILES = [
   'src/components/SupervisorLinksReview.tsx',
   'src/components/UnIntelligenceBriefModal.tsx',
   'src/components/SovereignCelebrityCovenant.tsx',
-  'src/components/SupportStopwatchWidget.tsx',
   'src/components/JasmineSectorView.tsx',
   'src/components/SupporterTimeline.tsx',
   'src/components/JasmineOneWayGuidanceModal.tsx',

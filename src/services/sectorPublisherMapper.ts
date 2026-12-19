@@ -6,6 +6,7 @@ import type {
 } from '../types';
 import { sanitizeAndVerifyOutboundUrl } from '../lib/outboundSecurity';
 import { normalizeChannelId } from '../lib/supporterStorageSync';
+import { findRegionAndContinentForCountry } from '../lib/geo/continentsAndRegions';
 
 export interface MappedSectorPublisherItem<T> {
   source: T;
@@ -45,6 +46,7 @@ export function mapDalalChannelToPublisher(
   channel: DalalTransitionChannel,
   options: {
     defaultLocation?: string;
+    canonicalDefaultCountry?: string;
     linkedPublisher?: Publisher;
   } = {}
 ): MappedSectorPublisherItem<DalalTransitionChannel> {
@@ -52,6 +54,15 @@ export function mapDalalChannelToPublisher(
   const canonicalId = normalizeChannelId(channel.publisherId || channel.id);
   const progressPercent = calculateDalalProgressPercent(channel);
   const resolvedLocation = channel.location || linked?.location || options.defaultLocation || '';
+  const resolvedCountryName =
+    linked?.countryName || channel.location || options.canonicalDefaultCountry || resolvedLocation;
+  const inferredGeo =
+    !linked?.geopoliticalRegion || !linked?.continent
+      ? findRegionAndContinentForCountry(resolvedCountryName || resolvedLocation)
+      : null;
+  const resolvedRegion = linked?.geopoliticalRegion || inferredGeo?.regionCode;
+  const resolvedContinent = linked?.continent || inferredGeo?.continentCode;
+  const resolvedOpsScope = linked?.operationsScopeCountries;
   const resolvedJoinedDate = linked?.joinedDate || channel.transitionDate || '';
   const resolvedImpression = linked?.lastImpressionTime || channel.transitionDate || '';
   const resolvedVerification = linked?.verificationLevel || 'GOLD';
@@ -66,6 +77,10 @@ export function mapDalalChannelToPublisher(
     subscribersCount: String(channel.growthTargetVisits),
     avatar: channel.avatar || linked?.avatar || '',
     location: resolvedLocation,
+    ...(resolvedCountryName ? { countryName: resolvedCountryName } : {}),
+    ...(resolvedContinent ? { continent: resolvedContinent } : {}),
+    ...(resolvedRegion ? { geopoliticalRegion: resolvedRegion } : {}),
+    ...(resolvedOpsScope?.length ? { operationsScopeCountries: resolvedOpsScope } : {}),
     description: channel.supportNeedsDescription,
     verificationLevel: resolvedVerification,
     status: linked?.status || 'VERIFIED',

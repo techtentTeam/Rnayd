@@ -12,7 +12,7 @@ import { atomicWriteJsonSync } from './atomicFileStore.ts';
 import {
   deleteNotificationRows,
   persistNotificationRow,
-} from '../src/db/sovereignPersistence.ts';
+} from './db/sovereignPersistence.ts';
 
 export interface ServerNotifRecord {
   id: string;
@@ -76,6 +76,25 @@ function notifMatchesSession(n: ServerNotifRecord, session: VerifiedTokenPayload
   if (session.role === 'CELEBRITY' && target === 'SPONSOR') return true;
   if (session.role === 'ADMIN' && target === 'SYSTEM') return true;
   return false;
+}
+
+const ALLOWED_TARGET_ROLES = new Set([
+  'ALL',
+  'VISITOR',
+  'SUPPORTER',
+  'CONTENT_SUPPORTER',
+  'PUBLISHER',
+  'SPONSOR',
+  'CELEBRITY',
+  'SYSTEM',
+  'ADMIN',
+  'AUDITOR',
+]);
+
+function isVisitorTargetNotif(n: ServerNotifRecord): boolean {
+  if (n.recipientId) return false;
+  const target = n.targetRole || 'ALL';
+  return target === 'ALL' || target === 'VISITOR';
 }
 
 function isSharedBroadcastNotif(n: ServerNotifRecord): boolean {
@@ -197,14 +216,14 @@ export function registerNotificationsRoutes(app: Express): void {
     const session = getOptionalSession(req);
 
     if (!session) {
-      if (requestedRole && requestedRole !== 'ALL') {
+      if (requestedRole && requestedRole !== 'ALL' && requestedRole !== 'VISITOR') {
         return res.status(401).json({
           error: 'SOVEREIGN_AUTH_REQUIRED',
           message: 'Scoped notifications require a valid authenticated session.',
         });
       }
-      const publicItems = persistentNotifications.filter((n) => (n.targetRole || 'ALL') === 'ALL');
-      return res.json({ status: 'ok', total: publicItems.length, notifications: publicItems });
+      const visitorItems = persistentNotifications.filter((n) => isVisitorTargetNotif(n));
+      return res.json({ status: 'ok', total: visitorItems.length, notifications: visitorItems });
     }
 
     if (requestedRole && requestedRole !== 'ALL' && requestedRole !== session.role && session.role !== 'ADMIN') {
@@ -232,7 +251,13 @@ export function registerNotificationsRoutes(app: Express): void {
         return res.status(400).json({ error: 'Title and body are required' });
       }
 
-      const requestedTarget = typeof payload.targetRole === 'string' ? payload.targetRole : session.role;
+      const requestedTarget = typeof payload.targetRole === 'string' ? payload.targetRole.trim() : session.role;
+      if (!ALLOWED_TARGET_ROLES.has(requestedTarget)) {
+        return res.status(400).json({
+          error: 'INVALID_TARGET_ROLE',
+          message: `Unsupported targetRole=${requestedTarget}.`,
+        });
+      }
       if (!canPushForTargetRole(session.role, requestedTarget)) {
         return res.status(403).json({
           error: 'ROLE_FORBIDDEN',

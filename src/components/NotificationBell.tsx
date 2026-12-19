@@ -303,6 +303,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = React.memo(({
             defaultActionLabel={labels.defaultActionLabel}
             scopePublicTag={labels.scopePublicTag}
             scopePrivateTag={labels.scopePrivateTag}
+            scopeVisitorTag={labels.scopeVisitorTag}
             canNavigateAction={canNavigateAction}
             onMarkAsRead={markAsRead}
             onActionClick={handleActionClick}
@@ -310,8 +311,8 @@ export const NotificationBell: React.FC<NotificationBellProps> = React.memo(({
           />
 
           <div className="p-2 bg-[#FAF8F4] dark:bg-slate-950 text-center border-t border-stone-200 dark:border-slate-800/80">
-            <span className="text-[9px] text-slate-500 font-mono">
-              NA-SOV-DIRECTIVE-2026-0810-MSG-GATE • Sovereign Message Engine
+            <span className="text-[10px] text-slate-500 font-medium">
+              {labels.scopeFooterNote}
             </span>
           </div>
         </div>

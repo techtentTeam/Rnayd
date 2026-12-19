@@ -37,12 +37,12 @@ export const PublisherHeaderEntryCard: React.FC<PublisherHeaderEntryCardProps> =
   return (
     <div
       id="publisher-portal-entry-card"
-      className="bg-gradient-to-r from-white via-[#FAF8F4] to-emerald-50/40 dark:from-slate-900 dark:via-slate-900 dark:to-slate-950 border border-stone-200 dark:border-slate-800 hover:border-emerald-400 dark:hover:border-emerald-500/40 rounded-2xl p-6 shadow-md dark:shadow-2xl transition-all duration-300 relative overflow-hidden"
+      className="w-full min-w-0 bg-gradient-to-r from-white via-[#FAF8F4] to-emerald-50/40 dark:from-slate-900 dark:via-slate-900 dark:to-slate-950 border border-stone-200 dark:border-slate-800 hover:border-emerald-400 dark:hover:border-emerald-500/40 rounded-2xl p-3.5 sm:p-5 shadow-md dark:shadow-2xl transition-all duration-300 relative overflow-hidden"
     >
       {/* Top Decorative Banner */}
       <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-emerald-500 via-teal-400 to-amber-500 opacity-80" />
 
-      <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 relative z-10">
+      <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 relative z-10 min-w-0">
         {/* Header Section & Text Explanation */}
         <div className="space-y-2 max-w-3xl">
           <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-wide leading-snug">

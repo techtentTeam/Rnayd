@@ -13,13 +13,13 @@ import type {
   SensitiveChannelField,
   UserRole,
   VolunteerWorkDomain,
-} from '../src/types';
+} from '../shared/types.ts';
 
 import {
   SAFE_CHANNEL_FIELDS,
   SENSITIVE_CHANNEL_FIELDS,
   sanitizeChannelText,
-} from '../src/lib/channelFieldConstants.ts';
+} from '../shared/channelFieldConstants.ts';
 
 export const SAFE_CHANNEL_FIELD_SET = SAFE_CHANNEL_FIELDS;
 export const SENSITIVE_CHANNEL_FIELD_SET = SENSITIVE_CHANNEL_FIELDS;

@@ -1,5 +1,5 @@
 import React from 'react';
-import { AlertTriangle, BookOpen, Compass, Cpu, FileEdit, FileText, HeartHandshake, LogOut, ShieldAlert, ShieldCheck, SlidersHorizontal, Trash2, UserCheck, Wifi } from 'lucide-react';
+import { AlertTriangle, BookOpen, Compass, Cpu, FileEdit, FileText, HeartHandshake, LogOut, Megaphone, ShieldAlert, ShieldCheck, SlidersHorizontal, Trash2, UserCheck, Wifi } from 'lucide-react';
 
 import { AuditLog, VerificationQueueItem, ReportItem } from '../../types';
 import type { RuntimeSecurityPosture } from '../../services/apiAdapter';
@@ -21,6 +21,7 @@ interface AdminHeaderControlRoomProps {
       | 'VERIFICATION'
       | 'CHANNEL_UPDATES'
       | 'REPORTS'
+      | 'BROADCAST'
       | 'SWEEPER'
       | 'ERRORS'
       | 'FUTURE_EXTENSIONS'
@@ -289,6 +290,19 @@ export const AdminHeaderControlRoom: React.FC<AdminHeaderControlRoomProps> = Rea
         >
           <AlertTriangle className="w-4 h-4" />
           <span>البلاغات ({pendingReportsCount})</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveSubTab('BROADCAST')}
+          className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl transition whitespace-nowrap cursor-pointer ${
+            activeSubTab === 'BROADCAST'
+              ? 'bg-emerald-600 dark:bg-emerald-500 text-white dark:text-slate-950 font-black shadow-lg shadow-emerald-500/20'
+              : 'bg-[#70AD47] hover:bg-[#5E9639] dark:hover:bg-[#7FBC56] text-slate-950 font-bold border border-[#5E9639]/60 dark:border-[#7FBC56]/50'
+          }`}
+        >
+          <Megaphone className="w-4 h-4" />
+          <span>إشعارات الزوار والأدوار</span>
         </button>
 
         <button

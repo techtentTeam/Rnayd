@@ -100,7 +100,7 @@ describe('supporterStorageSync (CMD-2026-1118-ARTERY-3-SSOT-SYNC-213)', () => {
     expect(JSON.parse(window.localStorage.getItem(SUPPORTER_PROFILE_KEY)!).sponsoredPublisherIds).toEqual([]);
     expect(cacheClearedSpy).toHaveBeenCalledTimes(1);
     expect(channelsUpdatedSpy).toHaveBeenCalledWith(
-      expect.objectContaining({ payload: { channelIds: [] } })
+      expect.objectContaining({ payload: { channelIds: [], sectorRole: 'SPONSOR' } })
     );
 
     unsub1();

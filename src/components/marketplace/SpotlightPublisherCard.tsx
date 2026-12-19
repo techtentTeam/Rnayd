@@ -95,7 +95,7 @@ export const SpotlightPublisherCard: React.FC<PublisherCardProps> = React.memo((
   return (
     <div
       id={`unified-card-spotlight-${publisher.id}`}
-      className="bg-white dark:bg-slate-900/95 border border-emerald-300 hover:border-emerald-500 dark:border-emerald-500/30 dark:hover:border-emerald-500/60 rounded-3xl p-5 sm:p-6 space-y-5 shadow-md dark:shadow-xl relative overflow-hidden transition-all duration-300"
+      className="zero-waste-card w-full min-w-0 bg-white dark:bg-slate-900/95 border border-emerald-300 hover:border-emerald-500 dark:border-emerald-500/30 dark:hover:border-emerald-500/60 rounded-2xl sm:rounded-3xl p-3.5 sm:p-5 space-y-3.5 sm:space-y-4 shadow-md dark:shadow-xl relative overflow-hidden transition-all duration-300"
     >
       {/* Top Header Bar */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-stone-200 dark:border-slate-800 pb-3">
@@ -129,8 +129,8 @@ export const SpotlightPublisherCard: React.FC<PublisherCardProps> = React.memo((
       </div>
 
       {/* Creator Identity & Results Row */}
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-        <div className="flex items-start sm:items-center gap-3.5 w-full md:w-auto">
+      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-3.5 min-w-0">
+        <div className="flex items-start sm:items-center gap-3 w-full md:w-auto min-w-0 flex-1">
           {publisher.avatar?.trim() ? (
             <img
               src={publisher.avatar}
@@ -146,7 +146,7 @@ export const SpotlightPublisherCard: React.FC<PublisherCardProps> = React.memo((
               <ShieldCheck className="w-7 h-7" />
             </div>
           )}
-          <div className="space-y-1.5 min-w-0">
+          <div className="space-y-1.5 min-w-0 flex-1">
             <div className="flex items-center gap-2 flex-wrap">
               <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-white truncate">
                 {cardTexts.name}
@@ -183,7 +183,7 @@ export const SpotlightPublisherCard: React.FC<PublisherCardProps> = React.memo((
         </div>
 
         {/* Action Buttons */}
-        <div className="flex items-center gap-2.5 w-full md:w-auto shrink-0 justify-end pt-2 md:pt-0">
+        <div className="flex flex-wrap items-center gap-2 w-full md:w-auto shrink-0 justify-end pt-1 md:pt-0 min-w-0">
           {(onViewInCore || onViewPublisherInCore) && (
             <button
               type="button"
@@ -263,7 +263,7 @@ export const SpotlightPublisherCard: React.FC<PublisherCardProps> = React.memo((
         </div>
 
         {/* 5-Step Visual Lifecycle Stepper */}
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 pt-1">
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-1.5 sm:gap-2 pt-1">
           {dynamicStages.map((stg) => {
             const isCompleted = currentStageStep > stg.stepNumber;
             const isCurrent = currentStageStep === stg.stepNumber;

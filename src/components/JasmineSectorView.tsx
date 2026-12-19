@@ -21,7 +21,6 @@ export const JasmineSectorView: React.FC<JasmineSectorViewProps> = ({
   celebrities,
   lang,
   isGhostMode = false,
-  onNavigateToSupporterPortal,
 }) => {
   const t = translations[lang] || translations.en;
   const rtl = isRTL(lang);
@@ -76,7 +75,7 @@ export const JasmineSectorView: React.FC<JasmineSectorViewProps> = ({
   }, [filteredCelebrities, copiedId, handleCopyLink, lang, isGhostMode]);
 
   return (
-    <div dir={rtl ? 'rtl' : 'ltr'} className="w-full px-2 sm:px-4 space-y-5 text-start">
+    <div dir={rtl ? 'rtl' : 'ltr'} className="w-full min-w-0 px-0 space-y-3 sm:space-y-4 text-start">
       <JasmineHonorBanner
         rtl={rtl}
         t={t}
@@ -84,7 +83,6 @@ export const JasmineSectorView: React.FC<JasmineSectorViewProps> = ({
         cqmLabels={cqmLabels}
         totalCampaigns={totalCampaigns}
         adoptedCreatorsCount={adoptedCreatorsCount}
-        onNavigateToSupporterPortal={onNavigateToSupporterPortal}
       />
 
       <JasmineFilterAccordion
@@ -112,7 +110,7 @@ export const JasmineSectorView: React.FC<JasmineSectorViewProps> = ({
       />
 
       {filteredCelebrities.length === 0 ? (
-        <div className="relative bg-white dark:bg-slate-900/60 border border-stone-200 dark:border-slate-800 rounded-2xl p-10 text-center space-y-3 shadow-sm">
+        <div className="relative bg-white dark:bg-slate-900/60 border border-stone-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 text-center space-y-3 shadow-sm">
           <div className="absolute top-3.5 end-3.5">
             <CognitiveHelpButton
               id="cqm-jasmine-empty-btn"
@@ -140,7 +138,7 @@ export const JasmineSectorView: React.FC<JasmineSectorViewProps> = ({
           )}
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4">
           {memoizedCelebrityList}
         </div>
       )}

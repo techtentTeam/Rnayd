@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { AlertTriangle, Compass, RefreshCw, ShieldCheck, Sliders } from 'lucide-react';
+import { AlertTriangle, LayoutGrid, RefreshCw, ShieldCheck, Sliders } from 'lucide-react';
 
 import { Language } from '../../types';
 import { translations } from '../../lib/i18n';
@@ -68,7 +68,7 @@ export const AdminMobileNav: React.FC<AdminMobileNavProps> = React.memo(({
         onClick={onOpenPortalsSheet}
         className="flex-1 flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-xl text-indigo-700 dark:text-indigo-400 hover:text-indigo-900 dark:hover:text-indigo-300 transition-all duration-200 min-h-[44px] min-w-[44px] touch-manipulation active:scale-95 border border-indigo-200 dark:border-indigo-500/20 bg-indigo-50/70 dark:bg-indigo-950/30"
       >
-        <Compass className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+        <LayoutGrid className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
         <span className="truncate max-w-[60px] font-bold">{t.mobileNavSectors}</span>
       </button>
     </nav>

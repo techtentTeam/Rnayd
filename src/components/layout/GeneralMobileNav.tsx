@@ -1,5 +1,5 @@
 import React from 'react';
-import { BookOpen, Compass, Home, Radio, Sparkles } from 'lucide-react';
+import { Bot, LayoutGrid, Radio, Sparkles, TrendingUp } from 'lucide-react';
 
 import { Language, UserRole } from '../../types';
 import { translations } from '../../lib/i18n';
@@ -9,6 +9,7 @@ export interface GeneralMobileNavProps {
   currentTab: string;
   setCurrentTab: (tab: string) => void;
   onOpenPortalsSheet: () => void;
+  onOpenAiAssistant?: () => void;
   lang: Language;
   role?: UserRole;
 }
@@ -17,6 +18,7 @@ export const GeneralMobileNav: React.FC<GeneralMobileNavProps> = React.memo(({
   currentTab,
   setCurrentTab,
   onOpenPortalsSheet,
+  onOpenAiAssistant,
   lang,
   role = 'SUPPORTER',
 }) => {
@@ -28,19 +30,18 @@ export const GeneralMobileNav: React.FC<GeneralMobileNavProps> = React.memo(({
       aria-label={t.mobileNavGeneralAria}
       className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-white/95 dark:bg-slate-950/95 border-t border-stone-200 dark:border-slate-800/90 backdrop-blur-2xl px-2 py-1 pb-safe flex items-center justify-around shadow-xl dark:shadow-2xl text-[10px] font-bold text-slate-600 dark:text-slate-400 select-none"
     >
-      <button
-        type="button"
-        aria-current={currentTab === 'home' ? 'page' : undefined}
-        onClick={() => setCurrentTab('home')}
-        className={`flex-1 flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-xl transition-all duration-200 min-h-[44px] min-w-[44px] touch-manipulation active:scale-95 ${
-          currentTab === 'home'
-            ? 'text-emerald-700 dark:text-emerald-400 font-extrabold bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30'
-            : 'hover:text-slate-900 dark:hover:text-slate-200'
-        }`}
-      >
-        <Home className={`w-4 h-4 ${currentTab === 'home' ? 'text-emerald-600 dark:text-emerald-400 scale-110' : ''}`} />
-        <span>{t.mobileNavHome}</span>
-      </button>
+      {onOpenAiAssistant && (
+        <button
+          type="button"
+          onClick={onOpenAiAssistant}
+          title={t.aiAssistant}
+          aria-label={t.aiAssistant}
+          className="flex-1 flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-xl transition-all duration-200 min-h-[44px] min-w-[44px] touch-manipulation active:scale-95 bg-gradient-to-r from-amber-50 via-emerald-50 to-teal-50 dark:from-amber-500/20 dark:via-emerald-500/15 dark:to-teal-500/20 border border-amber-300 dark:border-amber-500/40 text-amber-800 dark:text-amber-300 hover:border-amber-400"
+        >
+          <Bot className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+          <span className="truncate max-w-[68px]">{t.aiAssistant}</span>
+        </button>
+      )}
 
       <button
         type="button"
@@ -80,7 +81,7 @@ export const GeneralMobileNav: React.FC<GeneralMobileNavProps> = React.memo(({
             : 'hover:text-slate-900 dark:hover:text-slate-200'
         }`}
       >
-        <BookOpen className={`w-4 h-4 ${currentTab === 'dalal' ? 'text-teal-600 dark:text-teal-400 scale-110' : ''}`} />
+        <TrendingUp className={`w-4 h-4 ${currentTab === 'dalal' ? 'text-teal-600 dark:text-teal-400 scale-110' : ''}`} />
         <span>{t.mobileNavDalal}</span>
       </button>
 
@@ -93,7 +94,7 @@ export const GeneralMobileNav: React.FC<GeneralMobileNavProps> = React.memo(({
             : 'text-indigo-700 dark:text-indigo-400 hover:text-indigo-900 dark:hover:text-indigo-300'
         }`}
       >
-        <Compass className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+        <LayoutGrid className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
         <span>{t.mobileNavMore}</span>
       </button>
     </nav>

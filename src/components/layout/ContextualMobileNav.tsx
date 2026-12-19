@@ -1,13 +1,13 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { Compass } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Compass, X } from 'lucide-react';
 
 import { Language, UserRole } from '../../types';
-import { translations } from '../../lib/i18n';
+import { isRTL, translations } from '../../lib/i18n';
 import { canAccessTab } from '../../lib/roleGuard';
 import { COLOR_THEMES } from '../../config/headerNavConfig';
 import {
   dispatchBottomNavTabChange,
-  getVisiblePortalSheetItems,
+  getContextualMoreSheetItems,
 } from '../../lib/headerNavigationUtils';
 import { SupporterMobileNav } from './SupporterMobileNav';
 import { PublisherMobileNav } from './PublisherMobileNav';
@@ -17,6 +17,7 @@ import { GeneralMobileNav } from './GeneralMobileNav';
 export interface ContextualMobileNavProps {
   currentTab: string;
   setCurrentTab: (tab: string, context?: Record<string, unknown>) => void;
+  onOpenAiAssistant?: () => void;
   lang: Language;
   role?: UserRole;
 }
@@ -24,17 +25,23 @@ export interface ContextualMobileNavProps {
 export const ContextualMobileNav: React.FC<ContextualMobileNavProps> = React.memo(({
   currentTab,
   setCurrentTab,
+  onOpenAiAssistant,
   lang,
   role = 'SUPPORTER',
 }) => {
   const t = translations[lang];
+  const rtl = isRTL(lang);
+  const ChevronIcon = rtl ? ChevronLeft : ChevronRight;
   const canViewAdmin = canAccessTab('admin', role);
 
   const [isPortalsSheetOpen, setIsPortalsSheetOpen] = useState(false);
   const [supporterActiveTab, setSupporterActiveTab] = useState('overview');
   const [adminActiveSubTab, setAdminActiveSubTab] = useState<AdminMobileSubTab>('WEIGHTS');
 
-  const portalSheetItems = useMemo(() => getVisiblePortalSheetItems(role), [role]);
+  const portalSheetItems = useMemo(
+    () => getContextualMoreSheetItems(role, currentTab),
+    [role, currentTab]
+  );
 
   // Sync with Supporter Portal active tab via event bus (Protocol 43 & Anti-Echo Guard)
   useEffect(() => {
@@ -107,6 +114,7 @@ export const ContextualMobileNav: React.FC<ContextualMobileNavProps> = React.mem
         <PublisherMobileNav
           onNavigateTab={handleBottomNavigate}
           onOpenPortalsSheet={handleOpenPortalsSheet}
+          onOpenAiAssistant={onOpenAiAssistant}
           lang={lang}
         />
       )}
@@ -125,6 +133,7 @@ export const ContextualMobileNav: React.FC<ContextualMobileNavProps> = React.mem
           currentTab={currentTab}
           setCurrentTab={handleBottomNavigate}
           onOpenPortalsSheet={handleOpenPortalsSheet}
+          onOpenAiAssistant={onOpenAiAssistant}
           lang={lang}
           role={role}
         />
@@ -137,16 +146,21 @@ export const ContextualMobileNav: React.FC<ContextualMobileNavProps> = React.mem
       */}
       {isPortalsSheetOpen && (
         <div
-          className="md:hidden fixed inset-0 z-50 bg-slate-900/45 dark:bg-slate-950/80 backdrop-blur-md flex flex-col justify-end p-0 animate-fade-in"
+          dir={rtl ? 'rtl' : 'ltr'}
+          className="md:hidden fixed inset-0 z-50 bg-slate-900/45 dark:bg-slate-950/75 backdrop-blur-sm flex flex-col justify-end p-0 animate-fade-in"
           onClick={() => setIsPortalsSheetOpen(false)}
         >
           <div
-            className="bg-white dark:bg-slate-900 border-t border-indigo-200 dark:border-indigo-500/30 rounded-t-3xl p-5 space-y-4 max-h-[85dvh] overflow-y-auto pb-safe shadow-2xl animate-in slide-in-from-bottom duration-300"
+            className="mobile-modal-viewport bg-white dark:bg-slate-900 border-t border-stone-200 dark:border-slate-800 rounded-t-3xl px-3.5 pt-2.5 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] space-y-3 max-h-[82dvh] overflow-y-auto overscroll-contain shadow-2xl animate-in slide-in-from-bottom duration-300"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between border-b border-stone-200 dark:border-slate-800 pb-3">
-              <div className="flex items-center gap-2">
-                <Compass className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+            <div className="w-10 h-1 rounded-full bg-stone-300 dark:bg-slate-700 mx-auto" />
+
+            <div className="flex items-center justify-between border-b border-stone-200/80 dark:border-slate-800 pb-2.5">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-500/15 border border-indigo-200 dark:border-indigo-500/30 flex items-center justify-center shrink-0">
+                  <Compass className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+                </div>
                 <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">
                   {t.mobileNavPortalSheetTitle}
                 </h3>
@@ -155,13 +169,13 @@ export const ContextualMobileNav: React.FC<ContextualMobileNavProps> = React.mem
                 type="button"
                 onClick={() => setIsPortalsSheetOpen(false)}
                 aria-label={t.mobileNavCloseAria}
-                className="rounded-xl bg-[#70AD47] hover:bg-[#5E9639] dark:hover:bg-[#7FBC56] border border-[#5E9639]/60 dark:border-[#7FBC56]/50 text-slate-950 p-2 min-h-[44px] min-w-[44px] flex items-center justify-center font-bold text-lg cursor-pointer touch-manipulation active:scale-95 transition"
+                className="rounded-xl bg-stone-100 hover:bg-stone-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-stone-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 p-2 min-h-[40px] min-w-[40px] flex items-center justify-center cursor-pointer touch-manipulation active:scale-95 transition"
               >
-                ✕
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5 text-xs font-semibold">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs font-semibold">
               {portalSheetItems.map((item) => {
                 const ItemIcon = item.icon;
                 const theme = COLOR_THEMES[item.color];
@@ -174,14 +188,21 @@ export const ContextualMobileNav: React.FC<ContextualMobileNavProps> = React.mem
                     type="button"
                     aria-current={isActive ? 'page' : undefined}
                     onClick={() => handleNavigatePortal(item.tab)}
-                    className={`p-3.5 rounded-xl border text-start flex items-center gap-2.5 transition min-h-[44px] touch-manipulation active:scale-95 ${
+                    className={`group w-full px-3 py-2.5 rounded-2xl border text-start flex items-center justify-between gap-2.5 transition-all min-h-[52px] cursor-pointer touch-manipulation active:scale-[0.985] ${
                       isActive
-                        ? `${theme.bg} ${theme.text} ${theme.border} font-bold`
-                        : 'bg-[#70AD47] hover:bg-[#5E9639] dark:hover:bg-[#7FBC56] border-[#5E9639]/60 dark:border-[#7FBC56]/50 text-slate-950 font-bold'
+                        ? `${theme.bg} ${theme.text} ${theme.border} font-bold shadow-xs`
+                        : 'bg-[#FAF8F4]/90 hover:bg-white dark:bg-slate-950/65 dark:hover:bg-slate-800/80 border-stone-200/90 dark:border-slate-800 text-slate-800 dark:text-slate-100 hover:border-stone-300 dark:hover:border-slate-700 shadow-2xs'
                     }`}
                   >
-                    <ItemIcon className={`w-4 h-4 shrink-0 ${isActive ? theme.iconColor : 'text-slate-950'}`} />
-                    <span className="truncate">{label}</span>
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span
+                        className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 transition-transform group-hover:scale-105 ${theme.bg} ${theme.border}`}
+                      >
+                        <ItemIcon className={`w-4 h-4 ${theme.iconColor}`} />
+                      </span>
+                      <span className="truncate font-bold">{label}</span>
+                    </div>
+                    <ChevronIcon className="w-4 h-4 shrink-0 text-slate-400 dark:text-slate-500 group-hover:text-slate-700 dark:group-hover:text-slate-300 transition-colors" />
                   </button>
                 );
               })}

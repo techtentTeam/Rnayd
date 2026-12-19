@@ -1,7 +1,7 @@
 import path from 'path';
-import type { SovereignCertificate, SovereignVaultRecord } from '../src/types';
+import type { SovereignCertificate, SovereignVaultRecord } from '../shared/types.ts';
 import { atomicWriteJsonSync, readJsonFileSync } from './atomicFileStore.ts';
-import { persistKvState } from '../src/db/sovereignPersistence.ts';
+import { persistKvState } from './db/sovereignPersistence.ts';
 import {
   LedgerEntryKind,
   SealedCovenantRecord,

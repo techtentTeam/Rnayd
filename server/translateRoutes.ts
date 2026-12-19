@@ -4,7 +4,7 @@ import { createCharBudgetLimiter, createRateLimiter } from './rateLimiter.ts';
 import { extractBearerToken, verifyServerToken } from './governanceAuth.ts';
 import { AI_SUPPORTED_LANGUAGE_LABELS } from './aiGovernance.ts';
 import { SOVEREIGN_GEMINI_MODEL } from './aiAssistantRoutes.ts';
-import type { Language } from '../src/types';
+import type { Language } from '../shared/types.ts';
 
 const MAX_BATCH_TEXTS = 25;
 const MAX_TEXT_LENGTH = 1200;

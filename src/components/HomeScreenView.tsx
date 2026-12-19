@@ -1,12 +1,10 @@
 import React, { memo, useCallback, useMemo } from 'react';
-import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, ChevronDown, Compass, Feather, Lock, ShieldCheck, Sparkles } from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
+import { ArrowLeft, ArrowRight, CheckCircle2, Compass, Lock, ShieldCheck, Sparkles } from 'lucide-react';
+import { motion } from 'motion/react';
 import { Language, RescuedStory } from '../types';
 import { isRTL, translations } from '../lib/i18n';
 import { sanitizeAndVerifyOutboundUrl } from '../lib/outboundSecurity';
-import { useHomeBlogsAccordion } from '../hooks/useHomeBlogsAccordion';
 import { RescuedLivelihoodsSection } from './RescuedLivelihoodsSection';
-import { HomeFeaturedBlogCards } from './home/HomeFeaturedBlogCards';
 import { buildHomeSectorCards, buildHomeStatCards } from './home/homeCardsConfig';
 import { CognitiveHelpButton } from './common/CognitiveHelpButton';
 
@@ -32,13 +30,11 @@ export const HomeScreenViewComponent: React.FC<HomeScreenViewProps> = ({
   raedaCount,
   stories = [],
   isLoading = false,
-  onOpenBlogModal,
   onOpenStoryUrl,
 }) => {
   const t = translations[lang];
   const rtl = isRTL(lang);
   const ArrowIcon = rtl ? ArrowLeft : ArrowRight;
-  const { isBlogsOpen, toggleBlogsAccordion } = useHomeBlogsAccordion();
 
   const cqmLabels = useMemo(
     () => ({
@@ -50,11 +46,6 @@ export const HomeScreenViewComponent: React.FC<HomeScreenViewProps> = ({
     }),
     [t]
   );
-
-  const handleOpenBlogModalClick = useCallback((e: React.MouseEvent) => {
-    e.stopPropagation();
-    onOpenBlogModal?.('sec-title');
-  }, [onOpenBlogModal]);
 
   const handleOpenStoryUrl = useCallback((url: string) => {
     if (onOpenStoryUrl) {
@@ -105,13 +96,13 @@ export const HomeScreenViewComponent: React.FC<HomeScreenViewProps> = ({
   }
 
   return (
-    <div className="space-y-4 sm:space-y-5 lg:space-y-6 py-0.5">
+    <div className="w-full min-w-0 space-y-3.5 sm:space-y-4 lg:space-y-5 py-0.5">
       {/* Hero Section */}
       <motion.section
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-        className="bg-gradient-to-br from-white via-emerald-50/45 to-amber-50/55 dark:from-slate-900/95 dark:via-slate-900/90 dark:to-slate-950 border border-emerald-200 dark:border-emerald-500/25 rounded-2xl sm:rounded-3xl p-3.5 sm:p-5 lg:p-7 shadow-lg shadow-emerald-900/5 dark:shadow-2xl dark:shadow-emerald-950/20 relative overflow-hidden group hover:border-emerald-300 dark:hover:border-emerald-500/40 transition-all duration-700"
+        className="w-full min-w-0 bg-gradient-to-br from-white via-emerald-50/45 to-amber-50/55 dark:from-slate-900/95 dark:via-slate-900/90 dark:to-slate-950 border border-emerald-200 dark:border-emerald-500/25 rounded-2xl sm:rounded-3xl p-3.5 sm:p-5 lg:p-6 shadow-lg shadow-emerald-900/5 dark:shadow-2xl dark:shadow-emerald-950/20 relative overflow-hidden group hover:border-emerald-300 dark:hover:border-emerald-500/40 transition-all duration-700"
       >
         <div className="absolute -top-32 -right-32 w-[28rem] h-[28rem] bg-emerald-300/20 dark:bg-emerald-500/15 rounded-full blur-[100px] pointer-events-none group-hover:bg-emerald-300/30 dark:group-hover:bg-emerald-500/20 transition-all duration-1000"></div>
         <div className="absolute -bottom-32 -left-32 w-[28rem] h-[28rem] bg-amber-300/20 dark:bg-teal-500/15 rounded-full blur-[100px] pointer-events-none group-hover:bg-amber-300/30 dark:group-hover:bg-teal-500/20 transition-all duration-1000"></div>
@@ -164,7 +155,7 @@ export const HomeScreenViewComponent: React.FC<HomeScreenViewProps> = ({
         {statCards.map(({ key, cqmId, accent, borderClass, iconClass, Icon, value, label, title, purpose, controls, instructions }) => (
           <div
             key={key}
-            className={`relative bg-white dark:bg-slate-900 border border-stone-200 dark:border-slate-800 ${borderClass} rounded-xl sm:rounded-2xl p-3 sm:p-4 text-center space-y-1 transition-all duration-300 hover:-translate-y-0.5 shadow-sm dark:shadow-md`}
+            className={`zero-waste-card relative w-full min-w-0 overflow-hidden bg-white dark:bg-slate-900 border border-stone-200 dark:border-slate-800 ${borderClass} rounded-xl sm:rounded-2xl p-3 sm:p-4 text-center space-y-1 transition-all duration-300 hover:-translate-y-0.5 shadow-sm dark:shadow-md`}
           >
             <div className={`absolute top-2.5 ${rtl ? 'left-2.5' : 'right-2.5'}`}>
               <CognitiveHelpButton
@@ -229,7 +220,7 @@ export const HomeScreenViewComponent: React.FC<HomeScreenViewProps> = ({
                     onNavigateTab(card.tab);
                   }
                 }}
-                className={`relative bg-white dark:bg-slate-900 border border-stone-200 dark:border-slate-800 ${card.borderClass} rounded-xl sm:rounded-2xl p-3.5 sm:p-4 lg:p-5 space-y-2.5 sm:space-y-3 cursor-pointer transition-all duration-300 hover:-translate-y-1 group shadow-sm hover:shadow-md dark:shadow-lg`}
+                className={`zero-waste-card relative w-full min-w-0 overflow-hidden bg-white dark:bg-slate-900 border border-stone-200 dark:border-slate-800 ${card.borderClass} rounded-xl sm:rounded-2xl p-3.5 sm:p-4 lg:p-5 space-y-2.5 sm:space-y-3 cursor-pointer transition-all duration-300 hover:-translate-y-1 group shadow-sm hover:shadow-md dark:shadow-lg`}
               >
                 <div className={`absolute top-4 ${rtl ? 'left-4' : 'right-4'} z-10`}>
                   <CognitiveHelpButton
@@ -261,100 +252,6 @@ export const HomeScreenViewComponent: React.FC<HomeScreenViewProps> = ({
             );
           })}
         </div>
-      </motion.section>
-
-      {/* Dedicated Container for Blogs & Theoretical Papers (Collapsible Accordion) */}
-      <motion.section
-        initial={{ opacity: 0, y: 16 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.45, delay: 0.22, ease: [0.16, 1, 0.3, 1] }}
-        className="bg-white dark:bg-slate-900/80 border border-stone-200 dark:border-slate-800 hover:border-emerald-300 dark:hover:border-emerald-500/40 rounded-3xl relative overflow-hidden shadow-md dark:shadow-xl transition-all duration-300"
-      >
-        <div
-          onClick={toggleBlogsAccordion}
-          role="button"
-          tabIndex={0}
-          aria-expanded={isBlogsOpen}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              toggleBlogsAccordion();
-            }
-          }}
-          className="p-3.5 sm:p-4 lg:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 cursor-pointer hover:bg-stone-50/80 dark:hover:bg-slate-800/30 transition select-none"
-        >
-          <div className="space-y-1">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="inline-flex items-center gap-1.5 bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 text-xs font-bold px-3 py-1 rounded-full border border-emerald-200 dark:border-emerald-500/30">
-                <Sparkles className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                <span>{t.homeBlogsSectionPill}</span>
-              </span>
-              <span className="inline-flex items-center gap-1 bg-stone-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold px-2.5 py-0.5 rounded-lg border border-stone-200 dark:border-slate-700">
-                <Feather className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                <span>{t.homeBlogsByline}</span>
-              </span>
-            </div>
-            <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight pt-1">
-              {t.homeBlogsTitle}
-            </h2>
-          </div>
-
-          <div className="flex items-center gap-2 self-end sm:self-auto shrink-0">
-            <button
-              id="btn-open-blog-main-header"
-              type="button"
-              onClick={handleOpenBlogModalClick}
-              className="flex items-center gap-2 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-600/20 dark:hover:bg-emerald-600/30 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-500/40 font-bold text-xs px-4 py-2.5 rounded-xl transition hover:scale-105 active:scale-95 min-h-[42px] cursor-pointer"
-            >
-              <BookOpen className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-              <span>{t.homeBlogsBrowseAllBtn}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                toggleBlogsAccordion();
-              }}
-              aria-label={isBlogsOpen ? t.homeBlogsCollapseAria : t.homeBlogsExpandAria}
-              className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[#FAF8F4] dark:bg-slate-950/90 border border-stone-300 dark:border-slate-800 text-emerald-700 dark:text-emerald-300 hover:text-slate-900 dark:hover:text-white hover:border-emerald-400 dark:hover:border-emerald-500/50 hover:bg-white dark:hover:bg-slate-900 transition text-xs font-bold min-h-[42px] cursor-pointer active:scale-95"
-            >
-              <span>{isBlogsOpen ? t.homeBlogsCollapseBtn : t.homeBlogsExpandBtn}</span>
-              <ChevronDown className={`w-4 h-4 text-emerald-600 dark:text-emerald-400 transition-transform duration-300 ${isBlogsOpen ? 'rotate-180' : ''}`} />
-            </button>
-
-            <CognitiveHelpButton
-              id="cqm-home-blogs-accordion-btn"
-              accent="emerald"
-              isRtl={rtl}
-              title={t.cqmHomeBlogsTitle}
-              purpose={t.cqmHomeBlogsPurpose}
-              controls={t.cqmHomeBlogsControls}
-              instructions={t.cqmHomeBlogsInstructions}
-              labels={cqmLabels}
-            />
-          </div>
-        </div>
-
-        <AnimatePresence initial={false}>
-          {isBlogsOpen && (
-            <motion.div
-              key="blogs-accordion-content"
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-              transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-              className="overflow-hidden border-t border-stone-200 dark:border-slate-800 bg-[#FAF8F4] dark:bg-slate-950/30"
-            >
-              <div className="p-3 sm:p-4 lg:p-5">
-                <HomeFeaturedBlogCards
-                  lang={lang}
-                  onOpenBlogModal={onOpenBlogModal}
-                />
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
       </motion.section>
 
       <RescuedLivelihoodsSection

@@ -6,6 +6,7 @@ import {
   isPrimaryNavTabActive,
   resolveSecondarySectorContext,
   getVisiblePortalSheetItems,
+  getContextualMoreSheetItems,
   isGeneralMobileMoreTabActive,
   dispatchBottomNavTabChange,
   getVisibleFooterSectorLinks,
@@ -101,6 +102,40 @@ describe('headerNavigationUtils (CMD-2026-1118-HEADER-ARTERIAL-NAV-212)', () => 
       const adminTabs = getVisiblePortalSheetItems('ADMIN').map((i) => i.tab);
       expect(adminTabs).toContain('admin');
       expect(adminTabs).toContain('errors');
+    });
+  });
+
+  describe('getContextualMoreSheetItems', () => {
+    it('excludes primary bottom bar tabs, active tab, and duplicate supporter auth entry with unique icons', () => {
+      const coreMore = getContextualMoreSheetItems('SUPPORTER', 'core');
+      const coreMoreTabs = coreMore.map((i) => i.tab);
+      expect(coreMoreTabs).not.toContain('home');
+      expect(coreMoreTabs).not.toContain('core');
+      expect(coreMoreTabs).not.toContain('jasmine');
+      expect(coreMoreTabs).not.toContain('dalal');
+      expect(coreMoreTabs).not.toContain('contentSupporterRegister');
+      expect(coreMoreTabs).toContain('supporter');
+      expect(coreMoreTabs).toContain('contentSupporter');
+      expect(coreMoreTabs).toContain('publisher');
+      expect(coreMoreTabs).toContain('raeda');
+      expect(coreMoreTabs).toContain('analytics');
+      expect(coreMoreTabs).toContain('celebrityCovenant');
+
+      const icons = coreMore.map((i) => i.icon);
+      expect(new Set(icons).size).toBe(icons.length);
+    });
+
+    it('tailors exclusions for publisher and admin mobile navbars', () => {
+      const publisherMoreTabs = getContextualMoreSheetItems('SUPPORTER', 'publisher').map((i) => i.tab);
+      expect(publisherMoreTabs).not.toContain('home');
+      expect(publisherMoreTabs).not.toContain('core');
+      expect(publisherMoreTabs).not.toContain('publisher');
+      expect(publisherMoreTabs).toContain('jasmine');
+      expect(publisherMoreTabs).toContain('dalal');
+
+      const adminMoreTabs = getContextualMoreSheetItems('ADMIN', 'admin').map((i) => i.tab);
+      expect(adminMoreTabs).not.toContain('admin');
+      expect(adminMoreTabs).toContain('errors');
     });
   });
 

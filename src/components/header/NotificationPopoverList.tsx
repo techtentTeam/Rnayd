@@ -21,6 +21,7 @@ export interface NotificationPopoverListProps {
   defaultActionLabel: string;
   scopePublicTag?: string;
   scopePrivateTag?: string;
+  scopeVisitorTag?: string;
   canNavigateAction?: (msg: ScopedNotification) => boolean;
   onMarkAsRead: (id: string) => void;
   onActionClick: (e: React.MouseEvent, msg: ScopedNotification) => void;
@@ -53,6 +54,7 @@ export const NotificationPopoverList: React.FC<NotificationPopoverListProps> = R
   defaultActionLabel,
   scopePublicTag = 'Public',
   scopePrivateTag = 'Scoped',
+  scopeVisitorTag = 'Admin Notice',
   canNavigateAction,
   onMarkAsRead,
   onActionClick,
@@ -109,12 +111,18 @@ export const NotificationPopoverList: React.FC<NotificationPopoverListProps> = R
                 <div className="pt-1 flex items-center justify-between gap-2">
                   <span
                     className={`text-[9px] px-1.5 py-0.5 rounded font-mono border ${
-                      msg.targetRole === 'ALL'
+                      msg.targetRole === 'VISITOR'
+                        ? 'border-sky-300 text-sky-800 bg-sky-50 dark:border-sky-500/30 dark:text-sky-300 dark:bg-sky-950/40'
+                        : msg.targetRole === 'ALL'
                         ? 'border-stone-300 text-slate-600 bg-stone-100 dark:border-slate-700 dark:text-slate-400 dark:bg-slate-900/70'
                         : 'border-emerald-200 text-emerald-700 bg-emerald-50 dark:border-emerald-500/25 dark:text-emerald-400 dark:bg-emerald-950/40'
                     }`}
                   >
-                    {msg.targetRole === 'ALL' ? scopePublicTag : scopePrivateTag}
+                    {msg.targetRole === 'VISITOR'
+                      ? scopeVisitorTag
+                      : msg.targetRole === 'ALL'
+                      ? scopePublicTag
+                      : scopePrivateTag}
                   </span>
 
                   {msg.actionTab && (canNavigateAction ? canNavigateAction(msg) : true) && (

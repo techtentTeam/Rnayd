@@ -1,9 +1,9 @@
 import fs from 'fs';
 import path from 'path';
-import type { Publisher, RubricScores, VerificationQueueItem } from '../src/types';
+import type { Publisher, RubricScores, VerificationQueueItem } from '../shared/types.ts';
 import { atomicWriteJsonSync } from './atomicFileStore.ts';
 import { parseIfMatchHeader } from './etagConcurrency.ts';
-import { persistVerificationQueueSnapshot } from '../src/db/sovereignPersistence.ts';
+import { persistVerificationQueueSnapshot } from './db/sovereignPersistence.ts';
 
 export interface StoredVerificationQueueState {
   revision: number;

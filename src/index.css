@@ -32,8 +32,10 @@ html.dark {
   html {
     -webkit-tap-highlight-color: transparent;
     -webkit-text-size-adjust: 100%;
-    overflow-x: hidden;
+    overflow-x: clip;
     overflow-y: auto;
+    overscroll-behavior-x: none;
+    touch-action: pan-y pinch-zoom;
     background-color: var(--noor-canvas);
     color: var(--noor-text);
   }
@@ -43,8 +45,10 @@ html.dark {
     width: 100%;
     min-height: 100vh;
     min-height: 100dvh;
-    overflow-x: hidden;
+    overflow-x: clip;
     overflow-y: auto;
+    overscroll-behavior-x: none;
+    touch-action: pan-y pinch-zoom;
     -webkit-overflow-scrolling: touch;
   }
 
@@ -52,6 +56,13 @@ html.dark {
     width: 100%;
     min-height: 100vh;
     min-height: 100dvh;
+  }
+
+  button,
+  a,
+  select,
+  summary {
+    touch-action: manipulation;
   }
 }
 
@@ -178,8 +189,11 @@ html.data-saver-active .backdrop-blur-xl {
 /* Zero Wasted Pixel Grid & Card Layouts */
 .zero-waste-card {
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
   margin-left: 0;
   margin-right: 0;
+  overflow-wrap: anywhere;
 }
 
 /* Modal Overlay & Mobile/Tablet Viewport Responsiveness */
@@ -187,6 +201,7 @@ html.data-saver-active .backdrop-blur-xl {
   max-height: calc(100dvh - 1.5rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
   overflow-y: auto;
   overscroll-behavior-y: contain;
+  touch-action: pan-y;
   scroll-behavior: smooth;
   -webkit-overflow-scrolling: touch;
 }
@@ -200,13 +215,13 @@ html.data-saver-active .backdrop-blur-xl {
   }
 }
 
-/* ضبط الحركة الاحترافية والسلاسة المطلقة للحاويات (Boundary Clamping) */
+/* ضبط الحركة الاحترافية والسلاسة المطلقة للحاويات دون حبس تمرير الصفحة على الهواتف والأجهزة اللوحية */
 .noor-smooth-scroll-viewport {
-  max-height: calc(100dvh - 2rem);
-  overflow-y: auto;
-  overscroll-behavior-y: contain; /* منع التمدد أو الخروج عن الحدود العلوية والسفلية */
+  max-width: 100%;
+  min-width: 0;
+  overscroll-behavior-x: none;
+  touch-action: pan-y;
   scroll-behavior: smooth;
-  -webkit-overflow-scrolling: touch;
 }
 
 /* تسريع رسوميات GPU */

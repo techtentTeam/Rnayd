@@ -1,6 +1,6 @@
 import type { Express } from 'express';
 import { z } from 'zod';
-import type { Publisher, UserRole } from '../src/types';
+import type { Publisher, UserRole } from '../shared/types.ts';
 import {
   AuthenticatedRequest,
   requireGovernanceRoles,

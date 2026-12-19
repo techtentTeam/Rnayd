@@ -97,6 +97,16 @@ export interface Bundle3cCoreSchema {
   dlProceedBtn: string;
   dlCancelBtn: string;
   dlDefaultLocation: string;
+  dlRegionLabel: string;
+  dlRegionPlaceholder: string;
+  dlCountryLabel: string;
+  dlCountryPlaceholder: string;
+  dlCountryAllInRegion: string;
+  dlClearGeoBtn: string;
+  dlFrozenGateTitle: string;
+  dlFrozenGateDesc: string;
+  dlEmptyGeoTitle: string;
+  dlEmptyGeoDesc: string;
 
   // RaedaSectorView
   rdArchiveTitle: string;

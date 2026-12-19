@@ -1,5 +1,5 @@
 import type { Express } from 'express';
-import type { UserRole } from '../src/types';
+import type { UserRole } from '../shared/types.ts';
 import {
   AuthenticatedRequest,
   requireGovernanceRoles,

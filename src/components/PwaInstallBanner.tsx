@@ -26,7 +26,6 @@ import {
 interface PwaInstallBannerProps {
   isOpen: boolean;
   onClose: () => void;
-  onInstall?: () => void;
   canNativeInstall?: boolean;
   onNativeInstall?: () => void | Promise<void>;
   isStandalone?: boolean;
@@ -36,7 +35,6 @@ interface PwaInstallBannerProps {
 export const PwaInstallBanner: React.FC<PwaInstallBannerProps> = ({
   isOpen,
   onClose,
-  onInstall,
   canNativeInstall = false,
   onNativeInstall,
   isStandalone: isStandaloneProp,
@@ -222,25 +220,11 @@ export const PwaInstallBanner: React.FC<PwaInstallBannerProps> = ({
 
         {/* Action Buttons */}
         <div className="flex items-center gap-2 pt-1">
-          {onInstall && !isStandalone && (
-            <button
-              id="pwa-install-confirm-btn"
-              type="button"
-              onClick={onInstall}
-              className="flex-1 bg-[#7030A0] hover:bg-[#5E2888] dark:hover:bg-[#823CB8] text-white font-bold py-2.5 px-3 rounded-xl text-xs transition shadow-lg border border-[#8A44BE]/40 active:scale-95 cursor-pointer min-h-[44px] flex items-center justify-center gap-1.5"
-            >
-              <CheckCircle2 className="w-4 h-4 text-white" />
-              <span>{c.pwaConfirmBtn}</span>
-            </button>
-          )}
-
           <button
             id="pwa-install-dismiss-btn"
             type="button"
             onClick={onClose}
-            className={`px-4 py-2.5 rounded-xl bg-[#70AD47] hover:bg-[#5E9639] dark:hover:bg-[#7FBC56] text-slate-950 font-bold text-xs transition border border-[#5E9639]/60 dark:border-[#7FBC56]/50 active:scale-95 cursor-pointer min-h-[44px] ${
-              isStandalone || !onInstall ? 'w-full' : ''
-            }`}
+            className="w-full px-4 py-2.5 rounded-xl bg-[#70AD47] hover:bg-[#5E9639] dark:hover:bg-[#7FBC56] text-slate-950 font-bold text-xs transition border border-[#5E9639]/60 dark:border-[#7FBC56]/50 active:scale-95 cursor-pointer min-h-[44px]"
           >
             {isStandalone ? c.pwaCloseGuidance : c.pwaContinueBrowser}
           </button>

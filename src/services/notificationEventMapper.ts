@@ -5,7 +5,10 @@ import type {
 } from '../types';
 import type { SectorEvent } from './eventBus';
 import type { ScopedNotification } from '../lib/notificationRoleUtils';
-import { readSupporterNotifyMinStorage } from '../lib/appSettingsConfig';
+import {
+  readSupporterNotifyMinStorage,
+  resolveActiveSettingsScope,
+} from '../lib/appSettingsConfig';
 import {
   formatNotificationEventTemplate,
   getNotificationEventLocale,
@@ -27,9 +30,15 @@ export function buildPublisherVisitedNotice(
   event: SectorEvent,
   lang: Language,
   activeRole: UserRole,
-  recipientId?: string
+  recipientId?: string,
+  isGuestMode: boolean = false,
+  settingsScope?: string
 ): NewScopedNotification | null {
-  if (!readSupporterNotifyMinStorage()) return null;
+  const resolvedScope = settingsScope || resolveActiveSettingsScope(activeRole).scope;
+  if (isGuestMode || !readSupporterNotifyMinStorage(resolvedScope)) return null;
+  if (activeRole !== 'CONTENT_SUPPORTER' && activeRole !== 'SUPPORTER' && activeRole !== 'CELEBRITY') {
+    return null;
+  }
   const copy = getNotificationEventLocale(lang);
   const data = (event.payload || {}) as {
     publisherName?: string;

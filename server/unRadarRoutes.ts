@@ -7,12 +7,12 @@ import type {
   UNAgencyAlert,
   UNAgencyCode,
   UNCountryEmergencyProfile,
-} from '../src/types';
+} from '../shared/types.ts';
 import {
   UN_AGENCY_ALERTS,
   UN_COUNTRY_PROFILES,
-} from '../src/data/unCrisisData.ts';
-import { sanitizeAndVerifyOutboundUrl } from '../src/lib/outboundSecurity.ts';
+} from '../shared/unCrisisData.ts';
+import { sanitizeAndVerifyOutboundUrl } from '../shared/outboundSecurity.ts';
 
 export type UnRadarSourceMode = 'LIVE_RELIEFWEB' | 'VERIFIED_SNAPSHOT';
 export type UnRadarUpstreamStatus = 'OK' | 'NOT_CONFIGURED' | 'UPSTREAM_ERROR';

@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
-import type { UserRole } from '../src/types';
+import type { UserRole } from '../shared/types.ts';
 import {
   type CustomMailSender,
   type MailDispatchResult,
@@ -9,7 +9,7 @@ import {
   resolveAppBaseUrl,
   resolveRolePortalTab,
 } from './mailerService.ts';
-import { canonicalizeEmail } from '../src/lib/identityNormalization.ts';
+import { canonicalizeEmail } from '../shared/identityNormalization.ts';
 
 export type PortalAccountRole = 'CONTENT_SUPPORTER' | 'SUPPORTER' | 'CELEBRITY' | 'PUBLISHER';
 export type CanonicalAccountScope = 'CONTENT_SUPPORTER' | 'SUPPORTER' | 'PUBLISHER';

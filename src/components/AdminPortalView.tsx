@@ -21,6 +21,7 @@ import { AuditLogsTab } from './admin/AuditLogsTab';
 import { VerificationQueueTab } from './admin/VerificationQueueTab';
 import { ChannelUpdateProposalsTab } from './admin/ChannelUpdateProposalsTab';
 import { ReportsTab } from './admin/ReportsTab';
+import { AdminNotificationsDispatchTab } from './admin/AdminNotificationsDispatchTab';
 import { SystemSweeperTab } from './admin/SystemSweeperTab';
 import { FutureExtensionsTab } from './admin/FutureExtensionsTab';
 import { AdminCreatorTaxonomyManager } from './admin/AdminCreatorTaxonomyManager';
@@ -112,6 +113,11 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
     handleResolveReport,
     handleRunSweeper,
     handleReactivatePublisher,
+    isDispatchingNotif,
+    notifDispatchStatus,
+    dispatchedNotifsLog,
+    handleDispatchAdminNotification,
+    clearNotifDispatchStatus,
     getLogCategory,
   } = useAdminOperations({
     weights,
@@ -312,6 +318,16 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
 
       {activeSubTab === 'REPORTS' && (
         <ReportsTab reports={reports} t={t} onResolveReport={handleResolveReport} />
+      )}
+
+      {activeSubTab === 'BROADCAST' && (
+        <AdminNotificationsDispatchTab
+          isSubmitting={isDispatchingNotif}
+          dispatchStatus={notifDispatchStatus}
+          sentHistory={dispatchedNotifsLog}
+          onDispatch={handleDispatchAdminNotification}
+          onClearStatus={clearNotifDispatchStatus}
+        />
       )}
 
       {activeSubTab === 'SWEEPER' && (

@@ -53,6 +53,7 @@ interface GeographicDropdownsGridProps {
   crisisNatureCounts?: Record<string, number>;
   continentPublisherCounts?: Record<string, number>;
   regionPublisherCounts?: Record<string, number>;
+  hideCountryDropdown?: boolean;
 }
 
 export const GeographicDropdownsGrid: React.FC<GeographicDropdownsGridProps> = React.memo(({
@@ -79,6 +80,7 @@ export const GeographicDropdownsGrid: React.FC<GeographicDropdownsGridProps> = R
   crisisNatureCounts = {},
   continentPublisherCounts = {},
   regionPublisherCounts = {},
+  hideCountryDropdown = false,
 }) => {
   const t = translations[lang] || translations.ar;
 
@@ -197,7 +199,7 @@ export const GeographicDropdownsGrid: React.FC<GeographicDropdownsGridProps> = R
       : t.geoDropAllCountriesDefault;
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+    <div className={`grid grid-cols-1 sm:grid-cols-2 ${hideCountryDropdown ? 'lg:grid-cols-4' : 'lg:grid-cols-5'} gap-2.5`}>
       {/* Dropdown 1: Field / Domain */}
       <DomainFieldDropdown
         lang={lang}
@@ -297,35 +299,37 @@ export const GeographicDropdownsGrid: React.FC<GeographicDropdownsGridProps> = R
         </div>
       </div>
 
-      {/* Dropdown 4: Cascading Country (raw value={cName} preserved for filtering) */}
-      <div className="space-y-1.5">
-        <label className="text-[11px] font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5 select-none">
-          <MapPin className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400 shrink-0" />
-          <span id="geo-dropdown-label-country">{countryDropdownLabel}</span>
-        </label>
-        <div className="relative">
-          <select
-            id="geo-dropdown-select-country"
-            value={selectedCountry}
-            onChange={handleCountryChange}
-            className={`w-full appearance-none border rounded-xl px-3.5 py-2.5 text-xs font-medium focus:outline-none transition cursor-pointer pr-9 shadow-inner ${
-              selectedCountry !== 'ALL'
-                ? 'border-rose-500 bg-rose-50 text-rose-900 dark:border-rose-400 dark:bg-rose-950/30 dark:text-rose-200 ring-1 ring-rose-500/30 dark:ring-rose-500/40'
-                : 'bg-white border-stone-300 text-slate-800 hover:border-rose-500 focus:border-rose-500 dark:bg-slate-950/90 dark:border-slate-700/80 dark:hover:border-rose-500/60 dark:focus:border-rose-500 dark:text-slate-200'
-            }`}
-          >
-            <option value="ALL" className="bg-white dark:bg-slate-950 text-slate-900 dark:text-white">🏳️ {countryAllOptionLabel}</option>
-            {availableCountries
-              .filter((c) => c === selectedCountry || (countryPublisherCounts[c] || 0) > 0)
-              .map((cName, idx) => (
-                <option key={idx} value={cName} className="bg-white dark:bg-slate-950 text-slate-900 dark:text-white">
-                  📍 {getLocalizedCountryLabel(cName, lang)} ({countryPublisherCounts[cName] || 0})
-                </option>
-              ))}
-          </select>
-          <ChevronDown className="absolute left-3 rtl:left-3 rtl:right-auto ltr:right-3 ltr:left-auto top-3 w-4 h-4 text-slate-500 dark:text-slate-400 pointer-events-none" />
+      {/* Dropdown 4: Cascading Country (hidden when rendered in primary compact bar) */}
+      {!hideCountryDropdown && (
+        <div className="space-y-1.5">
+          <label className="text-[11px] font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5 select-none">
+            <MapPin className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400 shrink-0" />
+            <span id="geo-dropdown-label-country">{countryDropdownLabel}</span>
+          </label>
+          <div className="relative">
+            <select
+              id="geo-dropdown-select-country"
+              value={selectedCountry}
+              onChange={handleCountryChange}
+              className={`w-full appearance-none border rounded-xl px-3.5 py-2.5 text-xs font-medium focus:outline-none transition cursor-pointer pr-9 shadow-inner ${
+                selectedCountry !== 'ALL'
+                  ? 'border-rose-500 bg-rose-50 text-rose-900 dark:border-rose-400 dark:bg-rose-950/30 dark:text-rose-200 ring-1 ring-rose-500/30 dark:ring-rose-500/40'
+                  : 'bg-white border-stone-300 text-slate-800 hover:border-rose-500 focus:border-rose-500 dark:bg-slate-950/90 dark:border-slate-700/80 dark:hover:border-rose-500/60 dark:focus:border-rose-500 dark:text-slate-200'
+              }`}
+            >
+              <option value="ALL" className="bg-white dark:bg-slate-950 text-slate-900 dark:text-white">🏳️ {countryAllOptionLabel}</option>
+              {availableCountries
+                .filter((c) => c === selectedCountry || (countryPublisherCounts[c] || 0) > 0)
+                .map((cName, idx) => (
+                  <option key={idx} value={cName} className="bg-white dark:bg-slate-950 text-slate-900 dark:text-white">
+                    📍 {getLocalizedCountryLabel(cName, lang)} ({countryPublisherCounts[cName] || 0})
+                  </option>
+                ))}
+            </select>
+            <ChevronDown className="absolute left-3 rtl:left-3 rtl:right-auto ltr:right-3 ltr:left-auto top-3 w-4 h-4 text-slate-500 dark:text-slate-400 pointer-events-none" />
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Dropdown 5: Crisis Nature */}
       <div className="space-y-1.5">

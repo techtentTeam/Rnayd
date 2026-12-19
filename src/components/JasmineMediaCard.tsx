@@ -82,11 +82,11 @@ export const JasmineMediaCard: React.FC<JasmineMediaCardProps> = React.memo(({
     <>
       <div
         onClick={handleOpenModal}
-        className="flex flex-col items-center justify-between text-center cursor-pointer select-none group p-3.5 sm:p-4 rounded-3xl bg-gradient-to-b from-emerald-50/90 via-white to-amber-50/70 dark:from-emerald-950/40 dark:via-slate-900/80 dark:to-amber-950/30 border border-emerald-200 dark:border-emerald-500/30 hover:border-amber-400 dark:hover:border-amber-400/60 transition duration-300 active:scale-95 shadow-sm hover:shadow-lg hover:shadow-emerald-500/10 backdrop-blur-sm h-full relative overflow-hidden"
+        className="zero-waste-card w-full min-w-0 flex flex-col items-center justify-between text-center cursor-pointer select-none group p-3 sm:p-4 rounded-2xl sm:rounded-3xl bg-gradient-to-b from-emerald-50/90 via-white to-amber-50/70 dark:from-emerald-950/40 dark:via-slate-900/80 dark:to-amber-950/30 border border-emerald-200 dark:border-emerald-500/30 hover:border-amber-400 dark:hover:border-amber-400/60 transition duration-300 active:scale-95 shadow-sm hover:shadow-lg hover:shadow-emerald-500/10 backdrop-blur-sm h-full relative overflow-hidden"
       >
         <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-emerald-500 via-amber-400 to-emerald-500 opacity-85 group-hover:opacity-100 transition duration-300"></div>
 
-        <div className="w-full flex items-center justify-between gap-1 mb-2.5 pt-0.5">
+        <div className="w-full flex flex-wrap items-center justify-between gap-1.5 mb-2 pt-0.5 min-w-0">
           <span className="inline-flex items-center gap-1 text-[10px] font-extrabold text-emerald-800 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-500/15 border border-emerald-200 dark:border-emerald-500/30 px-2 py-0.5 rounded-full shadow-xs">
             <ShieldCheck className="w-3 h-3 text-emerald-600 dark:text-emerald-400 shrink-0" />
             <span>{j.mcVerifiedBadge}</span>
@@ -163,10 +163,10 @@ export const JasmineMediaCard: React.FC<JasmineMediaCardProps> = React.memo(({
       </div>
 
       {isGuardModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/50 dark:bg-slate-950/85 backdrop-blur-md overflow-y-auto animate-fade-in">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-900/50 dark:bg-slate-950/85 backdrop-blur-md overflow-y-auto animate-fade-in">
           <div
             dir={rtl ? 'rtl' : 'ltr'}
-            className="bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-500/50 rounded-3xl p-5 sm:p-6 max-w-lg w-full space-y-4 shadow-2xl relative my-6 text-start"
+            className="mobile-modal-viewport bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-500/50 rounded-2xl sm:rounded-3xl p-4 sm:p-5 max-w-lg w-full space-y-3.5 shadow-2xl relative my-2 sm:my-4 text-start"
             onClick={handleStopPropagation}
           >
             <div className="flex items-center justify-between border-b border-stone-200 dark:border-slate-800 pb-3.5">

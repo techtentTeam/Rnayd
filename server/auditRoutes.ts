@@ -4,7 +4,7 @@ import path from 'path';
 import type { Express } from 'express';
 import { AuthenticatedRequest, requireGovernanceRoles } from './governanceAuth.ts';
 import { atomicWriteJsonSync } from './atomicFileStore.ts';
-import { persistAuditRecordRow } from '../src/db/sovereignPersistence.ts';
+import { persistAuditRecordRow } from './db/sovereignPersistence.ts';
 
 export interface SovereignAuditRecord {
   id: string;

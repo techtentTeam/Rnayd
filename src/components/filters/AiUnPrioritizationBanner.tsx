@@ -2,8 +2,8 @@ import React from 'react';
 import { Check, Zap } from 'lucide-react';
 
 import { Language } from '../../types';
-import { isRTL, translations } from '../../lib/i18n';
-import { CognitiveHelpButton } from '../common/CognitiveHelpButton';
+import { translations } from '../../lib/i18n';
+import { HelpTooltip } from '../common/HelpTooltip';
 
 interface AiUnPrioritizationBannerProps {
   lang: Language;
@@ -17,47 +17,26 @@ export const AiUnPrioritizationBanner: React.FC<AiUnPrioritizationBannerProps> =
   onToggleAiUnRanking,
 }) => {
   const t = translations[lang] || translations.ar;
-  const rtl = isRTL(lang);
 
   return (
-    <div className="bg-[#FAF8F4] dark:bg-slate-950/80 border border-stone-200 dark:border-slate-800 rounded-2xl p-3 sm:p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-      <div className="flex items-center gap-3">
+    <div className="bg-[#FAF8F4] dark:bg-slate-950/80 border border-stone-200 dark:border-slate-800 rounded-xl p-2.5 sm:p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+      <div className="flex items-center gap-2.5">
         <div
-          className={`w-8 h-8 rounded-xl flex items-center justify-center text-xs font-bold transition ${
+          className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold transition ${
             isAiUnRankingEnabled
               ? 'bg-amber-100 text-amber-700 border border-amber-300 dark:bg-amber-500/20 dark:text-amber-300 dark:border-amber-500/40'
               : 'bg-stone-200/80 text-slate-600 border border-stone-300 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700'
           }`}
         >
-          <Zap className="w-4 h-4" />
+          <Zap className="w-3.5 h-3.5" />
         </div>
-        <div>
-          <div className="flex items-center gap-2 flex-wrap">
-            <span
-              id="ai-un-ranking-title"
-              className="text-xs font-extrabold text-slate-900 dark:text-slate-100 tracking-wide flex items-center gap-1.5"
-            >
-              <span className="w-1.5 h-1.5 rounded-full bg-amber-500 dark:bg-amber-400 animate-pulse" />
-              <span>{t.aiUnBannerTitle}</span>
-            </span>
-            <CognitiveHelpButton
-              id="cqm-ai-un-ranking-btn"
-              accent="amber"
-              isRtl={rtl}
-              title={t.cqmAiUnTitle}
-              purpose={t.cqmAiUnPurpose}
-              controls={t.cqmAiUnControls}
-              instructions={t.cqmAiUnInstructions}
-              labels={{
-                openTooltip: t.cqmOpenHelpTooltip,
-                closeLabel: t.cqmCloseHelp,
-                purposeLabel: t.cqmPurposeLabel,
-                controlsLabel: t.cqmControlsLabel,
-                instructionsLabel: t.cqmInstructionsLabel,
-              }}
-            />
-          </div>
-        </div>
+        <span
+          id="ai-un-ranking-title"
+          className="text-xs font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5"
+        >
+          <span>{t.aiUnBannerTitle}</span>
+        </span>
+        <HelpTooltip id="cqm-ai-un-banner-btn" helpKey="aiUn" lang={lang} accent="emerald" />
       </div>
 
       <button

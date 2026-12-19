@@ -1,4 +1,4 @@
-import type { Language } from '../src/types';
+import type { Language } from '../shared/types.ts';
 
 /**
  * AI Governance Layer for Noor Al-Amani Platform (NA-AIGL v2.0)

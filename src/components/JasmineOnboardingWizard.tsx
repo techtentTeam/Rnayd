@@ -104,7 +104,7 @@ export const JasmineOnboardingWizard: React.FC<JasmineOnboardingWizardProps> = (
   return (
     <div
       dir={rtl ? 'rtl' : 'ltr'}
-      className="w-full max-w-4xl mx-auto bg-white dark:bg-slate-900 border border-stone-200 dark:border-slate-800 rounded-2xl p-3 sm:p-5 md:p-7 shadow-xl text-slate-900 dark:text-slate-100 text-start font-sans relative overflow-hidden noor-full-bleed-container noor-smooth-scroll-viewport gpu-accelerated"
+      className="w-full max-w-6xl mx-auto bg-white dark:bg-slate-900 border border-stone-200 dark:border-slate-800 rounded-2xl p-3 sm:p-4 md:p-6 shadow-xl text-slate-900 dark:text-slate-100 text-start font-sans relative overflow-hidden noor-full-bleed-container noor-smooth-scroll-viewport gpu-accelerated min-w-0"
     >
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-96 h-24 bg-amber-400/15 dark:bg-amber-500/10 blur-3xl rounded-full pointer-events-none" />
 

@@ -66,7 +66,7 @@ export default tseslint.config(
   },
   {
     files: ["src/**/*.ts", "src/**/*.tsx"],
-    ignores: ["src/lib/firebase.ts"],
+    ignores: ["src/lib/firebase.ts", "src/**/__tests__/**"],
     rules: {
       "no-restricted-imports": [
         "error",
@@ -75,12 +75,66 @@ export default tseslint.config(
             {
               name: "firebase/messaging",
               message: "⚠️ حظر معماري: يُمنع استيراد firebase/messaging في عميل المتصفح؛ التنبيهات تعمل عبر Service Worker الموحد."
+            },
+            {
+              name: "express",
+              message: "⚠️ حظر معماري (SBC): يُمنع استيراد express داخل طبقة Frontend (src/)."
+            },
+            {
+              name: "pg",
+              message: "⚠️ حظر معماري (SBC): يُمنع استيراد محرك قواعد البيانات pg داخل طبقة Frontend (src/)."
+            },
+            {
+              name: "drizzle-kit",
+              message: "⚠️ حظر معماري (SBC): يُمنع استيراد drizzle-kit داخل طبقة Frontend (src/)."
             }
           ],
           patterns: [
             {
-              group: ["firebase/*"],
-              message: "⚠️ حظر معماري: يُحظر استيراد حزم firebase/* مباشرة في كود الواجهة أو الخطافات."
+              group: ["firebase/*", "firebase-admin*", "drizzle-orm*"],
+              message: "⚠️ حظر معماري (SBC): يُحظر استيراد حزم firebase/* أو firebase-admin* أو drizzle-orm* مباشرة في كود الواجهة أو الخطافات."
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    files: ["shared/**/*.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "react",
+              message: "⚠️ حظر معماري (SBC): طبقة shared/ متماثلة ونقية ويُحظر استيراد React داخلها."
+            },
+            {
+              name: "react-dom",
+              message: "⚠️ حظر معماري (SBC): طبقة shared/ متماثلة ونقية ويُحظر استيراد react-dom داخلها."
+            },
+            {
+              name: "axios",
+              message: "⚠️ حظر معماري (SBC): طبقة shared/ لا تستدعي عملاء الشبكة."
+            },
+            {
+              name: "@prisma/client",
+              message: "⚠️ حظر معماري (SBC): طبقة shared/ لا تستدعي قواعد البيانات."
+            },
+            {
+              name: "express",
+              message: "⚠️ حظر معماري (SBC): طبقة shared/ لا تستدعي أطر الخادم."
+            },
+            {
+              name: "pg",
+              message: "⚠️ حظر معماري (SBC): طبقة shared/ لا تستدعي محركات قواعد البيانات."
+            }
+          ],
+          patterns: [
+            {
+              group: ["**/src/*", "**/src", "../src/*", "../../src/*", "**/server/*", "**/server", "../server/*", "../../server/*", "firebase/*", "firebase-admin*", "drizzle-orm*"],
+              message: "⚠️ حظر معماري (SBC): طبقة shared/ لا يجوز لها الاستيراد من src/ أو server/ أو حزم البنية التحتية."
             }
           ]
         }
@@ -88,3 +142,4 @@ export default tseslint.config(
     }
   }
 );
+

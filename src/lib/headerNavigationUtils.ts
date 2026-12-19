@@ -188,6 +188,50 @@ export function getVisiblePortalSheetItems(role: UserRole = 'SUPPORTER'): Portal
 }
 
 /**
+ * Context-aware More sheet filter: excludes the currently active tab, tabs already
+ * pinned on the active bottom mobile bar, and redundant register-gate duplicates
+ * when the Supporter portal entry is present.
+ */
+export function getContextualMoreSheetItems(
+  role: UserRole = 'SUPPORTER',
+  currentTab: string = ''
+): PortalSheetItem[] {
+  const allItems = getVisiblePortalSheetItems(role);
+  const excludedTabs = new Set<string>();
+
+  if (currentTab) {
+    excludedTabs.add(currentTab);
+    if (currentTab === 'celebrity') {
+      excludedTabs.add('celebrityCovenant');
+    }
+  }
+
+  const isPublisherBar = currentTab === 'publisher';
+  const isSupporterBar = currentTab === 'supporter';
+  const isAdminBar = currentTab === 'admin' && canAccessTab('admin', role);
+
+  if (isPublisherBar) {
+    excludedTabs.add('home');
+    excludedTabs.add('core');
+  } else if (!isSupporterBar && !isAdminBar) {
+    for (const primaryTab of GENERAL_MOBILE_PRIMARY_TABS) {
+      excludedTabs.add(primaryTab);
+    }
+  }
+
+  if (currentTab === 'contentSupporter' || currentTab === 'contentSupporterRegister') {
+    excludedTabs.add('contentSupporterRegister');
+  }
+
+  const filtered = allItems.filter((item) => !excludedTabs.has(item.tab));
+  const hasSupporterPortal = filtered.some((item) => item.tab === 'contentSupporter');
+
+  return hasSupporterPortal
+    ? filtered.filter((item) => item.tab !== 'contentSupporterRegister')
+    : filtered;
+}
+
+/**
  * Pure active-state resolver for the GeneralMobileNav "More" button across all
  * valid non-primary routes (including contentSupporter, celebrityCovenant, impact).
  */

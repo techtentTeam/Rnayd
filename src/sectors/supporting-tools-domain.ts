@@ -58,6 +58,11 @@ export const SUPPORTING_TOOLS_DOMAIN_CATALOG: SupportingToolsBoundaryDefinition 
   backendTrack: {
     apiAdaptersAndBridges: [
       'src/services/apiAdapter.ts (SSOT Resilience Bridge with Offline Queue & Protocol 88 sendBeacon)',
+      'server/translateRoutes.ts (Server-Side Multi-Language Translation Proxy)',
+      'server/mailerService.ts (Transactional Email & MFA Dispatch Service)',
+      'server/etagConcurrency.ts (ETag Optimistic Concurrency Utility)',
+      'shared/fairEngine.ts, shared/monetizationEngine.ts, shared/outboundSecurity.ts (Pure Isomorphic Domain Engines)',
+      'shared/identityNormalization.ts, shared/channelFieldConstants.ts, shared/profileSchemas.ts, shared/unCrisisData.ts (Shared Pure Contracts)',
     ],
     sectorInterconnection: [
       'src/services/sectorInterconnector.ts (Inter-Sector Loose Coupling & Signal Routing Protocol 43)',
@@ -67,9 +72,13 @@ export const SUPPORTING_TOOLS_DOMAIN_CATALOG: SupportingToolsBoundaryDefinition 
     ],
     exportAndVaultServices: [
       'src/services/vaultExportService.ts (Cryptographic & Clean JSON/CSV Ledger Data Exporter)',
+      'server/sovereignLedgerStore.ts (Server-Side Cryptographic Vault Persistence)',
+      'server/sovereignLedgerCrypto.ts (SHA-256 Seal Signing & Verification)',
+      'server/sovereignTrustRoutes.ts (Sovereign Trust & Vault Verification API)',
     ],
     unIntelligenceAggregator: [
       'src/services/unCrisisIntelligenceService.ts (UN Humanitarian Emergency Alerts Feed & Normalizer)',
+      'server/unRadarRoutes.ts (SSRF-Safe ReliefWeb v2 Live Proxy & TTL Cache)',
     ],
   },
   dependencies: [

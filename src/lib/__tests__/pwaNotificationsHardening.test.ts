@@ -309,6 +309,41 @@ describe('PWA, Workbox, Notifications & 15-Locale Hardening (CMD-245)', () => {
       expect(delRes.status).toBe(200);
       const delJson = await delRes.json();
       expect(delJson.deleted).toBe(0);
+
+      // Admin sends a VISITOR-only announcement -> unauthenticated Visitor bell receives VISITOR + ALL (never SUPPORTER)
+      const visitorCreate = await fetch(`${baseUrl}/api/notifications`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+        body: JSON.stringify({
+          title: 'Visitor Welcome Notice',
+          body: 'Direct message from Admin to all visitors',
+          targetRole: 'VISITOR',
+        }),
+      });
+      expect(visitorCreate.status).toBe(200);
+
+      const nonAdminVisitorPost = await fetch(`${baseUrl}/api/notifications`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${supAToken}` },
+        body: JSON.stringify({
+          title: 'Spoofed Visitor Notice',
+          body: 'Blocked non-admin push',
+          targetRole: 'VISITOR',
+        }),
+      });
+      expect(nonAdminVisitorPost.status).toBe(403);
+
+      const visitorList = await fetch(`${baseUrl}/api/notifications?role=VISITOR`);
+      expect(visitorList.status).toBe(200);
+      const visitorListJson = await visitorList.json();
+      const visitorTargets = visitorListJson.notifications.map((n: { targetRole?: string }) => n.targetRole);
+      expect(visitorTargets).toContain('VISITOR');
+      expect(visitorTargets).toContain('ALL');
+      expect(visitorTargets).not.toContain('SUPPORTER');
+
+      // Unauthenticated request for scoped SUPPORTER notifications remains blocked with 401
+      const unauthSupporter = await fetch(`${baseUrl}/api/notifications?role=SUPPORTER`);
+      expect(unauthSupporter.status).toBe(401);
     } finally {
       await new Promise<void>((resolve) => server.close(() => resolve()));
       if (hadExistingLedger && originalLedger !== null) {

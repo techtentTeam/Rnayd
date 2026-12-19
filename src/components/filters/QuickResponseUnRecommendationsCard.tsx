@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, ArrowRight, Compass, Flame, ShieldCheck, Video, Zap } from 'lucide-react';
+import { Compass, Flame, ShieldCheck, Video, Zap } from 'lucide-react';
 
 import {
   Language,
@@ -11,7 +11,7 @@ import {
   UN_AGENCY_ALERTS,
   UN_AGENCY_PROFILES,
 } from '../../services/unCrisisIntelligenceService';
-import { isRTL, translations } from '../../lib/i18n';
+import { translations } from '../../lib/i18n';
 import {
   getLocalizedRecommendedCampaign,
   getLocalizedUnAgencyShort,
@@ -40,10 +40,8 @@ export const QuickResponseUnRecommendationsCard: React.FC<
   selectedCountry,
   selectedGeopoliticalRegion,
   onSelectHotspot,
-  onOpenUnBriefModal,
 }) => {
   const t = translations[lang] || translations.ar;
-  const ArrowIcon = isRTL(lang) ? ArrowLeft : ArrowRight;
 
   const topPriorityAlerts = React.useMemo(() => {
     const alerts = [...UN_AGENCY_ALERTS];
@@ -55,43 +53,27 @@ export const QuickResponseUnRecommendationsCard: React.FC<
   return (
     <div
       id="quick-response-un-recommendations-card"
-      className="mt-3.5 bg-gradient-to-br from-sky-50/80 via-white to-emerald-50/40 dark:from-slate-950 dark:via-slate-900 dark:to-blue-950/40 p-4 sm:p-5 rounded-2xl border border-sky-200 hover:border-sky-300 dark:border-blue-500/30 dark:hover:border-blue-400/50 transition-all duration-300 shadow-md dark:shadow-xl relative overflow-hidden space-y-4"
+      className="bg-gradient-to-br from-sky-50/70 via-white to-emerald-50/30 dark:from-slate-950 dark:via-slate-900 dark:to-blue-950/30 p-3.5 rounded-xl border border-sky-200 dark:border-blue-500/30 space-y-3"
     >
-      <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-sky-500 via-emerald-400 to-amber-400" />
-
-      {/* Header with Badges */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-stone-200 dark:border-slate-800/80 pb-3">
-        <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-xl bg-sky-100 border border-sky-200 text-sky-700 dark:bg-blue-500/15 dark:border-blue-400/30 flex items-center justify-center dark:text-blue-300 text-lg shadow-xs shrink-0">
-            ⚡
-          </div>
-          <div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <h4 className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white tracking-tight flex items-center gap-1.5">
-                <span>{t.unQuickTitle}</span>
-              </h4>
-              <span className="bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-500/20 dark:text-amber-300 text-[10px] font-bold px-2 py-0.5 rounded-full border dark:border-amber-500/40 flex items-center gap-1">
-                <Flame className="w-3 h-3 text-amber-600 dark:text-amber-400" />
-                <span>{t.unQuickPriorityBadge}</span>
-              </span>
-            </div>
-            <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">
-              {t.unQuickSubtitle}
-            </p>
-          </div>
+      {/* Header */}
+      <div className="flex items-center gap-2.5 border-b border-stone-200 dark:border-slate-800/80 pb-2.5">
+        <div className="w-8 h-8 rounded-xl bg-sky-100 border border-sky-200 text-sky-700 dark:bg-blue-500/15 dark:border-blue-400/30 flex items-center justify-center dark:text-blue-300 text-base shrink-0">
+          ⚡
         </div>
-
-        {onOpenUnBriefModal && (
-          <button
-            id="quick-response-open-radar-btn"
-            onClick={onOpenUnBriefModal}
-            className="self-start sm:self-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 border-sky-200 dark:bg-blue-900/40 dark:hover:bg-blue-800/60 dark:text-blue-200 dark:hover:text-white text-[11px] font-bold transition border dark:border-blue-400/30 shadow-xs active:scale-95 shrink-0"
-          >
-            <span>🇺🇳</span>
-            <span>{t.unQuickOpenRadarBtn}</span>
-            <ArrowIcon className="w-3.5 h-3.5" />
-          </button>
-        )}
+        <div className="min-w-0">
+          <div className="flex items-center gap-2 flex-wrap">
+            <h4 className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white tracking-tight">
+              {t.unQuickTitle}
+            </h4>
+            <span className="bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-500/20 dark:text-amber-300 text-[10px] font-bold px-2 py-0.5 rounded-full border dark:border-amber-500/40 flex items-center gap-1">
+              <Flame className="w-3 h-3 text-amber-600 dark:text-amber-400" />
+              <span>{t.unQuickPriorityBadge}</span>
+            </span>
+          </div>
+          <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">
+            {t.unQuickSubtitle}
+          </p>
+        </div>
       </div>
 
       {/* Recommended Priority Cards Grid */}

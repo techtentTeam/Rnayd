@@ -1,6 +1,6 @@
 import type { Express } from 'express';
-import { requireAuth, type AuthRequest } from '../src/middleware/auth.ts';
-import { getOrCreateUser } from '../src/db/users.ts';
+import { requireAuth, type AuthRequest } from './middleware/auth.ts';
+import { getOrCreateUser } from './db/users.ts';
 
 export function registerFirebaseUserRoutes(app: Express): void {
   const handleSync = async (req: AuthRequest, res: Express['response'] | any) => {

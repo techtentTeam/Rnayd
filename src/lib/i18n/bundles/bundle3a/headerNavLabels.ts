@@ -32,7 +32,7 @@ const NOTIF_UI_STRINGS: Record<Language, NotifStrings> = {
 
 const ROLE_BADGE_MAP: Record<UserRole | 'GUEST', LangMap> = {
   GUEST: {
-    ar: 'تصفح زائر (بث عام)',
+    ar: 'بوابة الزائر (إشعارات الإدارة)',
     en: 'Guest Visitor (Public)',
     fa: 'بازدیدکننده مهمان (عمومی)',
     ur: 'مہمان صارف (عوامی)',
@@ -166,7 +166,7 @@ export function resolveLocalizedRoleBadge(
   lang: Language = 'en',
   isGuestMode: boolean = false
 ): string {
-  const key = isGuestMode && role === 'SUPPORTER' ? 'GUEST' : role;
+  const key = isGuestMode ? 'GUEST' : role;
   return ROLE_BADGE_MAP[key]?.[lang] || ROLE_BADGE_MAP[key]?.en || role;
 }
 
@@ -223,3 +223,108 @@ const THEME_TOGGLE_LABELS: Record<Language, ThemeToggleLabels> = {
 export function getThemeToggleLabels(lang: Language): ThemeToggleLabels {
   return THEME_TOGGLE_LABELS[lang] || THEME_TOGGLE_LABELS.en;
 }
+
+export interface HeaderCurtainLabels {
+  openAria: string;
+  closeAria: string;
+  hintTitle: string;
+  hintSubtitle: string;
+}
+
+const HEADER_CURTAIN_LABELS: Record<Language, HeaderCurtainLabels> = {
+  ar: {
+    openAria: 'إظهار الشريط الثانوي المنزلق أسفل الهيدر الرئيسي',
+    closeAria: 'إخفاء الشريط الثانوي المنزلق خلف الهيدر الرئيسي',
+    hintTitle: 'الشريط الثانوي المنسدل',
+    hintSubtitle: 'شريط سريع مخفي أسفل الهيدر الرئيسي — جاهز لتخصيص الخطوة التالية',
+  },
+  en: {
+    openAria: 'Reveal sliding secondary header below main header',
+    closeAria: 'Hide sliding secondary header behind main header',
+    hintTitle: 'Expandable Secondary Header',
+    hintSubtitle: 'Tucked below the main header — ready for the next step controls',
+  },
+  fa: {
+    openAria: 'نمایش نوار کشویی ثانویه زیر هدر اصلی',
+    closeAria: 'پنهان‌کردن نوار کشویی ثانویه پشت هدر اصلی',
+    hintTitle: 'هدر کشویی ثانویه',
+    hintSubtitle: 'آماده در زیر هدر اصلی برای تنظیمات گام بعدی',
+  },
+  ur: {
+    openAria: 'مرکزی ہیڈر کے نیچے سلائیڈنگ ثانوی ہیڈر کھولیں',
+    closeAria: 'مرکزی ہیڈر کے پیچھے سلائیڈنگ ثانوی ہیڈر بند کریں',
+    hintTitle: 'منسلک ثانوی ہیڈر',
+    hintSubtitle: 'مرکزی ہیڈر کے پیچھے موجود — اگلے مرحلے کے کنٹرولز کے لیے تیار',
+  },
+  fr: {
+    openAria: 'Déployer le bandeau secondaire sous l’en-tête principal',
+    closeAria: 'Replier le bandeau secondaire derrière l’en-tête principal',
+    hintTitle: 'En-tête secondaire déployable',
+    hintSubtitle: 'Dissimulé sous l’en-tête principal — prêt pour l’étape suivante',
+  },
+  es: {
+    openAria: 'Desplegar la cabecera secundaria debajo de la principal',
+    closeAria: 'Ocultar la cabecera secundaria detrás de la principal',
+    hintTitle: 'Cabecera secundaria desplegable',
+    hintSubtitle: 'Oculta bajo la cabecera principal — lista para el siguiente paso',
+  },
+  de: {
+    openAria: 'Sekundären Header unter dem Haupt-Header ausfahren',
+    closeAria: 'Sekundären Header hinter den Haupt-Header einfahren',
+    hintTitle: 'Ausfahrbarer Sekundär-Header',
+    hintSubtitle: 'Hinter dem Haupt-Header verborgen — bereit für den nächsten Schritt',
+  },
+  tr: {
+    openAria: 'Ana başlığın altındaki ikincil başlığı aşağı kaydırarak aç',
+    closeAria: 'İkincil başlığı ana başlığın arkasına gizle',
+    hintTitle: 'Açılır İkincil Üst Çubuk',
+    hintSubtitle: 'Ana başlığın altında gizli — bir sonraki adım için hazır',
+  },
+  id: {
+    openAria: 'Buka bilah header sekunder di bawah header utama',
+    closeAria: 'Sembunyikan bilah header sekunder di balik header utama',
+    hintTitle: 'Header Sekunder Geser',
+    hintSubtitle: 'Tersimpan di bawah header utama — siap untuk langkah berikutnya',
+  },
+  ru: {
+    openAria: 'Раскрыть дополнительную панель под главным заголовком',
+    closeAria: 'Скрыть дополнительную панель за главным заголовком',
+    hintTitle: 'Выдвижная дополнительная шапка',
+    hintSubtitle: 'Скрыта за главной шапкой — готова к настройке на следующем шаге',
+  },
+  ja: {
+    openAria: 'メインヘッダー下のサブヘッダーを展開する',
+    closeAria: 'サブヘッダーをメインヘッダーの背後に収納する',
+    hintTitle: 'スライド式サブヘッダー',
+    hintSubtitle: 'メインヘッダーの背後に格納 — 次のステップの準備完了',
+  },
+  zh: {
+    openAria: '展开主页眉下方的隐藏次级页眉',
+    closeAria: '将次级页眉收起至主页眉后方',
+    hintTitle: '下拉式次级页眉',
+    hintSubtitle: '隐藏于主页眉下方 — 已就绪等待下一步功能配置',
+  },
+  pt: {
+    openAria: 'Expandir cabeçalho secundário abaixo do cabeçalho principal',
+    closeAria: 'Recolher cabeçalho secundário atrás do cabeçalho principal',
+    hintTitle: 'Cabeçalho Secundário Retrátil',
+    hintSubtitle: 'Oculto sob o cabeçalho principal — pronto para a próxima etapa',
+  },
+  hi: {
+    openAria: 'मुख्य हेडर के नीचे स्लाइड होने वाला द्वितीयक हेडर खोलें',
+    closeAria: 'द्वितीयक हेडर को मुख्य हेडर के पीछे छुपाएं',
+    hintTitle: 'स्लाइडिंग द्वितीयक हेडर',
+    hintSubtitle: 'मुख्य हेडर के पीछे स्थित — अगले चरण के लिए तैयार',
+  },
+  sw: {
+    openAria: 'Fungua kijajuu cha pili kinachoshuka chini ya kijajuu kikuu',
+    closeAria: 'Funga kijajuu cha pili nyuma ya kijajuu kikuu',
+    hintTitle: 'Kijajuu cha Pili Kinachoshuka',
+    hintSubtitle: 'Kimefichwa nyuma ya kijajuu kikuu — tayari kwa hatua inayofuata',
+  },
+};
+
+export function getHeaderCurtainLabels(lang: Language): HeaderCurtainLabels {
+  return HEADER_CURTAIN_LABELS[lang] || HEADER_CURTAIN_LABELS.en;
+}
+

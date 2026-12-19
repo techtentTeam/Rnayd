@@ -3,14 +3,12 @@ import {
   Crown,
   Eye,
   EyeOff,
-  FileCheck2,
   LogOut,
   ShieldCheck,
 } from 'lucide-react';
 
 import { SupporterProfileData } from './supporterMockData';
 import { Language, Publisher, isGodfatherSponsorship } from '../../types';
-import { eventBus } from '../../services/eventBus';
 import { HelpTooltip } from '../common/HelpTooltip';
 import { isRTL } from '../../lib/i18n';
 import { getBundle3bSupporter } from '../../lib/i18n/bundles/bundle3b';
@@ -163,19 +161,6 @@ export const SupporterHeader: React.FC<SupporterHeaderProps> = React.memo(({
               />
             </button>
           </div>
-
-          <button
-            id="supporter-covenant-btn"
-            type="button"
-            onClick={() =>
-              eventBus.publish('SECTOR_TAB_CHANGED', { to: 'celebrityCovenant' })
-            }
-            className="px-3.5 py-2 rounded-xl bg-[#70AD47] hover:bg-[#5E9639] dark:hover:bg-[#7FBC56] text-slate-950 border border-[#5E9639]/60 dark:border-[#7FBC56]/50 text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer min-h-[40px] whitespace-nowrap shrink-0 active:scale-95"
-            title={s.hdCovenantTitle}
-          >
-            <FileCheck2 className="w-3.5 h-3.5 text-slate-950 shrink-0" />
-            <span>{s.hdCovenantBtn}</span>
-          </button>
 
           <button
             id="supporter-auth-toggle-btn"

@@ -4,9 +4,7 @@ import {
   Globe,
   Moon,
   Smartphone,
-  Sparkles,
   Sun,
-  Trash2,
   Volume2,
   VolumeX,
 } from 'lucide-react';
@@ -29,18 +27,13 @@ interface SettingsGeneralTabProps {
   isSoundEnabled: boolean;
   onToggleSound: (active: boolean) => void;
   onOpenPwaModal?: () => void;
+  canShowPwaSetup?: boolean;
   onCloseModal: () => void;
   isPwaInstalled: boolean;
-  onPurgeTempCache: () => void;
-  tempCachePurgedNotice: boolean;
-  confirmClearSupporterCache: boolean;
-  onSetConfirmClearSupporterCache: (val: boolean) => void;
-  onExecuteClearSupporterCache: () => void;
-  supporterCachePurgedNotice: boolean;
 }
 
 /**
- * Global Core Settings Wing (Pure Dumb UI - General System Preferences)
+ * Global Core Settings Wing (Pure Dumb UI - Strictly Universal Preferences Only)
  * [CMD-2026-1121-HEADER-SETTINGS-HYBRID-217]
  */
 export const SettingsGeneralTab: React.FC<SettingsGeneralTabProps> = React.memo(({
@@ -57,14 +50,9 @@ export const SettingsGeneralTab: React.FC<SettingsGeneralTabProps> = React.memo(
   isSoundEnabled,
   onToggleSound,
   onOpenPwaModal,
+  canShowPwaSetup = false,
   onCloseModal,
   isPwaInstalled,
-  onPurgeTempCache,
-  tempCachePurgedNotice,
-  confirmClearSupporterCache,
-  onSetConfirmClearSupporterCache,
-  onExecuteClearSupporterCache,
-  supporterCachePurgedNotice,
 }) => {
   const thumbShift4 = labels.isRtl ? '-translate-x-5' : 'translate-x-5';
   const themeLabels = getThemeToggleLabels(lang);
@@ -186,7 +174,7 @@ export const SettingsGeneralTab: React.FC<SettingsGeneralTabProps> = React.memo(
         </button>
       </div>
 
-      {/* Zero-Data & Battery Saver Mode (Connected to html.data-saver-active) */}
+      {/* Zero-Data & Battery Saver Mode */}
       <div className="p-4 rounded-xl bg-[#FAF8F4] dark:bg-slate-950/80 border border-stone-200 dark:border-slate-800/90 flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
@@ -199,7 +187,7 @@ export const SettingsGeneralTab: React.FC<SettingsGeneralTabProps> = React.memo(
               {labels.dataSaverTitle}
               {dataSaver && (
                 <span className="text-[9px] bg-teal-50 dark:bg-teal-500/20 text-teal-700 dark:text-teal-300 px-1.5 py-0.5 rounded-full font-bold border border-teal-200 dark:border-teal-500/30">
-                  0KB
+                  {labels.dataSaverBatteryBadge}
                 </span>
               )}
             </h3>
@@ -257,8 +245,8 @@ export const SettingsGeneralTab: React.FC<SettingsGeneralTabProps> = React.memo(
         </button>
       </div>
 
-      {/* PWA Standalone Setup (Available to ALL users in Global Core) */}
-      {onOpenPwaModal && (
+      {/* PWA Standalone Setup (Strictly gated behind opened account) */}
+      {canShowPwaSetup && onOpenPwaModal ? (
         <div className="p-3.5 rounded-xl bg-emerald-50/80 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-500/30 flex items-center justify-between gap-3">
           <div>
             <h4 className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-2">
@@ -282,65 +270,14 @@ export const SettingsGeneralTab: React.FC<SettingsGeneralTabProps> = React.memo(
             {labels.pwaOpenBtn}
           </button>
         </div>
+      ) : (
+        <div className="p-3.5 rounded-xl bg-stone-50 dark:bg-slate-950/70 border border-stone-200 dark:border-slate-800">
+          <h4 className="text-xs font-bold text-slate-900 dark:text-white">{labels.pwaTitle}</h4>
+          <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">
+            {labels.pwaAccountRequiredNotice}
+          </p>
+        </div>
       )}
-
-      {/* Honest Session Hygiene: Temporary Cache Sweeper + Supporter Cache Reset */}
-      <div className="p-3.5 rounded-xl bg-[#FAF8F4] dark:bg-slate-950/50 border border-stone-200 dark:border-slate-800/80 space-y-3">
-        <div className="flex items-center justify-between gap-2">
-          <div>
-            <h4 className="text-xs font-bold text-slate-800 dark:text-slate-300">{labels.tempCacheTitle}</h4>
-            <p className="text-[11px] text-slate-500">{labels.tempCacheDesc}</p>
-          </div>
-          <button
-            type="button"
-            onClick={onPurgeTempCache}
-            className="px-3 py-1.5 rounded-lg bg-[#70AD47] hover:bg-[#5E9639] dark:hover:bg-[#7FBC56] border border-[#5E9639]/60 dark:border-[#7FBC56]/50 text-slate-950 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shrink-0"
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>{labels.tempCacheBtn}</span>
-          </button>
-        </div>
-        {tempCachePurgedNotice && (
-          <p className="text-[11px] text-emerald-700 dark:text-emerald-400 font-bold">{labels.tempCacheDone}</p>
-        )}
-
-        <div className="border-t border-stone-200 dark:border-slate-800/70 pt-2.5 flex items-center justify-between gap-2">
-          <div>
-            <h4 className="text-xs font-bold text-slate-800 dark:text-slate-300">{labels.supporterCacheTitle}</h4>
-            <p className="text-[11px] text-slate-500">{labels.supporterCacheDesc}</p>
-          </div>
-          {!confirmClearSupporterCache ? (
-            <button
-              type="button"
-              onClick={() => onSetConfirmClearSupporterCache(true)}
-              className="px-3 py-1.5 rounded-lg bg-white hover:bg-rose-50 dark:bg-slate-900 dark:hover:bg-rose-950/60 border border-stone-300 dark:border-slate-800 hover:border-rose-400 dark:hover:border-rose-500/40 text-slate-600 hover:text-rose-700 dark:text-slate-400 dark:hover:text-rose-300 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shrink-0"
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-              <span>{labels.supporterCacheBtn}</span>
-            </button>
-          ) : (
-            <div className="flex items-center gap-1.5 shrink-0">
-              <button
-                type="button"
-                onClick={onExecuteClearSupporterCache}
-                className="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-bold cursor-pointer"
-              >
-                {labels.supporterCacheConfirm}
-              </button>
-              <button
-                type="button"
-                onClick={() => onSetConfirmClearSupporterCache(false)}
-                className="px-2.5 py-1 rounded-lg bg-[#70AD47] hover:bg-[#5E9639] dark:hover:bg-[#7FBC56] border border-[#5E9639]/60 dark:border-[#7FBC56]/50 text-slate-950 text-[11px] font-bold cursor-pointer"
-              >
-                {labels.supporterCacheCancel}
-              </button>
-            </div>
-          )}
-        </div>
-        {supporterCachePurgedNotice && (
-          <p className="text-[11px] text-emerald-700 dark:text-emerald-400 font-bold">{labels.supporterCacheDone}</p>
-        )}
-      </div>
     </div>
   );
 });

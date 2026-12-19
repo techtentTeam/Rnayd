@@ -232,6 +232,10 @@ export class SovereignServiceAdapter {
     return rawQueue.filter((req) => now - req.queuedAt < SovereignServiceAdapter.OFFLINE_QUEUE_TTL_MS);
   }
 
+  public getOfflineQueueCount(): number {
+    return this.getOfflineQueue().length;
+  }
+
   private saveToOfflineQueue(request: Omit<OfflineQueueItem, 'queuedAt'>): void {
     if (typeof window === 'undefined') return;
     const queue = this.getOfflineQueue();
@@ -893,7 +897,10 @@ export class SovereignServiceAdapter {
   }
 
   private async resolveNotificationAuthHeader(role?: string, recipientId?: string): Promise<string | null> {
-    if (!role || role === 'ALL') {
+    if (!role || role === 'VISITOR') {
+      return null;
+    }
+    if (role === 'ALL') {
       return governanceAuthService.getAuthToken();
     }
     const typedRole = role as UserRole;
@@ -903,11 +910,25 @@ export class SovereignServiceAdapter {
     return governanceAuthService.ensureScopedSession(typedRole, recipientId);
   }
 
-  public async fetchNotifications(role?: string, recipientId?: string): Promise<{ success: boolean; notifications: unknown[] }> {
+  public async fetchNotifications(
+    role?: string,
+    recipientId?: string,
+    options?: { isGuestMode?: boolean }
+  ): Promise<{ success: boolean; notifications: unknown[] }> {
     try {
-      const token = await this.resolveNotificationAuthHeader(role, recipientId);
+      const effectiveRole = options?.isGuestMode || role === 'VISITOR' ? 'VISITOR' : role;
+      if (effectiveRole === 'VISITOR') {
+        const res = await fetch('/api/notifications?role=VISITOR');
+        if (res.ok) {
+          const data = await res.json();
+          return { success: true, notifications: Array.isArray(data.notifications) ? data.notifications : [] };
+        }
+        return { success: false, notifications: [] };
+      }
+
+      const token = await this.resolveNotificationAuthHeader(effectiveRole, recipientId);
       const params = new URLSearchParams();
-      if (token && role) params.set('role', role);
+      if (token && effectiveRole) params.set('role', effectiveRole);
       if (token && recipientId) params.set('recipientId', recipientId);
       const headers: Record<string, string> = {};
       if (token) headers.Authorization = `Bearer ${token}`;
@@ -932,6 +953,41 @@ export class SovereignServiceAdapter {
       (await this.resolveNotificationAuthHeader(targetRole, recipientId));
     if (!token) return;
     await postJson('/api/notifications', notif, null, { Authorization: `Bearer ${token}` });
+  }
+
+  public async dispatchAdminNotification(notif: {
+    title: string;
+    body: string;
+    targetRole: 'VISITOR' | 'ALL' | 'CONTENT_SUPPORTER' | 'PUBLISHER' | 'SPONSOR' | 'AUDITOR' | 'SUPPORTER';
+    type?: 'INFO' | 'SUCCESS' | 'WARNING' | 'SYSTEM';
+    actionTab?: string;
+    actionLabelAr?: string;
+    actionLabelEn?: string;
+  }): Promise<{ success: boolean; notification?: unknown; error?: string }> {
+    const token = governanceAuthService.getAuthToken('ADMIN');
+    if (!token) {
+      return { success: false, error: 'ADMIN_SESSION_REQUIRED' };
+    }
+    try {
+      const res = await fetch('/api/notifications', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(notif),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        return {
+          success: false,
+          error: typeof data?.message === 'string' ? data.message : `HTTP_${res.status}`,
+        };
+      }
+      return { success: true, notification: data?.notification };
+    } catch {
+      return { success: false, error: 'NETWORK_ERROR' };
+    }
   }
 
   public async markNotificationsRead(payload: { id?: string; role?: string; recipientId?: string }): Promise<void> {

@@ -1,8 +1,8 @@
-import type { ChannelUpdateProposal, Publisher, SensitiveChannelField } from '../src/types';
+import type { ChannelUpdateProposal, Publisher, SensitiveChannelField } from '../shared/types.ts';
 import {
   getCanonicalChannelUrl,
   sanitizeAndVerifyOutboundUrl,
-} from '../src/lib/outboundSecurity.ts';
+} from '../shared/outboundSecurity.ts';
 import {
   checkVersionPrecondition,
   ConcurrencyCheckResult,

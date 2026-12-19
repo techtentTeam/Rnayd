@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeftRight, Award, CheckCircle2, Info, Tv, Users, Zap } from 'lucide-react';
+import { Award, CheckCircle2, Info, Tv, Users, Zap } from 'lucide-react';
 import type { TranslationSchema } from '../../lib/i18n';
 import type { Bundle3bJasmineSchema } from '../../lib/i18n/bundles/bundle3b';
 import { CognitiveHelpButton, type CognitiveHelpLabels } from '../common/CognitiveHelpButton';
@@ -11,7 +11,6 @@ interface JasmineHonorBannerProps {
   cqmLabels: CognitiveHelpLabels;
   totalCampaigns: number;
   adoptedCreatorsCount: number;
-  onNavigateToSupporterPortal?: () => void;
 }
 
 export const JasmineHonorBanner: React.FC<JasmineHonorBannerProps> = React.memo(({
@@ -21,10 +20,9 @@ export const JasmineHonorBanner: React.FC<JasmineHonorBannerProps> = React.memo(
   cqmLabels,
   totalCampaigns,
   adoptedCreatorsCount,
-  onNavigateToSupporterPortal,
 }) => {
   return (
-    <div className="bg-gradient-to-r from-amber-50 via-white to-emerald-50/70 dark:from-amber-950/80 dark:via-slate-900 dark:to-amber-950/60 border border-amber-300/80 dark:border-amber-500/40 rounded-3xl p-5 md:p-7 shadow-lg relative overflow-hidden">
+    <div className="w-full min-w-0 bg-gradient-to-r from-amber-50 via-white to-emerald-50/70 dark:from-amber-950/80 dark:via-slate-900 dark:to-amber-950/60 border border-amber-300/80 dark:border-amber-500/40 rounded-2xl sm:rounded-3xl p-3.5 sm:p-5 shadow-lg relative overflow-hidden">
       <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-amber-500 via-emerald-500 to-amber-500"></div>
 
       <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
@@ -50,17 +48,6 @@ export const JasmineHonorBanner: React.FC<JasmineHonorBannerProps> = React.memo(
             {j.svBannerTitle}
           </h2>
         </div>
-
-        {onNavigateToSupporterPortal && (
-          <button
-            type="button"
-            onClick={onNavigateToSupporterPortal}
-            className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-amber-500 hover:bg-amber-600 dark:hover:bg-amber-400 text-white dark:text-slate-950 font-black text-xs md:text-sm shadow-lg shadow-amber-500/20 transition cursor-pointer active:scale-95 shrink-0 min-h-[44px]"
-          >
-            <ArrowLeftRight className="w-4 h-4 text-white dark:text-slate-950" />
-            <span>{j.svGotoSupporterBtn}</span>
-          </button>
-        )}
       </div>
 
       <div className="mt-4 pt-3 border-t border-amber-200 dark:border-amber-500/20 grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">

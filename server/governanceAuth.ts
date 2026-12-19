@@ -2,7 +2,7 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import type { Express, NextFunction, Request, Response } from 'express';
-import type { UserRole } from '../src/types';
+import type { UserRole } from '../shared/types.ts';
 import {
   configureMfaStateFilePath,
   createMfaChallengeForRole,

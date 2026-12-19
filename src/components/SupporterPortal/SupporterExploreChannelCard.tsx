@@ -70,13 +70,13 @@ export const SupporterExploreChannelCard: React.FC<SupporterExploreChannelCardPr
   }, [onReportPublisher, publisher]);
 
   return (
-    <div className="bg-white dark:bg-slate-900/80 backdrop-blur-sm border border-stone-200 dark:border-slate-800/80 hover:border-emerald-400 dark:hover:border-emerald-500/50 rounded-2xl p-4 sm:p-5 flex flex-col justify-between space-y-3.5 shadow-sm hover:shadow-xl dark:shadow-xl dark:hover:shadow-2xl transition-all duration-300 group relative overflow-hidden">
+    <div className="zero-waste-card w-full min-w-0 bg-white dark:bg-slate-900/80 backdrop-blur-sm border border-stone-200 dark:border-slate-800/80 hover:border-emerald-400 dark:hover:border-emerald-500/50 rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between space-y-3 shadow-sm hover:shadow-xl dark:shadow-xl dark:hover:shadow-2xl transition-all duration-300 group relative overflow-hidden">
       {/* Subtle Emerald & Gold Gradient Background Accent */}
       <div className="absolute top-0 end-0 w-36 h-36 bg-gradient-to-br from-emerald-500/10 via-amber-500/5 to-transparent rounded-full blur-2xl pointer-events-none group-hover:from-emerald-500/20 group-hover:via-amber-500/15 transition-all duration-500"></div>
 
-      <div className="space-y-3 relative z-10">
+      <div className="space-y-2.5 relative z-10 min-w-0">
         {/* Top Status Badges */}
-        <div className="flex items-center justify-between gap-2 pb-2 border-b border-stone-200/80 dark:border-slate-800/60 text-[11px] font-bold">
+        <div className="flex flex-wrap items-center justify-between gap-1.5 pb-2 border-b border-stone-200/80 dark:border-slate-800/60 text-[11px] font-bold min-w-0">
           <div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30 backdrop-blur-sm">
             <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
             <span>{t.cardVerifiedChannelBadge}</span>
@@ -88,8 +88,8 @@ export const SupporterExploreChannelCard: React.FC<SupporterExploreChannelCardPr
           </div>
         </div>
 
-        <div className="flex items-start justify-between gap-3 pt-1">
-          <div className="flex items-center gap-3">
+        <div className="flex items-start justify-between gap-2.5 pt-0.5 min-w-0">
+          <div className="flex items-center gap-2.5 min-w-0 flex-1">
             {publisher.avatar?.trim() ? (
               <img
                 src={publisher.avatar}
@@ -105,9 +105,9 @@ export const SupporterExploreChannelCard: React.FC<SupporterExploreChannelCardPr
                 <ShieldCheck className="w-5 h-5" />
               </div>
             )}
-            <div>
+            <div className="min-w-0 flex-1">
               <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5 flex-wrap">
-                <span>{cardTexts.name}</span>
+                <span className="truncate max-w-full">{cardTexts.name}</span>
                 <TrustBadge
                   score={publisher.fairScore || 50}
                   lang={resolvedLang}
@@ -116,11 +116,11 @@ export const SupporterExploreChannelCard: React.FC<SupporterExploreChannelCardPr
                   openReportsCount={publisher.reportsCount}
                 />
               </h3>
-              <p className="text-[11px] text-slate-600 dark:text-slate-400 flex items-center gap-1 mt-0.5">
+              <p className="text-[11px] text-slate-600 dark:text-slate-400 flex flex-wrap items-center gap-1 mt-0.5 min-w-0">
                 <MapPin className="w-3 h-3 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                <span>{cardTexts.location}</span>
+                <span className="truncate">{cardTexts.location}</span>
                 <span className="text-stone-400 dark:text-slate-600">•</span>
-                <span className="text-slate-600 dark:text-slate-400 font-mono text-[10px] flex items-center gap-1">
+                <span className="text-slate-600 dark:text-slate-400 font-mono text-[10px] flex items-center gap-1 shrink-0">
                   {getPlatformIcon(publisher.platform, 'w-3 h-3')}
                   <span>{publisher.platform}</span>
                 </span>
@@ -175,7 +175,7 @@ export const SupporterExploreChannelCard: React.FC<SupporterExploreChannelCardPr
         )}
 
         {/* Unified SSOT Sponsorship Tier Badge */}
-        <div className="flex items-center justify-between text-[11px] pt-0.5">
+        <div className="flex flex-wrap items-center justify-between gap-1.5 text-[11px] pt-0.5 min-w-0">
           <span className="text-slate-600 dark:text-slate-400">{t.cardSponsorshipTypeLabel}</span>
           {isGodfather ? (
             <span className="bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 px-2.5 py-0.5 rounded-lg border border-amber-200 dark:border-amber-500/30 font-bold flex items-center gap-1">
@@ -208,11 +208,11 @@ export const SupporterExploreChannelCard: React.FC<SupporterExploreChannelCardPr
         )}
       </div>
 
-      <div className="flex items-center gap-2 pt-2.5 border-t border-stone-200 dark:border-slate-800/80">
+      <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5 sm:gap-2 pt-2.5 border-t border-stone-200 dark:border-slate-800/80 min-w-0">
         <button
           type="button"
           onClick={handleToggle}
-          className={`adopt-channel-button flex-1 text-xs font-bold py-2 rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer min-h-[40px] ${
+          className={`adopt-channel-button flex-1 min-w-[140px] text-xs font-bold py-2 px-3 rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer min-h-[40px] ${
             isAdopted
               ? 'bg-rose-50 dark:bg-rose-500/20 hover:bg-rose-100 dark:hover:bg-rose-500/30 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-500/40'
               : 'bg-amber-500 hover:bg-amber-400 text-white dark:text-slate-950 shadow-md'

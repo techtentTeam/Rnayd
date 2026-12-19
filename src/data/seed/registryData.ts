@@ -85,5 +85,13 @@ export const sovereignDataRegistry: SovereignRegistryItem[] = [
     sovereignCommandRef: 'CMD-2026-0812-RAEDA-SYNC-109',
     descriptionAr: 'ترحيل تلقائي للبيانات المكتملة لقطاع رائدة (المنبه الخلفي)',
     status: 'ACTIVE'
+  },
+  {
+    domain: 'Settings & Persona Isolation (قمرة الإعدادات المعزولة)',
+    dataKey: 'noor_settings_scoped',
+    serviceFile: 'src/hooks/useAppSettings.ts',
+    sovereignCommandRef: 'CMD-2026-1218-SETTINGS-FORENSIC-ISOLATION-257',
+    descriptionAr: 'عزل تفضيلات اللغة والمظهر والصوت وتوفير البيانات وPWA حسب الحساب النشط وبحدود الزائر الصارمة',
+    status: 'ACTIVE'
   }
 ];

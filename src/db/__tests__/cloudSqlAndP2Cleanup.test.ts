@@ -57,7 +57,6 @@ describe('Cloud SQL & P2 Consolidation Regression Guard (CMD-256)', () => {
   it('enforces <= 400 lines and zero direct sessionStorage inside HomeScreenView and split admin taxonomy files', () => {
     const guardedPaths = [
       'src/components/HomeScreenView.tsx',
-      'src/hooks/useHomeBlogsAccordion.ts',
       'src/components/admin/AdminCreatorTaxonomyManager.tsx',
       'src/components/admin/AdminCreatorTaxonomyTable.tsx',
       'src/components/admin/AdminCreatorTaxonomyModal.tsx',
@@ -66,8 +65,8 @@ describe('Cloud SQL & P2 Consolidation Regression Guard (CMD-256)', () => {
       'src/components/marketplace/opportunity/OpportunityLifecycleBanner.tsx',
       'src/components/marketplace/CompactNearMonetizationCard.tsx',
       'src/components/marketplace/SpotlightPublisherCard.tsx',
-      'src/db/schema.ts',
-      'src/db/sovereignPersistence.ts',
+      'server/db/schema.ts',
+      'server/db/sovereignPersistence.ts',
     ];
 
     for (const rel of guardedPaths) {

@@ -331,3 +331,29 @@ export function getLocalizedCreatorDomainLabel(
 ): string {
   return CREATOR_DOMAIN_LABELS[code]?.[lang] || CREATOR_DOMAIN_LABELS[code]?.en || code;
 }
+
+const UNIFIED_FILTER_TOGGLE_LABELS: Record<Language, { openAdvanced: string; hideAdvanced: string }> = {
+  ar: { openAdvanced: 'تصفية متقدمة / الرادار الأممي', hideAdvanced: 'إخفاء التصفية المتقدمة' },
+  en: { openAdvanced: 'Advanced Filters / UN Radar', hideAdvanced: 'Hide Advanced Filters' },
+  fa: { openAdvanced: 'فیلتر پیشرفته / رادار ملل متحد', hideAdvanced: 'بستن فیلتر پیشرفته' },
+  ur: { openAdvanced: 'جدید فلٹرز / اقوام متحدہ ریڈار', hideAdvanced: 'جدید فلٹرز چھپائیں' },
+  fr: { openAdvanced: 'Filtres avancés / Radar ONU', hideAdvanced: 'Masquer les filtres avancés' },
+  es: { openAdvanced: 'Filtros avanzados / Radar ONU', hideAdvanced: 'Ocultar filtros avanzados' },
+  de: { openAdvanced: 'Erweiterte Filter / UN-Radar', hideAdvanced: 'Erweiterte Filter ausblenden' },
+  tr: { openAdvanced: 'Gelişmiş Filtreler / BM Radarı', hideAdvanced: 'Gelişmiş Filtreleri Gizle' },
+  id: { openAdvanced: 'Filter Lanjutan / Radar PBB', hideAdvanced: 'Sembunyikan Filter Lanjutan' },
+  ru: { openAdvanced: 'Расширенные фильтры / Радар ООН', hideAdvanced: 'Скрыть расширенные фильтры' },
+  ja: { openAdvanced: '詳細フィルター / 国連レーダー', hideAdvanced: '詳細フィルターを閉じる' },
+  zh: { openAdvanced: '高级筛选 / 联合国雷达', hideAdvanced: '收起高级筛选' },
+  pt: { openAdvanced: 'Filtros Avançados / Radar ONU', hideAdvanced: 'Ocultar Filtros Avançados' },
+  hi: { openAdvanced: 'उन्नत फ़िल्टर / संयुक्त राष्ट्र रडार', hideAdvanced: 'उन्नत फ़िल्टर छुपाएं' },
+  sw: { openAdvanced: 'Vichujio vya Kina / Rada ya UN', hideAdvanced: 'Ficha Vichujio vya Kina' },
+};
+
+export function getUnifiedFilterToggleLabels(lang: Language): {
+  openAdvanced: string;
+  hideAdvanced: string;
+} {
+  return UNIFIED_FILTER_TOGGLE_LABELS[lang] || UNIFIED_FILTER_TOGGLE_LABELS.ar;
+}
+

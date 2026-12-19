@@ -4,13 +4,17 @@ import {
   BarChart3,
   BookOpen,
   Crown,
-  FileText,
+  HeartHandshake,
   Home,
+  LineChart,
   LogIn,
   Radio,
   ShieldAlert,
   ShieldCheck,
   Sparkles,
+  TrendingUp,
+  Trophy,
+  Video,
 } from 'lucide-react';
 import { UserRole } from '../types';
 import { TranslationSchema } from '../lib/i18n/types';
@@ -32,8 +36,8 @@ export interface RoleConfigItem {
 
 export const SOVEREIGN_ROLES: RoleConfigItem[] = [
   { role: 'SUPPORTER', labelAr: 'كفيل ومتبني إنساني', labelEn: 'Sovereign Supporter', shortAr: 'كفيل', shortEn: 'Supporter', descAr: 'تبني ومتابعة كفالات صناع المحتوى وتقارير الرادار', descEn: 'Sponsor channels and follow humanitarian radars', icon: ShieldCheck, targetTab: 'supporter', colorClass: 'text-emerald-700 dark:text-emerald-400', badgeBg: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300', borderClass: 'border-emerald-200 dark:border-emerald-500/40' },
-  { role: 'CONTENT_SUPPORTER', labelAr: 'داعم محتوى ومسند المشاهدات', labelEn: 'Content Supporter', shortAr: 'داعم محتوى', shortEn: 'Content', descAr: 'قمرة إسناد المشاهدات والاشتراكات في المنصات الأصلية', descEn: 'Support views and subscriptions on original platforms', icon: Sparkles, targetTab: 'contentSupporter', colorClass: 'text-indigo-700 dark:text-indigo-400', badgeBg: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300', borderClass: 'border-indigo-200 dark:border-indigo-500/40' },
-  { role: 'PUBLISHER', labelAr: 'صانع محتوى / ناشر ميداني', labelEn: 'Publisher & Creator', shortAr: 'ناشر', shortEn: 'Publisher', descAr: 'تسجيل القناة، تحديث الوثائق، وتفعيل شريان التسييل', descEn: 'Register channel, documentation & monetization artery', icon: FileText, targetTab: 'publisher', colorClass: 'text-purple-700 dark:text-purple-400', badgeBg: 'bg-purple-50 text-purple-700 dark:bg-purple-500/15 dark:text-purple-300', borderClass: 'border-purple-200 dark:border-purple-500/40' },
+  { role: 'CONTENT_SUPPORTER', labelAr: 'داعم محتوى ومسند المشاهدات', labelEn: 'Content Supporter', shortAr: 'داعم محتوى', shortEn: 'Content', descAr: 'قمرة إسناد المشاهدات والاشتراكات في المنصات الأصلية', descEn: 'Support views and subscriptions on original platforms', icon: HeartHandshake, targetTab: 'contentSupporter', colorClass: 'text-indigo-700 dark:text-indigo-400', badgeBg: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300', borderClass: 'border-indigo-200 dark:border-indigo-500/40' },
+  { role: 'PUBLISHER', labelAr: 'صانع محتوى / ناشر ميداني', labelEn: 'Publisher & Creator', shortAr: 'ناشر', shortEn: 'Publisher', descAr: 'تسجيل القناة، تحديث الوثائق، وتفعيل شريان التسييل', descEn: 'Register channel, documentation & monetization artery', icon: Video, targetTab: 'publisher', colorClass: 'text-purple-700 dark:text-purple-400', badgeBg: 'bg-purple-50 text-purple-700 dark:bg-purple-500/15 dark:text-purple-300', borderClass: 'border-purple-200 dark:border-purple-500/40' },
   { role: 'CELEBRITY', labelAr: 'سفير مؤثر (ميثاق المشاهير)', labelEn: 'Celebrity Ambassador', shortAr: 'سفير مؤثر', shortEn: 'Celebrity', descAr: 'التبني المعنوي الخالص والالتزام بعدم استغلال المحتوى', descEn: 'Moral adoption and non-commercial pledge', icon: Award, targetTab: 'celebrityCovenant', colorClass: 'text-amber-700 dark:text-amber-400', badgeBg: 'bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300', borderClass: 'border-amber-200 dark:border-amber-500/40' },
   { role: 'AUDITOR', labelAr: 'مدقق نزاهة ورصد حوكمة', labelEn: 'Integrity Auditor', shortAr: 'مدقق', shortEn: 'Auditor', descAr: 'التفتيش الجنائي، سجل الحركات، ورصد مؤشرات العدالة', descEn: 'Audit trails, forensic logs & fair score index', icon: BarChart3, targetTab: 'analytics', colorClass: 'text-cyan-700 dark:text-cyan-400', badgeBg: 'bg-cyan-50 text-cyan-800 dark:bg-cyan-500/15 dark:text-cyan-300', borderClass: 'border-cyan-200 dark:border-cyan-500/40' },
   { role: 'ADMIN', labelAr: 'مدير المنظومة والرقابة', labelEn: 'System Administrator', shortAr: 'إدارة', shortEn: 'Admin', descAr: 'غرفة العمليات المركزية وإدارة طابور التوثيق والمكنسة', descEn: 'Command center, verification queue & sterilization', icon: ShieldAlert, targetTab: 'admin', colorClass: 'text-rose-700 dark:text-rose-400', badgeBg: 'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300', borderClass: 'border-rose-200 dark:border-rose-500/40' },
@@ -109,7 +113,7 @@ export const SECONDARY_SECTOR_META: Readonly<Record<string, SecondarySectorMeta>
     parentLabelKey: 'navCore',
     parentLabelAr: 'المنصة الأساسية',
     parentLabelEn: 'Core Platform',
-    icon: BookOpen,
+    icon: TrendingUp,
     color: 'emerald',
   },
   raeda: {
@@ -121,7 +125,7 @@ export const SECONDARY_SECTOR_META: Readonly<Record<string, SecondarySectorMeta>
     parentLabelKey: 'navCore',
     parentLabelAr: 'المنصة الأساسية',
     parentLabelEn: 'Core Platform',
-    icon: Award,
+    icon: Trophy,
     color: 'purple',
   },
   impact: {
@@ -133,7 +137,7 @@ export const SECONDARY_SECTOR_META: Readonly<Record<string, SecondarySectorMeta>
     parentLabelKey: 'navHome',
     parentLabelAr: 'الرئيسية',
     parentLabelEn: 'Home',
-    icon: Radio,
+    icon: LineChart,
     color: 'emerald',
   },
   analytics: {
@@ -154,8 +158,8 @@ export const PRIMARY_NAV_TABS: NavTabConfig[] = [
   { id: 'header-nav-home', tab: 'home', labelKey: 'navHome', labelAr: 'الرئيسية', labelEn: 'Home', icon: Home, color: 'emerald' },
   { id: 'header-nav-core-sector', tab: 'core', labelKey: 'navCore', badgeKey: 'navDirectoryBadge', labelAr: 'المنصة الأساسية', labelEn: 'Core Platform', badgeAr: 'شريان الدليل', badgeEn: 'Directory', icon: Radio, color: 'emerald', hasPulse: true },
   { id: 'header-nav-supporter-sector', tab: 'supporter', matchTabs: ['supporter', 'celebrityCovenant', 'celebrity'], labelKey: 'navSponsorship', badgeKey: 'navSponsorshipBadge', labelAr: 'قطاع المتبني والكفيل', labelEn: 'Sponsorship Sector', badgeAr: 'شريان الكفالة', badgeEn: 'Sponsorship', icon: ShieldCheck, color: 'blue' },
-  { id: 'header-nav-content-supporter-sector', tab: 'contentSupporter', matchTabs: ['contentSupporter', 'contentSupporterRegister'], labelKey: 'navSupporter', badgeKey: 'navSupporterBadge', labelAr: 'بوابة الداعم الإنساني', labelEn: 'Content Supporter Portal', badgeAr: 'شريان الإسناد', badgeEn: 'Cockpit', icon: Award, color: 'amber', hasCounter: true },
-  { id: 'header-nav-publisher-sector', tab: 'publisher', labelKey: 'navPublisher', labelAr: 'بوابة الناشر وصناع المحتوى', labelEn: 'Publisher & Creators Portal', icon: FileText, color: 'purple' },
+  { id: 'header-nav-content-supporter-sector', tab: 'contentSupporter', matchTabs: ['contentSupporter', 'contentSupporterRegister'], labelKey: 'navSupporter', badgeKey: 'navSupporterBadge', labelAr: 'بوابة الداعم الإنساني', labelEn: 'Content Supporter Portal', badgeAr: 'شريان الإسناد', badgeEn: 'Cockpit', icon: HeartHandshake, color: 'amber', hasCounter: true },
+  { id: 'header-nav-publisher-sector', tab: 'publisher', labelKey: 'navPublisher', labelAr: 'بوابة الناشر وصناع المحتوى', labelEn: 'Publisher & Creators Portal', icon: Video, color: 'purple' },
 ];
 
 export const RESTRICTED_ADMIN_SECTOR_TABS: readonly NavTabConfig[] = [

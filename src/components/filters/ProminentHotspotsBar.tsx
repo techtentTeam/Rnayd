@@ -3,13 +3,13 @@ import { Sparkles } from 'lucide-react';
 
 import { ContinentCode, GeopoliticalRegionCode, CrisisNatureType, Language } from '../../types';
 import { PROMINENT_HOTSPOTS } from '../../lib/geoData';
-import { isRTL, translations } from '../../lib/i18n';
+import { translations } from '../../lib/i18n';
 import {
   formatI18nTemplate,
   getLocalizedHotspotTag,
   getLocalizedHotspotTitle,
 } from '../../lib/i18n/bundles/bundle3a/domainGeoLabels';
-import { CognitiveHelpButton } from '../common/CognitiveHelpButton';
+import { HelpTooltip } from '../common/HelpTooltip';
 
 interface ProminentHotspotsBarProps {
   lang: Language;
@@ -40,7 +40,6 @@ export const ProminentHotspotsBar: React.FC<ProminentHotspotsBarProps> = React.m
   totalPublishersCount,
 }) => {
   const t = translations[lang] || translations.ar;
-  const rtl = isRTL(lang);
 
   return (
     <div className="pt-2.5 border-t border-stone-200 dark:border-slate-800/60 space-y-2">
@@ -50,36 +49,20 @@ export const ProminentHotspotsBar: React.FC<ProminentHotspotsBarProps> = React.m
             <Sparkles className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400" />
             <span>{t.hotspotsBarTitle}</span>
           </span>
+          <HelpTooltip id="cqm-hotspots-bar-btn" helpKey="hotspots" lang={lang} accent="amber" />
 
           {onOpenUnBriefModal && (
             <button
               id="un-radar-hotspots-header-btn"
+              type="button"
               onClick={onOpenUnBriefModal}
               title={t.hotspotsRadarTooltip}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 border-sky-200 dark:bg-blue-950/80 dark:hover:bg-blue-900 dark:text-blue-300 dark:hover:text-white text-[11px] font-bold transition border dark:border-blue-500/40 shadow-xs active:scale-95 group"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 border-sky-200 dark:bg-blue-950/80 dark:hover:bg-blue-900 dark:text-blue-300 dark:hover:text-white text-[11px] font-bold transition border dark:border-blue-500/40 shadow-xs cursor-pointer"
             >
               <span>🇺🇳</span>
               <span>{t.hotspotsRadarBtn}</span>
-              <span className="w-2 h-2 rounded-full bg-emerald-500 dark:bg-emerald-400 animate-pulse group-hover:scale-110 transition" />
             </button>
           )}
-
-          <CognitiveHelpButton
-            id="cqm-prominent-hotspots-btn"
-            accent="blue"
-            isRtl={rtl}
-            title={t.cqmHotspotsTitle}
-            purpose={t.cqmHotspotsPurpose}
-            controls={t.cqmHotspotsControls}
-            instructions={t.cqmHotspotsInstructions}
-            labels={{
-              openTooltip: t.cqmOpenHelpTooltip,
-              closeLabel: t.cqmCloseHelp,
-              purposeLabel: t.cqmPurposeLabel,
-              controlsLabel: t.cqmControlsLabel,
-              instructionsLabel: t.cqmInstructionsLabel,
-            }}
-          />
         </div>
 
         <span className="text-[10px] text-slate-500 dark:text-slate-400">

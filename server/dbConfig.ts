@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { db, isCloudSqlConfigured } from '../src/db/index.ts';
+import { db, isCloudSqlConfigured } from './db/index.ts';
 
 /**
  * Noor Al-Amani Server - Sovereign Database Configuration & Health Provider

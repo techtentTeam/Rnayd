@@ -4,13 +4,13 @@ import type {
   PlatformType,
   Publisher,
   RaedaSuccessArchive,
-} from '../src/types';
+} from '../shared/types.ts';
 import { atomicWriteJsonSync, readJsonFileSync } from './atomicFileStore.ts';
-import { persistKvState } from '../src/db/sovereignPersistence.ts';
+import { persistKvState } from './db/sovereignPersistence.ts';
 import {
   getCanonicalChannelUrl,
   sanitizeAndVerifyOutboundUrl,
-} from '../src/lib/outboundSecurity.ts';
+} from '../shared/outboundSecurity.ts';
 
 export interface SectorLifecycleSnapshot {
   schemaVersion: number;

@@ -6,7 +6,7 @@ import { AuthenticatedRequest, requireGovernanceRoles } from './governanceAuth.t
 import { appendSovereignAuditRecord } from './auditRoutes.ts';
 import { recordServerNotification } from './notificationsRoutes.ts';
 import { atomicWriteJsonSync } from './atomicFileStore.ts';
-import { persistReportRow } from '../src/db/sovereignPersistence.ts';
+import { persistReportRow } from './db/sovereignPersistence.ts';
 
 export interface ServerReportRecord {
   id: string;

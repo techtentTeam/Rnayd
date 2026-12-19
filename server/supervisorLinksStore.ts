@@ -1,9 +1,9 @@
 import fs from 'fs';
 import path from 'path';
-import { getCanonicalChannelUrl, sanitizeAndVerifyOutboundUrl } from '../src/lib/outboundSecurity.ts';
+import { getCanonicalChannelUrl, sanitizeAndVerifyOutboundUrl } from '../shared/outboundSecurity.ts';
 import { sanitizeChannelText } from './v1ProposalSchemas.ts';
 import { atomicWriteJsonSync } from './atomicFileStore.ts';
-import { persistKvState } from '../src/db/sovereignPersistence.ts';
+import { persistKvState } from './db/sovereignPersistence.ts';
 
 export interface ServerPendingLink {
   id: string;

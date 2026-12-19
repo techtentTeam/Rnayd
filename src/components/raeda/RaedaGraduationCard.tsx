@@ -116,12 +116,12 @@ export const RaedaGraduationCard: React.FC<PublisherCardProps> = React.memo(({
   return (
     <div
       id={`raeda-graduation-card-${currentPub?.id || item.publisherName}`}
-      className="bg-white dark:bg-slate-900 border border-stone-200 dark:border-slate-800 hover:border-indigo-300 dark:hover:border-indigo-500/40 rounded-2xl p-4 sm:p-5 space-y-4 shadow-md transition-all duration-300 relative overflow-hidden group"
+      className="zero-waste-card w-full min-w-0 bg-white dark:bg-slate-900 border border-stone-200 dark:border-slate-800 hover:border-indigo-300 dark:hover:border-indigo-500/40 rounded-2xl p-3.5 sm:p-4 space-y-3 shadow-md transition-all duration-300 relative overflow-hidden group"
     >
       <div className="absolute top-0 right-0 left-0 h-1 bg-gradient-to-r from-indigo-500 via-sky-400 to-emerald-400" />
 
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
+      <div className="flex flex-wrap sm:flex-nowrap items-start sm:items-center justify-between gap-2 min-w-0">
+        <div className="flex items-center gap-2.5 min-w-0 flex-1">
           {item.avatar?.trim() ? (
             <img
               src={item.avatar}
@@ -137,7 +137,7 @@ export const RaedaGraduationCard: React.FC<PublisherCardProps> = React.memo(({
               <Award className="w-5 h-5" />
             </div>
           )}
-          <div>
+          <div className="min-w-0 flex-1">
             <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5 flex-wrap">
               <span>{displayName}</span>
               <TrustBadge score={currentPub?.fairScore || 96} lang={resolvedLang} size="sm" />
@@ -172,7 +172,7 @@ export const RaedaGraduationCard: React.FC<PublisherCardProps> = React.memo(({
         {displaySummary}
       </p>
 
-      <div className="flex items-center justify-between text-[11px] text-slate-600 dark:text-slate-400 bg-[#F4EFE6] dark:bg-slate-950 p-2.5 rounded-xl border border-stone-200 dark:border-slate-800">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600 dark:text-slate-400 bg-[#F4EFE6] dark:bg-slate-950 p-2.5 rounded-xl border border-stone-200 dark:border-slate-800">
         <div>
           <span className="text-slate-500 block text-[10px]">
             {t.cardRaedaTotalVisitsLabel}
@@ -192,11 +192,11 @@ export const RaedaGraduationCard: React.FC<PublisherCardProps> = React.memo(({
         </div>
       </div>
 
-      <div className="flex gap-2 pt-1">
+      <div className="flex flex-wrap sm:flex-nowrap gap-1.5 sm:gap-2 pt-1 min-w-0">
         <button
           type="button"
           onClick={handleVisit}
-          className="flex-1 flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-950/80 dark:hover:bg-indigo-900 text-white dark:text-indigo-300 dark:hover:text-indigo-200 text-xs font-bold py-2.5 rounded-xl border border-indigo-600 dark:border-indigo-500/30 transition cursor-pointer min-h-[44px] active:scale-98 shadow-xs"
+          className="flex-1 min-w-[140px] flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-950/80 dark:hover:bg-indigo-900 text-white dark:text-indigo-300 dark:hover:text-indigo-200 text-xs font-bold py-2.5 px-3 rounded-xl border border-indigo-600 dark:border-indigo-500/30 transition cursor-pointer min-h-[44px] active:scale-98 shadow-xs"
         >
           <span>{t.cardRaedaVisitGraduatedBtn}</span>
           <ExternalLink className="w-3.5 h-3.5" />

@@ -1,29 +1,29 @@
 import React from 'react';
 import {
-  BarChart3,
-  BookAlert,
-  ExternalLink,
-  Heart,
-  Radio,
-  Shield,
-  ShieldAlert,
-  ShieldCheck,
-  Sparkles,
-  Wrench,
+  BarChart3, BookAlert, ExternalLink, Heart, Radio, Shield,
+  ShieldAlert, ShieldCheck, Sparkles, Trash2, Wrench,
 } from 'lucide-react';
 import { UserRole } from '../../types';
-import { PublisherLiveSummary, SettingsTab } from '../../lib/appSettingsConfig';
+import { PublisherLiveSummary, SettingsSessionFlags, SettingsTab } from '../../lib/appSettingsConfig';
 import { AppSettingsLabels } from '../../lib/appSettingsLabels';
 import { SettingsAuditorMfaBox } from './SettingsAuditorMfaBox';
 
 interface SettingsRoleWingsPanelProps {
   activeTab: Exclude<SettingsTab, 'GENERAL'>;
   role: UserRole;
+  sessionFlags: SettingsSessionFlags;
   labels: AppSettingsLabels;
   supporterNotifyMinReached: boolean;
   onToggleSupporterNotify: (val: boolean) => void;
   silentGhostMode: boolean;
   onToggleGhostMode: (val: boolean) => void;
+  confirmClearSupporterCache: boolean;
+  onSetConfirmClearSupporterCache: (val: boolean) => void;
+  onExecuteClearContentSupporterCache: () => void;
+  onExecuteClearSponsorCache: () => void;
+  supporterCachePurgedNotice: boolean;
+  onPurgeTempCache: () => void;
+  tempCachePurgedNotice: boolean;
   publisherSummary: PublisherLiveSummary;
   isGovernanceVerified: boolean;
   onNavigateFromSettings: (tab: string, context?: Record<string, unknown>) => void;
@@ -45,17 +45,25 @@ interface SettingsRoleWingsPanelProps {
 }
 
 /**
- * Isolated Role Wings Renderer (Pure Dumb UI)
+ * Strictly Isolated Role Wings Renderer (Pure Dumb UI)
  * [CMD-2026-1121-HEADER-SETTINGS-HYBRID-217]
  */
 export const SettingsRoleWingsPanel: React.FC<SettingsRoleWingsPanelProps> = React.memo(({
   activeTab,
   role,
+  sessionFlags,
   labels,
   supporterNotifyMinReached,
   onToggleSupporterNotify,
   silentGhostMode,
   onToggleGhostMode,
+  confirmClearSupporterCache,
+  onSetConfirmClearSupporterCache,
+  onExecuteClearContentSupporterCache,
+  onExecuteClearSponsorCache,
+  supporterCachePurgedNotice,
+  onPurgeTempCache,
+  tempCachePurgedNotice,
   publisherSummary,
   isGovernanceVerified,
   onNavigateFromSettings,
@@ -77,8 +85,55 @@ export const SettingsRoleWingsPanel: React.FC<SettingsRoleWingsPanelProps> = Rea
 }) => {
   const thumbShift4 = labels.isRtl ? '-translate-x-4' : 'translate-x-4';
 
-  if (activeTab === 'SUPPORTER') {
-    const portalTarget = role === 'CONTENT_SUPPORTER' ? 'contentSupporter' : 'supporter';
+  const renderScopedCacheResetBox = (
+    title: string,
+    desc: string,
+    btnLabel: string,
+    doneLabel: string,
+    onExecute: () => void
+  ) => (
+    <div className="p-3 rounded-lg bg-white dark:bg-slate-950/60 border border-stone-200 dark:border-slate-800 space-y-2">
+      <div className="flex items-center justify-between gap-2">
+        <div>
+          <h4 className="text-xs font-bold text-slate-900 dark:text-white">{title}</h4>
+          <p className="text-[11px] text-slate-600 dark:text-slate-400">{desc}</p>
+        </div>
+        {!confirmClearSupporterCache ? (
+          <button
+            type="button"
+            onClick={() => onSetConfirmClearSupporterCache(true)}
+            className="px-3 py-1.5 rounded-lg bg-[#FAF8F4] hover:bg-rose-50 dark:bg-slate-900 dark:hover:bg-rose-950/60 border border-stone-300 dark:border-slate-700 hover:border-rose-400 text-slate-700 hover:text-rose-700 dark:text-slate-300 dark:hover:text-rose-300 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shrink-0"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            <span>{btnLabel}</span>
+          </button>
+        ) : (
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={onExecute}
+              className="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-bold cursor-pointer"
+            >
+              {labels.supporterCacheConfirm}
+            </button>
+            <button
+              type="button"
+              onClick={() => onSetConfirmClearSupporterCache(false)}
+              className="px-2.5 py-1 rounded-lg bg-[#70AD47] hover:bg-[#5E9639] text-slate-950 text-[11px] font-bold cursor-pointer"
+            >
+              {labels.supporterCacheCancel}
+            </button>
+          </div>
+        )}
+      </div>
+      {supporterCachePurgedNotice && (
+        <p className="text-[11px] text-emerald-700 dark:text-emerald-400 font-bold">{doneLabel}</p>
+      )}
+    </div>
+  );
+
+  if (activeTab === 'CONTENT_SUPPORTER') {
+    const hasAccount = sessionFlags.hasContentSupporterAccount;
     return (
       <div className="space-y-4">
         <div className="p-4 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-500/30 space-y-3">
@@ -87,6 +142,12 @@ export const SettingsRoleWingsPanel: React.FC<SettingsRoleWingsPanelProps> = Rea
             <h3 className="text-xs font-bold">{labels.supporterHeader}</h3>
           </div>
           <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">{labels.supporterIntro}</p>
+
+          {!hasAccount && (
+            <div className="p-3 rounded-lg bg-amber-50/90 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-500/30 text-xs text-amber-900 dark:text-amber-200">
+              {labels.contentSupporterNoAccountNotice}
+            </div>
+          )}
 
           <div className="p-3 rounded-lg bg-white dark:bg-slate-950/60 border border-stone-200 dark:border-slate-800 flex items-center justify-between gap-2">
             <div>
@@ -111,23 +172,24 @@ export const SettingsRoleWingsPanel: React.FC<SettingsRoleWingsPanelProps> = Rea
             </button>
           </div>
 
-          <div className="p-3 rounded-lg bg-white dark:bg-slate-950/60 border border-stone-200 dark:border-slate-800 flex items-center justify-between gap-2">
-            <div>
-              <h4 className="text-xs font-bold text-slate-900 dark:text-white">{labels.outboundSecurityTitle}</h4>
-              <p className="text-[11px] text-slate-600 dark:text-slate-400">{labels.outboundSecurityDesc}</p>
-            </div>
-            <span className="text-[10px] font-mono text-emerald-700 dark:text-emerald-400 font-bold bg-emerald-50 dark:bg-emerald-950 px-2 py-0.5 rounded border border-emerald-200 dark:border-emerald-800 shrink-0">
-              {labels.enforcedBadge}
-            </span>
-          </div>
+          {hasAccount &&
+            renderScopedCacheResetBox(
+              labels.contentSupporterCacheTitle,
+              labels.contentSupporterCacheDesc,
+              labels.contentSupporterCacheBtn,
+              labels.contentSupporterCacheDone,
+              onExecuteClearContentSupporterCache
+            )}
 
           <button
             type="button"
-            onClick={() => onNavigateFromSettings(portalTarget)}
+            onClick={() =>
+              onNavigateFromSettings(hasAccount ? 'contentSupporter' : 'contentSupporterRegister')
+            }
             className="w-full py-2.5 px-3 min-h-[44px] rounded-xl bg-[#7030A0] hover:bg-[#5E2888] dark:hover:bg-[#823CB8] text-white font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <ExternalLink className="w-3.5 h-3.5" />
-            <span>{labels.openSupporterPortalBtn}</span>
+            <span>{hasAccount ? labels.openSupporterPortalBtn : labels.openContentSupporterRegisterBtn}</span>
           </button>
         </div>
       </div>
@@ -135,6 +197,7 @@ export const SettingsRoleWingsPanel: React.FC<SettingsRoleWingsPanelProps> = Rea
   }
 
   if (activeTab === 'PUBLISHER') {
+    const hasSession = publisherSummary.hasSession;
     return (
       <div className="space-y-4">
         <div className="p-4 rounded-xl bg-teal-50/70 dark:bg-teal-950/20 border border-teal-200 dark:border-teal-500/30 space-y-3">
@@ -144,13 +207,19 @@ export const SettingsRoleWingsPanel: React.FC<SettingsRoleWingsPanelProps> = Rea
           </div>
           <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">{labels.publisherIntro}</p>
 
+          {!hasSession && (
+            <div className="p-3 rounded-lg bg-amber-50/90 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-500/30 text-xs text-amber-900 dark:text-amber-200">
+              {labels.publisherNoSessionNotice}
+            </div>
+          )}
+
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
             <div className="p-3 rounded-lg bg-white dark:bg-slate-950/60 border border-stone-200 dark:border-slate-800">
               <span className="text-[10px] text-slate-500 dark:text-slate-400 block">{labels.publisherVerifLabel}</span>
               <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400 flex items-center gap-1 mt-0.5">
                 <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
                 <span>
-                  {publisherSummary.hasSession
+                  {hasSession
                     ? `${publisherSummary.channelName} (${publisherSummary.verificationLevel || labels.publisherVerifiedActive})`
                     : labels.publisherUnverifiedSession}
                 </span>
@@ -159,7 +228,7 @@ export const SettingsRoleWingsPanel: React.FC<SettingsRoleWingsPanelProps> = Rea
             <div className="p-3 rounded-lg bg-white dark:bg-slate-950/60 border border-stone-200 dark:border-slate-800">
               <span className="text-[10px] text-slate-500 dark:text-slate-400 block">{labels.publisherFairScoreLabel}</span>
               <span className="text-xs font-bold text-teal-700 dark:text-teal-300 font-mono mt-0.5 block">
-                {publisherSummary.hasSession && typeof publisherSummary.fairScore === 'number'
+                {hasSession && typeof publisherSummary.fairScore === 'number'
                   ? `${publisherSummary.fairScore}%`
                   : labels.publisherScoreUnavailable}
               </span>
@@ -172,7 +241,7 @@ export const SettingsRoleWingsPanel: React.FC<SettingsRoleWingsPanelProps> = Rea
             className="w-full py-2.5 px-3 min-h-[44px] rounded-xl bg-[#7030A0] hover:bg-[#5E2888] dark:hover:bg-[#823CB8] text-white font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <ExternalLink className="w-3.5 h-3.5" />
-            <span>{labels.openPublisherPortalBtn}</span>
+            <span>{hasSession ? labels.openPublisherPortalBtn : labels.openPublisherLoginBtn}</span>
           </button>
         </div>
       </div>
@@ -180,6 +249,10 @@ export const SettingsRoleWingsPanel: React.FC<SettingsRoleWingsPanelProps> = Rea
   }
 
   if (activeTab === 'SPONSOR') {
+    const isCelebrity = role === 'CELEBRITY';
+    const sponsorTargetTab = isCelebrity ? 'celebrityCovenant' : 'supporter';
+    const sponsorBtnLabel = isCelebrity ? labels.openCovenantBtn : labels.openSponsorPortalBtn;
+
     return (
       <div className="space-y-4">
         <div className="p-4 rounded-xl bg-purple-50/70 dark:bg-purple-950/20 border border-purple-200 dark:border-purple-500/30 space-y-3">
@@ -212,13 +285,22 @@ export const SettingsRoleWingsPanel: React.FC<SettingsRoleWingsPanelProps> = Rea
             </button>
           </div>
 
+          {sessionFlags.hasSponsorSession &&
+            renderScopedCacheResetBox(
+              labels.sponsorCacheTitle,
+              labels.sponsorCacheDesc,
+              labels.sponsorCacheBtn,
+              labels.sponsorCacheDone,
+              onExecuteClearSponsorCache
+            )}
+
           <button
             type="button"
-            onClick={() => onNavigateFromSettings('dalal')}
+            onClick={() => onNavigateFromSettings(sponsorTargetTab)}
             className="w-full py-2.5 px-3 min-h-[44px] rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <ExternalLink className="w-3.5 h-3.5" />
-            <span>{labels.openDalalBtn}</span>
+            <span>{sponsorBtnLabel}</span>
           </button>
         </div>
       </div>
@@ -266,34 +348,127 @@ export const SettingsRoleWingsPanel: React.FC<SettingsRoleWingsPanelProps> = Rea
             />
           )}
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <button
-              type="button"
-              onClick={() => onNavigateFromSettings('errors')}
-              className="py-2 px-3 rounded-xl bg-[#70AD47] hover:bg-[#5E9639] dark:hover:bg-[#7FBC56] border border-[#5E9639]/60 dark:border-[#7FBC56]/50 text-slate-950 font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+          {isGovernanceVerified && (
+            <>
+              {/* Governance-Only Temporary Cache Sweeper */}
+              <div className="p-3 rounded-lg bg-white dark:bg-slate-900/70 border border-stone-200 dark:border-slate-800 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <h4 className="text-xs font-bold text-slate-900 dark:text-white">{labels.tempCacheTitle}</h4>
+                    <p className="text-[11px] text-slate-600 dark:text-slate-400">{labels.tempCacheDesc}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={onPurgeTempCache}
+                    className="px-3 py-1.5 rounded-lg bg-[#70AD47] hover:bg-[#5E9639] text-slate-950 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shrink-0"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>{labels.tempCacheBtn}</span>
+                  </button>
+                </div>
+                {tempCachePurgedNotice && (
+                  <p className="text-[11px] text-emerald-700 dark:text-emerald-400 font-bold">{labels.tempCacheDone}</p>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => onNavigateFromSettings('errors')}
+                  className="py-2 px-3 rounded-xl bg-[#70AD47] hover:bg-[#5E9639] dark:hover:bg-[#7FBC56] border border-[#5E9639]/60 dark:border-[#7FBC56]/50 text-slate-950 font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <BookAlert className="w-3.5 h-3.5" />
+                  <span>{labels.openErrorsBtn}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigateFromSettings('analytics')}
+                  className="py-2 px-3 rounded-xl bg-[#7030A0] hover:bg-[#5E2888] dark:hover:bg-[#823CB8] text-white font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <BarChart3 className="w-3.5 h-3.5" />
+                  <span>{labels.openAnalyticsBtn}</span>
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  if (activeTab === 'ADMIN') {
+    return (
+      <div className="space-y-4">
+        <div className="p-4 rounded-xl bg-[#FAF8F4] dark:bg-slate-950/80 border border-rose-200 dark:border-rose-500/30 space-y-3">
+          <div className="flex items-center gap-2 text-rose-800 dark:text-rose-300">
+            <ShieldAlert className="w-4 h-4 text-rose-600 dark:text-rose-400" />
+            <h3 className="text-xs font-bold">{labels.adminHeader}</h3>
+          </div>
+          <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">{labels.adminIntro}</p>
+
+          <div className="p-3 rounded-lg bg-white dark:bg-slate-900/70 border border-stone-200 dark:border-slate-800 flex items-center justify-between gap-2">
+            <span className="text-xs text-slate-700 dark:text-slate-300">{labels.auditorSessionStatusLabel}</span>
+            <span
+              className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${
+                isGovernanceVerified
+                  ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/30'
+                  : 'bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-500/30'
+              }`}
             >
-              <BookAlert className="w-3.5 h-3.5" />
-              <span>{labels.openErrorsBtn}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigateFromSettings('analytics')}
-              className="py-2 px-3 rounded-xl bg-[#7030A0] hover:bg-[#5E2888] dark:hover:bg-[#823CB8] text-white font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
-            >
-              <BarChart3 className="w-3.5 h-3.5" />
-              <span>{labels.openAnalyticsBtn}</span>
-            </button>
+              {isGovernanceVerified ? labels.auditorSessionVerified : labels.auditorSessionPending}
+            </span>
           </div>
 
-          {role === 'ADMIN' && (
-            <button
-              type="button"
-              onClick={() => onNavigateFromSettings('admin')}
-              className="w-full py-2.5 px-3 min-h-[44px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
-            >
-              <ShieldAlert className="w-4 h-4" />
-              <span>{labels.openAdminPortalBtn}</span>
-            </button>
+          {isGovernanceVerified && (
+            <>
+              <div className="p-3 rounded-lg bg-white dark:bg-slate-900/70 border border-stone-200 dark:border-slate-800 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <h4 className="text-xs font-bold text-slate-900 dark:text-white">{labels.tempCacheTitle}</h4>
+                    <p className="text-[11px] text-slate-600 dark:text-slate-400">{labels.tempCacheDesc}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={onPurgeTempCache}
+                    className="px-3 py-1.5 rounded-lg bg-[#70AD47] hover:bg-[#5E9639] text-slate-950 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shrink-0"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>{labels.tempCacheBtn}</span>
+                  </button>
+                </div>
+                {tempCachePurgedNotice && (
+                  <p className="text-[11px] text-emerald-700 dark:text-emerald-400 font-bold">{labels.tempCacheDone}</p>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => onNavigateFromSettings('errors')}
+                  className="py-2 px-3 rounded-xl bg-[#70AD47] hover:bg-[#5E9639] dark:hover:bg-[#7FBC56] border border-[#5E9639]/60 dark:border-[#7FBC56]/50 text-slate-950 font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <BookAlert className="w-3.5 h-3.5" />
+                  <span>{labels.openErrorsBtn}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigateFromSettings('analytics')}
+                  className="py-2 px-3 rounded-xl bg-[#7030A0] hover:bg-[#5E2888] dark:hover:bg-[#823CB8] text-white font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <BarChart3 className="w-3.5 h-3.5" />
+                  <span>{labels.openAnalyticsBtn}</span>
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => onNavigateFromSettings('admin')}
+                className="w-full py-2.5 px-3 min-h-[44px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <ShieldAlert className="w-4 h-4" />
+                <span>{labels.openAdminPortalBtn}</span>
+              </button>
+            </>
           )}
         </div>
       </div>

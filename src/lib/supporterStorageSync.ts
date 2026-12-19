@@ -409,6 +409,45 @@ export function writeFrozenChannelsStorage(channelIds: string[]): string[] {
   return normalized;
 }
 
+export function clearContentSupporterChannelsStorage(subjectId?: string): void {
+  const scopeId = resolveCsScopeId(subjectId);
+  if (typeof window !== 'undefined' && window.localStorage) {
+    try {
+      if (scopeId) {
+        window.localStorage.setItem(`${CS_CHANNELS_PREFIX}${scopeId}`, '[]');
+        window.localStorage.setItem(`${CS_FROZEN_PREFIX}${scopeId}`, '[]');
+      }
+    } catch (err) {
+      console.error('[SupporterSSOT] Failed to clear scoped CS channels cache:', err);
+    }
+  }
+  eventBus.publish('SUPPORTED_CHANNELS_UPDATED', { channelIds: [], sectorRole: 'CONTENT_SUPPORTER' });
+  eventBus.publish('SUPPORTER_CACHE_CLEARED', { timestamp: Date.now(), sectorRole: 'CONTENT_SUPPORTER' });
+}
+
+export function hasActiveSponsorSession(): boolean {
+  if (typeof window === 'undefined') return false;
+  const profile = readSupporterProfileFromDisk();
+  if (profile.role === 'CONTENT_SUPPORTER' || isContaminatedSponsorProfile(profile)) {
+    return false;
+  }
+  try {
+    if (window.sessionStorage?.getItem('noor_supporter_logged_in') === 'true') {
+      return true;
+    }
+  } catch {
+    // Ignore sessionStorage read errors
+  }
+  const hasCovenantHash =
+    profile.covenantAccepted === true &&
+    typeof profile.covenantHash === 'string' &&
+    profile.covenantHash.trim().length > 0;
+  return Boolean(
+    profile.isGuest === false &&
+      (isValidNonMockSupporterEmail(profile.email) || hasCovenantHash)
+  );
+}
+
 export function clearSupporterCacheStorage(): void {
   if (typeof window !== 'undefined' && window.localStorage) {
     try {
@@ -420,8 +459,8 @@ export function clearSupporterCacheStorage(): void {
     }
   }
   mergeSupporterProfileOnDisk({ sponsoredPublisherIds: [] });
-  eventBus.publish('SUPPORTED_CHANNELS_UPDATED', { channelIds: [] });
-  eventBus.publish('SUPPORTER_CACHE_CLEARED', { timestamp: Date.now() });
+  eventBus.publish('SUPPORTED_CHANNELS_UPDATED', { channelIds: [], sectorRole: 'SPONSOR' });
+  eventBus.publish('SUPPORTER_CACHE_CLEARED', { timestamp: Date.now(), sectorRole: 'SPONSOR' });
 }
 
 export function readGhostModeStorage(): boolean {

@@ -45,9 +45,7 @@ export const SYSTEM_DOMAINS_CATALOG: Record<string, SystemDomainTrackBoundary> =
         'src/components/SupporterPortal/SupporterOverviewTab.tsx',
         'src/components/SupporterPortal/SupporterMediaTab.tsx',
         'src/components/SupporterPortal/SupporterGuidanceTab.tsx',
-        'src/components/SupporterPortal/SupporterReferralCard.tsx',
         'src/components/SupporterTimeline.tsx',
-        'src/components/SupportStopwatchWidget.tsx',
       ],
       customHooks: [
         'src/hooks/useSupporterPortal.tsx (Dumb UI Decoupled State & Dispatcher)',
@@ -66,7 +64,7 @@ export const SYSTEM_DOMAINS_CATALOG: Record<string, SystemDomainTrackBoundary> =
       ],
       servicesAndEngines: [
         'src/services/apiAdapter.ts (Outbound click aggregator with sendBeacon fallback)',
-        'src/lib/fairEngine.ts (FairScore recalculation on outbound clicks)',
+        'shared/fairEngine.ts (FairScore recalculation; src/lib/fairEngine.ts is compatibility shim)',
       ],
       rateLimitingRules: [
         'server/rateLimiter.ts -> category: "visitRecord" (Anti-Spam Click Throttling: 15 req/min/IP)',
@@ -98,7 +96,6 @@ export const SYSTEM_DOMAINS_CATALOG: Record<string, SystemDomainTrackBoundary> =
         'src/components/GlobalGeographicFilterBar.tsx',
         'src/components/filters/PillarSegmentedSelector.tsx',
         'src/components/filters/GeographicDropdownsGrid.tsx',
-        'src/components/NearMonetizationChannelsWidget.tsx',
       ],
       customHooks: [
         'src/hooks/useAppState.ts (Root Platform State & Local Persistence)',
@@ -112,10 +109,15 @@ export const SYSTEM_DOMAINS_CATALOG: Record<string, SystemDomainTrackBoundary> =
     },
     backendTrack: {
       endpoints: [
-        'GET /api/health (Server Liveness and Health Diagnostic)',
+        'GET /api/health (Server Liveness & Cloud SQL Health Diagnostic -> server/dbConfig.ts)',
+        'GET/POST /api/auth/firebase-me | /api/auth/firebase-session (server/firebaseSyncRoute.ts)',
       ],
       servicesAndEngines: [
-        'src/lib/fairEngine.ts (Mathematical Multi-Criteria Fair Ranking Algorithm: Visits, Age, Urgency, Needs)',
+        'shared/fairEngine.ts (Mathematical Multi-Criteria Fair Ranking Algorithm; src/lib/fairEngine.ts is shim)',
+        'server/dbConfig.ts (Truthful DB Connectivity Diagnostics)',
+        'server/cloudSqlBridge.ts (Lazy Cloud SQL Hydration & Dual-Write Bridge)',
+        'server/firebase-admin.ts & server/middleware/auth.ts (Firebase Admin Bearer Token Verification)',
+        'server/v1Routes.ts (Core v1 Directory & Outbound Visit API)',
         'src/lib/geoData.ts (ISO Standard Country & Region Geo-Tree Engine)',
       ],
       rateLimitingRules: [
@@ -166,7 +168,7 @@ export const SYSTEM_DOMAINS_CATALOG: Record<string, SystemDomainTrackBoundary> =
         'Strict Readonly Caching & Rate Isolation',
       ],
       dataStoresAndSchemas: [
-        'src/types.ts -> JasmineCelebrity interface schema',
+        'shared/types.ts -> JasmineCelebrity interface schema',
         'src/data/initialData.ts -> initialJasmineCelebrities collection',
       ],
     },
@@ -196,16 +198,17 @@ export const SYSTEM_DOMAINS_CATALOG: Record<string, SystemDomainTrackBoundary> =
     },
     backendTrack: {
       endpoints: [
-        'Internal Growth Progression Pipeline Evaluator',
+        'GET/POST /api/v1/sectors/dalal (server/sectorLifecycleRoutes.ts)',
       ],
       servicesAndEngines: [
-        'src/lib/fairEngine.ts (computeDalalProgress & Graduation Feasibility Score)',
+        'shared/fairEngine.ts (computeDalalProgress & Graduation Feasibility Score)',
+        'server/sectorLifecycleStore.ts (Atomic Persistent Sector Lifecycle Store)',
       ],
       rateLimitingRules: [
-        'Standard Internal Calculation Shield',
+        'server/rateLimiter.ts -> ADMIN/AUDITOR RBAC Protected Sector Mutations',
       ],
       dataStoresAndSchemas: [
-        'src/types.ts -> DalalChannel interface schema',
+        'shared/types.ts -> DalalTransitionChannel interface schema',
         'src/data/initialData.ts -> initialDalalChannels collection',
       ],
     },
@@ -234,17 +237,18 @@ export const SYSTEM_DOMAINS_CATALOG: Record<string, SystemDomainTrackBoundary> =
     },
     backendTrack: {
       endpoints: [
-        'Internal Self-Sufficiency Verification Engine',
+        'GET /api/v1/sectors/raeda & POST /api/v1/sectors/raeda/sync (server/sectorLifecycleRoutes.ts)',
       ],
       servicesAndEngines: [
+        'server/sectorLifecycleStore.ts (Atomic Persistent Archive Store)',
         'src/services/archiveSyncService.ts (Archive & Graduation Lifecycle Synchronizer)',
         'src/services/vaultExportService.ts (Encrypted Vault Export)',
       ],
       rateLimitingRules: [
-        'Standard Rate Protection',
+        'server/rateLimiter.ts -> ADMIN/AUDITOR RBAC Protected Archive Sync',
       ],
       dataStoresAndSchemas: [
-        'Graduated Publisher Archive Records schema',
+        'shared/types.ts -> RaedaSuccessArchive schema',
       ],
     },
     dependencies: ['Database Domain', 'Supporting Tools (Vault Export Service)'],
@@ -280,9 +284,12 @@ export const SYSTEM_DOMAINS_CATALOG: Record<string, SystemDomainTrackBoundary> =
     },
     backendTrack: {
       endpoints: [
-        'POST /api/reports/submit (Submit Publisher Audit & Compliance Reports)',
+        'POST /api/reports/submit (server/reportsRoutes.ts)',
+        'POST/PATCH /api/v1/publishers & /api/v1/proposals (server/v1Routes.ts, server/v1ProposalRoutes.ts)',
       ],
       servicesAndEngines: [
+        'server/v1ProposalOps.ts & server/v1ProposalSchemas.ts (Proposal Validation & Merge Ops)',
+        'server/verificationQueueStore.ts (Verification Queue Persistent Store)',
         'src/services/apiAdapter.ts (Submit Report Bridge)',
         'src/services/creatorTaxonomyService.ts (Multi-Tier Creator Verification Matrix)',
       ],
@@ -334,10 +341,17 @@ export const SYSTEM_DOMAINS_CATALOG: Record<string, SystemDomainTrackBoundary> =
     },
     backendTrack: {
       endpoints: [
-        'GET /api/audit/logs (Audit Trail Ingestion)',
+        'GET /api/audit/logs (server/auditRoutes.ts)',
         'POST /api/cron/sweeper (Trigger Manual Sterilization Sweep)',
+        '/api/governance/* (server/governanceRoutes.ts)',
+        '/api/notifications/* (server/notificationsRoutes.ts)',
+        '/api/v1/trust/* (server/sovereignTrustRoutes.ts)',
       ],
       servicesAndEngines: [
+        'server/governanceAuth.ts, server/identityAuthEngine.ts, server/mfaEngine.ts (RBAC, scrypt Auth & MFA)',
+        'server/supervisorLinksStore.ts (Supervisor Pending Links Persistence)',
+        'server/sovereignLedgerStore.ts & server/sovereignLedgerCrypto.ts (Signed Audit Vault)',
+        'server/ghostModeRedactor.ts (PII Redaction Guard)',
         'src/services/impactAggregatorService.ts (Multi-Dimensional Impact Aggregations)',
         'src/services/cronSterilizationService.ts (Automated System Cleaner)',
       ],
@@ -450,9 +464,7 @@ export const SYSTEM_DOMAINS_CATALOG: Record<string, SystemDomainTrackBoundary> =
         'Marketplace Grid Container (Embedded within CorePlatform & Supporter views)',
       ],
       dumbComponents: [
-        'src/components/marketplace/MarketplaceConceptBanner.tsx',
         'src/components/marketplace/MarketplaceSearchBar.tsx',
-        'src/components/marketplace/MarketplaceResultsHeader.tsx',
         'src/components/marketplace/PublisherOpportunityCard.tsx',
         'src/components/marketplace/MarketplaceEmptyState.tsx',
       ],
@@ -468,7 +480,8 @@ export const SYSTEM_DOMAINS_CATALOG: Record<string, SystemDomainTrackBoundary> =
         'Internal Real-Time Needs & Opportunity Calculation',
       ],
       servicesAndEngines: [
-        'src/lib/fairEngine.ts (Urgency Multipliers & Fair Distribution Balancer)',
+        'shared/fairEngine.ts & shared/monetizationEngine.ts (Urgency Multipliers & Fair Distribution Balancer)',
+        'server/v1Store.ts & server/ghostModeRedactor.ts (Public Directory Store & PII Redaction)',
       ],
       rateLimitingRules: [
         'Standard Read Caching',

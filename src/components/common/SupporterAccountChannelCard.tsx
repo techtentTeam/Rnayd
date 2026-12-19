@@ -111,7 +111,7 @@ export const SupporterAccountChannelCard: React.FC<SupporterAccountChannelCardPr
 
   return (
     <div
-      className={`rounded-3xl p-5 flex flex-col justify-between transition-all duration-200 border shadow-md dark:shadow-lg relative overflow-hidden ${
+      className={`zero-waste-card w-full min-w-0 rounded-2xl sm:rounded-3xl p-3.5 sm:p-4 flex flex-col justify-between transition-all duration-200 border shadow-md dark:shadow-lg relative overflow-hidden ${
         isFrozen
           ? 'bg-[#F4EFE6] dark:bg-slate-950/80 border-stone-300 dark:border-slate-800 opacity-85 dark:opacity-80'
           : 'bg-white dark:bg-slate-900 border-emerald-200 dark:border-emerald-500/30 hover:border-emerald-400 dark:hover:border-emerald-500/60'
@@ -126,10 +126,10 @@ export const SupporterAccountChannelCard: React.FC<SupporterAccountChannelCardPr
         }`}
       />
 
-      <div>
+      <div className="min-w-0">
         {/* Card Header: Avatar, Name, Badges */}
-        <div className="flex items-start justify-between gap-3 mb-3 pt-1">
-          <div className="flex items-center gap-3">
+        <div className="flex flex-wrap sm:flex-nowrap items-start justify-between gap-2.5 mb-2.5 pt-1 min-w-0">
+          <div className="flex items-center gap-2.5 min-w-0 flex-1">
             {pub.avatar?.trim() ? (
               <img
                 src={pub.avatar.trim()}
@@ -145,8 +145,8 @@ export const SupporterAccountChannelCard: React.FC<SupporterAccountChannelCardPr
                 {getPlatformIcon(pub.platform, 'w-5 h-5')}
               </div>
             )}
-            <div>
-              <div className="flex items-center gap-2 flex-wrap">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5 flex-wrap">
                 <h4 className="text-sm font-black text-slate-900 dark:text-white line-clamp-1">{cardTexts.name}</h4>
                 {isSponsorMode && (pub.isGazaPilot || pub.verificationLevel === 'PLATINUM' || (pub.fairScore && pub.fairScore >= 80)) && (
                   <span
@@ -171,19 +171,19 @@ export const SupporterAccountChannelCard: React.FC<SupporterAccountChannelCardPr
                   )
                 )}
               </div>
-              <div className="flex items-center gap-1.5 mt-0.5 text-[11px] text-slate-600 dark:text-slate-400">
-                <span className="font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1">
+              <div className="flex flex-wrap items-center gap-1.5 mt-0.5 text-[11px] text-slate-600 dark:text-slate-400 min-w-0">
+                <span className="font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1 shrink-0">
                   {getPlatformIcon(pub.platform, 'w-3 h-3')}
                   <span>{pub.platform}</span>
                 </span>
                 <span>•</span>
-                <span>{cardTexts.location}</span>
+                <span className="truncate">{cardTexts.location}</span>
               </div>
             </div>
           </div>
 
           {/* Status Badge */}
-          <div className="shrink-0 flex flex-col items-end gap-1">
+          <div className="shrink-0 flex flex-row sm:flex-col items-center sm:items-end gap-1 flex-wrap max-w-full">
             {isFrozen ? (
               <span className="inline-flex items-center gap-1 text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-sky-50 dark:bg-blue-500/15 text-sky-800 dark:text-blue-300 border border-sky-200 dark:border-blue-500/30">
                 <Snowflake className="w-3 h-3" />
@@ -307,7 +307,7 @@ export const SupporterAccountChannelCard: React.FC<SupporterAccountChannelCardPr
       </div>
 
       {/* Card Action Controls */}
-      <div className="pt-3 border-t border-stone-200 dark:border-slate-800/80 flex flex-wrap items-center gap-2">
+      <div className="pt-2.5 border-t border-stone-200 dark:border-slate-800/80 flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0">
         {onSendGuidance ? (
           <>
             <button

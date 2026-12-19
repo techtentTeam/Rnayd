@@ -10,9 +10,9 @@ import { GlobalGeographicFilterBar } from './GlobalGeographicFilterBar';
 import { UnIntelligenceBriefModal } from './UnIntelligenceBriefModal';
 import { unCrisisIntelligenceService } from '../services/unCrisisIntelligenceService';
 
-import { MarketplaceSearchBar } from './marketplace/MarketplaceSearchBar';
-import { MarketplaceResultsHeader } from './marketplace/MarketplaceResultsHeader';
-import { UnifiedPublisherCard } from './UnifiedPublisherCard';
+import { PublisherOpportunityCard } from './marketplace/PublisherOpportunityCard';
+import { PublisherDetailsModal } from './marketplace/PublisherDetailsModal';
+import { CoreGeoFrozenGate } from './marketplace/CoreGeoFrozenGate';
 import { MarketplaceEmptyState } from './marketplace/MarketplaceEmptyState';
 
 interface CorePlatformViewProps {
@@ -121,11 +121,28 @@ export const CorePlatformView: React.FC<CorePlatformViewProps> = React.memo(({
     setIsUnBriefModalOpen(false);
   }, [setIsUnBriefModalOpen]);
 
+  const [selectedDetailsPublisher, setSelectedDetailsPublisher] = React.useState<Publisher | null>(null);
+  const handleSelectDetails = useCallback((publisher: Publisher) => {
+    setSelectedDetailsPublisher(publisher);
+  }, []);
+  const handleCloseDetails = useCallback(() => {
+    setSelectedDetailsPublisher(null);
+  }, []);
+
+  const isGeoUnlocked = selectedGeopoliticalRegion !== 'ALL' || selectedCountry !== 'ALL';
+
   return (
     <div className="space-y-3 sm:space-y-4">
-      {/* Global Geopolitical & Dual-Pillar Filter Bar */}
+      {/* Unified Compact Search & Discovery Filter Bar */}
       <GlobalGeographicFilterBar
         lang={lang}
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        selectedCategory={selectedCategory}
+        onSelectCategory={setSelectedCategory}
+        selectedPlatform={selectedPlatform}
+        onSelectPlatform={setSelectedPlatform}
+        categoryCounts={categoryCounts}
         selectedEntityType={selectedEntityType}
         onSelectEntityType={setSelectedEntityType}
         selectedVolunteerDomain={selectedVolunteerDomain}
@@ -145,7 +162,7 @@ export const CorePlatformView: React.FC<CorePlatformViewProps> = React.memo(({
         isAiUnRankingEnabled={isAiUnRankingEnabled}
         onToggleAiUnRanking={handleToggleAiUnRanking}
         onOpenUnBriefModal={handleOpenUnBriefModal}
-        publisherCount={processedPublishers.length}
+        publisherCount={isGeoUnlocked ? processedPublishers.length : 0}
         totalPublishersCount={publishers.length}
         creatorDomainCounts={creatorDomainCounts}
         volunteerDomainCounts={volunteerDomainCounts}
@@ -153,6 +170,12 @@ export const CorePlatformView: React.FC<CorePlatformViewProps> = React.memo(({
         crisisNatureCounts={crisisNatureCounts}
         continentPublisherCounts={continentPublisherCounts}
         regionPublisherCounts={regionPublisherCounts}
+        hasActiveFilters={hasActiveFilters}
+        onReset={resetAllFilters}
+        sortBy={sortBy}
+        onSortChange={setSortBy}
+        processedPublishers={isGeoUnlocked ? processedPublishers : []}
+        onOpenFocusMode={isGeoUnlocked ? onOpenFocusMode : undefined}
       />
 
       {/* UN Humanitarian Intelligence Brief Modal */}
@@ -170,66 +193,58 @@ export const CorePlatformView: React.FC<CorePlatformViewProps> = React.memo(({
         onApplyHotspotFilter={handleSelectHotspot}
       />
 
-      {/* Search & Category / Platform Controls Bar */}
-      <MarketplaceSearchBar
-        lang={lang}
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-        selectedCategory={selectedCategory}
-        onSelectCategory={setSelectedCategory}
-        selectedPlatform={selectedPlatform}
-        onSelectPlatform={setSelectedPlatform}
-        selectedEntityType={selectedEntityType}
-        selectedVolunteerDomain={selectedVolunteerDomain}
-        onSelectVolunteerDomain={setSelectedVolunteerDomain}
-        selectedContentDomain={selectedContentDomain}
-        onSelectContentDomain={setSelectedContentDomain}
-        creatorDomainCounts={creatorDomainCounts}
-        volunteerDomainCounts={volunteerDomainCounts}
-        categoryCounts={categoryCounts}
-      />
-
-      {/* Directory Count Header */}
-      <MarketplaceResultsHeader
-        lang={lang}
-        resultsCount={processedPublishers.length}
-        selectedEntityType={selectedEntityType}
-        processedPublishers={processedPublishers}
-        onOpenFocusMode={onOpenFocusMode}
-        selectedCountry={selectedCountry}
-        selectedGeopoliticalRegion={selectedGeopoliticalRegion}
-        selectedCrisisNature={selectedCrisisNature}
-        isAiUnRankingEnabled={isAiUnRankingEnabled}
-        sortBy={sortBy}
-        onSortChange={setSortBy}
-      />
-
-      {/* Publishers Opportunities Marketplace Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-3 sm:gap-4">
-        {processedPublishers.map((publisher, idx) => (
-          <UnifiedPublisherCard
-            key={publisher.id}
-            variant="marketplace"
-            publisher={publisher}
-            lang={lang}
-            isAiUnRankingEnabled={isAiUnRankingEnabled}
-            isSupported={isChannelSupported(publisher.id)}
-            isFocused={focusedPublisherId === publisher.id}
-            rankIndex={idx + 1}
-            onOpenPublisher={handleOpenPublisher}
-            onSupportChannel={handleSupportChannel}
-          />
-        ))}
-      </div>
-
-      {/* Empty State when no results found */}
-      {processedPublishers.length === 0 && (
-        <MarketplaceEmptyState
+      {/* Geographic Gate: Cards stay hidden until user selects a region or country */}
+      {!isGeoUnlocked ? (
+        <CoreGeoFrozenGate
           lang={lang}
-          hasActiveFilters={hasActiveFilters}
-          onResetFilters={resetAllFilters}
+          selectedRegion={selectedGeopoliticalRegion}
+          onSelectRegion={setSelectedGeopoliticalRegion}
+          selectedCountry={selectedCountry}
+          onSelectCountry={setSelectedCountry}
+          availableCountries={availableCountries}
+          regionPublisherCounts={regionPublisherCounts}
+          countryPublisherCounts={countryPublisherCounts}
         />
+      ) : (
+        <>
+          {/* Calm Publishers Opportunities Marketplace Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-3 sm:gap-4">
+            {processedPublishers.map((publisher) => (
+              <PublisherOpportunityCard
+                key={publisher.id}
+                publisher={publisher}
+                lang={lang}
+                isAiUnRankingEnabled={isAiUnRankingEnabled}
+                isSupported={isChannelSupported(publisher.id)}
+                isFocused={focusedPublisherId === publisher.id}
+                onOpenPublisher={handleOpenPublisher}
+                onSupportChannel={handleSupportChannel}
+                onSelectDetails={handleSelectDetails}
+              />
+            ))}
+          </div>
+
+          {/* Empty State when no results found */}
+          {processedPublishers.length === 0 && (
+            <MarketplaceEmptyState
+              lang={lang}
+              hasActiveFilters={hasActiveFilters}
+              onResetFilters={resetAllFilters}
+            />
+          )}
+        </>
       )}
+
+      {/* On-Demand Publisher Details Dialog */}
+      <PublisherDetailsModal
+        publisher={selectedDetailsPublisher}
+        lang={lang}
+        isAiUnRankingEnabled={isAiUnRankingEnabled}
+        isSupported={selectedDetailsPublisher ? isChannelSupported(selectedDetailsPublisher.id) : false}
+        onClose={handleCloseDetails}
+        onOpenPublisher={handleOpenPublisher}
+        onSupportChannel={handleSupportChannel}
+      />
     </div>
   );
 });

@@ -1,6 +1,6 @@
 import React from 'react';
-import { ShieldCheck } from 'lucide-react';
 import { Language } from '../../types';
+import { NoorAlAmaniLogo } from '../brand/NoorAlAmaniLogo';
 import { translations } from '../../lib/i18n';
 import { resolveUiLang } from '../../lib/i18n/bundles/bundle3a/domainGeoLabels';
 
@@ -39,9 +39,8 @@ export const HeaderBrandIdentity: React.FC<HeaderBrandIdentityProps> = React.mem
       }}
       className="flex items-center gap-2 sm:gap-3 cursor-pointer group min-w-0 shrink"
     >
-      <div className="relative w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-emerald-500 via-teal-500 to-amber-500 flex items-center justify-center text-white shadow-md shadow-emerald-600/20 dark:shadow-emerald-950/50 border border-emerald-400/50 group-hover:scale-105 transition-transform duration-300 shrink-0">
-        <ShieldCheck className="w-4 h-4 sm:w-6 sm:h-6 text-white drop-shadow-sm" />
-        <span className="absolute -bottom-1 -right-1 w-2.5 h-2.5 sm:w-3 sm:h-3 bg-amber-400 rounded-full border-2 border-white dark:border-slate-950" />
+      <div className="relative w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-white/90 dark:bg-slate-950/90 flex items-center justify-center shadow-sm shadow-amber-500/15 dark:shadow-amber-400/10 border border-emerald-300/60 dark:border-amber-400/30 group-hover:scale-105 transition-transform duration-300 shrink-0">
+        <NoorAlAmaniLogo className="w-8 h-8 sm:w-10 sm:h-10" />
       </div>
       <div className="space-y-0.5 min-w-0">
         <div className="flex items-center gap-1.5 sm:gap-2">

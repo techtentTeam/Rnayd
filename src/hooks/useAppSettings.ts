@@ -3,12 +3,8 @@ import { FairEngineWeights, Language, Publisher, UserRole } from '../types';
 import { canAccessTab, VALID_USER_ROLES } from '../lib/roleGuard';
 import { syncBrowserUrlForHeaderNavigation } from '../lib/headerNavigationUtils';
 import {
-  clearSupporterCacheStorage,
-  isContentSupporterAccountOpened,
-  readContentSupporterProfileFromDisk,
-  readGhostModeStorage,
-  SUPPORTER_GHOST_MODE_KEY,
-  writeGhostModeStorage,
+  clearContentSupporterChannelsStorage, clearSupporterCacheStorage, readGhostModeStorage,
+  SUPPORTER_GHOST_MODE_KEY, writeGhostModeStorage,
 } from '../lib/supporterStorageSync';
 import { eventBus } from '../services/eventBus';
 import { cronSterilizationService } from '../services/cronSterilizationService';
@@ -17,11 +13,11 @@ import { v1ApiClient } from '../services/v1ApiClient';
 import { governanceAuthService } from '../services/governanceAuthService';
 import {
   canAccessDevSandbox, canSimulateTargetRole, clearLegacyGoogTransCookie,
-  DATA_SAVER_KEY, executeAuditorMfaStep, getDefaultSettingsTab,
-  getVisibleSettingsTabs, readDataSaverStorage, readNotificationSoundStorage,
-  readSupporterNotifyMinStorage, resolveLivePublisherSummary, resolveSettingsProfileTarget,
-  SettingsTab, SOUND_PREF_KEY, SUPPORTER_NOTIFY_MIN_KEY,
-  writeDataSaverStorage, writeNotificationSoundStorage, writeSupporterNotifyMinStorage,
+  executeAuditorMfaStep, getDefaultSettingsTab, getVisibleSettingsTabs, readDataSaverStorage,
+  readNotificationSoundStorage, readSupporterNotifyMinStorage, resolveLivePublisherSummary,
+  resolveSettingsPersona, resolveSettingsProfileTarget, resolveSettingsSessionFlags,
+  resolveSettingsStorageScope, SETTINGS_SCOPED_PREFIX, SettingsTab, writeDataSaverStorage,
+  writeNotificationSoundStorage, writeSupporterNotifyMinStorage,
 } from '../lib/appSettingsConfig';
 import { getAppSettingsLabels } from '../lib/appSettingsLabels';
 
@@ -39,33 +35,40 @@ interface UseAppSettingsArgs {
 }
 
 /**
- * Yellow-Zone Hook for Header Settings Hub
+ * Yellow-Zone Hook for Isolated Persona Header Settings
  * [CMD-2026-1121-HEADER-SETTINGS-HYBRID-217]
- * Isolates all preference persistence, role-gating, eventBus sync, and navigation hygiene
- * so AppSettingsModal remains 100% Pure Dumb UI (Protocol 18/19).
  */
 export function useAppSettings({
-  isOpen,
-  onClose,
-  lang,
-  setLang,
-  role,
-  setRole,
-  currentTab,
-  onNavigateTab,
-  publishers,
-  fairEngineWeights,
+  isOpen, onClose, lang, setLang, role, setRole,
+  currentTab, onNavigateTab, publishers, fairEngineWeights,
 }: UseAppSettingsArgs) {
   const labels = useMemo(() => getAppSettingsLabels(lang), [lang]);
-  const visibleTabs = useMemo(() => getVisibleSettingsTabs(role), [role]);
-  const [activeTab, setActiveTab] = useState<SettingsTab>(() => getDefaultSettingsTab(role));
+  const [govSessionNonce, setGovSessionNonce] = useState(0);
 
-  const [dataSaver, setDataSaver] = useState<boolean>(() => readDataSaverStorage());
+  const sessionFlags = useMemo(() => resolveSettingsSessionFlags(), [role, isOpen, govSessionNonce]);
+  const persona = useMemo(() => resolveSettingsPersona(role, sessionFlags), [role, sessionFlags]);
+  const settingsScope = useMemo(
+    () => resolveSettingsStorageScope(persona, sessionFlags),
+    [persona, sessionFlags]
+  );
+  const personaBadgeLabel = labels.personaLabels[persona];
+  const canShowPwaSetup = persona !== 'VISITOR';
+  const editProfileDescription =
+    labels.editProfileDescByPersona[persona] || labels.editProfileDesc;
+  const visibleTabs = useMemo(
+    () => getVisibleSettingsTabs(role, sessionFlags),
+    [role, sessionFlags, isOpen, govSessionNonce]
+  );
+
+  const [activeTab, setActiveTab] = useState<SettingsTab>(() =>
+    getDefaultSettingsTab(role, resolveSettingsSessionFlags())
+  );
+  const [dataSaver, setDataSaver] = useState<boolean>(() => readDataSaverStorage(settingsScope));
   const [supporterNotifyMinReached, setSupporterNotifyMinReached] = useState<boolean>(() =>
-    readSupporterNotifyMinStorage()
+    readSupporterNotifyMinStorage(settingsScope)
   );
   const [isSoundEnabled, setIsSoundEnabled] = useState<boolean>(() =>
-    readNotificationSoundStorage()
+    readNotificationSoundStorage(settingsScope)
   );
   const [silentGhostMode, setSilentGhostMode] = useState<boolean>(() => readGhostModeStorage());
 
@@ -73,7 +76,6 @@ export function useAppSettings({
   const [supporterCachePurgedNotice, setSupporterCachePurgedNotice] = useState(false);
   const [tempCachePurgedNotice, setTempCachePurgedNotice] = useState(false);
   const [serverSweeperResult, setServerSweeperResult] = useState<string | null>(null);
-  const [govSessionNonce, setGovSessionNonce] = useState(0);
   const [auditorPin, setAuditorPin] = useState('');
   const [auditorMfaStep, setAuditorMfaStep] = useState<'PIN' | 'MFA'>('PIN');
   const [auditorMfaCode, setAuditorMfaCode] = useState('');
@@ -86,43 +88,57 @@ export function useAppSettings({
     () => (role === 'ADMIN' || role === 'AUDITOR') && governanceAuthService.isAuthorizedSession(role),
     [role, isOpen, govSessionNonce]
   );
-
   const sandboxOriginRole = useMemo(
     () => governanceAuthService.getSandboxOriginRole(),
     [role, isOpen, govSessionNonce]
   );
-
   const showDevSandbox = useMemo(() => canAccessDevSandbox(role), [role, isOpen, govSessionNonce]);
-
   const sandboxRoles = useMemo(
     () => VALID_USER_ROLES.filter((target) => canSimulateTargetRole(role, target) || role === target),
     [role, isOpen, govSessionNonce]
   );
-
   const publisherSummary = useMemo(
     () => resolveLivePublisherSummary(publishers, fairEngineWeights),
-    [publishers, fairEngineWeights, isOpen]
+    [publishers, fairEngineWeights, isOpen, govSessionNonce]
+  );
+  const profileEditTarget = useMemo(
+    () => resolveSettingsProfileTarget(role, sessionFlags.hasContentSupporterAccount, sessionFlags),
+    [role, sessionFlags]
   );
 
-  // Sync active tab cleanly when role, visibility, or governance auth changes
+  // Sync active tab cleanly when persona, visibility, or governance auth changes
   useEffect(() => {
-    const preferred = getDefaultSettingsTab(role);
+    const preferred = getDefaultSettingsTab(role, sessionFlags);
     setActiveTab(visibleTabs.includes(preferred) ? preferred : 'GENERAL');
-  }, [role, visibleTabs, govSessionNonce]);
+    setConfirmClearSupporterCache(false);
+    setSupporterCachePurgedNotice(false);
+  }, [role, sessionFlags, visibleTabs, govSessionNonce]);
 
-  // Real Data Saver DOM class sync (enforces CSS animation/blur throttling)
+  useEffect(() => {
+    setConfirmClearSupporterCache(false);
+    setSupporterCachePurgedNotice(false);
+  }, [activeTab]);
+
+  // Real Data Saver DOM class sync
+  useEffect(() => {
+    setDataSaver(readDataSaverStorage(settingsScope));
+    setSupporterNotifyMinReached(readSupporterNotifyMinStorage(settingsScope));
+    setIsSoundEnabled(readNotificationSoundStorage(settingsScope));
+  }, [settingsScope]);
+
+  // Real Data Saver DOM class sync
   useEffect(() => {
     if (typeof document !== 'undefined') {
       document.documentElement.classList.toggle('data-saver-active', dataSaver);
     }
   }, [dataSaver]);
 
-  // Resync live storage + V1 server profile ETag whenever modal opens + Escape handler
+  // Resync live storage + gated V1 server profile on modal open + Escape handler
   useEffect(() => {
     if (!isOpen) return;
-    setDataSaver(readDataSaverStorage());
-    setSupporterNotifyMinReached(readSupporterNotifyMinStorage());
-    setIsSoundEnabled(readNotificationSoundStorage());
+    setDataSaver(readDataSaverStorage(settingsScope));
+    setSupporterNotifyMinReached(readSupporterNotifyMinStorage(settingsScope));
+    setIsSoundEnabled(readNotificationSoundStorage(settingsScope));
     setSilentGhostMode(readGhostModeStorage());
     setConfirmClearSupporterCache(false);
     setSupporterCachePurgedNotice(false);
@@ -132,13 +148,14 @@ export function useAppSettings({
 
     if (governanceAuthService.isProtectedRole(role) && governanceAuthService.isAuthorizedSession(role)) {
       void governanceAuthService.verifyActiveSessionOnServer(role).then((status) => {
-        if (!status.authenticated) {
-          setGovSessionNonce((n) => n + 1);
-        }
+        if (!status.authenticated) setGovSessionNonce((n) => n + 1);
       });
     }
 
-    if (!governanceAuthService.isProtectedRole(role) || governanceAuthService.isAuthorizedSession(role)) {
+    if (
+      (persona === 'SPONSOR' && sessionFlags.hasSponsorSession) ||
+      isGovernanceVerified
+    ) {
       void v1ApiClient.fetchProfileV1(role, { lang: lang === 'en' ? 'en' : 'ar' }).then((res) => {
         if (res.success && res.profile && typeof res.profile.isGhostMode === 'boolean') {
           setSilentGhostMode(res.profile.isGhostMode);
@@ -152,21 +169,17 @@ export function useAppSettings({
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose, role, lang]);
+  }, [isOpen, onClose, role, persona, lang, settingsScope, sessionFlags.hasSponsorSession, isGovernanceVerified]);
 
   // Cross-module real-time eventBus + multi-tab storage synchronization
   useEffect(() => {
-    const unsubGhost = eventBus.subscribe<{ isGhostMode?: boolean }>(
-      'GHOST_MODE_UPDATED',
-      (evt) => {
-        if (typeof evt.payload?.isGhostMode === 'boolean') {
-          setSilentGhostMode(evt.payload.isGhostMode);
-        }
-      }
-    );
-    const unsubSettings = eventBus.subscribe<{ key?: string; value?: boolean }>(
+    const unsubGhost = eventBus.subscribe<{ isGhostMode?: boolean }>('GHOST_MODE_UPDATED', (evt) => {
+      if (typeof evt.payload?.isGhostMode === 'boolean') setSilentGhostMode(evt.payload.isGhostMode);
+    });
+    const unsubSettings = eventBus.subscribe<{ key?: string; value?: boolean; scope?: string }>(
       'SETTINGS_PREF_UPDATED',
       (evt) => {
+        if (evt.payload?.scope && evt.payload.scope !== settingsScope) return;
         if (evt.payload?.key === 'sound' && typeof evt.payload.value === 'boolean') {
           setIsSoundEnabled(evt.payload.value);
         } else if (evt.payload?.key === 'dataSaver' && typeof evt.payload.value === 'boolean') {
@@ -176,49 +189,55 @@ export function useAppSettings({
         }
       }
     );
+    const unsubProfile = eventBus.subscribe('SUPPORTER_PROFILE_UPDATED', () => {
+      setGovSessionNonce((n) => n + 1);
+    });
     const handleStorage = (e: StorageEvent) => {
       if (!e.key || e.key === SUPPORTER_GHOST_MODE_KEY) setSilentGhostMode(readGhostModeStorage());
-      if (!e.key || e.key === DATA_SAVER_KEY) setDataSaver(readDataSaverStorage());
-      if (!e.key || e.key === SUPPORTER_NOTIFY_MIN_KEY) {
-        setSupporterNotifyMinReached(readSupporterNotifyMinStorage());
+      if (!e.key || e.key === `${SETTINGS_SCOPED_PREFIX}${settingsScope}`) {
+        setDataSaver(readDataSaverStorage(settingsScope));
+        setSupporterNotifyMinReached(readSupporterNotifyMinStorage(settingsScope));
+        setIsSoundEnabled(readNotificationSoundStorage(settingsScope));
       }
-      if (!e.key || e.key === SOUND_PREF_KEY) setIsSoundEnabled(readNotificationSoundStorage());
     };
     window.addEventListener('storage', handleStorage);
     return () => {
       unsubGhost();
       unsubSettings();
+      unsubProfile();
       window.removeEventListener('storage', handleStorage);
     };
-  }, []);
+  }, [settingsScope]);
 
-  const handleLanguageChange = useCallback(
-    (nextLang: Language) => {
-      setLang?.(nextLang);
-      clearLegacyGoogTransCookie();
-    },
-    [setLang]
-  );
+  const handleLanguageChange = useCallback((nextLang: Language) => {
+    setLang?.(nextLang);
+    clearLegacyGoogTransCookie();
+  }, [setLang]);
 
   const handleToggleDataSaver = useCallback((val: boolean) => {
     setDataSaver(val);
-    writeDataSaverStorage(val);
-    eventBus.publish('SETTINGS_PREF_UPDATED', { key: 'dataSaver', value: val });
-  }, []);
+    writeDataSaverStorage(val, settingsScope);
+    eventBus.publish('SETTINGS_PREF_UPDATED', { key: 'dataSaver', value: val, scope: settingsScope });
+  }, [settingsScope]);
 
   const handleToggleSupporterNotify = useCallback((val: boolean) => {
     setSupporterNotifyMinReached(val);
-    writeSupporterNotifyMinStorage(val);
-    eventBus.publish('SETTINGS_PREF_UPDATED', { key: 'supporterNotifyMin', value: val });
-  }, []);
+    writeSupporterNotifyMinStorage(val, settingsScope);
+    eventBus.publish('SETTINGS_PREF_UPDATED', {
+      key: 'supporterNotifyMin',
+      value: val,
+      scope: settingsScope,
+    });
+  }, [settingsScope]);
 
   const handleToggleSound = useCallback((val: boolean) => {
     setIsSoundEnabled(val);
-    writeNotificationSoundStorage(val);
-    eventBus.publish('SETTINGS_PREF_UPDATED', { key: 'sound', value: val });
-  }, []);
+    writeNotificationSoundStorage(val, settingsScope);
+    eventBus.publish('SETTINGS_PREF_UPDATED', { key: 'sound', value: val, scope: settingsScope });
+  }, [settingsScope]);
 
   const handleToggleGhostMode = useCallback((val: boolean) => {
+    if (persona !== 'SPONSOR' || !sessionFlags.hasSponsorSession) return;
     setSilentGhostMode(val);
     writeGhostModeStorage(val);
     void v1ApiClient.toggleGhostModeV1(role, val).then((res) => {
@@ -229,20 +248,32 @@ export function useAppSettings({
             writeGhostModeStorage(latest.profile.isGhostMode);
           }
         });
+      } else if (!res.success && res.error !== 'NETWORK_FALLBACK') {
+        setSilentGhostMode(!val);
+        writeGhostModeStorage(!val);
       }
     });
-  }, [role, lang]);
+  }, [persona, sessionFlags.hasSponsorSession, role, lang]);
 
   const handlePurgeTempCache = useCallback(async () => {
+    if (!isGovernanceVerified || (persona !== 'AUDITOR' && persona !== 'ADMIN')) return;
     await cronSterilizationService.executeSterilizationCycle();
     setTempCachePurgedNotice(true);
-  }, []);
+  }, [isGovernanceVerified, persona]);
 
-  const handleExecuteClearSupporterCache = useCallback(() => {
+  const handleExecuteClearContentSupporterCache = useCallback(() => {
+    if (!sessionFlags.hasContentSupporterAccount) return;
+    clearContentSupporterChannelsStorage();
+    setConfirmClearSupporterCache(false);
+    setSupporterCachePurgedNotice(true);
+  }, [sessionFlags.hasContentSupporterAccount]);
+
+  const handleExecuteClearSponsorCache = useCallback(() => {
+    if (!sessionFlags.hasSponsorSession) return;
     clearSupporterCacheStorage();
     setConfirmClearSupporterCache(false);
     setSupporterCachePurgedNotice(true);
-  }, []);
+  }, [sessionFlags.hasSponsorSession]);
 
   const handleRunServerSweeper = useCallback(async () => {
     if (!canAccessDevSandbox(role)) return;
@@ -250,21 +281,18 @@ export function useAppSettings({
     setServerSweeperResult(res.descriptionAr || res.status);
   }, [role]);
 
-  const handleSelectSandboxRole = useCallback(
-    (nextRole: UserRole) => {
-      if (!canSimulateTargetRole(role, nextRole)) return;
-      if (governanceAuthService.isProtectedRole(role) && !governanceAuthService.getSandboxOriginRole()) {
-        governanceAuthService.stashSandboxOrigin(role);
-      }
-      setRole(nextRole, { fromSandbox: true });
-      setGovSessionNonce((n) => n + 1);
-      if (currentTab && !canAccessTab(currentTab, nextRole)) {
-        onNavigateTab?.('home');
-        syncBrowserUrlForHeaderNavigation('home');
-      }
-    },
-    [role, setRole, currentTab, onNavigateTab]
-  );
+  const handleSelectSandboxRole = useCallback((nextRole: UserRole) => {
+    if (!canSimulateTargetRole(role, nextRole)) return;
+    if (governanceAuthService.isProtectedRole(role) && !governanceAuthService.getSandboxOriginRole()) {
+      governanceAuthService.stashSandboxOrigin(role);
+    }
+    setRole(nextRole, { fromSandbox: true });
+    setGovSessionNonce((n) => n + 1);
+    if (currentTab && !canAccessTab(currentTab, nextRole)) {
+      onNavigateTab?.('home');
+      syncBrowserUrlForHeaderNavigation('home');
+    }
+  }, [role, setRole, currentTab, onNavigateTab]);
 
   const handleRestoreSandboxOrigin = useCallback(() => {
     const origin = governanceAuthService.restoreSandboxOrigin();
@@ -273,40 +301,34 @@ export function useAppSettings({
     setGovSessionNonce((n) => n + 1);
   }, [setRole]);
 
-  const handleVerifyAuditorMfa = useCallback(
-    async (e: React.FormEvent) => {
-      e.preventDefault();
-      if (role !== 'AUDITOR') return;
-      setAuditorAuthError(null);
-      setIsAuditorSubmitting(true);
-      try {
-        const res = await executeAuditorMfaStep({
-          step: auditorMfaStep,
-          pin: auditorPin,
-          challengeId: auditorMfaChallengeId,
-          mfaCode: auditorMfaCode,
-        });
-        if (res.outcome === 'MFA_CHALLENGE') {
-          setAuditorMfaChallengeId(res.challengeId || null);
-          setAuditorMfaDevPreview(res.devOtpPreview || null);
-          setAuditorMfaCode('');
-          setAuditorMfaStep('MFA');
-        } else if (res.outcome === 'AUTHENTICATED') {
-          setAuditorPin('');
-          setAuditorMfaCode('');
-          setAuditorMfaStep('PIN');
-          setAuditorMfaChallengeId(null);
-          setAuditorMfaDevPreview(null);
-          setGovSessionNonce((n) => n + 1);
-        } else {
-          setAuditorAuthError(res.error || 'فشل التحقق الثنائي.');
-        }
-      } finally {
-        setIsAuditorSubmitting(false);
+  const handleVerifyAuditorMfa = useCallback(async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (role !== 'AUDITOR') return;
+    setAuditorAuthError(null);
+    setIsAuditorSubmitting(true);
+    try {
+      const res = await executeAuditorMfaStep({
+        step: auditorMfaStep, pin: auditorPin, challengeId: auditorMfaChallengeId, mfaCode: auditorMfaCode,
+      });
+      if (res.outcome === 'MFA_CHALLENGE') {
+        setAuditorMfaChallengeId(res.challengeId || null);
+        setAuditorMfaDevPreview(res.devOtpPreview || null);
+        setAuditorMfaCode('');
+        setAuditorMfaStep('MFA');
+      } else if (res.outcome === 'AUTHENTICATED') {
+        setAuditorPin('');
+        setAuditorMfaCode('');
+        setAuditorMfaStep('PIN');
+        setAuditorMfaChallengeId(null);
+        setAuditorMfaDevPreview(null);
+        setGovSessionNonce((n) => n + 1);
+      } else {
+        setAuditorAuthError(res.error || 'فشل التحقق الثنائي.');
       }
-    },
-    [role, auditorMfaStep, auditorPin, auditorMfaChallengeId, auditorMfaCode]
-  );
+    } finally {
+      setIsAuditorSubmitting(false);
+    }
+  }, [role, auditorMfaStep, auditorPin, auditorMfaChallengeId, auditorMfaCode]);
 
   const handleResetAuditorMfa = useCallback(() => {
     setAuditorMfaStep('PIN');
@@ -323,23 +345,16 @@ export function useAppSettings({
     setGovSessionNonce((n) => n + 1);
   }, [role]);
 
-  const profileEditTarget = useMemo(
-    () => resolveSettingsProfileTarget(role, isContentSupporterAccountOpened(readContentSupporterProfileFromDisk())),
-    [role, isOpen]
-  );
-
-  const navigateFromSettings = useCallback(
-    (targetTab: string, context?: Record<string, unknown>) => {
-      if (!canAccessTab(targetTab, role)) return;
-      onNavigateTab?.(targetTab, context);
-      syncBrowserUrlForHeaderNavigation(targetTab);
-      if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      }
-      onClose();
-    },
-    [role, onNavigateTab, onClose]
-  );
+  const navigateFromSettings = useCallback((targetTab: string, context?: Record<string, unknown>) => {
+    if (!canAccessTab(targetTab, role)) return;
+    if ((targetTab === 'admin' || targetTab === 'errors') && !isGovernanceVerified) return;
+    onNavigateTab?.(targetTab, context);
+    syncBrowserUrlForHeaderNavigation(targetTab);
+    if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    onClose();
+  }, [role, isGovernanceVerified, onNavigateTab, onClose]);
 
   const handleEditMyProfile = useCallback(() => {
     if (!profileEditTarget.supported) return;
@@ -347,48 +362,20 @@ export function useAppSettings({
   }, [profileEditTarget, navigateFromSettings]);
 
   return {
-    labels,
-    visibleTabs,
-    activeTab,
-    setActiveTab,
-    dataSaver,
-    supporterNotifyMinReached,
-    isSoundEnabled,
-    silentGhostMode,
-    confirmClearSupporterCache,
-    setConfirmClearSupporterCache,
-    supporterCachePurgedNotice,
-    tempCachePurgedNotice,
-    serverSweeperResult,
-    isGovernanceVerified,
-    sandboxOriginRole,
-    showDevSandbox,
-    sandboxRoles,
-    publisherSummary,
-    profileEditTarget,
-    auditorPin,
-    setAuditorPin,
-    auditorMfaStep,
-    auditorMfaCode,
-    setAuditorMfaCode,
-    auditorMfaDevPreview,
-    auditorAuthError,
-    isAuditorSubmitting,
-    handleLanguageChange,
-    handleToggleDataSaver,
-    handleToggleSupporterNotify,
-    handleToggleSound,
-    handleToggleGhostMode,
-    handlePurgeTempCache,
-    handleExecuteClearSupporterCache,
-    handleRunServerSweeper,
-    handleSelectSandboxRole,
-    handleRestoreSandboxOrigin,
-    handleVerifyAuditorMfa,
-    handleResetAuditorMfa,
-    handleLogoutGovernanceSession,
-    navigateFromSettings,
-    handleEditMyProfile,
+    labels, persona, personaBadgeLabel, settingsScope, canShowPwaSetup, editProfileDescription,
+    sessionFlags, visibleTabs, activeTab, setActiveTab,
+    dataSaver, supporterNotifyMinReached, isSoundEnabled, silentGhostMode,
+    confirmClearSupporterCache, setConfirmClearSupporterCache, supporterCachePurgedNotice,
+    tempCachePurgedNotice, serverSweeperResult, isGovernanceVerified, sandboxOriginRole,
+    showDevSandbox, sandboxRoles, publisherSummary, profileEditTarget,
+    auditorPin, setAuditorPin, auditorMfaStep, auditorMfaCode, setAuditorMfaCode,
+    auditorMfaDevPreview, auditorAuthError, isAuditorSubmitting,
+    handleLanguageChange, handleToggleDataSaver, handleToggleSupporterNotify,
+    handleToggleSound, handleToggleGhostMode, handlePurgeTempCache,
+    handleExecuteClearContentSupporterCache, handleExecuteClearSponsorCache,
+    handleRunServerSweeper, handleSelectSandboxRole, handleRestoreSandboxOrigin,
+    handleVerifyAuditorMfa, handleResetAuditorMfa, handleLogoutGovernanceSession,
+    navigateFromSettings, handleEditMyProfile,
     canSimulateRole: (target: UserRole) => canSimulateTargetRole(role, target),
   };
 }

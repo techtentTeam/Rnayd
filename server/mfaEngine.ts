@@ -1,9 +1,9 @@
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
-import type { UserRole } from '../src/types';
+import type { UserRole } from '../shared/types.ts';
 import { atomicWriteJsonSync } from './atomicFileStore.ts';
-import { persistKvState } from '../src/db/sovereignPersistence.ts';
+import { persistKvState } from './db/sovereignPersistence.ts';
 
 interface PendingMfaChallenge {
   challengeId: string;

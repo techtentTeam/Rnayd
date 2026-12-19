@@ -3,11 +3,11 @@ import {
   AuthenticatedRequest,
   requireGovernanceRoles,
 } from './governanceAuth.ts';
-import type { UserRole } from '../src/types';
+import type { UserRole } from '../shared/types.ts';
 import {
   validateContentSupporterQuickEdit,
   validateSupporterMediaProfile,
-} from '../src/lib/profileSchemas.ts';
+} from '../shared/profileSchemas.ts';
 import {
   redactDirectoryProfiles,
   redactProfileForPublicViewer,

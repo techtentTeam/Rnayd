@@ -44,7 +44,7 @@ export const SovereignCelebrityCovenant: React.FC<SovereignCelebrityCovenantProp
   } = useCelebrityCovenant({ lang, onAcceptCovenant });
 
   return (
-    <div className="w-full max-w-5xl mx-auto px-2 sm:px-4 py-4 md:py-8 space-y-6 animate-fade-in text-slate-900 dark:text-slate-100">
+    <div className="w-full min-w-0 px-0 py-1.5 sm:py-3 space-y-4 animate-fade-in text-slate-900 dark:text-slate-100">
       <CovenantHeader
         lang={lang}
         onBackToSupporterPortal={onBackToSupporterPortal}

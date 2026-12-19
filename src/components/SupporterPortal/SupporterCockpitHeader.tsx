@@ -3,16 +3,13 @@ import {
   Award,
   LayoutDashboard,
   LogOut,
-  Plus,
   Snowflake,
   TrendingUp,
-  UserCheck,
   UserCog,
 } from 'lucide-react';
 import { Language } from '../../types';
 import { translations } from '../../lib/i18n';
 import { resolveUiLang } from '../../lib/i18n/bundles/bundle3a';
-import { eventBus } from '../../services/eventBus';
 import { HelpTooltip } from '../common/HelpTooltip';
 
 export interface SupporterCockpitHeaderProps {
@@ -34,7 +31,7 @@ export interface SupporterCockpitHeaderProps {
   frozenCount: number;
   dalalCandidatesCount: number;
   raedaSuccessCount: number;
-  onNavigateToDirectory: () => void;
+  onNavigateToDirectory?: () => void;
   onOpenQuickEdit?: () => void;
   onLogoutAccount?: () => void;
   onFilterDalal: () => void;
@@ -51,7 +48,6 @@ export const SupporterCockpitHeader: React.FC<SupporterCockpitHeaderProps> = Rea
   frozenCount,
   dalalCandidatesCount,
   raedaSuccessCount,
-  onNavigateToDirectory,
   onOpenQuickEdit,
   onLogoutAccount,
   onFilterDalal,
@@ -64,10 +60,6 @@ export const SupporterCockpitHeader: React.FC<SupporterCockpitHeaderProps> = Rea
     typeof explicitAccountOpened === 'boolean'
       ? explicitAccountOpened
       : supporterProfile?.isGuest === false && Boolean(email && email !== 'guest@noor-alamani.org');
-
-  const handleNavigateToAuth = React.useCallback(() => {
-    eventBus.publish('SECTOR_TAB_CHANGED', { to: 'contentSupporterRegister' });
-  }, []);
 
   if (!isAccountOpened) return null;
 
@@ -108,7 +100,7 @@ export const SupporterCockpitHeader: React.FC<SupporterCockpitHeaderProps> = Rea
           </div>
         </div>
 
-        {/* Action Buttons: Quick Edit, Verified Account, Logout, Add Channel */}
+        {/* Action Buttons: Quick Edit, Logout */}
         <div className="flex items-center gap-2 shrink-0 flex-wrap sm:flex-nowrap w-full md:w-auto">
           {onOpenQuickEdit && (
             <button
@@ -122,15 +114,6 @@ export const SupporterCockpitHeader: React.FC<SupporterCockpitHeaderProps> = Rea
             </button>
           )}
 
-          <button
-            type="button"
-            onClick={handleNavigateToAuth}
-            className="w-full sm:w-auto px-3.5 py-2 rounded-xl text-xs sm:text-sm font-black transition-all flex items-center justify-center gap-2 cursor-pointer shadow-sm dark:shadow-md min-h-[40px] whitespace-nowrap bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-emerald-800 dark:text-emerald-200 border border-emerald-300 dark:border-emerald-500/40"
-          >
-            <UserCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-            <span>{t.csVerifiedAccountBtn}</span>
-          </button>
-
           {onLogoutAccount && (
             <button
               type="button"
@@ -142,15 +125,6 @@ export const SupporterCockpitHeader: React.FC<SupporterCockpitHeaderProps> = Rea
               <span>{t.csLogoutBtn}</span>
             </button>
           )}
-
-          <button
-            type="button"
-            onClick={onNavigateToDirectory}
-            className="w-full sm:w-auto px-4 py-2 rounded-xl bg-[#7030A0] hover:bg-[#5E2888] dark:hover:bg-[#823CB8] text-white text-xs sm:text-sm font-black transition-all shadow-lg shadow-[#7030A0]/25 flex items-center justify-center gap-2 cursor-pointer active:scale-95 min-h-[40px] whitespace-nowrap"
-          >
-            <Plus className="w-4 h-4 shrink-0" />
-            <span>{t.csAddChannelBtn}</span>
-          </button>
 
           <HelpTooltip id="cqm-cs-cockpit-btn" helpKey="csCockpit" lang={resolvedLang} accent="emerald" />
         </div>

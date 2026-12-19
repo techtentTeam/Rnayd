@@ -61,7 +61,7 @@ export const RescuedLivelihoodsSection: React.FC<RescuedLivelihoodsSectionProps>
             toggleAccordion();
           }
         }}
-        className="p-5 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 cursor-pointer hover:bg-stone-50/80 dark:hover:bg-slate-800/60 transition group select-none min-h-[64px] w-full relative z-10"
+        className="p-3.5 sm:p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 cursor-pointer hover:bg-stone-50/80 dark:hover:bg-slate-800/60 transition group select-none min-h-[58px] w-full relative z-10"
       >
         <div className="flex items-center gap-3.5">
           <div className="w-11 h-11 rounded-2xl bg-teal-50 dark:bg-teal-500/15 border border-teal-200 dark:border-teal-500/30 flex items-center justify-center text-teal-600 dark:text-teal-400 shrink-0 shadow-sm dark:shadow-inner group-hover:scale-105 transition duration-300">
@@ -119,19 +119,19 @@ export const RescuedLivelihoodsSection: React.FC<RescuedLivelihoodsSectionProps>
             transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
             className="overflow-hidden border-t border-stone-200 dark:border-slate-800/80 bg-[#FAF8F4] dark:bg-slate-950/40 relative z-10"
           >
-            <div className="p-5 sm:p-6 md:p-8 space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+            <div className="p-3 sm:p-4 space-y-3.5">
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4">
         {stories.map((story) => {
           const copy = getLocalizedRescuedStory(story, lang);
           return (
             <div
               key={story.id}
-              className="bg-white dark:bg-slate-950 border border-stone-200 dark:border-slate-800 hover:border-teal-400 dark:hover:border-teal-500/50 rounded-2xl p-6 space-y-4 shadow-sm hover:shadow-md dark:shadow-xl transition-all duration-300 hover:-translate-y-1 group relative flex flex-col justify-between"
+              className="zero-waste-card w-full min-w-0 overflow-hidden bg-white dark:bg-slate-950 border border-stone-200 dark:border-slate-800 hover:border-teal-400 dark:hover:border-teal-500/50 rounded-2xl p-3.5 sm:p-4 space-y-3 shadow-sm hover:shadow-md dark:shadow-xl transition-all duration-300 hover:-translate-y-0.5 group relative flex flex-col justify-between"
             >
-              <div className="space-y-3">
+              <div className="space-y-2.5 min-w-0">
                 {/* Creator Info Header */}
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3">
+                <div className="flex flex-wrap sm:flex-nowrap items-start justify-between gap-2 min-w-0">
+                  <div className="flex items-center gap-2.5 min-w-0 flex-1">
                     <img
                       src={story.publisherAvatar}
                       alt={copy.publisherName}

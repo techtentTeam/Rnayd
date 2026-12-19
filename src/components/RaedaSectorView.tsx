@@ -1,7 +1,6 @@
 import React, { useState, useCallback, useMemo } from 'react';
 import { Award } from 'lucide-react';
 import { RaedaSuccessArchive, Language, Publisher, CategoryType } from '../types';
-import { sectorInterconnector } from '../services/sectorInterconnector';
 import {
   buildPublishersLookup,
   dispatchSectorOutboundLink,
@@ -28,7 +27,6 @@ export const RaedaSectorView: React.FC<RaedaSectorViewProps> = ({
   archiveList,
   publishers,
   lang,
-  setCurrentTab,
   onOpenPublisherLink,
   supportedChannelIds = [],
   onToggleSupport,
@@ -75,28 +73,6 @@ export const RaedaSectorView: React.FC<RaedaSectorViewProps> = ({
     return map;
   }, [mappedItems]);
 
-  const inspectHandlersById = useMemo(() => {
-    const map = new Map<string, () => void>();
-    if (!setCurrentTab) return map;
-    for (const mapped of mappedItems) {
-      const item = mapped.source;
-      map.set(item.id, () => {
-        sectorInterconnector.navigateCrossSector(
-          {
-            sourceSector: 'raeda',
-            targetTab: 'core',
-            contextData: {
-              targetPublisherId: item.publisherId || item.id,
-              focusPublisher: item.publisherName,
-            },
-          },
-          setCurrentTab
-        );
-      });
-    }
-    return map;
-  }, [mappedItems, setCurrentTab]);
-
   const handleOpenCardPublisher = useCallback(
     (cardPublisher: Publisher) => {
       const mapped = itemByCardId.get(cardPublisher.id);
@@ -125,8 +101,8 @@ export const RaedaSectorView: React.FC<RaedaSectorViewProps> = ({
   }, [activeOutboundPublisher, onOpenPublisherLink]);
 
   return (
-    <div dir={rtl ? 'rtl' : 'ltr'} className="space-y-8 text-start">
-      <div className="bg-gradient-to-r from-indigo-50 via-white to-sky-50/70 dark:from-indigo-950/80 dark:via-slate-900 dark:to-indigo-950/50 border border-indigo-200 dark:border-indigo-500/30 rounded-2xl p-6 shadow-md relative overflow-hidden">
+    <div dir={rtl ? 'rtl' : 'ltr'} className="w-full min-w-0 space-y-4 sm:space-y-5 text-start">
+      <div className="bg-gradient-to-r from-indigo-50 via-white to-sky-50/70 dark:from-indigo-950/80 dark:via-slate-900 dark:to-indigo-950/50 border border-indigo-200 dark:border-indigo-500/30 rounded-2xl p-3.5 sm:p-5 shadow-md relative overflow-hidden">
         <div className="space-y-2">
           <div className="flex items-center gap-2 flex-wrap">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-100 dark:bg-indigo-500/10 text-indigo-800 dark:text-indigo-400 text-xs font-semibold border border-indigo-200 dark:border-indigo-500/20">
@@ -150,7 +126,7 @@ export const RaedaSectorView: React.FC<RaedaSectorViewProps> = ({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4">
         {mappedItems.map((mapped) => (
           <UnifiedPublisherCard
             key={mapped.source.id}
@@ -162,7 +138,6 @@ export const RaedaSectorView: React.FC<RaedaSectorViewProps> = ({
             isSupported={supportedSet.has(mapped.canonicalId)}
             onSupportChannel={onToggleSupport ? handleToggleCardSupport : undefined}
             onOpenPublisher={handleOpenCardPublisher}
-            onInspectCrossSector={inspectHandlersById.get(mapped.source.id)}
           />
         ))}
       </div>

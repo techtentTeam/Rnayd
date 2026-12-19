@@ -266,4 +266,41 @@ describe('notificationRoleUtils — Protocol 12 & Law 99 Role Matrix', () => {
     });
     expect(buildNotificationNavigationContext({ ...adminQueueNotice, actionTab: undefined })).toBeUndefined();
   });
+
+  it('delivers Admin VISITOR notifications to Visitors while isolating all unauthenticated sessions from private role alerts', () => {
+    const visitorNotice: ScopedNotification = {
+      id: 'n-visitor-admin',
+      title: 'رسالة إدارة للزوار',
+      body: 'أهلاً بزوار منصة نور الأماني',
+      timestamp: new Date().toISOString(),
+      isRead: false,
+      targetRole: 'VISITOR',
+    };
+
+    const guestCtx = resolveNotificationSessionContext('SUPPORTER', {
+      currentTab: 'home',
+      hasSponsorSession: false,
+      supporterIsGuest: true,
+    });
+    expect(guestCtx.isGuestMode).toBe(true);
+
+    const mixedNotices: ScopedNotification[] = [...sampleNotifications, visitorNotice];
+    const visitorVisible = mixedNotices.filter((n) =>
+      notificationMatchesRole(n, 'SUPPORTER', guestCtx)
+    );
+    expect(visitorVisible.map((n) => n.id)).toEqual(['n-all', 'n-visitor-admin']);
+
+    // Unauthenticated PUBLISHER / AUDITOR / ADMIN sessions fall back cleanly to Visitor isolation
+    const unauthPubCtx = resolveNotificationSessionContext('PUBLISHER', { hasPublisherSession: false });
+    expect(unauthPubCtx.isGuestMode).toBe(true);
+    expect(
+      mixedNotices.filter((n) => notificationMatchesRole(n, 'PUBLISHER', unauthPubCtx)).map((n) => n.id)
+    ).toEqual(['n-all', 'n-visitor-admin']);
+
+    const unauthAdminCtx = resolveNotificationSessionContext('ADMIN', { hasGovernanceSession: false });
+    expect(unauthAdminCtx.isGuestMode).toBe(true);
+    expect(
+      mixedNotices.filter((n) => notificationMatchesRole(n, 'ADMIN', unauthAdminCtx)).map((n) => n.id)
+    ).toEqual(['n-all', 'n-visitor-admin']);
+  });
 });

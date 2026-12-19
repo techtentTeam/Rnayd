@@ -61,6 +61,17 @@ export const initialReports: ReportItem[] = [
 
 export const initialAuditLogs: AuditLog[] = [
   {
+    id: 'aud-052',
+    timestamp: '2026-12-18T06:30:00Z',
+    actor: 'هيئة الفحص الجنائي والحوكمة السيادية (CMD-2026-1218-SETTINGS-FORENSIC-ISOLATION-257)',
+    role: 'ADMIN',
+    action: 'إغلاق كافة ثغرات قمرة الإعدادات عبر العزل التام للأدوار ونطاق التخزين وتقييد تثبيت PWA بالحسابات المفتوحة',
+    details: 'معالجة شاملة لنتائج الفحص الجنائي لقمرة الإعدادات (AppSettingsModal وuseAppSettings وuseAppState): 1) فرض حراسة Fail-Closed في resolveSettingsPersona بحيث لا يملك الزائر أو أي دور دون جلسة/حساب مفتوح سوى جناح GENERAL بنطاق visitor، مع رفض ملف الكفيل الافتراضي الملوث sp-001 في hasActiveSponsorSession ومنع مزامنته التلقائية للقرص؛ 2) عزل تفضيلات اللغة والوضع الليلي ووضع القراءة وتوفير البيانات وصوت التنبيهات وتنبيهات الدعم المباشر ضمن مفاتيح مستقلة لكل حساب ودور (noor_settings_scoped::<scope>) عبر useAppState وuseNotifications؛ 3) قفل بوابة تثبيت PWA ومنع زر التأكيد اليدوي الوهمي وحصر التثبيت بعد فتح الحساب؛ 4) فصل جناح ADMIN بالكامل عن جناح AUDITOR، وإزالة بطاقات وشارات الزينة غير المرتبطة بوظيفة (0KB وبطاقة فحص الروابط الساكنة)، وربط التراجع الآمن لوضع الشبح عند رفض الخادم، وفصل مسح قنوات مسند المحتوى عن سجل الدعم العام.',
+    category: 'TECHNICAL',
+    targetType: 'SECURITY',
+    sequenceNumber: 52,
+  },
+  {
     id: 'aud-051',
     timestamp: '2026-12-16T19:32:00Z',
     actor: 'هيئة البنية السحابية والتطهير الهندسي P2 (CMD-2026-1216-CLOUDSQL-POSTGRES-P2-CONSOLIDATION-256)',

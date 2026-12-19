@@ -139,9 +139,13 @@ export function useSupporterProfileState({ isAr, lang }: UseSupporterProfileStat
     };
   });
 
-  // Merge all 11+ custom supporter profile fields safely without clobbering external attributes
+  // Persist supporter profile fields strictly when logged in or backed by a non-mock profile
   useEffect(() => {
     if (typeof window === 'undefined') return;
+    const diskGuestFlag = (supporterProfile as SupporterProfileData & { isGuest?: boolean }).isGuest;
+    if (!isLoggedIn && (supporterProfile.id === 'sp-001' || diskGuestFlag !== false)) {
+      return;
+    }
     const timer = setTimeout(() => {
       try {
         const currentDisk = readSupporterProfileFromDisk();
@@ -171,6 +175,7 @@ export function useSupporterProfileState({ isAr, lang }: UseSupporterProfileStat
   // Cross-sector synchronization for channels, profile updates, cache reset & ghost mode
   useEffect(() => {
     const unsubChannels = eventBus.subscribe('SUPPORTED_CHANNELS_UPDATED', (event: any) => {
+      if (event.payload?.sectorRole === 'CONTENT_SUPPORTER') return;
       const channelIds = event.payload?.channelIds;
       if (Array.isArray(channelIds)) {
         const normalized = normalizeChannelIdList(channelIds);
@@ -191,12 +196,6 @@ export function useSupporterProfileState({ isAr, lang }: UseSupporterProfileStat
       const sectorRole = event.payload?.sectorRole || updated?.role;
       if (updated && typeof updated === 'object') {
         if (sectorRole === 'CONTENT_SUPPORTER') {
-          if (updated.sponsoredPublisherIds !== undefined) {
-            setSupporterProfile((prev) => ({
-              ...prev,
-              sponsoredPublisherIds: normalizeChannelIdList(updated.sponsoredPublisherIds),
-            }));
-          }
           return;
         }
         setSupporterProfile((prev) => ({
@@ -210,7 +209,8 @@ export function useSupporterProfileState({ isAr, lang }: UseSupporterProfileStat
       }
     });
 
-    const unsubCacheCleared = eventBus.subscribe('SUPPORTER_CACHE_CLEARED', () => {
+    const unsubCacheCleared = eventBus.subscribe('SUPPORTER_CACHE_CLEARED', (event: any) => {
+      if (event.payload?.sectorRole === 'CONTENT_SUPPORTER') return;
       setSupporterProfile((prev) => ({ ...prev, sponsoredPublisherIds: [] }));
     });
 

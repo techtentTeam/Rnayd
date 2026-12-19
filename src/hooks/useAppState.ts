@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import {
   Publisher,
   JasmineCelebrity,
@@ -44,7 +44,13 @@ import {
 } from '../lib/supporterStorageSync';
 import { useServerDirectorySync } from './useServerDirectorySync';
 import { useWakeLock } from './useWakeLock';
-import { clearLegacyGoogTransCookie } from '../lib/appSettingsConfig';
+import {
+  clearLegacyGoogTransCookie,
+  readScopedSettings,
+  resolveActiveSettingsScope,
+  SETTINGS_SCOPED_PREFIX,
+  writeScopedSettingsPatch,
+} from '../lib/appSettingsConfig';
 
 const MAX_LOCAL_AUDIT_LOGS = 200;
 
@@ -88,23 +94,17 @@ export function sanitizeTab(tabCandidate?: string | null): string {
   return (VALID_SOVEREIGN_TABS as readonly string[]).includes(clean) ? clean : 'home';
 }
 
-export function useAppState() {
-  // 1. Language State - Global 15 Locales Persistence (Zero-Loss SSOT)
-  const [lang, setLang] = useState<Language>(() => {
-    try {
-      const saved = localStorage.getItem('noor_lang') as Language | null;
-      const validLanguages: Language[] = [
-        'ar', 'en', 'fa', 'ur', 'fr', 'es', 'de', 'tr',
-        'id', 'ru', 'ja', 'zh', 'pt', 'hi', 'sw'
-      ];
-      return (saved && validLanguages.includes(saved)) ? saved : 'ar';
-    } catch (error) {
-      console.error("Error in Noor Al-Amani Module:", error);
-      return 'ar';
-    }
-  });
+const VALID_LANGUAGES: readonly Language[] = [
+  'ar', 'en', 'fa', 'ur', 'fr', 'es', 'de', 'tr',
+  'id', 'ru', 'ja', 'zh', 'pt', 'hi', 'sw',
+];
 
-  // 2. User Role
+function isValidLang(value: unknown): value is Language {
+  return typeof value === 'string' && (VALID_LANGUAGES as readonly string[]).includes(value);
+}
+
+export function useAppState() {
+  // 2. User Role (Read first so settings scope resolves cleanly)
   const [role, setRoleState] = useState<UserRole>(() => {
     try {
       const saved = localStorage.getItem('noor_role');
@@ -115,20 +115,58 @@ export function useAppState() {
     }
   });
 
-  // 3. Accessibility & Reading Mode
+  const [settingsScopeNonce, setSettingsScopeNonce] = useState<number>(0);
+
+  const activeSettingsScope = useMemo(() => {
+    void settingsScopeNonce;
+    return resolveActiveSettingsScope(role).scope;
+  }, [role, settingsScopeNonce]);
+
+  const [initialScopeSnapshot] = useState(() =>
+    readScopedSettings(resolveActiveSettingsScope(role).scope)
+  );
+
+  // 1. Language State - Scoped per Persona / Account (fallback to visitor legacy only when visitor)
+  const [lang, setLang] = useState<Language>(() => {
+    try {
+      if (isValidLang(initialScopeSnapshot.lang)) return initialScopeSnapshot.lang;
+      if (resolveActiveSettingsScope(role).scope === 'visitor') {
+        const saved = localStorage.getItem('noor_lang');
+        if (isValidLang(saved)) return saved;
+      }
+      return 'ar';
+    } catch (error) {
+      console.error("Error in Noor Al-Amani Module:", error);
+      return 'ar';
+    }
+  });
+
+  // 3. Accessibility & Reading Mode (Scoped per Persona / Account)
   const [isReadingMode, setIsReadingMode] = useState<boolean>(() => {
     try {
-      return localStorage.getItem('noor_reading_mode') === 'true';
+      if (typeof initialScopeSnapshot.isReadingMode === 'boolean') {
+        return initialScopeSnapshot.isReadingMode;
+      }
+      if (resolveActiveSettingsScope(role).scope === 'visitor') {
+        return localStorage.getItem('noor_reading_mode') === 'true';
+      }
+      return false;
     } catch (error) {
       console.error("Error in Noor Al-Amani Module:", error);
       return false;
     }
   });
 
-  // 3.5 Sunlit Hope Light-First Theme Mode (defaults to bright daylight; 'dark' optional)
+  // 3.5 Sunlit Hope Light-First Theme Mode (Scoped per Persona / Account)
   const [isDarkMode, setIsDarkMode] = useState<boolean>(() => {
     try {
-      return localStorage.getItem('noor_theme') === 'dark';
+      if (typeof initialScopeSnapshot.isDarkMode === 'boolean') {
+        return initialScopeSnapshot.isDarkMode;
+      }
+      if (resolveActiveSettingsScope(role).scope === 'visitor') {
+        return localStorage.getItem('noor_theme') === 'dark';
+      }
+      return false;
     } catch (error) {
       console.error("Error reading theme preference:", error);
       return false;
@@ -432,11 +470,61 @@ export function useAppState() {
     return sanitizeBlogSection(parseBlogRouteFromSearch(window.location.search).sectionId);
   });
 
+  const prevSettingsScopeRef = useRef<string>(activeSettingsScope);
+
+  // Isolate visual & locale preferences when active persona/account scope changes
+  useEffect(() => {
+    const scoped = readScopedSettings(activeSettingsScope);
+    if (prevSettingsScopeRef.current !== activeSettingsScope) {
+      prevSettingsScopeRef.current = activeSettingsScope;
+      setLang(isValidLang(scoped.lang) ? scoped.lang : 'ar');
+      setIsDarkMode(scoped.isDarkMode === true);
+      setIsReadingMode(scoped.isReadingMode === true);
+    }
+    if (typeof document !== 'undefined') {
+      document.documentElement.classList.toggle('data-saver-active', scoped.dataSaver === true);
+    }
+  }, [activeSettingsScope]);
+
+  // Listen for cross-tab or modal scoped settings updates + session changes
+  useEffect(() => {
+    const bumpScope = () => setSettingsScopeNonce((n) => n + 1);
+    const unsubSettings = eventBus.subscribe<{ key?: string; value?: boolean; scope?: string }>(
+      'SETTINGS_PREF_UPDATED',
+      (evt) => {
+        if (evt.payload?.scope && evt.payload.scope !== activeSettingsScope) return;
+        if (evt.payload?.key === 'dataSaver' && typeof evt.payload.value === 'boolean') {
+          if (typeof document !== 'undefined') {
+            document.documentElement.classList.toggle('data-saver-active', evt.payload.value);
+          }
+        }
+      }
+    );
+    const unsubTab = eventBus.subscribe('SECTOR_TAB_CHANGED', bumpScope);
+    const handleStorage = (e: StorageEvent) => {
+      if (!e.key || e.key === `${SETTINGS_SCOPED_PREFIX}${activeSettingsScope}`) {
+        const scoped = readScopedSettings(activeSettingsScope);
+        if (typeof document !== 'undefined') {
+          document.documentElement.classList.toggle('data-saver-active', scoped.dataSaver === true);
+        }
+      }
+    };
+    window.addEventListener('storage', handleStorage);
+    return () => {
+      unsubSettings();
+      unsubTab();
+      window.removeEventListener('storage', handleStorage);
+    };
+  }, [activeSettingsScope]);
+
   // Arterial Sync to localStorage with strict debounced persistence
   useEffect(() => {
     const syncTimeout = setTimeout(() => {
       try {
-        localStorage.setItem('noor_lang', lang);
+        writeScopedSettingsPatch(activeSettingsScope, { lang });
+        if (activeSettingsScope === 'visitor') {
+          localStorage.setItem('noor_lang', lang);
+        }
         localStorage.setItem('noor_role', role);
         localStorage.setItem('noor_current_tab', currentTab);
         localStorage.setItem('noor_publishers', JSON.stringify(publishers));
@@ -455,7 +543,7 @@ export function useAppState() {
       }
     }, 300);
     return () => clearTimeout(syncTimeout);
-  }, [lang, role, currentTab, publishers, verificationQueue, reports, auditLogs, supporterActions, fairEngineWeights, supportedChannelIds, isContentSupporterOpened]);
+  }, [lang, role, currentTab, publishers, verificationQueue, reports, auditLogs, supporterActions, fairEngineWeights, supportedChannelIds, isContentSupporterOpened, activeSettingsScope]);
 
   // 1.1 Global HTML Document Direction & Locale Sync (Protocol 18: Pure Layout Synchronization)
   useEffect(() => {
@@ -465,11 +553,14 @@ export function useAppState() {
     clearLegacyGoogTransCookie();
   }, [lang]);
 
-  // Reading Mode Sync
+  // Reading Mode Sync (Scoped per Persona / Account)
   const readingWakeLock = useWakeLock(isReadingMode);
   useEffect(() => {
     try {
-      localStorage.setItem('noor_reading_mode', String(isReadingMode));
+      writeScopedSettingsPatch(activeSettingsScope, { isReadingMode });
+      if (activeSettingsScope === 'visitor') {
+        localStorage.setItem('noor_reading_mode', String(isReadingMode));
+      }
     } catch (e) {
       console.error("Error in Noor Al-Amani Module:", e);
     }
@@ -478,12 +569,15 @@ export function useAppState() {
     } else {
       document.documentElement.classList.remove('reading-mode-active');
     }
-  }, [isReadingMode]);
+  }, [isReadingMode, activeSettingsScope]);
 
-  // Dual-Theme Root Sync (Light Sunlit Hope default + optional Night Mode)
+  // Dual-Theme Root Sync (Scoped per Persona / Account)
   useEffect(() => {
     try {
-      localStorage.setItem('noor_theme', isDarkMode ? 'dark' : 'light');
+      writeScopedSettingsPatch(activeSettingsScope, { isDarkMode });
+      if (activeSettingsScope === 'visitor') {
+        localStorage.setItem('noor_theme', isDarkMode ? 'dark' : 'light');
+      }
     } catch (e) {
       console.error("Error saving theme preference:", e);
     }
@@ -492,7 +586,7 @@ export function useAppState() {
     if (metaTheme) {
       metaTheme.setAttribute('content', isDarkMode ? '#090d16' : '#FAF8F4');
     }
-  }, [isDarkMode]);
+  }, [isDarkMode, activeSettingsScope]);
 
   // Interconnector Cross-Sector Navigation Listener (Arterial Sync)
   useEffect(() => {
@@ -555,6 +649,7 @@ export function useAppState() {
   // Cross-Sector Sync for Unified Supported Channels SSOT, Account Gate, Cache Reset, Ghost Mode & Raeda Archive
   useEffect(() => {
     const unsubProfile = eventBus.subscribe('SUPPORTER_PROFILE_UPDATED', () => {
+      setSettingsScopeNonce((n) => n + 1);
       const profile = readContentSupporterProfileFromDisk();
       const opened = isContentSupporterAccountOpened(profile);
       setIsContentSupporterOpened(opened);
@@ -568,6 +663,7 @@ export function useAppState() {
       }
     });
     const unsubChannels = eventBus.subscribe('SUPPORTED_CHANNELS_UPDATED', (event: any) => {
+      if (event.payload?.sectorRole === 'SPONSOR') return;
       const channelIds = event.payload?.channelIds;
       if (Array.isArray(channelIds)) {
         setSupportedChannelIds((prev) => {
@@ -581,9 +677,16 @@ export function useAppState() {
         });
       }
     });
-    const unsubCacheCleared = eventBus.subscribe('SUPPORTER_CACHE_CLEARED', () => {
-      setSupportedChannelIds([]);
-      setSupporterActions([]);
+    const unsubCacheCleared = eventBus.subscribe('SUPPORTER_CACHE_CLEARED', (event: any) => {
+      const sectorRole = event.payload?.sectorRole;
+      if (sectorRole === 'CONTENT_SUPPORTER') {
+        setSupportedChannelIds([]);
+      } else if (sectorRole === 'SPONSOR') {
+        setSupporterActions([]);
+      } else {
+        setSupportedChannelIds([]);
+        setSupporterActions([]);
+      }
     });
     const unsubGhost = eventBus.subscribe('GHOST_MODE_UPDATED', (event: any) => {
       if (typeof event.payload?.isGhostMode === 'boolean') {
@@ -807,6 +910,7 @@ export function useAppState() {
     fairEngineWeights,
     setFairEngineWeights,
     isContentSupporterOpened,
+    canUnlockPwa: activeSettingsScope !== 'visitor',
     supportedChannelIds,
     setSupportedChannelIds,
     addSupportedChannel,

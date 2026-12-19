@@ -23,6 +23,7 @@ export type SectorEventType =
   | 'RAEDA_ARCHIVE_UPDATED'
   | 'CHANNEL_UPDATE_PROPOSAL_SUBMITTED'
   | 'CHANNEL_UPDATE_PROPOSAL_DECIDED'
+  | 'ADMIN_NOTIFICATION_DISPATCHED'
   | 'OWNER_DEV_NAVIGATE';
 
 export interface SectorEvent<T = unknown> {

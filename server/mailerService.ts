@@ -1,5 +1,5 @@
 import nodemailer from 'nodemailer';
-import type { UserRole } from '../src/types';
+import type { UserRole } from '../shared/types.ts';
 
 export type MailTemplateKind = 'EMAIL_VERIFICATION' | 'PASSWORD_RESET' | 'GOVERNANCE_MFA_CHALLENGE';
 

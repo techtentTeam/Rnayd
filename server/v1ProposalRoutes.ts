@@ -3,12 +3,12 @@ import {
   AuthenticatedRequest,
   requireGovernanceRoles,
 } from './governanceAuth.ts';
-import type { Publisher, UserRole } from '../src/types';
+import type { Publisher, UserRole } from '../shared/types.ts';
 import { formatETag, V1SovereignStore } from './v1Store.ts';
 import { appendSovereignAuditRecord } from './auditRoutes.ts';
 import { getCurrentFairWeights } from './governanceRoutes.ts';
 import { VerificationQueueStore, verificationQueueStore } from './verificationQueueStore.ts';
-import { sortPublishersByFairness } from '../src/lib/fairEngine.ts';
+import { sortPublishersByFairness } from '../shared/fairEngine.ts';
 import {
   extractSessionOwnerIds,
   governanceStatusUpdateSchema,
