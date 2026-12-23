@@ -39,10 +39,10 @@ export const FutureExtensionsTab: React.FC = React.memo(() => {
           </div>
           <h4 className="font-bold text-slate-900 dark:text-white text-sm">محرك مزامنة قاعدة البيانات السيادية</h4>
           <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-            تجهيز المكونات للربط المباشر مع Cloud SQL PostgreSQL و Prisma ORM عند الاعتماد النهائي.
+            متصلة فعلياً مع Cloud SQL PostgreSQL عبر Drizzle ORM مع دعم القراءة والكتابة السيادية.
           </p>
           <span className="inline-block text-[10px] text-sky-800 dark:text-sky-400 bg-sky-100 dark:bg-sky-500/10 px-2 py-0.5 rounded border border-sky-300 dark:border-sky-500/20 font-bold">
-            مجهز للمرحلة القادمة
+            مفعّل (Drizzle ORM)
           </span>
         </div>
 

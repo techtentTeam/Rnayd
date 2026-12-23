@@ -237,9 +237,10 @@ export function buildRegisteredPublisher(
 export function toRegisterPublisherV1Payload(
   formData: PublisherFormData,
   clean: FormCleanData,
-  lang?: Language
+  lang?: Language,
+  isAr = true
 ): RegisterPublisherV1Payload {
-  const pDict = getPublisherDictionary(lang, true);
+  const pDict = getPublisherDictionary(lang, isAr);
   const entityType = formData.entityType || 'INDIVIDUAL_CREATOR';
   const isCollective = entityType === 'COLLECTIVE_VOLUNTEER_INITIATIVE';
   const resolvedCategory: CategoryType =
@@ -336,7 +337,7 @@ export function buildPublisherSubmissionBundle(
   return {
     newPub,
     queueItem,
-    registerPayload: toRegisterPublisherV1Payload(formData, clean, lang),
+    registerPayload: toRegisterPublisherV1Payload(formData, clean, lang, isAr),
     nomination: {
       supporterId: cleanEmail || clean.phone || `PUB-${Date.now()}`,
       supporterName: clean.name,

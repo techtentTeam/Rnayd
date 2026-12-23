@@ -1798,6 +1798,139 @@
 - **التحقق والترحيل للأرشيف والمساعد الذكي:** إضافة `src/db/__tests__/cloudSqlAndP2Cleanup.test.ts`، وإدراج `aud-051` في `governanceData.ts`، وتحديث `AI_COPILOT_SSOT.md` وإضافة `faq-cloudsql-postgres-and-p2-purity` في `src/data/assistantKnowledge.ts` مع اجتياز `vitest` و`compile_applet` و`lint_applet`.
 - **الحالة:** نافذ ومطهر وموثق بنسبة 100% 🟢💎.
 
+<a id="cmd-2026-1221-admin-supervisor-hardening-257"></a>
+### 🛡️ [CMD-2026-1221-ADMIN-SUPERVISOR-HARDENING-257] إغلاق ثغرات ونقاط ضعف قطاع المشرف والحوكمة (`NA-SYS-SEC-007`) — الحزمتان (أ + ب) + إصلاحات التدقيق وCloud SQL
+- **المرجع الدستوري:** المادة (100) رؤية ما قبل التنفيذ، بروتوكول (12) التفتيش الجنائي، بروتوكول (14) الحقن الموضعي، بروتوكول (18/19)، وبروتوكول (88).
+- **الحزمة (أ) — تطهير الواجهات وحصر `AUDITOR` بالقراءة فقط:**
+  1. **إزالة `any` والتحصين النوعي:** `ReportsTab.tsx`, `AuditQuickShortcuts.tsx`, `SystemSweeperTab.tsx`, `AuditSectorCharts.tsx`.
+  2. **إزالة القيمة الثابتة و`window.confirm` والمسميات المتضاربة:** حساب `overallPurityPercent` فعلياً وتجنب `new Date().toISOString()` داخل `useMemo` في `AuditLogsTab.tsx`؛ تصحيح `Prisma ORM` إلى `Drizzle ORM` في `FutureExtensionsTab.tsx`؛ توحيد تسميتي `SUPPORTER` («الداعمون») و`SPONSOR` («المتبنون / الكفلاء») في `AdminNotificationsDispatchTab.tsx`؛ استبدال `window.confirm` بتأكيد موضعي ثنائي الخطوة في `AdminCreatorTaxonomyManager.tsx`؛ تعريب أدوار وقيود وحالات التوصيات في `AdminOverviewTab.tsx`.
+  3. **إنفاذ قراءة فقط لدور `AUDITOR` على الخادم (الخيار أ):** حصر الكتابة في `PATCH /api/reports/:id/resolve` (`server/reportsRoutes.ts`) و`POST /api/audit-log` (`server/auditRoutes.ts`) على `['ADMIN']` فقط.
+- **الحزمة (ب) — التحصين الأمني ومنطق الفلترة والمزامنة الخادمية:**
+  1. **صلاحيات الخادم:** حصر `PUT /api/verification/queue` و`PATCH /api/verification/queue/:id/decision` و`POST /api/supervisor/links/:id/decision` (`server/governanceRoutes.ts`) على `['ADMIN']`.
+  2. **دقة الفلترة ومخططات التحقق:** إصلاح تطابق الدول الجزئي (`Sudan`/`South Sudan`) عبر مطابقة تامة/حدّية في `shared/adminFilterEngine.ts` مع إبقاء مطابقة الناشرين الخالين من حقل `language`؛ تشديد `filterCriteriaSchema` في `server/adminConsoleRoutes.ts` بدلاً من `z.record`.
+  3. **إنفاذ قيود الإيقاف على `v1Store`:** مزامنة `SUSPEND_ACCOUNT` للناشرين مع `v1Store.updatePublisherGovernanceStatus` عند الفرض والرفع في `server/adminConsoleRoutes.ts`.
+  4. **استكمال نموذج التوصيات الدولية وتنظيف الخطاف:** إضافة القيم الـ 3 الناقصة في `crisisNature` وعرض كافة اللغات الـ 15 في `AdminInternationalRecommendationsTab.tsx`؛ حذف حالات المودال الميتة وتوحيد `REVIEWER` إلى `ADMIN` وإضافة انتظار الخادم والتراجع (`rollback`) عند الفشل في `handleWeightChange` و`handleResetWeights` و`handleResolveReport` داخل `src/hooks/useAdminOperations.ts`.
+- **عمليات البنية التحتية السابقة ضمن نفس الدورة:**
+  1. **إصلاح تسلسل سجل التدقيق (`server/auditRoutes.ts`, `server/db/sovereignPersistence.ts`):** اعتماد `max(sequenceNumber) + 1` بدلاً من `length + 1` والتعافي التلقائي عند تعارض `23505` على `sequence_number`.
+  2. **مرونة مجمع Cloud SQL (`server/db/index.ts`):** ضبط `idleTimeoutMillis: 15000` و`keepAlive: true` و`allowExitOnIdle: true` والتعامل الهادئ مع انقطاعات الخمول العابرة.
+  3. **تحديث سجل القطاعات (`src/sectors/system-domains.ts`):** استبدال مراجع `AdminHeaderControlRoom.tsx` و`useAdminPortalLogic.ts` بـ `AdminConsoleSidebar.tsx` و`useAdminOperations.ts` + `useAdminConsole.ts`.
+- **الترحيل إلى المساعد الذكي:** إضافة مدخل سؤال وجواب `faq-admin-supervisor-hardening-257` في `src/data/assistantKnowledge.ts`.
+- **الحالة:** نافذ وموثق ضمن نطاق قطاع المشرف والحوكمة 🟢🛡️.
+
+<a id="cmd-2026-1221-admin-accounts-restrictions-258"></a>
+### 🛡️ [CMD-2026-1221-ADMIN-ACCOUNTS-RESTRICTIONS-258] تحصين منظومة «إدارة الحسابات والقيود» وتوحيد السياسة المرجعية (`NA-SYS-SEC-007`)
+- **المرجع الدستوري:** المادة (100) رؤية ما قبل التنفيذ، بروتوكول (12) التفتيش الجنائي، بروتوكول (14) الحقن الموضعي، وبروتوكول (18/19).
+- **المصدر المركزي الموحّد (Card Consolidation / SSOT):**
+  - إنشاء `shared/adminRestrictionPolicy.ts` لتوحيد `RESTRICTION_TARGET_ROLE_LABELS` و`RESTRICTION_TYPE_LABELS` و`RESTRICTION_STATUS_LABELS` و`ACCOUNT_STATUS_LABELS` ومصفوفة التوافق `ALLOWED_RESTRICTIONS_BY_ROLE` ودوال `isRestrictionTypeAllowedForRole` و`computeCompositeAccountKey` و`isFutureOrNullIsoDate`.
+  - إزالة خرائط التسميات المكررة والمتباينة من `AdminAccountsTab.tsx` و`AdminOverviewTab.tsx` و`AdminSmartFilterTab.tsx`.
+- **إغلاق ثغرات الخادم والمخزن (`server/adminConsoleStore.ts`, `server/adminConsoleRoutes.ts`, `shared/types/adminConsole.types.ts`):**
+  1. **التوافق والتحقق الصارم:** رفض أي نوع قيد غير متوافق مع دور الحساب، ورفض أي `expiresAt` غير صالح أو منتهٍ سلفاً، والتحقق من وجود `targetId` في المصدر المعتمد (`v1Store` / `supervisorAssignments`) مع اشتقاق `targetName` مرجعياً من الخادم وفحص نتيجة `404` من `v1Store.updatePublisherGovernanceStatus`.
+  2. **حفظ الحالة السابقة ومنع الترقية القسرية:** إضافة `previousTargetStatus` و`version` (اختياريان ومتوافقان رجعياً) على `AccountRestrictionRecord` لاستعادة حالة الناشر الأصلية (`PENDING` أو `DORMANT_CHANNEL` أو `VERIFIED`) بدلاً من تحويله دائماً إلى `VERIFIED`، وتوارث الحالة الأصلية عند تكدّس إيقافات متعددة.
+  3. **تسوية موحّدة عند الفرض والرفع والانتهاء التلقائي:** إضافة `reconcileTargetStatusAfterRestrictionChange` وربطها بردّ فعل `onRestrictionExpired` داخل `purgeExpiredRestrictions()` لمعالجة عكس حالة `SUPERVISOR` و`PUBLISHER` تلقائياً، وإصلاح عدم تماثل رفع قيود المشرف، وحظر رفع قيود `LIFTED`/`EXPIRED` برمز `409 RESTRICTION_NOT_ACTIVE`.
+  4. **مفاتيح مركّبة وقراءة نقية:** استخدام `${targetRole}:${targetId}` في لقطة الحسابات وبحث القيود النشطة، وعدم قلب الحالة إلى `RESTRICTED` بسبب `WARNING` وحده، وجعل `listRestrictions()` نقية بدون أثر كتابة جانبي.
+- **تحصين الواجهة العرضية (`src/components/admin/AdminAccountsTab.tsx`):**
+  - تصفية خيارات نوع القيد حسب الدور، التحقق من مستقبلية `expiresAt`، تمييز حسابات `LOCAL_CACHE` وتعطيل زر `فرض قيد` عليها، إضافة ألسنة فلترة للسجل (`الكل`/`نشط`/`مرفوع`/`منتهي`)، تصفير حقول النوافذ عند الإغلاق مع دعم `Escape` والنقر خارج الصندوق، عرض `fairScore` و`trustScore` معاً، ودعم `readOnly`.
+- **الاختبارات والترحيل للمساعد الذكي:** توسيع `src/components/admin/__tests__/adminConsoleFoundation.test.ts` وإضافة مدخل `faq-admin-accounts-restrictions-258` في `src/data/assistantKnowledge.ts`.
+- **ملاحظة شفافة (خارج النطاق المصرّح به):** تبقى إجراءات DDL لإضافة عمود `version` لجدول PostgreSQL `account_restrictions` وإدراج `SUPERVISOR`/`DESK_LEAD` في `governanceAuth.ts` وإنفاذ بقية القيود داخل مسارات القطاعات الخارجية معلّقة على أمر تنفيذي منفصل.
+- **الحالة:** نافذ وموثق ضمن نطاق قطاع المشرف والإدارة 🟢🛡️.
+
+<a id="cmd-2026-1221-cross-sector-restriction-enforcement-259"></a>
+### 🛡️ [CMD-2026-1221-CROSS-SECTOR-RESTRICTION-ENFORCEMENT-259] الإنفاذ الشامل لكافة القيود عبر القطاعات وترحيل عمود `version` في Cloud SQL
+- **المرجع الدستوري:** أمر القيادة العليا الاستثنائي لإغلاق كافة الثغرات المتبقية وتحقيق أعلى المعايير الأمنية.
+- **الإنفاذ الخادمي الشامل عبر القطاعات (`server/adminConsoleStore.ts`, `server/adminConsoleRoutes.ts`, `server/governanceAuth.ts`, `server/v1ProposalRoutes.ts`, `server/governanceRoutes.ts`, `server/reportsRoutes.ts`, `server.ts`):**
+  1. **`HIDE_FROM_DIRECTORY` (ناشر):** استبعاد القنوات المخفية تلقائياً من الدليل العام `GET /api/v1/publishers` عبر `getHiddenPublisherIds()`.
+  2. **`FREEZE_TIER_UPGRADE` (ناشر):** حظر اعتماد ترقية التوثيق في `PATCH /api/verification/queue/:id/decision` وتعديل `verificationLevel` في `PATCH /api/v1/publishers/:id/governance-status` برمز `409 TIER_UPGRADE_FROZEN`.
+  3. **إغلاق ثغرة صلاحية `AUDITOR` في تعديل حالة الناشر:** حصر `PATCH /api/v1/publishers/:id/governance-status` بدور `['ADMIN']` فقط.
+  4. **`RESTRICT_REPORTS_VISITS`:** منع تقديم البلاغات (`POST /api/reports/submit`) وتسجيل الزيارات (`POST /api/visits/record`) برمز `403` عند وجود قيد نشط على القناة المستهدفة أو على حساب المتصل الموثق.
+  5. **`SUSPEND_ACCOUNT` (ناشر / متبنٍ / داعم / تكليف مشرف):** ربط خطاف `registerAccountSuspensionChecker` داخل `requireGovernanceRoles` لرفض جميع الطلبات الموثقة للحسابات الموقوفة برمز `403 ACCOUNT_SUSPENDED_BY_GOVERNANCE` (مع استثناء `ADMIN` لمنع القفل الذاتي)، والتحقق من تكليفات المشرفين الموقوفة عبر `findAssignmentByIdOrEmail` لجلسات `AUDITOR`.
+- **التحكم بالتزامن المتفائل وترحيل قاعدة البيانات:**
+  - إضافة عمود `version integer NOT NULL DEFAULT 1` إلى جدول `account_restrictions` في `server/db/schema.ts` ومزامنته فعلياً على Cloud SQL عبر `drizzle-kit push`، وتفعيل التحقق عبر `If-Match` / `expectedVersion` (`412 VERSION_CONFLICT`) على `POST /api/admin/restrictions/:id/lift`.
+- **الترحيل إلى المساعد الذكي:** إضافة مدخل سؤال وجواب `faq-cross-sector-restriction-enforcement-259` في `src/data/assistantKnowledge.ts`.
+- **الحالة:** نافذ ومفعل على الخادم وCloud SQL وموثق 🟢🛡️.
+
+<a id="cmd-2026-1222-admin-accounts-safe-hardening-260"></a>
+### 🛡️ [CMD-2026-1222-ADMIN-ACCOUNTS-SAFE-HARDENING-260] التحصين الآمن لمنظومة «إدارة الحسابات والقيود» ومواءمة المصداقية (`F-2`/`F-5`/`F-6`/`F-7`/`F-11a` + `faq-259` + `AI_COPILOT_SSOT`)
+- **المرجع الدستوري:** المادة (100)، بروتوكول (12) التفتيش الجنائي، بروتوكول (14) الحقن الموضعي، بروتوكول (88)، وقانون (99).
+- **التعديلات الموضعية المنفذة:**
+  1. **`server/adminConsoleRoutes.ts` (`F-2`):** حظر تجاوز `SupervisorAssignment.status` في `PATCH /api/admin/supervisors/:id` عند وجود قيد `SUSPEND_ACCOUNT` أو قيد تشغيلي نشط برمز `409 SUPERVISOR_STATUS_LOCKED_BY_RESTRICTION`.
+  2. **`server/adminConsoleRoutes.ts` (`F-7`):** استدعاء `appendSovereignAuditRecord('SYSTEM_SWEEPER', ...)` داخل `store.setOnRestrictionExpired` عند تسوية القيود المنتهية تلقائياً.
+  3. **`server/reportsRoutes.ts` (`F-6`):** إضافة فحص `SUSPEND_ACCOUNT` بجانب `RESTRICT_REPORTS_VISITS` على الناشر المستهدف في `POST /api/reports/submit` تطابقاً مع `server.ts`.
+  4. **`src/services/adminConsoleApi.ts` و`src/hooks/useAdminConsole.ts` و`src/components/admin/AdminAccountsTab.tsx` (`F-5`):** تمرير `expectedVersion` وترويسة `If-Match` عند رفع القيد للتكامل مع `412 VERSION_CONFLICT`.
+  5. **`src/components/admin/AdminAccountsTab.tsx` (`F-11a` وبروتوكول 88):** تصفير `reason` و`referenceId` و`expiresAt` و`expiresError` عند فتح نافذة فرض القيد لحساب آخر، وتغليف `deskNameMap` و`activeRestrictions` و`visibleRestrictions` بـ `useMemo`.
+- **مواءمة المصداقية والأرشفة والمساعد الذكي:** تصحيح ادعاء `faq-cross-sector-restriction-enforcement-259` في `src/data/assistantKnowledge.ts` ليوضح حالة `REDUCE_SUPERVISOR_SCOPE` الفعلية (`F-1`)، وإضافة `faq-admin-accounts-safe-hardening-260`، ومزامنة `CMD-257`–`CMD-260` في `AI_COPILOT_SSOT.md`.
+- **البنود المجمَّدة وفق قانون (99):** `F-3` (`canRestrict*`)، `F-4` (`VALID_ROLES`)، `F-8` (`previousTargetStatus` لدوري `SPONSOR`/`SUPPORTER`)، `F-9` (`language`/`humanitarianCluster` على `Publisher`)، `F-10` (`readOnly` في `AdminPortalView.tsx`)، و`F-11b` (اشتقاق `authoritativeName` على الخادم).
+- **الحالة:** نافذ وموثق ومطابق 🟢🛡️.
+
+<a id="cmd-2026-1222-canonical-role-provenance-unification-261"></a>
+### 🛡️ [CMD-2026-1222-CANONICAL-ROLE-PROVENANCE-UNIFICATION-261] توحيد مصدر حقيقة الأدوار والهوية وإغلاق التداخل الدلالي في شريط أدوار «إدارة الحسابات والقيود»
+- **المرجع الدستوري:** المادة (100)، بروتوكول (12) التفتيش الجنائي، بروتوكول (14) الحقن الموضعي، بروتوكول (18/19)، وتدقيق وضع التركيز لشريط `ROLE_TABS` في `AdminAccountsTab.tsx`.
+- **التحقق المسبق من قواعد البيانات:** فحص `Cloud SQL` (`account_restrictions` و`profiles`) و`.sovereign_admin_console.json` أثبت `0` قيود حالية مما أتاح التوحيد الكنسي دون ترحيل قسري أو تعارض سجلات قديمة.
+- **التوحيد المرجعي (`shared/types/adminConsole.types.ts`, `shared/adminRestrictionPolicy.ts`):**
+  1. إدراج `CONTENT_SUPPORTER` كدور مستقل داخل `RestrictionTargetRole` ومصفوفة `ALLOWED_RESTRICTIONS_BY_ROLE` وتصدير `RESTRICTION_TARGET_ROLE_VALUES`.
+  2. إطلاق الدالة الكنسية الموحدة `resolveCanonicalRestrictionTargetRole(rawRole)` التي تطابق `notificationsRoutes.ts` و`mailerService.ts` (`CELEBRITY`/`SPONSOR` → `SPONSOR`، `CONTENT_SUPPORTER` → `CONTENT_SUPPORTER`، `SUPPORTER` → `SUPPORTER`، `PUBLISHER` → `PUBLISHER`، `SUPERVISOR` → `SUPERVISOR`، وأي دور مفقود/غير معروف → `null` بلا افتراض صامت).
+  3. توحيد تسميات التبويبات والقوائم عبر `RESTRICTION_TARGET_ROLE_TAB_LABELS` وإضافة `SUPERVISOR_AUTH_ROLE_NOTE`.
+- **إنفاذ الخادم الموحّد (`server/adminConsoleRoutes.ts`, `server/reportsRoutes.ts`, `server.ts`):** استبدال التعيين المعكوس المكرر عبر جميع المسارات الخمسة باستدعاء `resolveCanonicalRestrictionTargetRole`، واستبعاد الملفات ذات الأدوار غير المعروفة من `buildManagedAccountsSnapshot` ورفض فرض القيود عليها برمز `409 TARGET_ROLE_UNKNOWN_OR_INVALID`، وتحديث مخططات Zod لاستخدام `RESTRICTION_TARGET_ROLE_VALUES`.
+- **تطهير الواجهات العرضية (`src/components/admin/AdminAccountsTab.tsx`, `src/components/admin/AdminSmartFilterTab.tsx`):** اشتقاق `ROLE_TABS` وخيارات الدور في الفلتر الذكي من `shared/adminRestrictionPolicy.ts`، وتمييز سطر المعرّف الثانوي بوسم صريح (`بريد:` / `دولة:` / `معرّف:`)، ووسم المكاتب اليتيمة بـ `مكتب غير معروف (id)`، وإضافة تلميح ربط `SUPERVISOR` بجلسة `AUDITOR` ومصدر حالة `LOCAL_CACHE`.
+- **الاختبارات والترحيل للمساعد الذكي:** توسيع `src/components/admin/__tests__/adminConsoleFoundation.test.ts` وإضافة `faq-canonical-role-provenance-261` في `src/data/assistantKnowledge.ts` ومزامنة `AI_COPILOT_SSOT.md`.
+- **الحالة:** نافذ وموثق ومطابق 🟢🛡️.
+
+<a id="cmd-2026-1222-supervisor-desks-coverage-262"></a>
+### 🛡️ [CMD-2026-1222-SUPERVISOR-DESKS-COVERAGE-262] تحصين «تغطية مكاتب الإشراف حسب اللغة والإقليم» (المرحلة أ + المرحلة ب)
+- **المرجع الدستوري:** المادة (100)، بروتوكول (12) التفتيش الجنائي، بروتوكول (14) الحقن الموضعي، بروتوكول (88)، وقانون (99) (الإبقاء على عقد `isLocationMatchedByDesk` كما هو).
+- **المرحلة (أ) — التحصين الآمن للواجهات والأنواع:**
+  1. إضافة `status?: DeskStatus` إلى `DeskCoverageMetric` (`shared/types/adminConsole.types.ts`) وإرجاع `status: desk.status` من `computeDeskCoverageMetrics` (`shared/adminFilterEngine.ts`).
+  2. `src/components/admin/AdminOverviewTab.tsx`: إضافة عمود «الحالة» وتصحيح رسالة الفراغ وتوضيح مطابقة القنوات جغرافياً مقابل التوصيات جغرافياً ولغوياً وتغليف `activeRestrictions`/`recentRecs` بـ `useMemo`.
+  3. `src/components/admin/AdminSupervisorDesksTab.tsx`: تأكيد حذف ثنائي الخطوة للمكتب (بلا `window.confirm`)، دعم الفاصلة العربية `،` في `countriesInput.split(/[,،]+/)`، تغليف `coverageMap`/`deskNameMap` بـ `useMemo`، وسم المكاتب اليتيمة `مكتب غير معروف (id)`، وإظهار تنبيه النطاق العالمي عند ترك الأقاليم والدول فارغتَين.
+- **المرحلة (ب) — توسيع تغطية المكاتب الأربعة الأساسية إلى كامل أقاليمها:**
+  - تفريغ قائمة `countries` المختصرة (`countries: []`) في المكاتب الأربعة (`desk-arabic-mena`, `desk-francophone-africa`, `desk-anglophone-global`, `desk-hispanic-americas`) عبر `SEED_DESKS` (`server/adminConsoleStore.ts`) وCloud SQL (`supervisor_desks` مع رفع `version` إلى `2`) و`.sovereign_admin_console.json`.
+- **ملاحظة تشغيلية موثّقة:** يبقى إسناد المشرفين الفعليين (حالياً `0`) وإنشاء مكاتب للغات الـ 9 والأقاليم الـ 6 غير المغطاة قراراً إدارياً خارج الكود.
+- **الترحيل للمساعد الذكي وSSOT:** إضافة `faq-supervisor-desks-coverage-262` ومزامنة `AI_COPILOT_SSOT.md`.
+- **الحالة:** نافذ وموثق ومطابق 🟢🛡️.
+
+<a id="cmd-2026-1222-admin-supervisor-desks-modals-split-263"></a>
+### 🛡️ [CMD-2026-1222-ADMIN-SUPERVISOR-DESKS-MODALS-SPLIT-263] تفكيك نوافذ `AdminSupervisorDesksTab.tsx` تحت سقف 400 سطر
+- **المرجع الدستوري:** المادة (100)، بروتوكول (14) سقف الملفات (`<= 400` سطر)، بروتوكول (18/19) فصل الواجهات العرضية، وبروتوكول (88).
+- **التعديلات الموضعية المنفذة (قطاع الإدارة فقط):**
+  1. **استحداث `src/components/admin/AdminSupervisorDeskModals.tsx`:** نقل نافذتَي `DeskFormModal` و`SupervisorAssignModal` كمكونَين عرضيَّين نقيَّين مع `key={editingDesk?.id || 'new-desk'}` لتفادي إعادة الضبط عبر `useEffect`، واستخراج ثوابت الأنماط المشتركة (`FIELD_CLASS`، `SUBMIT_BTN_CLASS`، `CANCEL_BTN_CLASS`، `MODAL_OVERLAY_CLASS`، `MODAL_FORM_CLASS`) مع الحفاظ التام على دعم الفاصلة العربية `،` وتنبيه النطاق العالمي ومصفوفة الصلاحيات.
+  2. **تقليص `src/components/admin/AdminSupervisorDesksTab.tsx`:** إزالة حالات ومعالجات وJSX النوافذ المنقولة والاعتماد على استدعاء `<DeskFormModal />` و`<SupervisorAssignModal />`، ليستقر كلا الملفَّين تحت سقف 400 سطر دون أي تغيير في السلوك أو التصميم أو القطاعات الأخرى.
+- **الترحيل للمساعد الذكي وSSOT:** إضافة `faq-supervisor-desks-modals-split-263` ومزامنة `AI_COPILOT_SSOT.md`.
+- **الحالة:** نافذ وموثق ومطابق 🟢🛡️.
+
+<a id="cmd-2026-1222-admin-desks-hardening-264"></a>
+### 🛡️ [CMD-2026-1222-ADMIN-DESKS-HARDENING-264] إغلاق ثغرات «إنشاء وإدارة مكاتب الإشراف» الآمنة (الحزمة أ + ب + ج)
+- **المرجع الدستوري:** المادة (100)، بروتوكول (12) التفتيش الجنائي، بروتوكول (14) الحقن الموضعي، بروتوكول (88)، وقانون (99) (الإبقاء التام على تجميد `F-1`/`F-9`/`F-10` ومخطط `JSONB` والترجمة الداخلية).
+- **التعديلات الموضعية المنفذة (قطاع الإدارة والمشرف فقط):**
+  1. **(أ) وضوح حالة المكتب في قوائم الاختيار (`AdminSmartFilterTab.tsx`، `AdminSupervisorDeskModals.tsx`):** إظهار وسم `(موقوف مؤقتاً)` و`(مؤرشف)` بجانب المكاتب غير النشطة في قائمة الفلتر الذكي ونافذة تعيين المشرف، وتعطيل اختيار المكاتب المؤرشفة عند تعيين مشرف جديد.
+  2. **(ب) حماية التعديل المتزامن ومنع التكرار واشتقاق القارات على الخادم (`server/adminConsoleRoutes.ts`، `src/services/adminConsoleApi.ts`، `src/hooks/useAdminConsole.ts`، `AdminSupervisorDesksTab.tsx`، `AdminSupervisorDeskModals.tsx`):** إضافة `expectedVersion` وترويسة `If-Match` (`W/"v{n}"`) والتحقق عبر `checkVersionPrecondition` وإرجاع `ETag` (`412`/`409` عند تعارض النسخة)، رفض `id` غير موجود برمز `404 DESK_NOT_FOUND`، رفض تكرار `nameAr`/`nameEn` برمز `409 DESK_NAME_CONFLICT`، واشتقاق `continents` تلقائياً من `regions` عبر `GEOPOLITICAL_REGION_DIRECTORY` على الخادم.
+  3. **(ج) تدقيق فك ارتباط المشرفين عند الحذف (`server/adminConsoleStore.ts`، `server/adminConsoleRoutes.ts`):** استحداث `deleteDeskWithCascade(id)` مع بقاء `deleteDesk(id)` متوافقاً، وتسجيل `unlinkedSupervisorsCount` و`unlinkedSupervisorIds` داخل `appendSovereignAuditRecord` في مسار `DELETE /api/admin/desks/:id`.
+- **الاختبارات والترحيل للمساعد الذكي وSSOT:** إضافة اختبار `deleteDeskWithCascade` في `adminConsoleFoundation.test.ts`، وإضافة `faq-admin-desks-hardening-264` ومزامنة `AI_COPILOT_SSOT.md`.
+- **الحالة:** نافذ وموثق ومطابق 🟢🛡️.
+
+<a id="cmd-2026-1222-admin-languages-ssot-265"></a>
+### 🛡️ [CMD-2026-1222-ADMIN-LANGUAGES-SSOT-265] توحيد مصدر حقيقة اللغات ومكون تبديل اللغات المشترك وربط الفلتر الذكي بالمكتب
+- **المرجع الدستوري:** المادة (100)، بروتوكول (14) الحقن الموضعي، بروتوكول (18/19) الواجهات العرضية، بروتوكول (88)، وقانون (99) (الإبقاء على تجميد `F-9` و`F-10` و`F-1` ومخطط `JSONB`).
+- **التعديلات الموضعية المنفذة (قطاع الإدارة والمشرف فقط):**
+  1. **توحيد مصدر الحقيقة (`shared/adminFilterEngine.ts`):** تصدير `SUPPORTED_LANGUAGE_CODES` و`LANGUAGE_LABEL_AR_MAP` و`normalizeCanonicalLanguages` و`formatCanonicalLanguageLabels` و`getSuggestedLanguagesForRegions` لتفعيل بيانات `defaultLanguages` غير المستثمرة سابقاً وتوحيد الترتيب وإزالة التكرار.
+  2. **تطهير الخادم (`server/adminConsoleRoutes.ts`):** إزالة المصفوفة المكررة `VALID_LANGUAGES` واعتماد `SUPPORTED_LANGUAGE_CODES` مع تطبيع `languages` و`targetLanguages` عبر `normalizeCanonicalLanguages` عند الحفظ.
+  3. **استحداث مكون عرضي مشترك (`src/components/admin/AdminLanguageToggleGroup.tsx`):** استبدال حلقتَي التبديل المكررتين في `AdminSupervisorDeskModals.tsx` و`AdminInternationalRecommendationsTab.tsx` بمكون واحد يدعم `aria-pressed`، ويعطّل إلغاء آخر لغة مع تلميح واضح، ويعرض خيار إضافة اللغات المقترحة للأقاليم المختارة دون إجبار.
+  4. **توحيد العرض وربط الفلتر (`AdminOverviewTab.tsx`، `AdminSupervisorDesksTab.tsx`، `AdminSmartFilterTab.tsx`):** حذف الخريطتين المكررتين (`langMap`/`langLabelMap`) واعتماد `formatCanonicalLanguageLabels`، ووسم اللغات الخارجة عن نطاق المكتب المختار في الفلتر الذكي مع تنبيه واضح عند التعارض.
+- **الاختبارات والترحيل للمساعد الذكي وSSOT:** توسيع `adminConsoleFoundation.test.ts`، وإضافة `faq-admin-languages-ssot-265` ومزامنة `AI_COPILOT_SSOT.md`.
+- **الحالة:** نافذ وموثق ومطابق 🟢🛡️.
+
+<a id="cmd-2026-1222-publisher-hardening-ab-266"></a>
+### 🛡️ [CMD-2026-1222-PUBLISHER-HARDENING-AB-266] تحصين قطاع بوابة الناشر وصناع المحتوى (الحزمتان أ + ب) مع حفظ قانون (99)
+- **المرجع الدستوري:** المادة (100)، بروتوكول (12) التدقيق العكسي، بروتوكول (14) الحقن الموضعي وسقف الملفات، بروتوكول (18/19/88)، وقانون (99) (الإبقاء الجزئي على فحص منع الالتفاف عبر أرقام الهاتف في `server/v1Store.ts` لتفادي كسر اختبار `serverV1Routes.test.ts:506-513`، مع الحفاظ التام على `CMD-224` و`CMD-226` و`CMD-243`–`CMD-255`).
+- **الحزمة (أ) — الأمان والسلامة الخادمية:**
+  1. **توسيع خرائط النطاقات الرسمية (`shared/outboundSecurity.ts`، `src/services/publisherUrlSecurity.ts`):** إضافة النطاقات والقوالب الرسمية للمنصات المركزية الـ 19 المتبقية (`Vimeo`, `Substack`, `Bilibili`, `WeChat`, `Kuaishou`, `LINEVOOM`, `Aparat`, `ShareChat`, `Niconico`, `Dailymotion`, `Odysee`, `VKVideo`, `Rutube`, `OKru`, `Dzen`, `Ayoba`, `Boomplay`, `Kwai`, `Globoplay`)، مع إبقاء `Website` و`PeerTube` الفيدرالي بنمط HTTPS المفتوح وتصدير `hasOfficialPlatformDomainMap`.
+  2. **حصر دور `AUDITOR` بالقراءة فقط وتشديد `email_verified` وحارس الإيقاف (`server/v1ProposalSchemas.ts`، `server/v1ProposalRoutes.ts`):** فصل `PROPOSAL_READ_ROLES` عن `PROPOSAL_WRITE_ROLES`، وإضافة `{ readOnly?: boolean }` في `verifyPublisherOwnership`، واشتراط `amr.includes('email_verified')` فعلياً دون إعفاء `ADMIN`/`AUDITOR`، وحظر الكتابة والتعديل والسحب للحسابات والقنوات الموقوفة برمز `403 PUBLISHER_ACCOUNT_SUSPENDED`.
+  3. **تحقق البريد وحفظ تاريخ المقترحات وإعادة فحص الروابط عند الاعتماد (`server/v1ProposalOps.ts`):** رفض صيغة `contactEmail` غير الصالحة برمز `400 INVALID_CONTACT_EMAIL` عند التقديم والاعتماد، واستبدال الحذف الصامت للمقترحات السابقة المعلَّقة بوسمها `REJECTED` مع ملاحظة الاستبدال، وإعادة فحص `evidenceLinks` عبر دالة `verifyEvidenceLinks` الموحَّدة عند الاعتماد.
+- **الحزمة (ب) — تجربة المستخدم وحفظ البيانات:**
+  1. **استمرار جلسة الناشر وحفظ الحزمة المعلَّقة (`src/services/governanceAuthService.ts`، `src/services/publisherValidationService.ts`، `src/hooks/usePublisherPortalLogic.ts`، `src/hooks/usePublisherSessionPortfolio.ts`):** حفظ الجلسات غير الامتيازية في `sessionStorage[SCOPED_STORAGE_KEY]`، وحفظ/استعادة/مسح الحزمة غير السرية `PendingPublisherSubmission` في `sessionStorage['noor_publisher_pending_submission_v1']` حول بوابة تفعيل البريد وعند الخروج.
+  2. **توحيد اللغة وحفظ الروابط الإضافية ومنع النقر المزدوج (`src/services/publisherEntityBuilder.ts`، `src/lib/channelUpdateGovernance.ts`، `src/hooks/usePublisherChannelEdit.ts`):** تمرير `isAr` فعلياً في `toRegisterPublisherV1Payload`، والحفاظ على `evidenceLinks.slice(1)` مع إزالة التكرار عند تعديل الدليل الرئيسي، وحراسة `withdrawPendingProposal` بـ `submittingRef` و`isSubmitting`.
+  3. **دقة الواجهات العرضية (`PublisherChannelEditModal.tsx`، `PublisherSessionBanner.tsx`، `PublisherRegisterForm.tsx`، `PublisherPlatformUrlSection.tsx`):** تصفير الإقليم والدولة غير المتطابقَين عند تبديل القارة بدلاً من الاختيار التلقائي، وتلوين حالة القناة بدلالتها الفعلية مع حصر `animate-ping` في `VERIFIED` وحذف القيم الوهمية `'2026-01-01'` و`85`، وإزالة `animate-pulse` من تنبيه الخطأ مع إضافة عداد ومطلب `minLength={10}` للوصف، وتمييز `HTTPS ✓` عن شارة النطاق الرسمي في `Website`/`PeerTube`.
+- **الاختبارات والمساعد الذكي وSSOT:** إضافة `src/services/__tests__/publisherHardeningAB266.test.ts`، وتحديث `AI_COPILOT_SSOT.md` وإضافة `faq-publisher-hardening-ab-266` في `src/data/assistantKnowledge.ts`.
+- **الحالة:** نافذ وموثق ومطابق 🟢🛡️.
+
 ---
 ## 🏛️ خاتمة الاعتماد السيادي الشامل (Sovereign Architectural Sign-off)
 > **"تم استكمال أحدث القرارات الهندسية المعتمدة وفق دستور كتالوج الحدود البرمجية والنقاء البرمجي والجاهزية الإنتاجية بنسبة 100%."**

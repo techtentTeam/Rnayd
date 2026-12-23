@@ -190,11 +190,9 @@ export const PublisherChannelEditModal: React.FC<PublisherChannelEditModalProps>
                     const nextCont = e.target.value as ContinentCode;
                     onUpdateField('continent', nextCont);
                     const regs = getRegionsForContinent(nextCont);
-                    if (regs.length > 0 && !regs.some((r) => r.code === draft.geopoliticalRegion)) {
-                      onUpdateField('geopoliticalRegion', regs[0].code);
-                      if (regs[0].countries.length > 0) {
-                        onUpdateField('countryName', regs[0].countries[0]);
-                      }
+                    if (!regs.some((r) => r.code === draft.geopoliticalRegion)) {
+                      onUpdateField('geopoliticalRegion', '');
+                      onUpdateField('countryName', '');
                     }
                   }}
                   className={fieldClass('continent')}

@@ -55,15 +55,20 @@ export const AuditLogsTab: React.FC<AuditLogsTabProps> = React.memo(({
       getLogCategory,
     });
 
-  const radarChannels: IntegrityChannelItem[] = useMemo(() => {
-    return publishers.map((p) => ({
+  const { radarChannels, overallPurityPercent } = useMemo(() => {
+    const channels: IntegrityChannelItem[] = publishers.map((p) => ({
       id: p.id,
       name: p.name,
       status: (p.status === 'VERIFIED' ? 'clean' : p.status === 'SUSPENDED' ? 'warning' : 'shielded') as IntegrityChannelItem['status'],
       purityScore: p.status === 'SUSPENDED' ? 60 : p.status === 'VERIFIED' ? 100 : 90,
-      lastAuditDate: new Date().toISOString(),
+      lastAuditDate: p.updatedAt || p.lastPublishDate || p.joinedDate,
       violationsCount: p.reportsCount || 0,
     }));
+    const avgPurity =
+      channels.length > 0
+        ? Math.round((channels.reduce((sum, ch) => sum + ch.purityScore, 0) / channels.length) * 10) / 10
+        : 100;
+    return { radarChannels: channels, overallPurityPercent: avgPurity };
   }, [publishers]);
 
   return (
@@ -126,7 +131,7 @@ export const AuditLogsTab: React.FC<AuditLogsTabProps> = React.memo(({
       <Suspense fallback={<div className="h-44 bg-[#FAF8F4] dark:bg-slate-900/50 rounded-2xl animate-pulse border border-stone-200 dark:border-slate-800 flex items-center justify-center text-xs text-slate-500">جاري تحميل رادار النزاهة والحماية...</div>}>
         <IntegrityHealthRadar
           channels={radarChannels}
-          overallPurityPercent={99.4}
+          overallPurityPercent={overallPurityPercent}
           lang="ar"
         />
       </Suspense>

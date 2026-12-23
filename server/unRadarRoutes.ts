@@ -293,6 +293,18 @@ export function registerUnRadarRoutes(app: Express, deps: UnRadarRouteDeps = {})
   let cacheExpiresAt = 0;
   let lastLiveAttemptAt = 0;
 
+  activeUnRadarCacheInvalidator = () => {
+    cachedPayload = null;
+    cacheExpiresAt = 0;
+  };
+
+  const mergeWithApprovedRecommendations = (baseAlerts: UNAgencyAlert[]): UNAgencyAlert[] => {
+    const approved = getApprovedRecommendationsProvider();
+    if (!approved || approved.length === 0) return baseAlerts;
+    const seen = new Set(approved.map((a) => a.id));
+    return [...approved, ...baseAlerts.filter((a) => !seen.has(a.id))];
+  };
+
   app.get('/api/v1/un-radar', async (req, res) => {
     const now = nowFn();
     const forceRefresh = req.query.refresh === '1' && now - lastLiveAttemptAt >= MANUAL_REFRESH_COOLDOWN_MS;
@@ -310,7 +322,7 @@ export function registerUnRadarRoutes(app: Express, deps: UnRadarRouteDeps = {})
         lastSyncedAt: SNAPSHOT_BASELINE_ISO,
         upstreamStatus: 'NOT_CONFIGURED',
         liveCount: 0,
-        alerts: UN_AGENCY_ALERTS,
+        alerts: mergeWithApprovedRecommendations(UN_AGENCY_ALERTS),
         countryProfiles: UN_COUNTRY_PROFILES,
       };
       cachedPayload = snapshotPayload;
@@ -327,7 +339,7 @@ export function registerUnRadarRoutes(app: Express, deps: UnRadarRouteDeps = {})
         throw new Error('RELIEFWEB_EMPTY_RESULTS');
       }
       const existingIds = new Set(liveAlerts.map((a) => a.id));
-      const mergedAlerts = [
+      const baseMerged = [
         ...liveAlerts,
         ...UN_AGENCY_ALERTS.filter((a) => !existingIds.has(a.id)),
       ];
@@ -338,7 +350,7 @@ export function registerUnRadarRoutes(app: Express, deps: UnRadarRouteDeps = {})
         lastSyncedAt: new Date(now).toISOString(),
         upstreamStatus: 'OK',
         liveCount: liveAlerts.length,
-        alerts: mergedAlerts,
+        alerts: mergeWithApprovedRecommendations(baseMerged),
         countryProfiles: UN_COUNTRY_PROFILES,
       };
       cachedPayload = livePayload;
@@ -353,7 +365,7 @@ export function registerUnRadarRoutes(app: Express, deps: UnRadarRouteDeps = {})
         lastSyncedAt: SNAPSHOT_BASELINE_ISO,
         upstreamStatus: 'UPSTREAM_ERROR',
         liveCount: 0,
-        alerts: UN_AGENCY_ALERTS,
+        alerts: mergeWithApprovedRecommendations(UN_AGENCY_ALERTS),
         countryProfiles: UN_COUNTRY_PROFILES,
       };
       cachedPayload = fallbackPayload;
@@ -362,4 +374,15 @@ export function registerUnRadarRoutes(app: Express, deps: UnRadarRouteDeps = {})
       return res.json(fallbackPayload);
     }
   });
+}
+
+let activeUnRadarCacheInvalidator: (() => void) | null = null;
+let getApprovedRecommendationsProvider: () => UNAgencyAlert[] = () => [];
+
+export function registerApprovedRecommendationsProvider(provider: () => UNAgencyAlert[]): void {
+  getApprovedRecommendationsProvider = provider;
+}
+
+export function invalidateUnRadarCache(): void {
+  activeUnRadarCacheInvalidator?.();
 }

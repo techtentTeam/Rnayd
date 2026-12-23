@@ -133,7 +133,7 @@ export const PublisherRegisterForm: React.FC<PublisherRegisterFormProps> = ({
         <div
           role="alert"
           aria-live="assertive"
-          className="bg-rose-50 dark:bg-rose-950/90 border border-rose-200 dark:border-rose-500/50 text-rose-800 dark:text-rose-200 p-4 rounded-xl text-xs flex items-center gap-3 animate-pulse"
+          className="bg-rose-50 dark:bg-rose-950/90 border border-rose-200 dark:border-rose-500/50 text-rose-800 dark:text-rose-200 p-4 rounded-xl text-xs flex items-center gap-3"
         >
           <AlertCircle className="w-5 h-5 text-rose-600 dark:text-rose-400 shrink-0" />
           <span>{formError}</span>
@@ -225,11 +225,17 @@ export const PublisherRegisterForm: React.FC<PublisherRegisterFormProps> = ({
 
         {/* 8. Description Field */}
         <div>
-          <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-            {descriptionInput}
-          </label>
+          <div className="flex items-center justify-between mb-1">
+            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+              {descriptionInput}
+            </label>
+            <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
+              {formData.description.trim().length}/10+
+            </span>
+          </div>
           <textarea
             rows={3}
+            minLength={10}
             value={formData.description}
             onChange={(e) => onUpdateField('description', e.target.value)}
             placeholder={pDict.descriptionPlaceholder}

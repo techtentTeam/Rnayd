@@ -15,23 +15,29 @@ import {
   resolveTrustProxyConfig,
 } from './server/rateLimiter.ts';
 import { probeDatabaseHealth } from './server/dbConfig.ts';
+import { resolveCanonicalRestrictionTargetRole } from './shared/adminRestrictionPolicy.ts';
 import {
+  extractBearerToken,
+  hydrateClaimedAdminCredentialFromCloudSql,
   isSessionSecretConfigured,
   purgeExpiredGovernancePinFailures,
   purgeExpiredIdentityAuthState,
   purgeExpiredRevokedTokens,
   registerAuthRoutes,
   requireGovernanceRoles,
+  verifyServerToken,
 } from './server/governanceAuth.ts';
 import { purgeExpiredMfaChallenges } from './server/mfaEngine.ts';
 import { registerAuditRoutes, hydrateAuditRecordsFromCloudSql } from './server/auditRoutes.ts';
 import { registerGovernanceRoutes, hydrateFairWeightsFromCloudSql } from './server/governanceRoutes.ts';
 import { purgeExpiredNotifications, registerNotificationsRoutes, hydrateNotificationsFromCloudSql } from './server/notificationsRoutes.ts';
-import { registerReportsRoutes, hydrateReportsFromCloudSql } from './server/reportsRoutes.ts';
+import { registerReportsRoutes, hydrateReportsFromCloudSql, listServerReports } from './server/reportsRoutes.ts';
 import { registerV1Routes } from './server/v1Routes.ts';
 import { registerSovereignTrustRoutes } from './server/sovereignTrustRoutes.ts';
 import { registerSectorLifecycleRoutes } from './server/sectorLifecycleRoutes.ts';
 import { registerFirebaseUserRoutes } from './server/firebaseSyncRoute.ts';
+import { registerAdminConsoleRoutes } from './server/adminConsoleRoutes.ts';
+import { adminConsoleStore } from './server/adminConsoleStore.ts';
 import { ensureCloudSqlHydrated } from './server/cloudSqlBridge.ts';
 import { sectorLifecycleStore } from './server/sectorLifecycleStore.ts';
 import { verificationQueueStore } from './server/verificationQueueStore.ts';
@@ -140,6 +146,39 @@ async function startServer() {
       });
     }
 
+    if (
+      adminConsoleStore.hasActiveRestriction('PUBLISHER', publisherId, 'RESTRICT_REPORTS_VISITS') ||
+      adminConsoleStore.hasActiveRestriction('PUBLISHER', publisherId, 'SUSPEND_ACCOUNT')
+    ) {
+      return res.status(403).json({
+        error: 'VISITS_RESTRICTED_BY_GOVERNANCE',
+        message: 'Visit tracking is restricted for this channel by an active governance policy.',
+        incrementCount: false,
+      });
+    }
+
+    const callerSession = verifyServerToken(extractBearerToken(req));
+    if (callerSession && callerSession.role !== 'ADMIN') {
+      const callerRole = resolveCanonicalRestrictionTargetRole(callerSession.role);
+      const callerIds = [callerSession.sub, callerSession.recipientId].filter(
+        (v): v is string => typeof v === 'string' && v.trim().length > 0
+      );
+      if (
+        callerRole !== null &&
+        callerIds.some(
+          (id) =>
+            adminConsoleStore.hasActiveRestriction(callerRole, id, 'SUSPEND_ACCOUNT') ||
+            adminConsoleStore.hasActiveRestriction(callerRole, id, 'RESTRICT_REPORTS_VISITS')
+        )
+      ) {
+        return res.status(403).json({
+          error: 'ACCOUNT_RESTRICTED_REPORTS_VISITS',
+          message: 'Your account is restricted from recording outbound visits.',
+          incrementCount: false,
+        });
+      }
+    }
+
     const ip = extractTrustedClientIp(req);
     const cacheKey = `${ip}_${publisherId}`;
     const now = Date.now();
@@ -187,7 +226,9 @@ async function startServer() {
         hydrateReports: (reps) => hydrateReportsFromCloudSql(reps as never),
         hydrateNotifications: (notifs) => hydrateNotificationsFromCloudSql(notifs as never),
         hydrateFairWeights: (weights) => hydrateFairWeightsFromCloudSql(weights as never),
+        hydrateAdminClaim: (credential) => hydrateClaimedAdminCredentialFromCloudSql(credential),
       });
+      await adminConsoleStore.hydrateFromCloudSql();
     } catch (err) {
       console.warn('[CloudSQL] Request hydration warning:', err);
     }
@@ -204,6 +245,9 @@ async function startServer() {
   registerV1Routes(app);
   registerSovereignTrustRoutes(app);
   registerSectorLifecycleRoutes(app);
+  registerAdminConsoleRoutes(app, {
+    getReports: () => listServerReports() as never,
+  });
 
   // Sovereign Cron Sweeper Engine (Protocol 20 — Real Expiration & Cache Cleanup)
   const schedulerMode =
@@ -226,6 +270,7 @@ async function startServer() {
     const purgedPinLockouts = purgeExpiredGovernancePinFailures(now);
     const mfaCleanup = purgeExpiredMfaChallenges(now);
     const identityCleanup = purgeExpiredIdentityAuthState(now);
+    const expiredRestrictions = adminConsoleStore.purgeExpiredRestrictions(now);
     sectorLifecycleStore.syncLifecycleFromPublishers(v1Store.listPublicPublishers() as Publisher[]);
 
     const cleanedRecordsCount =
@@ -236,7 +281,8 @@ async function startServer() {
       mfaCleanup.purgedChallenges +
       mfaCleanup.clearedLockouts +
       identityCleanup.purgedChallenges +
-      identityCleanup.clearedLockouts;
+      identityCleanup.clearedLockouts +
+      expiredRestrictions;
 
     const executionTimeMs = Date.now() - startTime;
 

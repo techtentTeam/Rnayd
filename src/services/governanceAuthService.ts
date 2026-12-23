@@ -30,6 +30,16 @@ export interface GovernanceAuthResult {
   error?: string;
 }
 
+export interface GovernanceBootstrapStatus {
+  pinConfiguredByEnv: boolean;
+  claimed: boolean;
+  setupRequired: boolean;
+  mfaChannelConfigured: boolean;
+  singleStepPreviewMode: boolean;
+  isProd: boolean;
+  claimedEmailHint?: string;
+}
+
 export interface EmailAuthDevPreview {
   code: string;
   actionUrl: string;
@@ -162,6 +172,95 @@ class GovernanceAuthService {
     }
   }
 
+  public async getGovernanceBootstrapStatus(): Promise<GovernanceBootstrapStatus | null> {
+    if (typeof fetch !== 'function') return null;
+    try {
+      const res = await fetch('/api/governance/bootstrap/status', {
+        method: 'GET',
+        headers: { 'Cache-Control': 'no-cache' },
+      });
+      if (!res.ok) return null;
+      const data = await res.json();
+      return {
+        pinConfiguredByEnv: Boolean(data?.pinConfiguredByEnv),
+        claimed: Boolean(data?.claimed),
+        setupRequired: Boolean(data?.setupRequired),
+        mfaChannelConfigured: Boolean(data?.mfaChannelConfigured),
+        singleStepPreviewMode: Boolean(data?.singleStepPreviewMode),
+        isProd: Boolean(data?.isProd),
+        claimedEmailHint: typeof data?.claimedEmailHint === 'string' ? data.claimedEmailHint : undefined,
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  public async claimAdminPin(params: {
+    email?: string;
+    pin: string;
+    confirmPin: string;
+  }): Promise<GovernanceAuthResult> {
+    const trimmedPin = (params.pin || '').trim();
+    const trimmedConfirm = (params.confirmPin || '').trim();
+    if (trimmedPin.length < 6) {
+      return { success: false, errorCode: 'PIN_TOO_SHORT', error: 'يرجى اختيار رمز دخول مكون من 6 أحرف أو أرقام على الأقل.' };
+    }
+    if (trimmedPin !== trimmedConfirm) {
+      return { success: false, errorCode: 'PIN_MISMATCH', error: 'رمز الدخول وتأكيده غير متطابقين.' };
+    }
+    try {
+      const res = await fetch('/api/governance/bootstrap/claim', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: params.email?.trim() || undefined,
+          pin: trimmedPin,
+          confirmPin: trimmedConfirm,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        return {
+          success: false,
+          errorCode: typeof data?.error === 'string' ? data.error : `HTTP_${res.status}`,
+          error: data?.message || 'تعذر حفظ رمز الدخول. يرجى المحاولة مرة أخرى.',
+        };
+      }
+      if (data?.status === 'MFA_REQUIRED' || data?.mfaRequired === true) {
+        return {
+          success: false,
+          mfaRequired: true,
+          challengeId: data.challengeId,
+          expiresAt: data.expiresAt,
+          deliveryChannel: data.deliveryChannel,
+          devOtpPreview: data.devOtpPreview,
+          error: data?.message,
+        };
+      }
+      if (data?.token) {
+        if (typeof sessionStorage !== 'undefined') {
+          const payload: StoredGovernanceSession = {
+            role: 'ADMIN',
+            recipientId: params.email?.trim().toLowerCase() || undefined,
+            timestamp: Date.now(),
+            token: String(data.token),
+            serverVerified: true,
+            mfaVerified: Boolean(data.mfaVerified),
+          };
+          sessionStorage.setItem(this.SESSION_STORAGE_KEY, JSON.stringify(payload));
+        }
+        return {
+          success: true,
+          token: String(data.token),
+          mfaVerified: Boolean(data.mfaVerified),
+        };
+      }
+      return { success: false, error: 'استجابة إعداد غير مكتملة من الخادم.' };
+    } catch {
+      return { success: false, error: 'تعذر الاتصال بخادم التحقق المركزي.' };
+    }
+  }
+
   public async authenticateGovernanceSession(
     role: UserRole,
     pin: string,
@@ -257,6 +356,13 @@ class GovernanceAuthService {
     };
     this.inMemoryScopedTokens.set(`${role}:${recipientId}`, sessionPayload);
     this.inMemoryScopedTokens.set(role, sessionPayload);
+    if (!this.isProtectedRole(role) && typeof sessionStorage !== 'undefined') {
+      try {
+        sessionStorage.setItem(this.SCOPED_STORAGE_KEY, JSON.stringify(sessionPayload));
+      } catch {
+        // Ignore restricted session storage
+      }
+    }
   }
 
   public async registerAccount(params: {
@@ -808,6 +914,7 @@ class GovernanceAuthService {
       if (removeScopedKey) sessionStorage.removeItem(this.SCOPED_STORAGE_KEY);
       if (!targetRole || targetRole === 'PUBLISHER') {
         sessionStorage.removeItem('noor_publisher_form_draft_v1');
+        sessionStorage.removeItem('noor_publisher_pending_submission_v1');
         if (typeof localStorage !== 'undefined') {
           localStorage.removeItem('noor_publisher_form_draft_v1');
         }

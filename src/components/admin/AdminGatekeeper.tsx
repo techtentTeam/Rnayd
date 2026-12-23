@@ -12,6 +12,10 @@ interface AdminGatekeeperProps {
   setAdminEmail: (val: string) => void;
   adminPasscode: string;
   setAdminPasscode: (val: string) => void;
+  confirmAdminPasscode?: string;
+  setConfirmAdminPasscode?: (val: string) => void;
+  setupRequired?: boolean;
+  singleStepPreviewMode?: boolean;
   mfaStep?: 'PIN' | 'MFA';
   mfaCode?: string;
   setMfaCode?: (val: string) => void;
@@ -29,6 +33,10 @@ export const AdminGatekeeper: React.FC<AdminGatekeeperProps> = React.memo(({
   setAdminEmail,
   adminPasscode,
   setAdminPasscode,
+  confirmAdminPasscode = '',
+  setConfirmAdminPasscode,
+  setupRequired = false,
+  singleStepPreviewMode = false,
   mfaStep = 'PIN',
   mfaCode = '',
   setMfaCode,
@@ -41,6 +49,7 @@ export const AdminGatekeeper: React.FC<AdminGatekeeperProps> = React.memo(({
 }) => {
   const [showPasscode, setShowPasscode] = useState(false);
   const t = translations[lang] || translations.ar;
+  const isAr = lang === 'ar';
   return (
     <div className="max-w-3xl mx-auto space-y-6 py-6 px-4">
       <div className="bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-500/40 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6 relative overflow-hidden">
@@ -64,61 +73,101 @@ export const AdminGatekeeper: React.FC<AdminGatekeeperProps> = React.memo(({
         </div>
 
         {/* Sovereign PIN Gate Notice Bar */}
-        <div className="bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-500/40 rounded-2xl p-4 sm:p-5 text-xs space-y-2 relative z-10 shadow-sm dark:shadow-lg">
-          <div className="flex items-center gap-2 font-black text-rose-800 dark:text-rose-300 text-sm">
-            <Zap className="w-4 h-4 text-rose-600 dark:text-rose-400" />
-            <span>{t.adminGateNoticeTitle}</span>
+        {setupRequired ? (
+          <div className="bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-500/40 rounded-2xl p-4 sm:p-5 text-xs space-y-1.5 relative z-10 shadow-sm dark:shadow-lg">
+            <div className="flex items-center gap-2 font-black text-emerald-800 dark:text-emerald-300 text-sm">
+              <Zap className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+              <span>{isAr ? 'إعداد الدخول لأول مرة (خطوة واحدة بسيطة)' : 'First-Time Admin Setup (One Simple Step)'}</span>
+            </div>
+            <p className="text-slate-700 dark:text-slate-200 leading-relaxed font-medium">
+              {isAr
+                ? 'لم يُعيَّن رمز دخول بعد. اختر رمزاً خاصاً بك (6 أحرف أو أرقام على الأقل) ليُحفظ مشفراً في الخادم، وستدخل مباشرة إلى لوحة الإدارة دون أي تعقيد أو خطوات إضافية.'
+                : 'No admin passcode is set yet. Choose your own passcode (at least 6 characters) to save it securely on the server and sign in directly in one step.'}
+            </p>
           </div>
-          <p className="text-slate-700 dark:text-slate-200 leading-relaxed font-medium">
-            {t.adminGateNoticeDesc}
-          </p>
-        </div>
+        ) : (
+          <div className="bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-500/40 rounded-2xl p-4 sm:p-5 text-xs space-y-2 relative z-10 shadow-sm dark:shadow-lg">
+            <div className="flex items-center gap-2 font-black text-rose-800 dark:text-rose-300 text-sm">
+              <Zap className="w-4 h-4 text-rose-600 dark:text-rose-400" />
+              <span>{singleStepPreviewMode ? (isAr ? 'دخول مباشر ومبسط' : 'Simplified Direct Sign-In') : t.adminGateNoticeTitle}</span>
+            </div>
+            <p className="text-slate-700 dark:text-slate-200 leading-relaxed font-medium">
+              {singleStepPreviewMode
+                ? isAr
+                  ? 'أدخل بريدك الإلكتروني ورمز الدخول الذي اخترته للدخول مباشرة إلى لوحة الإدارة بخطوة واحدة.'
+                  : 'Enter your email and chosen passcode to sign in directly to the admin console in one step.'
+                : t.adminGateNoticeDesc}
+            </p>
+          </div>
+        )}
 
         {/* Login Form */}
         <form onSubmit={onLogin} className="space-y-4 relative z-10">
           {mfaStep === 'PIN' ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-2">
-                  <KeyRound className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />
-                  <span>{t.adminGateEmailLabel}</span>
-                </label>
-                <input
-                  type="email"
-                  autoComplete="username"
-                  value={adminEmail}
-                  onChange={(e) => setAdminEmail(e.target.value)}
-                  className="w-full bg-[#FAF8F4] dark:bg-slate-950 border border-stone-300 dark:border-slate-800 rounded-xl px-4 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-rose-500 transition font-mono"
-                  placeholder="admin@nooralamani.gov"
-                  required
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-2">
-                  <Lock className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />
-                  <span>{t.adminGatePinLabel}</span>
-                </label>
-                <div className="relative">
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-2">
+                    <KeyRound className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />
+                    <span>{t.adminGateEmailLabel}</span>
+                  </label>
                   <input
-                    type={showPasscode ? 'text' : 'password'}
-                    autoComplete="current-password"
-                    value={adminPasscode}
-                    onChange={(e) => setAdminPasscode(e.target.value)}
-                    className="w-full bg-[#FAF8F4] dark:bg-slate-950 border border-stone-300 dark:border-slate-800 rounded-xl ps-4 pe-11 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-rose-500 transition font-mono"
-                    placeholder={t.adminGatePinPlaceholder}
+                    type="email"
+                    autoComplete="username"
+                    value={adminEmail}
+                    onChange={(e) => setAdminEmail(e.target.value)}
+                    className="w-full bg-[#FAF8F4] dark:bg-slate-950 border border-stone-300 dark:border-slate-800 rounded-xl px-4 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-rose-500 transition font-mono"
+                    placeholder="admin@nooralamani.gov"
                     required
                   />
-                  <button
-                    type="button"
-                    onClick={() => setShowPasscode((p) => !p)}
-                    aria-label={showPasscode ? t.csAuthHidePassword : t.csAuthShowPassword}
-                    className="absolute top-1/2 -translate-y-1/2 end-1 min-h-[40px] min-w-[40px] flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-300 cursor-pointer"
-                  >
-                    {showPasscode ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-2">
+                    <Lock className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />
+                    <span>{setupRequired ? (isAr ? 'اختر رمز الدخول الجديد' : 'Choose New Passcode') : t.adminGatePinLabel}</span>
+                  </label>
+                  <div className="relative">
+                    <input
+                      type={showPasscode ? 'text' : 'password'}
+                      autoComplete={setupRequired ? 'new-password' : 'current-password'}
+                      value={adminPasscode}
+                      onChange={(e) => setAdminPasscode(e.target.value)}
+                      className="w-full bg-[#FAF8F4] dark:bg-slate-950 border border-stone-300 dark:border-slate-800 rounded-xl ps-4 pe-11 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-rose-500 transition font-mono"
+                      placeholder={setupRequired ? (isAr ? '6 أحرف أو أرقام على الأقل...' : 'At least 6 characters...') : t.adminGatePinPlaceholder}
+                      minLength={setupRequired ? 6 : undefined}
+                      required
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPasscode((p) => !p)}
+                      aria-label={showPasscode ? t.csAuthHidePassword : t.csAuthShowPassword}
+                      className="absolute top-1/2 -translate-y-1/2 end-1 min-h-[40px] min-w-[40px] flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-300 cursor-pointer"
+                    >
+                      {showPasscode ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
                 </div>
               </div>
+
+              {setupRequired && (
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-2">
+                    <Lock className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                    <span>{isAr ? 'تأكيد رمز الدخول' : 'Confirm Passcode'}</span>
+                  </label>
+                  <input
+                    type={showPasscode ? 'text' : 'password'}
+                    autoComplete="new-password"
+                    value={confirmAdminPasscode}
+                    onChange={(e) => setConfirmAdminPasscode?.(e.target.value)}
+                    className="w-full bg-[#FAF8F4] dark:bg-slate-950 border border-emerald-300 dark:border-emerald-700/60 rounded-xl px-4 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500 transition font-mono"
+                    placeholder={isAr ? 'أعد كتابة الرمز نفسه...' : 'Re-enter the same passcode...'}
+                    minLength={6}
+                    required
+                  />
+                </div>
+              )}
             </div>
           ) : (
             <div className="space-y-3 p-4 rounded-2xl bg-[#FAF8F4] dark:bg-slate-950/90 border border-cyan-300 dark:border-cyan-500/40">
@@ -182,6 +231,10 @@ export const AdminGatekeeper: React.FC<AdminGatekeeperProps> = React.memo(({
             <span className="text-white dark:text-yellow-400">
               {isSubmitting
                 ? t.adminGateSubmittingBtn
+                : setupRequired
+                ? isAr
+                  ? 'حفظ رمز الدخول والدخول مباشرة'
+                  : 'Save Passcode & Enter Directly'
                 : mfaStep === 'MFA'
                 ? t.adminGateConfirmMfaBtn
                 : t.adminGateEnterBtn}

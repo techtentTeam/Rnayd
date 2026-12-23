@@ -28,21 +28,15 @@ import { eventBus } from '../services/eventBus';
 import { governanceAuthService } from '../services/governanceAuthService';
 import { mergeServerPublishersWithLocal } from './useServerDirectorySync';
 
-export type AdminSubTab =
-  | 'WEIGHTS'
-  | 'AUDIT'
-  | 'ENCRYPTION'
-  | 'VERIFICATION'
-  | 'CHANNEL_UPDATES'
-  | 'REPORTS'
-  | 'BROADCAST'
-  | 'SWEEPER'
-  | 'ERRORS'
-  | 'FUTURE_EXTENSIONS'
-  | 'TAXONOMY'
-  | 'HUMANITARIAN_TAXONOMY';
+import type { AdminSubTab } from '../../shared/types';
+export type { AdminSubTab };
 
 const VALID_ADMIN_SUBTABS: readonly AdminSubTab[] = [
+  'OVERVIEW',
+  'SMART_FILTERS',
+  'ACCOUNTS',
+  'SUPERVISOR_DESKS',
+  'INTL_RECOMMENDATIONS',
   'WEIGHTS',
   'AUDIT',
   'ENCRYPTION',
@@ -109,6 +103,9 @@ export function useAdminOperations({
 
   const [adminEmail, setAdminEmail] = useState('admin@nooralamani.gov');
   const [adminPasscode, setAdminPasscode] = useState('');
+  const [confirmAdminPasscode, setConfirmAdminPasscode] = useState('');
+  const [setupRequired, setSetupRequired] = useState(false);
+  const [singleStepPreviewMode, setSingleStepPreviewMode] = useState(false);
   const [mfaStep, setMfaStep] = useState<'PIN' | 'MFA'>('PIN');
   const [mfaCode, setMfaCode] = useState('');
   const [mfaChallengeId, setMfaChallengeId] = useState<string | null>(null);
@@ -116,6 +113,22 @@ export function useAdminOperations({
   const [authError, setAuthError] = useState<string | null>(null);
   const [adminActionError, setAdminActionError] = useState<string | null>(null);
   const [isAuthenticating, setIsAuthenticating] = useState(false);
+
+  useEffect(() => {
+    if (isLoggedIn) return;
+    let active = true;
+    void governanceAuthService.getGovernanceBootstrapStatus().then((status) => {
+      if (!active || !status) return;
+      setSetupRequired(status.setupRequired);
+      setSingleStepPreviewMode(status.singleStepPreviewMode);
+      if (status.claimedEmailHint) {
+        setAdminEmail((prev) => (prev === 'admin@nooralamani.gov' ? status.claimedEmailHint! : prev));
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [isLoggedIn]);
   const [isCheckingSecurityPosture, setIsCheckingSecurityPosture] = useState(false);
   const [isDispatchingNotif, setIsDispatchingNotif] = useState(false);
   const [notifDispatchStatus, setNotifDispatchStatus] = useState<{ ok: boolean; message: string } | null>(null);
@@ -165,12 +178,12 @@ export function useAdminOperations({
 
   // Sub-tabs with session persistence and arterial context consumption
   const [activeSubTab, setActiveSubTab] = useState<AdminSubTab>(() => {
-    if (typeof window === 'undefined') return 'WEIGHTS';
+    if (typeof window === 'undefined') return 'OVERVIEW';
     try {
       const saved = window.sessionStorage.getItem(ADMIN_SUBTAB_STORAGE_KEY) as AdminSubTab | null;
-      return saved && VALID_ADMIN_SUBTABS.includes(saved) ? saved : 'WEIGHTS';
+      return saved && VALID_ADMIN_SUBTABS.includes(saved) ? saved : 'OVERVIEW';
     } catch {
-      return 'WEIGHTS';
+      return 'OVERVIEW';
     }
   });
 
@@ -201,12 +214,6 @@ export function useAdminOperations({
   const [auditTimeRange, setAuditTimeRange] = useState<'ALL' | 'TODAY' | 'WEEK' | 'MONTH'>('ALL');
   const [showSectorChart, setShowSectorChart] = useState<boolean>(true);
 
-  // Verification Queue Decision Modal State
-  const [activeVerificationItem, setActiveVerificationItem] = useState<VerificationQueueItem | null>(null);
-  const [verificationModalType, setVerificationModalType] = useState<
-    'APPROVE_STANDARD' | 'APPROVE_EXCEPTION' | 'REJECT' | 'NEEDS_INFO' | null
-  >(null);
-  const [verificationNoteInput, setVerificationNoteInput] = useState<string>('');
 
   // Sweeper State
   const [sweeperRunning, setSweeperRunning] = useState(false);
@@ -313,19 +320,26 @@ export function useAdminOperations({
     }
     setIsAuthenticating(true);
     try {
-      const authRes = await governanceAuthService.authenticateGovernanceSession(
-        'ADMIN',
-        adminPasscode,
-        mfaStep === 'MFA'
-          ? {
-              challengeId: mfaChallengeId || undefined,
-              mfaCode,
-              recipientId: cleanEmail,
-            }
-          : { recipientId: cleanEmail }
-      );
+      const authRes = setupRequired
+        ? await governanceAuthService.claimAdminPin({
+            email: cleanEmail,
+            pin: adminPasscode,
+            confirmPin: confirmAdminPasscode,
+          })
+        : await governanceAuthService.authenticateGovernanceSession(
+            'ADMIN',
+            adminPasscode,
+            mfaStep === 'MFA'
+              ? {
+                  challengeId: mfaChallengeId || undefined,
+                  mfaCode,
+                  recipientId: cleanEmail,
+                }
+              : { recipientId: cleanEmail }
+          );
 
       if (authRes.mfaRequired) {
+        setSetupRequired(false);
         setMfaStep('MFA');
         setMfaChallengeId(authRes.challengeId || null);
         setMfaDevPreview(authRes.devOtpPreview || null);
@@ -334,11 +348,19 @@ export function useAdminOperations({
       }
 
       if (!authRes.success) {
+        if (authRes.errorCode === 'ADMIN_ALREADY_CONFIGURED') {
+          setSetupRequired(false);
+        }
+        if (authRes.errorCode === 'GOVERNANCE_PIN_NOT_CONFIGURED') {
+          setSetupRequired(true);
+        }
         const mappedErr =
-          authRes.errorCode === 'HTTP_429' ||
-          authRes.errorCode === 'RATE_LIMITED' ||
-          authRes.errorCode === 'GOVERNANCE_PIN_LOCKED' ||
-          authRes.errorCode === 'MFA_LOCKED'
+          authRes.errorCode === 'GOVERNANCE_PIN_NOT_CONFIGURED'
+            ? 'لم يتم تعيين رمز دخول للإدارة بعد. اختر رمز دخول خاص بك الآن ثم اضغط للمتابعة.'
+            : authRes.errorCode === 'HTTP_429' ||
+              authRes.errorCode === 'RATE_LIMITED' ||
+              authRes.errorCode === 'GOVERNANCE_PIN_LOCKED' ||
+              authRes.errorCode === 'MFA_LOCKED'
             ? t.authErrRateLimited
             : authRes.errorCode === 'INVALID_MFA_CODE'
             ? t.authVerifyErrInvalidCode
@@ -350,7 +372,9 @@ export function useAdminOperations({
       }
 
       setIsLoggedIn(true);
+      setSetupRequired(false);
       setAdminPasscode('');
+      setConfirmAdminPasscode('');
       setMfaCode('');
       setMfaChallengeId(null);
       setMfaDevPreview(null);
@@ -366,8 +390,12 @@ export function useAdminOperations({
         timestamp: new Date().toISOString(),
         actor: `مدير النظام (${adminEmail || 'System Admin'})`,
         role: 'ADMIN',
-        action: 'تسجيل دخول موثق (PIN + MFA) إلى غرفة عمليات التحكم في النظام',
-        details: 'تم الدخول إلى غرفة العمليات بعد اجتياز التحقق الثنائي (PIN + OTP/TOTP) وإصدار جلسة موقعة من الخادم.',
+        action: setupRequired
+          ? 'تعيين رمز دخول الإدارة لأول مرة والدخول الموثق إلى غرفة العمليات'
+          : 'تسجيل دخول موثق إلى غرفة عمليات التحكم في النظام',
+        details: setupRequired
+          ? 'تم حفظ رمز دخول الإدارة مشفراً في الخادم وإصدار جلسة موقعة مباشرة.'
+          : 'تم الدخول إلى غرفة العمليات بعد التحقق من الخادم وإصدار جلسة موقعة.',
         category: 'SECURITY',
       };
       setAuditLogs((prev) => [log, ...prev]);
@@ -377,7 +405,7 @@ export function useAdminOperations({
     } finally {
       setIsAuthenticating(false);
     }
-  }, [adminEmail, adminPasscode, mfaChallengeId, mfaCode, mfaStep, setAuditLogs, t]);
+  }, [adminEmail, adminPasscode, confirmAdminPasscode, mfaChallengeId, mfaCode, mfaStep, setAuditLogs, setupRequired, t]);
 
   const handleAdminLogout = useCallback(() => {
     governanceAuthService.clearGovernanceSession();
@@ -548,19 +576,36 @@ export function useAdminOperations({
     if (weightSyncTimerRef.current) {
       clearTimeout(weightSyncTimerRef.current);
     }
-    weightSyncTimerRef.current = setTimeout(() => {
-      void apiAdapter.updateFairEngineWeights(
+    weightSyncTimerRef.current = setTimeout(async () => {
+      const res = await apiAdapter.updateFairEngineWeights(
         nextWeights,
         previousWeights,
         `تعديل وزن ${key} إلى ${value} من غرفة العمليات`
       );
+      if (!res.success) {
+        setWeights(previousWeights);
+        sectorInterconnector.notifyFairWeightsCalibrated(previousWeights);
+        setAdminActionError(`تعذّر حفظ أوزان محرك العدالة على الخادم: ${res.error || 'خطأ غير متوقع'}`);
+      }
     }, 450);
   }, [weights, setAuditLogs, setWeights]);
 
-  const handleResetWeights = useCallback(() => {
+  const handleResetWeights = useCallback(async () => {
+    setAdminActionError(null);
     const previousWeights = { ...weights };
     setWeights(defaultFairEngineWeights);
     sectorInterconnector.notifyFairWeightsCalibrated(defaultFairEngineWeights);
+    const res = await apiAdapter.updateFairEngineWeights(
+      defaultFairEngineWeights,
+      previousWeights,
+      'استعادة الأوزان القياسية لمحرك العدالة من غرفة العمليات'
+    );
+    if (!res.success) {
+      setWeights(previousWeights);
+      sectorInterconnector.notifyFairWeightsCalibrated(previousWeights);
+      setAdminActionError(`تعذّر استعادة أوزان محرك العدالة على الخادم: ${res.error || 'خطأ غير متوقع'}`);
+      return;
+    }
     const log: AuditLog = {
       id: `aud-${Date.now()}`,
       timestamp: new Date().toISOString(),
@@ -573,11 +618,6 @@ export function useAdminOperations({
       targetType: 'FAIR_ENGINE',
     };
     setAuditLogs((prev) => [log, ...prev]);
-    void apiAdapter.updateFairEngineWeights(
-      defaultFairEngineWeights,
-      previousWeights,
-      'استعادة الأوزان القياسية لمحرك العدالة من غرفة العمليات'
-    );
   }, [weights, setAuditLogs, setWeights]);
 
   // Verification Queue Decision Handlers (Fail-Closed Awaited Server Sync + Rollback)
@@ -683,7 +723,7 @@ export function useAdminOperations({
         id: `aud-${Date.now()}`,
         timestamp: new Date().toISOString(),
         actor: 'لجنة التحقق والحوكمة (Reviewer Committee)',
-        role: 'REVIEWER',
+        role: 'ADMIN',
         action: logAction,
         details: logDetails,
         category: isIncomplete ? 'SECURITY' : 'PROCEDURAL',
@@ -743,7 +783,7 @@ export function useAdminOperations({
         id: `aud-${Date.now()}`,
         timestamp: new Date().toISOString(),
         actor: 'لجنة التحقق والحوكمة (Reviewer Committee)',
-        role: 'REVIEWER',
+        role: 'ADMIN',
         action: '🚨 رفض طلب توثيق ناشر وتوثيق سبب الاستبعاد',
         details: `تم رفض طلب التوثيق للناشر (${item.publisherName}). سبب الرفض الحوكمي: ${reason || 'عدم كفاية الأدلة المرفقة'}.`,
         category: 'PROCEDURAL',
@@ -803,7 +843,7 @@ export function useAdminOperations({
         id: `aud-${Date.now()}`,
         timestamp: new Date().toISOString(),
         actor: 'لجنة التحقق والحوكمة (Reviewer Committee)',
-        role: 'REVIEWER',
+        role: 'ADMIN',
         action: 'طلب استكمال بيانات وتحفظ حوكمي مؤقت',
         details: `تم تعليق طلب التوثيق للناشر (${item.publisherName}) بانتظار توفير المعلومات التالية: ${infoNeeded || 'تحديث البيانات'}.`,
         category: 'PROCEDURAL',
@@ -823,11 +863,14 @@ export function useAdminOperations({
     [verificationQueue, setVerificationQueue, setAuditLogs]
   );
 
-  // Report Resolution
-  const handleResolveReport = useCallback((reportId: string) => {
+  // Report Resolution (Fail-Closed Awaited Server Sync + Rollback)
+  const handleResolveReport = useCallback(async (reportId: string) => {
+    setAdminActionError(null);
     const timestamp = new Date().toISOString();
-    setReports((prev) =>
-      prev.map((r) => {
+    let previousSnapshot: ReportItem[] | null = null;
+    setReports((prev) => {
+      previousSnapshot = prev;
+      return prev.map((r) => {
         if (r.id === reportId) {
           const newHistoryItem = {
             id: `rh-${Date.now()}`,
@@ -845,8 +888,17 @@ export function useAdminOperations({
           };
         }
         return r;
-      })
-    );
+      });
+    });
+
+    const resolveRes = await apiAdapter.resolveReport(reportId);
+    if (!resolveRes.success) {
+      if (previousSnapshot) {
+        setReports(previousSnapshot);
+      }
+      setAdminActionError(`تعذّر حفظ قرار معالجة البلاغ على الخادم: ${resolveRes.error || 'خطأ غير متوقع'}`);
+      return;
+    }
 
     const log: AuditLog = {
       id: `aud-${Date.now()}`,
@@ -859,7 +911,6 @@ export function useAdminOperations({
     };
     setAuditLogs((prev) => [log, ...prev]);
     eventBus.publish('REPORT_RESOLVED', { reportId });
-    void apiAdapter.resolveReport(reportId);
   }, [setReports, setAuditLogs]);
 
   const clearNotifDispatchStatus = useCallback(() => setNotifDispatchStatus(null), []);
@@ -928,6 +979,10 @@ export function useAdminOperations({
     setAdminEmail,
     adminPasscode,
     setAdminPasscode,
+    confirmAdminPasscode,
+    setConfirmAdminPasscode,
+    setupRequired,
+    singleStepPreviewMode,
     mfaStep,
     mfaCode,
     setMfaCode,
@@ -949,12 +1004,6 @@ export function useAdminOperations({
     setAuditTimeRange,
     showSectorChart,
     setShowSectorChart,
-    activeVerificationItem,
-    setActiveVerificationItem,
-    verificationModalType,
-    setVerificationModalType,
-    verificationNoteInput,
-    setVerificationNoteInput,
     sweeperRunning,
     lastSweeperReport,
     isDispatchingNotif,

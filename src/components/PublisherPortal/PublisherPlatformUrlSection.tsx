@@ -3,7 +3,7 @@ import { AlertCircle, Globe, ShieldCheck } from 'lucide-react';
 import { Language, PlatformType } from '../../types';
 import { PublisherFormData } from '../../hooks/usePublisherPortalLogic';
 import { GEOGRAPHIC_ZONES, PLATFORMS_REGISTRY } from '../../lib/geoData';
-import { getPlatformPlaceholder, validateUrlInline } from '../../services/publisherValidationService';
+import { getPlatformPlaceholder, hasOfficialPlatformDomainMap, validateUrlInline } from '../../services/publisherUrlSecurity';
 import {
   getLocalizedPlatformDescription,
   getLocalizedPlatformLabel,
@@ -40,6 +40,11 @@ export const PublisherPlatformUrlSection: React.FC<PublisherPlatformUrlSectionPr
 }) => {
   const effectiveLang = resolvePublisherLang(lang, isAr);
   const pDict = getPublisherDictionary(effectiveLang, isAr);
+
+  const isOfficialDomainPlatform = useMemo(
+    () => hasOfficialPlatformDomainMap(platform),
+    [platform]
+  );
 
   // Instant real-time URL security and platform alignment validation
   const urlValidation = useMemo(
@@ -116,9 +121,24 @@ export const PublisherPlatformUrlSection: React.FC<PublisherPlatformUrlSectionPr
               {externalUrlInput} *
             </label>
             {urlValidation.status === 'VALID' && (
-              <span className="text-[10px] text-emerald-700 dark:text-emerald-400 font-bold flex items-center gap-1">
-                <ShieldCheck className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
-                {pDict.verifiedDomainBadge}
+              <span
+                className={`text-[10px] font-bold flex items-center gap-1 ${
+                  isOfficialDomainPlatform
+                    ? 'text-emerald-700 dark:text-emerald-400'
+                    : 'text-sky-700 dark:text-sky-400'
+                }`}
+              >
+                {isOfficialDomainPlatform ? (
+                  <>
+                    <ShieldCheck className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
+                    {pDict.verifiedDomainBadge}
+                  </>
+                ) : (
+                  <>
+                    <Globe className="w-3 h-3 text-sky-600 dark:text-sky-400" />
+                    HTTPS ✓
+                  </>
+                )}
               </span>
             )}
           </div>
@@ -138,9 +158,19 @@ export const PublisherPlatformUrlSection: React.FC<PublisherPlatformUrlSectionPr
             dir="ltr"
           />
           {urlValidation.status === 'VALID' ? (
-            <div className="flex items-center gap-1.5 mt-1.5 text-[11px] text-emerald-700 dark:text-emerald-400 font-medium animate-fade-in">
-              <ShieldCheck className="w-3.5 h-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-              <span>{validationMsg}</span>
+            <div
+              className={`flex items-center gap-1.5 mt-1.5 text-[11px] font-medium animate-fade-in ${
+                isOfficialDomainPlatform
+                  ? 'text-emerald-700 dark:text-emerald-400'
+                  : 'text-sky-700 dark:text-sky-400'
+              }`}
+            >
+              {isOfficialDomainPlatform ? (
+                <ShieldCheck className="w-3.5 h-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+              ) : (
+                <Globe className="w-3.5 h-3.5 shrink-0 text-sky-600 dark:text-sky-400" />
+              )}
+              <span>{isOfficialDomainPlatform ? validationMsg : 'HTTPS ✓'}</span>
             </div>
           ) : urlValidation.status !== 'EMPTY' ? (
             <div className="flex items-center gap-1.5 mt-1.5 text-[11px] text-amber-700 dark:text-amber-400 font-medium animate-fade-in">

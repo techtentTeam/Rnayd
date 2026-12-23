@@ -24,6 +24,7 @@ export const AdminCreatorTaxonomyManager: React.FC = () => {
   const [levelFilter, setLevelFilter] = useState<'ALL' | 1 | 2 | 3>('ALL');
   const [editingItem, setEditingItem] = useState<ContentCreatorCategoryItem | null>(null);
   const [isAddingNew, setIsAddingNew] = useState(false);
+  const [confirmResetPending, setConfirmResetPending] = useState(false);
 
   // حالة نموذج الإضافة / التعديل
   const [formData, setFormData] = useState<CreatorTaxonomyFormData>({
@@ -177,19 +178,38 @@ export const AdminCreatorTaxonomyManager: React.FC = () => {
               <span>إضافة تصنيف جديد</span>
             </button>
 
-            <button
-              type="button"
-              id="btn-admin-reset-taxonomy"
-              onClick={() => {
-                if (window.confirm('هل أنت متأكد من استعادة التصنيفات الافتراضية السيادية؟')) {
-                  resetToDefault();
-                }
-              }}
-              className="bg-[#70AD47] hover:bg-[#5E9639] dark:hover:bg-[#7FBC56] text-slate-950 font-bold text-xs px-3 py-2 rounded-xl flex items-center gap-1 transition-colors border border-[#5E9639]/60 dark:border-[#7FBC56]/50 cursor-pointer"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>استعادة الافتراضي</span>
-            </button>
+            {confirmResetPending ? (
+              <div className="inline-flex items-center gap-1.5">
+                <button
+                  type="button"
+                  id="btn-admin-reset-taxonomy-confirm"
+                  onClick={() => {
+                    resetToDefault();
+                    setConfirmResetPending(false);
+                  }}
+                  className="bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs px-3 py-2 rounded-xl transition-colors cursor-pointer"
+                >
+                  تأكيد الاستعادة
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmResetPending(false)}
+                  className="bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-900 dark:text-slate-100 font-bold text-xs px-2.5 py-2 rounded-xl transition-colors cursor-pointer"
+                >
+                  إلغاء
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                id="btn-admin-reset-taxonomy"
+                onClick={() => setConfirmResetPending(true)}
+                className="bg-[#70AD47] hover:bg-[#5E9639] dark:hover:bg-[#7FBC56] text-slate-950 font-bold text-xs px-3 py-2 rounded-xl flex items-center gap-1 transition-colors border border-[#5E9639]/60 dark:border-[#7FBC56]/50 cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>استعادة الافتراضي</span>
+              </button>
+            )}
 
             <HelpTooltip id="cqm-admin-tax-creator-btn" helpKey="adminTaxCreator" accent="emerald" />
           </div>

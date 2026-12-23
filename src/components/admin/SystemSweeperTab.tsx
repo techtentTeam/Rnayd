@@ -4,10 +4,21 @@ import { CheckCircle2, HistoryIcon, ShieldCheck, Trash2 } from 'lucide-react';
 import { Publisher } from '../../types';
 import { HelpTooltip } from '../common/HelpTooltip';
 
+export interface SweeperReportSummary {
+  status: string;
+  serverSynced?: boolean;
+  cleanedRecordsCount?: number;
+  purgedCacheEntries: number;
+  localCleanedCount?: number;
+  activeAntiFraudKeysRemaining?: number;
+  executionTimeMs: number;
+  timestamp: string;
+}
+
 interface SystemSweeperTabProps {
   publishers: Publisher[];
   sweeperRunning: boolean;
-  lastSweeperReport: any;
+  lastSweeperReport: SweeperReportSummary | null;
   onRunSweeper: () => void;
   onReactivatePublisher: (id: string) => void;
 }

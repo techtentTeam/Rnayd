@@ -40,6 +40,23 @@ export const PublisherSessionBanner: React.FC<PublisherSessionBannerProps> = ({
   const currentChannels = publisherChannels.length > 0 ? publisherChannels : [publisher];
   const canAddChannel = currentChannels.length < 3;
   const avatarSrc = publisher.avatar?.trim();
+  const isVerified = publisher.status === 'VERIFIED';
+  const statusBadgeClass = isVerified
+    ? 'bg-emerald-600 text-white dark:bg-emerald-500 dark:text-slate-950'
+    : publisher.status === 'PENDING'
+    ? 'bg-amber-100 text-amber-800 border border-amber-300 dark:bg-amber-500/20 dark:text-amber-300 dark:border-amber-500/40'
+    : publisher.status === 'SUSPENDED'
+    ? 'bg-rose-100 text-rose-800 border border-rose-300 dark:bg-rose-500/20 dark:text-rose-300 dark:border-rose-500/40'
+    : 'bg-stone-200 text-slate-700 border border-stone-300 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700';
+  const statusLabel =
+    publisher.status === 'PENDING' ? pDict.pendingBadge : publisher.status;
+  const dotBgClass = isVerified
+    ? 'bg-emerald-500'
+    : publisher.status === 'PENDING'
+    ? 'bg-amber-500'
+    : publisher.status === 'SUSPENDED'
+    ? 'bg-rose-500'
+    : 'bg-slate-400';
 
   return (
     <div
@@ -65,8 +82,10 @@ export const PublisherSessionBanner: React.FC<PublisherSessionBannerProps> = ({
                 <ShieldCheck className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
               </div>
             )}
-            <span className="absolute -bottom-1 -end-1 w-4 h-4 rounded-full bg-emerald-500 border-2 border-white dark:border-slate-900 flex items-center justify-center">
-              <span className="w-1.5 h-1.5 rounded-full bg-white dark:bg-slate-950 animate-ping" />
+            <span className={`absolute -bottom-1 -end-1 w-4 h-4 rounded-full ${dotBgClass} border-2 border-white dark:border-slate-900 flex items-center justify-center`}>
+              {isVerified && (
+                <span className="w-1.5 h-1.5 rounded-full bg-white dark:bg-slate-950 animate-ping" />
+              )}
             </span>
           </div>
           <div className="space-y-1">
@@ -74,8 +93,8 @@ export const PublisherSessionBanner: React.FC<PublisherSessionBannerProps> = ({
               <span className="text-[10px] text-emerald-700 dark:text-emerald-400 font-bold uppercase tracking-wider bg-emerald-50 dark:bg-emerald-950/90 px-2 py-0.5 rounded-md border border-emerald-200 dark:border-emerald-500/30">
                 {pDict.verifiedSessionBadge}
               </span>
-              <span className="text-[10px] bg-emerald-600 text-white dark:bg-emerald-500 dark:text-slate-950 px-2 py-0.5 rounded-md font-black">
-                {publisher.status}
+              <span className={`text-[10px] px-2 py-0.5 rounded-md font-black ${statusBadgeClass}`}>
+                {statusLabel}
               </span>
               <span className="text-[10px] bg-[#FAF8F4] dark:bg-slate-800 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 rounded-md border border-emerald-200 dark:border-emerald-500/30 flex items-center gap-1 font-bold">
                 <ShieldCheck className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
@@ -89,7 +108,8 @@ export const PublisherSessionBanner: React.FC<PublisherSessionBannerProps> = ({
               </span>
             </h4>
             <p className="text-[11px] text-slate-600 dark:text-slate-400">
-              {publisher.location} • {t.joinedDateLabel} {publisher.joinedDate || '2026-01-01'}
+              {publisher.location}
+              {publisher.joinedDate ? ` • ${t.joinedDateLabel} ${publisher.joinedDate}` : ''}
             </p>
           </div>
         </div>
@@ -99,13 +119,13 @@ export const PublisherSessionBanner: React.FC<PublisherSessionBannerProps> = ({
           <div className="flex items-center gap-2 bg-[#FAF8F4] dark:bg-slate-950/80 px-3 py-1.5 rounded-xl border border-stone-200 dark:border-slate-800 text-xs">
             <TrendingUp className="w-4 h-4 text-amber-600 dark:text-amber-400" />
             <span className="text-slate-600 dark:text-slate-400">{t.fairScoreMetricLabel}</span>
-            <span className="font-mono font-black text-amber-700 dark:text-amber-300">{publisher.fairScore}/100</span>
+            <span className="font-mono font-black text-amber-700 dark:text-amber-300">{publisher.fairScore ?? '—'}/100</span>
           </div>
 
           <div className="flex items-center gap-2 bg-[#FAF8F4] dark:bg-slate-950/80 px-3 py-1.5 rounded-xl border border-stone-200 dark:border-slate-800 text-xs">
             <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
             <span className="text-slate-600 dark:text-slate-400">{t.trustScoreMetricLabel}</span>
-            <span className="font-mono font-black text-emerald-700 dark:text-emerald-400">{publisher.trustScore || 85}/100</span>
+            <span className="font-mono font-black text-emerald-700 dark:text-emerald-400">{publisher.trustScore ?? '—'}/100</span>
           </div>
 
           {onEditChannel && (

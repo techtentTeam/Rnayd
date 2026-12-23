@@ -1,13 +1,14 @@
 import React from 'react';
 import { Calendar, Filter, User } from 'lucide-react';
+import type { AuditActionCategory } from '../../types';
 
 interface AuditQuickShortcutsProps {
   auditSearchQuery: string;
   setAuditSearchQuery: (val: string) => void;
   auditTimeRange: 'ALL' | 'TODAY' | 'WEEK' | 'MONTH';
   setAuditTimeRange: (range: 'ALL' | 'TODAY' | 'WEEK' | 'MONTH') => void;
-  selectedAuditCategory: string;
-  setSelectedAuditCategory: (cat: any) => void;
+  selectedAuditCategory: 'ALL' | AuditActionCategory | 'SENSITIVE';
+  setSelectedAuditCategory: (cat: 'ALL' | AuditActionCategory | 'SENSITIVE') => void;
 }
 
 export const AuditQuickShortcuts: React.FC<AuditQuickShortcutsProps> = React.memo(({

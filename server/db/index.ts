@@ -22,10 +22,27 @@ export const createPool = () => {
       password: process.env['SQL_PASSWORD'],
       database: process.env['SQL_DB_NAME'],
       max: 10,
+      idleTimeoutMillis: 15000,
       connectionTimeoutMillis: 15000,
+      keepAlive: true,
+      keepAliveInitialDelayMillis: 10000,
+      allowExitOnIdle: true,
     });
 
     global._postgresPool.on('error', (err) => {
+      const code = (err as { code?: string })?.code ?? '';
+      const message = err?.message ?? '';
+      const isTransientIdleDrop =
+        message.includes('Connection terminated unexpectedly') ||
+        code === 'ECONNRESET' ||
+        code === 'EPIPE' ||
+        code === '57P01' ||
+        code === '57P02' ||
+        code === '57P03';
+      if (isTransientIdleDrop) {
+        console.warn('[CloudSQL Pool] Idle client disconnected by database; pool will reconnect on next query.');
+        return;
+      }
       console.error('Unexpected error on idle SQL pool client:', err);
     });
   }

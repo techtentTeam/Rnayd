@@ -15,10 +15,13 @@ import {
   verifyTotpWindow,
 } from './mfaEngine.ts';
 import {
+  hashPasswordScrypt,
   IdentityAuthEngine,
+  verifyPasswordScrypt,
   type IdentityAccountRecord,
   type PortalAccountRole,
 } from './identityAuthEngine.ts';
+import { persistKvState } from './db/sovereignPersistence.ts';
 import {
   dispatchTransactionalAuthEmail,
   isMailProviderConfigured,
@@ -99,14 +102,77 @@ export function isPrivilegedRole(role: UserRole): boolean {
   return (PRIVILEGED_ROLES as readonly string[]).includes(role);
 }
 
+export interface ClaimedAdminCredential {
+  salt: string;
+  hash: string;
+  email?: string;
+  claimedAt: number;
+}
+
+let claimedAdminCredential: ClaimedAdminCredential | null = null;
+let isAdminClaimInProgress = false;
+
+export function hydrateClaimedAdminCredentialFromCloudSql(raw: unknown): void {
+  if (!raw || typeof raw !== 'object') return;
+  const candidate = raw as Partial<ClaimedAdminCredential>;
+  if (
+    typeof candidate.salt === 'string' &&
+    candidate.salt.length >= 16 &&
+    typeof candidate.hash === 'string' &&
+    candidate.hash.length >= 64
+  ) {
+    claimedAdminCredential = {
+      salt: candidate.salt,
+      hash: candidate.hash,
+      email: typeof candidate.email === 'string' ? candidate.email.trim().toLowerCase() : undefined,
+      claimedAt: typeof candidate.claimedAt === 'number' ? candidate.claimedAt : Date.now(),
+    };
+  }
+}
+
+export function resetClaimedAdminCredentialForTests(): void {
+  if (isTestRuntimeEnv()) {
+    claimedAdminCredential = null;
+    isAdminClaimInProgress = false;
+  }
+}
+
+function isAdminPinConfiguredByEnv(): boolean {
+  return Boolean((process.env.GOVERNANCE_ADMIN_PIN || '').trim());
+}
+
+function isUsingClaimedAdminCredential(role: UserRole): boolean {
+  return role === 'ADMIN' && !isAdminPinConfiguredByEnv() && Boolean(claimedAdminCredential);
+}
+
+export function isGovernancePinConfigured(role: UserRole): boolean {
+  if (!isPrivilegedRole(role)) return false;
+  const isTestRuntime = isTestRuntimeEnv();
+  const configuredAdminPin = (process.env.GOVERNANCE_ADMIN_PIN || '').trim();
+  const configuredAuditorPin = (process.env.GOVERNANCE_AUDITOR_PIN || '').trim();
+  if (configuredAdminPin) {
+    return true;
+  }
+  if (role === 'ADMIN' && claimedAdminCredential) {
+    return true;
+  }
+  const expectedAdminPin = isTestRuntime ? '2026' : '';
+  const expectedAuditorPin = configuredAuditorPin || expectedAdminPin;
+  return Boolean(role === 'AUDITOR' ? expectedAuditorPin : expectedAdminPin);
+}
+
 export function verifyGovernancePinOnServer(role: UserRole, pin: string): boolean {
   if (!isPrivilegedRole(role)) return false;
   const trimmed = (pin || '').trim();
   if (!trimmed) return false;
 
-  const isTestRuntime = process.env.NODE_ENV === 'test' || process.env.VITEST === 'true';
+  const isTestRuntime = isTestRuntimeEnv();
   const configuredAdminPin = (process.env.GOVERNANCE_ADMIN_PIN || '').trim();
   const configuredAuditorPin = (process.env.GOVERNANCE_AUDITOR_PIN || '').trim();
+
+  if (role === 'ADMIN' && !configuredAdminPin && claimedAdminCredential) {
+    return verifyPasswordScrypt(trimmed, claimedAdminCredential.salt, claimedAdminCredential.hash);
+  }
 
   const expectedAdminPin = configuredAdminPin || (isTestRuntime ? '2026' : '');
   const expectedAuditorPin = configuredAuditorPin || expectedAdminPin;
@@ -187,6 +253,13 @@ export function isCronSecretValid(token: string | null): boolean {
 }
 
 let activeIdentityEngine: IdentityAuthEngine | null = null;
+type AccountSuspensionChecker = (session: VerifiedTokenPayload) => boolean;
+let activeAccountSuspensionChecker: AccountSuspensionChecker | null = null;
+
+export function registerAccountSuspensionChecker(checker: AccountSuspensionChecker | null): void {
+  activeAccountSuspensionChecker = checker;
+}
+
 const DEFAULT_REVOKED_TOKENS_FILE = path.resolve(process.cwd(), '.sovereign_revoked_tokens.json');
 const DEFAULT_PIN_FAILURES_FILE = path.resolve(process.cwd(), '.sovereign_pin_failures.json');
 let activeRevokedTokensFilePath: string | null = DEFAULT_REVOKED_TOKENS_FILE;
@@ -421,6 +494,18 @@ export function requireGovernanceRoles(
         error: 'MFA_REQUIRED',
         message: `Role ${session.role} requires verified multi-factor authentication (MFA).`,
         ssotReference: options.ssotReference || 'SOVP-SEC-MFA-001',
+      });
+    }
+
+    if (
+      session.role !== 'ADMIN' &&
+      activeAccountSuspensionChecker &&
+      activeAccountSuspensionChecker(session)
+    ) {
+      return res.status(403).json({
+        error: 'ACCOUNT_SUSPENDED_BY_GOVERNANCE',
+        message: 'This account is currently suspended under an active governance restriction.',
+        ssotReference: 'CMD-2026-ADMIN-RESTRICTIONS-001',
       });
     }
 
@@ -748,6 +833,125 @@ export function registerAuthRoutes(
     });
   };
 
+  const isMfaFactorConfiguredForRole = (role: UserRole): boolean => {
+    const hasTotp = Boolean(
+      role === 'AUDITOR'
+        ? (process.env.GOVERNANCE_AUDITOR_MFA_SECRET || process.env.GOVERNANCE_MFA_TOTP_SECRET || '').trim()
+        : (process.env.GOVERNANCE_ADMIN_MFA_SECRET || process.env.GOVERNANCE_MFA_TOTP_SECRET || '').trim()
+    );
+    const hasStaticCode = Boolean(getConfiguredStaticMfaCode(role));
+    const configuredEmail = getConfiguredMfaEmail(role);
+    const canDispatchEmail = Boolean(configuredEmail && (options.customMailSender || isMailProviderConfigured()));
+    return hasTotp || hasStaticCode || canDispatchEmail;
+  };
+
+  app.get('/api/governance/bootstrap/status', (_req, res) => {
+    setNoStoreHeaders(res);
+    const pinConfiguredByEnv = isAdminPinConfiguredByEnv();
+    const claimed = Boolean(claimedAdminCredential);
+    const mfaChannelConfigured = isMfaFactorConfiguredForRole('ADMIN');
+    const isProd = process.env.NODE_ENV === 'production' && !isTestRuntimeEnv();
+    const setupRequired = !pinConfiguredByEnv && !claimed && !isTestRuntimeEnv();
+    const singleStepPreviewMode =
+      !isProd && !pinConfiguredByEnv && (claimed || setupRequired) && !mfaChannelConfigured;
+    return res.json({
+      pinConfiguredByEnv,
+      claimed,
+      setupRequired,
+      mfaChannelConfigured,
+      singleStepPreviewMode,
+      isProd,
+      claimedEmailHint: claimedAdminCredential?.email || undefined,
+    });
+  });
+
+  app.post('/api/governance/bootstrap/claim', authRateLimiter, async (req, res) => {
+    setNoStoreHeaders(res);
+    if (isEphemeralSecretBlockedInProd()) {
+      return res.status(503).json({
+        error: 'SESSION_SECRET_NOT_CONFIGURED',
+        message: 'GOVERNANCE_SESSION_SECRET must be configured in production before issuing sessions.',
+        ssotReference: 'SOVP-SEC-AUTH-001',
+      });
+    }
+    if (isAdminPinConfiguredByEnv() || claimedAdminCredential || isAdminClaimInProgress) {
+      return res.status(409).json({
+        error: 'ADMIN_ALREADY_CONFIGURED',
+        message: 'Admin PIN is already configured. Please sign in normally.',
+        ssotReference: 'SOVP-SEC-AUTH-001',
+      });
+    }
+
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const rawPin = typeof body.pin === 'string' ? body.pin.trim() : '';
+    const rawConfirm = typeof body.confirmPin === 'string' ? body.confirmPin.trim() : rawPin;
+    const rawEmail = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
+
+    if (rawPin.length < 6) {
+      return res.status(400).json({
+        error: 'PIN_TOO_SHORT',
+        message: 'يرجى اختيار رمز دخول مكون من 6 أحرف أو أرقام على الأقل.',
+      });
+    }
+    if (rawPin !== rawConfirm) {
+      return res.status(400).json({
+        error: 'PIN_MISMATCH',
+        message: 'رمز الدخول وتأكيده غير متطابقين.',
+      });
+    }
+    const safeEmail =
+      rawEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail) ? rawEmail.slice(0, 120) : undefined;
+
+    isAdminClaimInProgress = true;
+    try {
+      const { salt, hash } = hashPasswordScrypt(rawPin);
+      const record: ClaimedAdminCredential = {
+        salt,
+        hash,
+        email: safeEmail,
+        claimedAt: Date.now(),
+      };
+      claimedAdminCredential = record;
+      await persistKvState('admin_bootstrap_credential', 'SECURITY', record);
+
+      const isProd = process.env.NODE_ENV === 'production' && !isTestRuntimeEnv();
+      const hasMfa = isMfaFactorConfiguredForRole('ADMIN');
+      if (isProd && !hasMfa) {
+        return res.status(201).json({
+          status: 'CLAIMED_MFA_REQUIRED',
+          claimed: true,
+          mfaRequired: true,
+          message: 'Admin PIN saved securely. Configure an MFA channel in production to sign in.',
+        });
+      }
+
+      if (!isProd && !hasMfa) {
+        const issued = issueServerToken({
+          role: 'ADMIN',
+          sub: safeEmail || 'ADMIN_PORTAL',
+          recipientId: safeEmail,
+          mfaVerified: true,
+          amr: ['pin_scrypt_claimed', 'single_step_preview'],
+        });
+        return res.status(201).json({
+          status: 'authenticated',
+          claimed: true,
+          role: 'ADMIN',
+          recipientId: safeEmail,
+          mfaVerified: true,
+          amr: ['pin_scrypt_claimed', 'single_step_preview'],
+          token: issued.token,
+          expiresAt: issued.expiresAt,
+          authoritySource: 'SOURCE_OF_TRUTH',
+        });
+      }
+
+      return issueGovernanceMfaChallengeResponse(req, res, 'ADMIN', safeEmail);
+    } finally {
+      isAdminClaimInProgress = false;
+    }
+  });
+
   app.post('/api/governance/mfa/challenge', authRateLimiter, async (req, res) => {
     setNoStoreHeaders(res);
     const { role, pin, recipientId } = req.body || {};
@@ -755,6 +959,14 @@ export function registerAuthRoutes(
       return res.status(400).json({
         error: 'INVALID_PRIVILEGED_ROLE',
         message: 'MFA challenge is restricted to ADMIN and AUDITOR roles.',
+      });
+    }
+
+    if (!isGovernancePinConfigured(role)) {
+      return res.status(503).json({
+        error: 'GOVERNANCE_PIN_NOT_CONFIGURED',
+        message: `Server environment variable GOVERNANCE_${role}_PIN is not configured yet.`,
+        ssotReference: 'SOVP-SEC-AUTH-001',
       });
     }
 
@@ -809,6 +1021,14 @@ export function registerAuthRoutes(
       typeof recipientId === 'string' && recipientId.trim() ? recipientId.trim().slice(0, 64) : undefined;
 
     if (isPrivilegedRole(role)) {
+      if (!isGovernancePinConfigured(role)) {
+        return res.status(503).json({
+          error: 'GOVERNANCE_PIN_NOT_CONFIGURED',
+          message: `Server environment variable GOVERNANCE_${role}_PIN is not configured yet.`,
+          ssotReference: 'SOVP-SEC-AUTH-001',
+        });
+      }
+
       const pinLockedSec = checkGovernancePinLock(role);
       if (pinLockedSec !== null) {
         return res.status(429).json({
@@ -839,6 +1059,32 @@ export function registerAuthRoutes(
         });
       }
       clearGovernancePinFailures(role);
+
+      const isProdRuntime = process.env.NODE_ENV === 'production' && !isTestRuntimeEnv();
+      const allowClaimedSingleStep =
+        !isProdRuntime &&
+        isUsingClaimedAdminCredential(role) &&
+        !isMfaFactorConfiguredForRole(role);
+
+      if (allowClaimedSingleStep) {
+        const issued = issueServerToken({
+          role,
+          sub: safeRecipientId || `${role}_PORTAL`,
+          recipientId: safeRecipientId,
+          mfaVerified: true,
+          amr: ['pin_scrypt_claimed', 'single_step_preview'],
+        });
+        return res.json({
+          status: 'authenticated',
+          role,
+          recipientId: safeRecipientId,
+          mfaVerified: true,
+          amr: ['pin_scrypt_claimed', 'single_step_preview'],
+          token: issued.token,
+          expiresAt: issued.expiresAt,
+          authoritySource: 'SOURCE_OF_TRUTH',
+        });
+      }
 
       if (typeof mfaCode !== 'string' || !mfaCode.trim()) {
         return issueGovernanceMfaChallengeResponse(req, res, role, safeRecipientId);

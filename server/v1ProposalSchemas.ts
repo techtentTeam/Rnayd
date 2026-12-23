@@ -272,9 +272,10 @@ export function extractSessionOwnerIds(session: { role: UserRole; sub: string; r
 export function verifyPublisherOwnership(
   session: { role: UserRole; sub: string; recipientId?: string },
   publisherId: string,
-  existingPublisher: Publisher | null
+  existingPublisher: Publisher | null,
+  options?: { readOnly?: boolean }
 ): { ok: true; ownerId: string } | { ok: false } {
-  if (session.role === 'ADMIN' || session.role === 'AUDITOR') {
+  if (session.role === 'ADMIN' || (options?.readOnly && session.role === 'AUDITOR')) {
     return { ok: true, ownerId: existingPublisher?.ownerIdentityId || publisherId };
   }
   const ownerIds = extractSessionOwnerIds(session);

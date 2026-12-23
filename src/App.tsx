@@ -659,7 +659,7 @@ export default function App() {
           </SectorErrorBoundary>
         )}
 
-        {currentTab === 'admin' && canAccessTab('admin', role) && (
+        {currentTab === 'admin' && (
           <SectorErrorBoundary moduleName="AdminPortalView" fallbackTitleAr="تعثر مؤقت في غرفة العمليات والتحكم">
             <React.Suspense fallback={<div className="flex h-[40vh] items-center justify-center text-slate-600 dark:text-slate-400 font-medium animate-pulse border border-stone-200 dark:border-slate-800/50 rounded-2xl bg-white/80 dark:bg-slate-900/20 mt-4">جاري التحميل...</div>}>
               <AdminPortalView
@@ -687,7 +687,12 @@ export default function App() {
       </main>
 
       {/* Platform Footer */}
-      <Footer currentTab={currentTab} lang={lang} onOpenBlogModal={handleOpenBlogModal} />
+      <Footer
+        currentTab={currentTab}
+        lang={lang}
+        onOpenBlogModal={handleOpenBlogModal}
+        onOpenAdminLogin={() => handleTabChange('admin')}
+      />
 
       {/* Drawers & Modals (Lazy-mounted only when opened to minimize initial HTTP module requests) */}
       {isAiDrawerOpen && (

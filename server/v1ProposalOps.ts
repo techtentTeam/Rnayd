@@ -14,6 +14,22 @@ import {
   sanitizeChannelText,
 } from './v1ProposalSchemas.ts';
 
+const EMAIL_FORMAT_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function verifyEvidenceLinks(
+  links: string[],
+  fallbackMessage: string
+): { ok: true; links: string[] } | { ok: false; message: string } {
+  const clean: string[] = [];
+  for (const link of links) {
+    if (!link) continue;
+    const check = sanitizeAndVerifyOutboundUrl(link);
+    if (!check.isValid || !check.safeUrl) return { ok: false, message: check.errorAr || fallbackMessage };
+    clean.push(check.safeUrl);
+  }
+  return { ok: true, links: clean };
+}
+
 export interface ProposalStateContainer {
   publishers: Record<string, Publisher>;
   proposals: ChannelUpdateProposal[];
@@ -87,22 +103,18 @@ export function executeSubmitProposal(
     }
 
     if (Array.isArray(proposedChanges.evidenceLinks)) {
-      const cleanEvidence: string[] = [];
-      for (const evLink of proposedChanges.evidenceLinks) {
-        if (evLink) {
-          const evCheck = sanitizeAndVerifyOutboundUrl(evLink);
-          if (!evCheck.isValid || !evCheck.safeUrl) {
-            return {
-              ok: false,
-              statusCode: 400,
-              error: 'PROPOSED_URL_FAILED_SECURITY_CHECK',
-              message: evCheck.errorAr || 'Proposed evidence link failed HTTPS verification.',
-            };
-          }
-          cleanEvidence.push(evCheck.safeUrl);
-        }
-      }
-      proposedChanges.evidenceLinks = cleanEvidence;
+      const ev = verifyEvidenceLinks(proposedChanges.evidenceLinks, 'Proposed evidence link failed HTTPS verification.');
+      if (!ev.ok) return { ok: false, statusCode: 400, error: 'PROPOSED_URL_FAILED_SECURITY_CHECK', message: ev.message };
+      proposedChanges.evidenceLinks = ev.links;
+    }
+
+    if (proposedChanges.contactEmail && !EMAIL_FORMAT_RE.test(proposedChanges.contactEmail)) {
+      return {
+        ok: false,
+        statusCode: 400,
+        error: 'INVALID_CONTACT_EMAIL',
+        message: 'صيغة البريد الإلكتروني المقترح غير صالحة.',
+      };
     }
 
     const justificationPrecheck = sanitizeChannelText(params.justification, 500);
@@ -160,11 +172,18 @@ export function executeSubmitProposal(
   let createdProposal: ChannelUpdateProposal | null = null;
   if (changedFields.length > 0 && Object.keys(proposedChanges).length > 0) {
     const justification = sanitizeChannelText(params.justification, 500);
-    const filtered = container.proposals.filter(
-      (p) => !(p.publisherId === current.id && p.status === 'PENDING')
-    );
-    container.proposals.length = 0;
-    container.proposals.push(...filtered);
+    for (let i = 0; i < container.proposals.length; i += 1) {
+      const p = container.proposals[i];
+      if (p.publisherId === current.id && p.status === 'PENDING') {
+        container.proposals[i] = {
+          ...p,
+          status: 'REJECTED',
+          reviewedBy: params.submittedBy,
+          reviewedAt: now,
+          reviewerNotes: 'تم استبدال المقترح بمقترح أحدث من الناشر.',
+        };
+      }
+    }
 
     const safeSnapshot = pickAllowedSensitiveFields(params.currentSnapshot, changedFields);
     const newProposal: ChannelUpdateProposal = {
@@ -344,6 +363,21 @@ export function executeDecideProposal(
         }
         allowedChanges.externalUrl = urlCheck.safeUrl;
       }
+    }
+
+    if (allowedChanges.contactEmail && !EMAIL_FORMAT_RE.test(allowedChanges.contactEmail)) {
+      return {
+        ok: false,
+        statusCode: 400,
+        error: 'INVALID_CONTACT_EMAIL',
+        message: 'صيغة البريد الإلكتروني المقترح غير صالحة عند الاعتماد.',
+      };
+    }
+
+    if (Array.isArray(allowedChanges.evidenceLinks)) {
+      const ev = verifyEvidenceLinks(allowedChanges.evidenceLinks, 'Proposed evidence link failed security re-verification on approval.');
+      if (!ev.ok) return { ok: false, statusCode: 400, error: 'PROPOSED_URL_FAILED_SECURITY_CHECK', message: ev.message };
+      allowedChanges.evidenceLinks = ev.links;
     }
 
     updatedPub = {

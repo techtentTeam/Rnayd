@@ -10,6 +10,7 @@ import { formatETag } from './etagConcurrency.ts';
 import { VerificationQueueStore, verificationQueueStore } from './verificationQueueStore.ts';
 import { SupervisorLinksStore, supervisorLinksStore } from './supervisorLinksStore.ts';
 import { V1SovereignStore, v1Store } from './v1Store.ts';
+import { adminConsoleStore } from './adminConsoleStore.ts';
 import type { UserRole, VerificationQueueItem, VerificationTier } from '../shared/types.ts';
 
 export interface FairWeightsRecord {
@@ -231,7 +232,7 @@ export function registerGovernanceRoutes(
 
   app.put(
     '/api/verification/queue',
-    requireGovernanceRoles(['ADMIN', 'AUDITOR'], { allowCron: true, ssotReference: 'SOVP-SEC-AUTH-001' }),
+    requireGovernanceRoles(['ADMIN'], { allowCron: true, ssotReference: 'SOVP-SEC-AUTH-001' }),
     (req: AuthenticatedRequest, res) => {
       const validatedItems = validateQueueItems(req.body);
       if (!validatedItems) {
@@ -288,7 +289,7 @@ export function registerGovernanceRoutes(
 
   app.patch(
     '/api/verification/queue/:id/decision',
-    requireGovernanceRoles(['ADMIN', 'AUDITOR'], { ssotReference: 'SOVP-SEC-AUTH-001' }),
+    requireGovernanceRoles(['ADMIN'], { ssotReference: 'SOVP-SEC-AUTH-001' }),
     (req: AuthenticatedRequest, res) => {
       const parsed = verificationDecisionSchema.safeParse(req.body || {});
       if (!parsed.success) {
@@ -304,6 +305,16 @@ export function registerGovernanceRoutes(
         (it) => it.id === targetId || it.publisherId === targetId
       );
       const inferredPublisherId = existingItem?.publisherId || targetId.replace(/^vq-/, '');
+      if (
+        parsed.data.decision === 'APPROVED' &&
+        adminConsoleStore.hasActiveRestriction('PUBLISHER', inferredPublisherId, 'FREEZE_TIER_UPGRADE')
+      ) {
+        return res.status(409).json({
+          error: 'TIER_UPGRADE_FROZEN',
+          message: 'Verification tier upgrade is currently frozen by an active governance restriction.',
+          ssotReference: 'CMD-2026-ADMIN-RESTRICTIONS-001',
+        });
+      }
       const fallbackPublisher = publisherStore.getPublisher(inferredPublisherId);
 
       const decideRes = queueStore.decideItem({
@@ -425,7 +436,7 @@ export function registerGovernanceRoutes(
 
   app.post(
     '/api/supervisor/links/:id/decision',
-    requireGovernanceRoles(['ADMIN', 'AUDITOR'], { ssotReference: 'SOVP-SEC-AUTH-001' }),
+    requireGovernanceRoles(['ADMIN'], { ssotReference: 'SOVP-SEC-AUTH-001' }),
     (req: AuthenticatedRequest, res) => {
       const parsed = supervisorLinkDecisionSchema.safeParse(req.body || {});
       if (!parsed.success) {

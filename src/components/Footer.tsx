@@ -11,12 +11,14 @@ interface FooterProps {
   lang: Language;
   currentTab?: string;
   onOpenBlogModal?: (sectionId?: string) => void;
+  onOpenAdminLogin?: () => void;
 }
 
 export const Footer: React.FC<FooterProps> = React.memo(({
   lang,
   currentTab = 'home',
   onOpenBlogModal,
+  onOpenAdminLogin,
 }) => {
   const t = translations[lang];
   const isHomeScreen = currentTab === 'home';
@@ -81,9 +83,22 @@ export const Footer: React.FC<FooterProps> = React.memo(({
           {!isHomeScreen && <Shield className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />}
           <span>© 2026 {t.platformName} - {t.footerArchitectUnit}.</span>
         </p>
-        <p className="mt-1 sm:mt-0 font-mono">
-          التطوير والتصميم بواسطة Technotent Solutions
-        </p>
+        <div className="mt-1.5 sm:mt-0 flex items-center gap-3">
+          {onOpenAdminLogin && (
+            <button
+              id="footer-admin-login-link"
+              type="button"
+              onClick={onOpenAdminLogin}
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-stone-300/80 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-900 transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <Shield className="w-3 h-3 shrink-0" />
+              <span>دخول الإدارة والمشرفين</span>
+            </button>
+          )}
+          <p className="font-mono">
+            التطوير والتصميم بواسطة Technotent Solutions
+          </p>
+        </div>
       </div>
     </footer>
   );

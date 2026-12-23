@@ -51,6 +51,8 @@ export interface UNAgencyAlert {
   summaryAr: string;
   summaryEn: string;
   aiUrgencyWeightBoost: number;
+  sourceOrigin?: 'UN_LIVE_FEED' | 'VERIFIED_SNAPSHOT' | 'CURATED_INTERNATIONAL_RECOMMENDATION';
+  recommendationId?: string;
 }
 
 export interface UNCountryEmergencyProfile {

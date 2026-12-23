@@ -131,8 +131,11 @@ export function classifyChannelEditDiff(
   recordSensitive('entityType', cleaned.entityType, current.entityType || 'INDIVIDUAL_CREATOR');
   recordSensitive('fieldProofType', cleaned.fieldProofType, current.fieldProofType || 'GEO_VIDEO');
 
-  const currentEvidence = current.evidenceLinks?.[0] ? [current.evidenceLinks[0]] : [];
-  const nextEvidence = cleaned.evidenceLink ? [cleaned.evidenceLink] : [];
+  const currentEvidence = (current.evidenceLinks || []).filter(Boolean);
+  const extraEvidence = currentEvidence.slice(1);
+  const nextEvidence = Array.from(
+    new Set(cleaned.evidenceLink ? [cleaned.evidenceLink, ...extraEvidence] : extraEvidence)
+  );
   recordSensitive('evidenceLinks', nextEvidence, currentEvidence);
 
   return {

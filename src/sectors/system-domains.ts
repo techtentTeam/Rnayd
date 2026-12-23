@@ -317,7 +317,7 @@ export const SYSTEM_DOMAINS_CATALOG: Record<string, SystemDomainTrackBoundary> =
         'src/components/HybridImpactView.tsx (Combined Field Impact & Visit Analysis)',
       ],
       dumbComponents: [
-        'src/components/admin/AdminHeaderControlRoom.tsx',
+        'src/components/admin/AdminConsoleSidebar.tsx',
         'src/components/admin/AdminGatekeeper.tsx',
         'src/components/admin/AuditLogsTab.tsx',
         'src/components/admin/FairEngineWeightsTab.tsx',
@@ -330,7 +330,8 @@ export const SYSTEM_DOMAINS_CATALOG: Record<string, SystemDomainTrackBoundary> =
         'src/components/features/GeographicalHeatmap.tsx',
       ],
       customHooks: [
-        'src/hooks/useAdminPortalLogic.ts (Admin Governance State & Audit Filter)',
+        'src/hooks/useAdminOperations.ts (Admin Governance State, Auth & Audit Filter)',
+        'src/hooks/useAdminConsole.ts (Unified Desks, Restrictions & UN Radar Console)',
         'src/hooks/useImpactAnalytics.ts (Real-Time Aggregations)',
       ],
       eventDelegations: [

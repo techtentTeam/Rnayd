@@ -8,6 +8,7 @@ import { formatETag, V1SovereignStore } from './v1Store.ts';
 import { appendSovereignAuditRecord } from './auditRoutes.ts';
 import { getCurrentFairWeights } from './governanceRoutes.ts';
 import { VerificationQueueStore, verificationQueueStore } from './verificationQueueStore.ts';
+import { adminConsoleStore } from './adminConsoleStore.ts';
 import { sortPublishersByFairness } from '../shared/fairEngine.ts';
 import {
   extractSessionOwnerIds,
@@ -18,7 +19,20 @@ import {
   verifyPublisherOwnership,
 } from './v1ProposalSchemas.ts';
 
-const PROPOSAL_SUBMIT_ROLES: readonly UserRole[] = ['PUBLISHER', 'ADMIN', 'AUDITOR'];
+const PROPOSAL_READ_ROLES: readonly UserRole[] = ['PUBLISHER', 'ADMIN', 'AUDITOR'];
+const PROPOSAL_WRITE_ROLES: readonly UserRole[] = ['PUBLISHER', 'ADMIN'];
+
+function isPublisherSuspended(
+  role: UserRole,
+  ownerIds: string[],
+  publisherId?: string,
+  publisher?: Publisher | null
+): boolean {
+  if (role === 'ADMIN') return false;
+  if (publisher?.status === 'SUSPENDED') return true;
+  if (publisherId && adminConsoleStore.hasActiveRestriction('PUBLISHER', publisherId, 'SUSPEND_ACCOUNT')) return true;
+  return ownerIds.some((id) => adminConsoleStore.hasActiveRestriction('PUBLISHER', id, 'SUSPEND_ACCOUNT'));
+}
 
 function sendConflict(
   res: Response,
@@ -44,10 +58,11 @@ export function registerV1ProposalRoutes(
 ): void {
   app.get('/api/v1/publishers', (_req, res) => {
     const fairWeights = getCurrentFairWeights();
-    const publishers = sortPublishersByFairness(
-      store.listPublicPublishers() as Publisher[],
-      fairWeights
+    const hiddenIds = adminConsoleStore.getHiddenPublisherIds();
+    const visiblePublishers = (store.listPublicPublishers() as Publisher[]).filter(
+      (pub) => !hiddenIds.has(pub.id)
     );
+    const publishers = sortPublishersByFairness(visiblePublishers, fairWeights);
     res.setHeader('Cache-Control', 'public, no-cache');
     return res.json({
       status: 'ok',
@@ -63,7 +78,7 @@ export function registerV1ProposalRoutes(
 
   app.get(
     '/api/v1/publishers/mine',
-    requireGovernanceRoles(PROPOSAL_SUBMIT_ROLES, { ssotReference: 'SOVP-V1-PUBLISHER-001' }),
+    requireGovernanceRoles(PROPOSAL_READ_ROLES, { ssotReference: 'SOVP-V1-PUBLISHER-001' }),
     (req: AuthenticatedRequest, res) => {
       const session = req.authSession!;
       const ownerIds = extractSessionOwnerIds(session);
@@ -78,7 +93,7 @@ export function registerV1ProposalRoutes(
 
   app.post(
     '/api/v1/publishers',
-    requireGovernanceRoles(PROPOSAL_SUBMIT_ROLES, { ssotReference: 'SOVP-V1-PUBLISHER-001' }),
+    requireGovernanceRoles(PROPOSAL_WRITE_ROLES, { ssotReference: 'SOVP-V1-PUBLISHER-001' }),
     (req: AuthenticatedRequest, res) => {
       const parsed = registerPublisherSchema.safeParse(req.body || {});
       if (!parsed.success) {
@@ -99,6 +114,13 @@ export function registerV1ProposalRoutes(
         });
       }
 
+      if (isPublisherSuspended(session.role, ownerIds)) {
+        return res.status(403).json({
+          error: 'PUBLISHER_ACCOUNT_SUSPENDED',
+          message: 'تم تعليق صلاحية النشر لهذا الحساب بموجب قيد إداري نشط.',
+        });
+      }
+
       const result = store.registerPublisherForOwner({
         ownerIdentityId,
         payload: parsed.data,
@@ -113,7 +135,7 @@ export function registerV1ProposalRoutes(
       const version = result.publisher.version || 1;
       const etag = formatETag(version);
       res.setHeader('ETag', etag);
-      const emailVerifiedFromSession = (Array.isArray(session.amr) && session.amr.includes('email_verified')) || session.role === 'ADMIN' || session.role === 'AUDITOR';
+      const emailVerifiedFromSession = Array.isArray(session.amr) && session.amr.includes('email_verified');
       const enqueued = queueStore.enqueuePublisher(result.publisher, { emailVerifiedFromSession });
 
       appendSovereignAuditRecord(`${session.role}:${session.sub}`, 'PUBLISHER_CHANNEL_REGISTERED', {
@@ -136,13 +158,24 @@ export function registerV1ProposalRoutes(
 
   app.patch(
     '/api/v1/publishers/:id/governance-status',
-    requireGovernanceRoles(['ADMIN', 'AUDITOR'], { ssotReference: 'SOVP-SEC-AUTH-001' }),
+    requireGovernanceRoles(['ADMIN'], { ssotReference: 'SOVP-SEC-AUTH-001' }),
     (req: AuthenticatedRequest, res) => {
       const parsed = governanceStatusUpdateSchema.safeParse(req.body || {});
       if (!parsed.success) {
         return res.status(400).json({
           error: 'INVALID_GOVERNANCE_STATUS_PAYLOAD',
           message: parsed.error.issues[0]?.message || 'Invalid publisher governance status payload.',
+        });
+      }
+
+      if (
+        parsed.data.verificationLevel &&
+        adminConsoleStore.hasActiveRestriction('PUBLISHER', req.params.id, 'FREEZE_TIER_UPGRADE')
+      ) {
+        return res.status(409).json({
+          error: 'TIER_UPGRADE_FROZEN',
+          message: 'Publisher verification tier changes are frozen by an active governance restriction.',
+          ssotReference: 'CMD-2026-ADMIN-RESTRICTIONS-001',
         });
       }
 
@@ -187,12 +220,12 @@ export function registerV1ProposalRoutes(
 
   app.get(
     '/api/v1/publishers/:id/proposals',
-    requireGovernanceRoles(PROPOSAL_SUBMIT_ROLES, { ssotReference: 'SOVP-V1-PROPOSAL-001' }),
+    requireGovernanceRoles(PROPOSAL_READ_ROLES, { ssotReference: 'SOVP-V1-PROPOSAL-001' }),
     (req: AuthenticatedRequest, res) => {
       const session = req.authSession!;
       const publisherId = req.params.id;
       const publisher = store.getPublisher(publisherId);
-      const ownership = verifyPublisherOwnership(session, publisherId, publisher);
+      const ownership = verifyPublisherOwnership(session, publisherId, publisher, { readOnly: true });
       if (!ownership.ok) {
         return res.status(403).json({
           error: 'FORBIDDEN_CHANNEL_OWNERSHIP',
@@ -218,7 +251,7 @@ export function registerV1ProposalRoutes(
 
   app.post(
     '/api/v1/publishers/:id/proposals',
-    requireGovernanceRoles(PROPOSAL_SUBMIT_ROLES, { ssotReference: 'SOVP-V1-PROPOSAL-001' }),
+    requireGovernanceRoles(PROPOSAL_WRITE_ROLES, { ssotReference: 'SOVP-V1-PROPOSAL-001' }),
     (req: AuthenticatedRequest, res) => {
       const session = req.authSession!;
       const publisherId = req.params.id;
@@ -229,6 +262,12 @@ export function registerV1ProposalRoutes(
           error: 'FORBIDDEN_CHANNEL_OWNERSHIP',
           message: 'You do not have ownership permission to modify this channel.',
           ssotReference: 'SOVP-SEC-IDOR-001',
+        });
+      }
+      if (isPublisherSuspended(session.role, extractSessionOwnerIds(session), publisherId, existingPublisher)) {
+        return res.status(403).json({
+          error: 'PUBLISHER_ACCOUNT_SUSPENDED',
+          message: 'تم تعليق تعديل هذه القناة بموجب قيد إداري نشط.',
         });
       }
 
@@ -297,7 +336,7 @@ export function registerV1ProposalRoutes(
 
   app.delete(
     '/api/v1/publishers/:id/proposals/:proposalId',
-    requireGovernanceRoles(PROPOSAL_SUBMIT_ROLES, { ssotReference: 'SOVP-V1-PROPOSAL-001' }),
+    requireGovernanceRoles(PROPOSAL_WRITE_ROLES, { ssotReference: 'SOVP-V1-PROPOSAL-001' }),
     (req: AuthenticatedRequest, res) => {
       const session = req.authSession!;
       const publisherId = req.params.id;
@@ -308,6 +347,12 @@ export function registerV1ProposalRoutes(
           error: 'FORBIDDEN_CHANNEL_OWNERSHIP',
           message: 'You do not have ownership permission to withdraw proposals for this channel.',
           ssotReference: 'SOVP-SEC-IDOR-001',
+        });
+      }
+      if (isPublisherSuspended(session.role, extractSessionOwnerIds(session), publisherId, existingPublisher)) {
+        return res.status(403).json({
+          error: 'PUBLISHER_ACCOUNT_SUSPENDED',
+          message: 'تم تعليق سحب المقترحات لهذه القناة بموجب قيد إداري نشط.',
         });
       }
 

@@ -24,6 +24,13 @@ const GENESIS_ROOT_HASH = crypto
 
 const AUDIT_LEDGER_FILE = path.resolve(process.cwd(), '.sovereign_audit_ledger.json');
 const persistentAuditLogs: SovereignAuditRecord[] = [];
+let highestKnownSequence = 0;
+
+function trackSequence(seq: number): void {
+  if (Number.isFinite(seq) && seq > highestKnownSequence) {
+    highestKnownSequence = seq;
+  }
+}
 
 try {
   if (fs.existsSync(AUDIT_LEDGER_FILE)) {
@@ -31,6 +38,11 @@ try {
     const loaded = JSON.parse(raw);
     if (Array.isArray(loaded)) {
       persistentAuditLogs.push(...loaded);
+      for (const entry of loaded) {
+        if (entry && typeof entry.sequenceNumber === 'number') {
+          trackSequence(entry.sequenceNumber);
+        }
+      }
     }
   }
 } catch (err) {
@@ -57,13 +69,21 @@ function persistLedgerToDisk(): void {
   }
 }
 
+function getNextSequenceNumber(): number {
+  for (const entry of persistentAuditLogs) {
+    trackSequence(entry.sequenceNumber);
+  }
+  highestKnownSequence += 1;
+  return highestKnownSequence;
+}
+
 export function appendSovereignAuditRecord(
   actor: string,
   action: string,
   details: unknown
 ): SovereignAuditRecord {
   const serverTimestamp = new Date().toISOString();
-  const sequenceNumber = persistentAuditLogs.length + 1;
+  const sequenceNumber = getNextSequenceNumber();
   const previousHash =
     persistentAuditLogs.length > 0
       ? persistentAuditLogs[persistentAuditLogs.length - 1].recordHash
@@ -91,12 +111,33 @@ export function appendSovereignAuditRecord(
 
   persistentAuditLogs.push(logItem);
   persistLedgerToDisk();
-  void persistAuditRecordRow(logItem);
+  void persistAuditRecordRow(logItem, (dbMaxSeq) => {
+    trackSequence(dbMaxSeq);
+    const reseq = getNextSequenceNumber();
+    const rehashed = computeAuditHash(
+      reseq,
+      logItem.serverTimestamp,
+      logItem.actor,
+      logItem.action,
+      logItem.details,
+      logItem.previousHash
+    );
+    logItem.sequenceNumber = reseq;
+    logItem.id = `audit-${reseq}-${Date.now()}`;
+    logItem.recordHash = rehashed;
+    persistLedgerToDisk();
+    return logItem;
+  });
   return logItem;
 }
 
 export function hydrateAuditRecordsFromCloudSql(records: SovereignAuditRecord[]): void {
   if (!Array.isArray(records) || records.length === 0) return;
+  for (const record of records) {
+    if (record && typeof record.sequenceNumber === 'number') {
+      trackSequence(record.sequenceNumber);
+    }
+  }
   if (persistentAuditLogs.length === 0) {
     persistentAuditLogs.push(...records);
   }
@@ -105,7 +146,7 @@ export function hydrateAuditRecordsFromCloudSql(records: SovereignAuditRecord[])
 export function registerAuditRoutes(app: Express): void {
   app.post(
     '/api/audit-log',
-    requireGovernanceRoles(['ADMIN', 'AUDITOR'], { ssotReference: 'SOVP-INT-AUDIT-001' }),
+    requireGovernanceRoles(['ADMIN'], { ssotReference: 'SOVP-INT-AUDIT-001' }),
     (req: AuthenticatedRequest, res) => {
       const { action, details } = req.body || {};
       const session = req.authSession!;

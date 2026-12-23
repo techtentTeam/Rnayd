@@ -13,6 +13,9 @@ import {
   loadPublisherFormDraft,
   savePublisherFormDraft,
   clearPublisherFormDraft,
+  savePendingPublisherSubmission,
+  loadPendingPublisherSubmission,
+  clearPendingPublisherSubmission,
   buildPublisherSubmissionBundle,
   type PendingPublisherSubmission,
 } from '../services/publisherValidationService';
@@ -146,6 +149,7 @@ export function usePublisherPortalLogic({
       setActiveChannelId(finalPub.id);
       setFormData(INITIAL_PUBLISHER_FORM_DATA);
       clearPublisherFormDraft(PUB_FORM_DRAFT_KEY);
+      clearPendingPublisherSubmission();
       setTimeout(() => {
         setSubmittedSuccess(false);
         setAuthMode('OVERVIEW');
@@ -160,8 +164,9 @@ export function usePublisherPortalLogic({
     lang,
     onEmailVerified: async (profile) => {
       markVerifiedAccountSession(profile);
-      const pending = pendingSubmissionRef.current;
+      const pending = pendingSubmissionRef.current || loadPendingPublisherSubmission();
       pendingSubmissionRef.current = null;
+      clearPendingPublisherSubmission();
       if (pending) {
         const syncedPending: PendingPublisherSubmission = {
           ...pending,
@@ -312,6 +317,7 @@ export function usePublisherPortalLogic({
 
           if (authRes.verificationRequired) {
             pendingSubmissionRef.current = submission;
+            savePendingPublisherSubmission(submission);
             emailAuth.openVerificationGate({
               role: 'PUBLISHER',
               email: authRes.profile?.email || cleanEmail,
@@ -350,6 +356,7 @@ export function usePublisherPortalLogic({
 
   const handleLogout = useCallback(() => {
     pendingSubmissionRef.current = null;
+    clearPendingPublisherSubmission();
     clearPublisherSessionKeys();
     setFormData(INITIAL_PUBLISHER_FORM_DATA);
     clearPublisherFormDraft(PUB_FORM_DRAFT_KEY);

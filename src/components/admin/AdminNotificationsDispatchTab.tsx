@@ -43,8 +43,8 @@ const AUDIENCE_OPTIONS: Array<{
   { id: 'ALL', label: 'بث عام للجميع', hint: 'يصل للزوار ولكافة الأدوار المسجلة' },
   { id: 'CONTENT_SUPPORTER', label: 'داعم المحتوى', hint: 'يصل لحسابات مسندي المحتوى فقط' },
   { id: 'PUBLISHER', label: 'الناشر وصانع المحتوى', hint: 'يصل لحسابات الناشرين الموثقين فقط' },
-  { id: 'SUPPORTER', label: 'الكفيل والمتبني', hint: 'يصل لحساب الكفيل النشط فقط' },
-  { id: 'SPONSOR', label: 'السفير / مسار دلال', hint: 'يصل لحساب ميثاق المشاهير ودلال فقط' },
+  { id: 'SUPPORTER', label: 'الداعمون', hint: 'يصل لحسابات الداعمين المسجلين فقط' },
+  { id: 'SPONSOR', label: 'المتبنون / الكفلاء (مسار دلال)', hint: 'يصل لحسابات المتبنين والكفلاء ومسار دلال فقط' },
   { id: 'AUDITOR', label: 'مدقق النزاهة والحوكمة', hint: 'يصل لبوابة المدقق فقط' },
 ];
 
@@ -60,8 +60,8 @@ const TARGET_LABELS: Record<string, string> = {
   ALL: 'الجميع (بث عام)',
   CONTENT_SUPPORTER: 'داعم المحتوى',
   PUBLISHER: 'الناشرون',
-  SUPPORTER: 'الكفيل والمتبني',
-  SPONSOR: 'السفير / دلال',
+  SUPPORTER: 'الداعمون',
+  SPONSOR: 'المتبنون / الكفلاء',
   AUDITOR: 'مدقق النزاهة',
 };
 

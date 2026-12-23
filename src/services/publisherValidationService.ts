@@ -2,6 +2,7 @@ import { ContinentCode, Language, Publisher } from '../types';
 import {
   PublisherFormData,
   FormCleanData,
+  PendingPublisherSubmission,
 } from './publisherEntityBuilder';
 import { sanitizeAndVerifyOutboundUrl } from './publisherUrlSecurity';
 import { getPublisherDictionary, resolvePublisherLang } from '../lib/i18n/publisher';
@@ -349,6 +350,41 @@ export function savePublisherFormDraft(storageKey: string, data: PublisherFormDa
       return;
     }
     window.sessionStorage?.setItem(storageKey, JSON.stringify(draftWithoutPwd));
+  } catch {
+    // Ignore restricted session storage
+  }
+}
+
+export const PUB_PENDING_SUBMISSION_KEY = 'noor_publisher_pending_submission_v1';
+
+export function savePendingPublisherSubmission(
+  submission: PendingPublisherSubmission,
+  storageKey = PUB_PENDING_SUBMISSION_KEY
+): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.sessionStorage?.setItem(storageKey, JSON.stringify(submission));
+  } catch {
+    // Ignore restricted session storage
+  }
+}
+
+export function loadPendingPublisherSubmission(
+  storageKey = PUB_PENDING_SUBMISSION_KEY
+): PendingPublisherSubmission | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.sessionStorage?.getItem(storageKey);
+    return raw ? (JSON.parse(raw) as PendingPublisherSubmission) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function clearPendingPublisherSubmission(storageKey = PUB_PENDING_SUBMISSION_KEY): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.sessionStorage?.removeItem(storageKey);
   } catch {
     // Ignore restricted session storage
   }

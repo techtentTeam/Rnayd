@@ -15,6 +15,25 @@ export const PLATFORM_PLACEHOLDERS: Record<string, string> = {
   Twitch: 'https://twitch.tv/your_channel',
   Kick: 'https://kick.com/your_channel',
   Rumble: 'https://rumble.com/c/your_channel',
+  Vimeo: 'https://vimeo.com/your_channel',
+  Substack: 'https://your_publication.substack.com',
+  Bilibili: 'https://space.bilibili.com/your_id',
+  WeChat: 'https://mp.weixin.qq.com/s/your_channel',
+  Kuaishou: 'https://www.kuaishou.com/profile/your_id',
+  LINEVOOM: 'https://linevoom.line.me/user/your_id',
+  Aparat: 'https://www.aparat.com/your_channel',
+  ShareChat: 'https://sharechat.com/profile/your_handle',
+  Niconico: 'https://www.nicovideo.jp/user/your_id',
+  Dailymotion: 'https://www.dailymotion.com/your_channel',
+  Odysee: 'https://odysee.com/@your_channel',
+  VKVideo: 'https://vkvideo.ru/@your_channel',
+  Rutube: 'https://rutube.ru/channel/your_id',
+  OKru: 'https://ok.ru/your_group',
+  Dzen: 'https://dzen.ru/your_channel',
+  Ayoba: 'https://ayoba.me/your_channel',
+  Boomplay: 'https://www.boomplay.com/artists/your_id',
+  Kwai: 'https://www.kwai.com/@your_creator',
+  Globoplay: 'https://globoplay.globo.com/your_program',
 };
 
 export function getPlatformPlaceholder(platform: PlatformType): string {
@@ -23,6 +42,7 @@ export function getPlatformPlaceholder(platform: PlatformType): string {
 
 /**
  * Platform-to-URL Address Alignment Verification (Anti-Address-Spoofing Shield)
+ * Note: Website and federated PeerTube intentionally remain open-HTTPS without a fixed single host map.
  */
 export const PLATFORM_DOMAIN_MAP: Record<string, string[]> = {
   YouTube: ['youtube.com', 'youtu.be'],
@@ -35,7 +55,31 @@ export const PLATFORM_DOMAIN_MAP: Record<string, string[]> = {
   Rumble: ['rumble.com'],
   Telegram: ['t.me', 'telegram.me'],
   WhatsApp: ['whatsapp.com', 'chat.whatsapp.com'],
+  Vimeo: ['vimeo.com'],
+  Substack: ['substack.com'],
+  Bilibili: ['bilibili.com', 'b23.tv'],
+  WeChat: ['weixin.qq.com', 'wechat.com', 'mp.weixin.qq.com'],
+  Kuaishou: ['kuaishou.com', 'kwai.com'],
+  LINEVOOM: ['linevoom.line.me', 'line.me'],
+  Aparat: ['aparat.com'],
+  ShareChat: ['sharechat.com'],
+  Niconico: ['nicovideo.jp', 'nico.ms'],
+  Dailymotion: ['dailymotion.com', 'dai.ly'],
+  Odysee: ['odysee.com'],
+  VKVideo: ['vkvideo.ru', 'vk.com'],
+  Rutube: ['rutube.ru'],
+  OKru: ['ok.ru'],
+  Dzen: ['dzen.ru'],
+  Ayoba: ['ayoba.me'],
+  Boomplay: ['boomplay.com'],
+  Kwai: ['kwai.com', 'kw.ai'],
+  Globoplay: ['globoplay.globo.com', 'globo.com'],
 };
+
+export function hasOfficialPlatformDomainMap(platform: PlatformType): boolean {
+  const domains = PLATFORM_DOMAIN_MAP[platform];
+  return Array.isArray(domains) && domains.length > 0;
+}
 
 /**
  * Deceptive / Shortened Link Protocol Blacklist

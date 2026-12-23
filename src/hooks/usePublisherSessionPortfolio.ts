@@ -156,6 +156,7 @@ export function usePublisherSessionPortfolio({
         window.sessionStorage.removeItem(PUB_VERIFIED_ACCOUNT_KEY);
         window.sessionStorage.removeItem(PUB_ACTIVE_CHANNEL_KEY);
         window.sessionStorage.removeItem(PUB_FORM_DRAFT_KEY);
+        window.sessionStorage.removeItem('noor_publisher_pending_submission_v1');
         window.sessionStorage.setItem(PUB_AUTH_MODE_KEY, 'OVERVIEW');
       }
       if (typeof window !== 'undefined' && window.localStorage) {

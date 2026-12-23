@@ -1,4 +1,4 @@
-import { asc, desc, inArray } from 'drizzle-orm';
+import { asc, desc, inArray, sql } from 'drizzle-orm';
 import { db, isCloudSqlConfigured } from './index.ts';
 import {
   auditLogs,
@@ -143,33 +143,82 @@ export async function persistProfileRow(profile: {
   }
 }
 
-export async function persistAuditRecordRow(record: {
-  id: string;
-  sequenceNumber: number;
-  serverTimestamp: string;
-  actor: string;
-  action: string;
-  details: unknown;
-  previousHash: string;
-  recordHash: string;
-}): Promise<void> {
+function isSequenceUniqueViolation(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false;
+  const errObj = error as {
+    code?: string;
+    constraint?: string;
+    cause?: { code?: string; constraint?: string };
+    message?: string;
+  };
+  const code = errObj.code ?? errObj.cause?.code;
+  const constraint = errObj.constraint ?? errObj.cause?.constraint ?? '';
+  if (code !== '23505') return false;
+  return !constraint || constraint.includes('sequence_number');
+}
+
+export async function getMaxAuditSequenceNumber(): Promise<number> {
+  if (!isCloudSqlConfigured()) return 0;
+  const rows = await db
+    .select({ maxSeq: sql<number>`coalesce(max(${auditLogs.sequenceNumber}), 0)::int` })
+    .from(auditLogs);
+  return Number(rows[0]?.maxSeq) || 0;
+}
+
+export async function persistAuditRecordRow(
+  record: {
+    id: string;
+    sequenceNumber: number;
+    serverTimestamp: string;
+    actor: string;
+    action: string;
+    details: unknown;
+    previousHash: string;
+    recordHash: string;
+  },
+  onSequenceConflict?: (dbMaxSeq: number) => {
+    id: string;
+    sequenceNumber: number;
+    serverTimestamp: string;
+    actor: string;
+    action: string;
+    details: unknown;
+    previousHash: string;
+    recordHash: string;
+  }
+): Promise<void> {
   if (!isCloudSqlConfigured() || !record?.id) return;
-  try {
-    await db
-      .insert(auditLogs)
-      .values({
-        id: record.id,
-        sequenceNumber: record.sequenceNumber,
-        serverTimestamp: record.serverTimestamp,
-        actor: record.actor,
-        action: record.action,
-        details: (record.details ?? {}) as Record<string, unknown>,
-        previousHash: record.previousHash,
-        recordHash: record.recordHash,
-      })
-      .onConflictDoNothing({ target: auditLogs.id });
-  } catch (error) {
-    console.error('[CloudSQL] persistAuditRecordRow failed:', error);
+  let current = record;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      await db
+        .insert(auditLogs)
+        .values({
+          id: current.id,
+          sequenceNumber: current.sequenceNumber,
+          serverTimestamp: current.serverTimestamp,
+          actor: current.actor,
+          action: current.action,
+          details: (current.details ?? {}) as Record<string, unknown>,
+          previousHash: current.previousHash,
+          recordHash: current.recordHash,
+        })
+        .onConflictDoNothing({ target: auditLogs.id });
+      return;
+    } catch (error) {
+      if (attempt === 0 && onSequenceConflict && isSequenceUniqueViolation(error)) {
+        try {
+          const dbMaxSeq = await getMaxAuditSequenceNumber();
+          current = onSequenceConflict(dbMaxSeq);
+          continue;
+        } catch (retryError) {
+          console.error('[CloudSQL] persistAuditRecordRow resync failed:', retryError);
+          return;
+        }
+      }
+      console.error('[CloudSQL] persistAuditRecordRow failed:', error);
+      return;
+    }
   }
 }
 

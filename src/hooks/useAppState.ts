@@ -191,7 +191,10 @@ export function useAppState() {
         const urlParams = new URLSearchParams(window.location.search);
         const urlTab = urlParams.get('tab');
         if (urlTab && urlTab.trim()) {
-          return enforceTabRole(urlTab.trim(), role, VALID_SOVEREIGN_TABS);
+          const cleanUrlTab = urlTab.trim();
+          return cleanUrlTab === 'admin'
+            ? 'admin'
+            : enforceTabRole(cleanUrlTab, role, VALID_SOVEREIGN_TABS);
         }
       } catch {
         // Fallback to local storage
@@ -213,7 +216,10 @@ export function useAppState() {
   }, []);
 
   const handleTabChange = useCallback((tab: string, context?: Record<string, unknown>) => {
-    const safeTab = enforceTabRole(tab, role, VALID_SOVEREIGN_TABS);
+    const safeTab =
+      sanitizeTab(tab) === 'admin'
+        ? 'admin'
+        : enforceTabRole(tab, role, VALID_SOVEREIGN_TABS);
     setCurrentTab(safeTab);
     if (context && safeTab === sanitizeTab(tab)) {
       setNavigationContext(context);
@@ -260,7 +266,7 @@ export function useAppState() {
 
   // Continuous Role-Tab Enforcement Guard (Redirects immediately when role loses access to currentTab)
   useEffect(() => {
-    if (!canAccessTab(currentTab, role)) {
+    if (currentTab !== 'admin' && !canAccessTab(currentTab, role)) {
       setCurrentTab('home');
       setNavigationContext(null);
       try {
@@ -292,7 +298,10 @@ export function useAppState() {
         const stateTab = event.state?.tab;
         const urlTab = new URLSearchParams(window.location.search).get('tab');
         const candidateTab = stateTab || urlTab || 'home';
-        const targetTab = enforceTabRole(candidateTab, role, VALID_SOVEREIGN_TABS);
+        const targetTab =
+          sanitizeTab(candidateTab) === 'admin'
+            ? 'admin'
+            : enforceTabRole(candidateTab, role, VALID_SOVEREIGN_TABS);
         setCurrentTab(targetTab);
         setNavigationContext(null);
         localStorage.setItem('noor_current_tab', targetTab);

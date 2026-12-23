@@ -40,6 +40,7 @@ export async function ensureCloudSqlHydrated(onHydrate: {
   hydrateReports?: (reports: Array<Record<string, unknown>>) => void;
   hydrateNotifications?: (notifs: Array<Record<string, unknown>>) => void;
   hydrateFairWeights?: (weights: Record<string, unknown>) => void;
+  hydrateAdminClaim?: (credential: Record<string, unknown>) => void;
 }): Promise<void> {
   if (hydratedOnce || !isCloudSqlConfigured()) return;
   if (!hydrationPromise) {
@@ -76,6 +77,10 @@ export async function ensureCloudSqlHydrated(onHydrate: {
         const fw = snapshot.kvEntries['fair_weights'];
         if (fw && typeof fw === 'object' && onHydrate.hydrateFairWeights) {
           onHydrate.hydrateFairWeights(fw as Record<string, unknown>);
+        }
+        const adminClaim = snapshot.kvEntries['admin_bootstrap_credential'];
+        if (adminClaim && typeof adminClaim === 'object' && onHydrate.hydrateAdminClaim) {
+          onHydrate.hydrateAdminClaim(adminClaim as Record<string, unknown>);
         }
         hydratedOnce = true;
       } catch (err) {

@@ -85,3 +85,63 @@ export const sovereignKvState = pgTable('sovereign_kv_state', {
   payload: jsonb('payload').notNull(),
   updatedAt: timestamp('updated_at').defaultNow(),
 });
+
+export const supervisorDesks = pgTable('supervisor_desks', {
+  id: text('id').primaryKey(),
+  nameAr: text('name_ar').notNull(),
+  nameEn: text('name_en').notNull(),
+  status: text('status').notNull().default('ACTIVE'),
+  priority: text('priority').notNull().default('NORMAL'),
+  version: integer('version').notNull().default(1),
+  payload: jsonb('payload').notNull(),
+  createdAt: timestamp('created_at').defaultNow(),
+  updatedAt: timestamp('updated_at').defaultNow(),
+});
+
+export const supervisorAssignments = pgTable('supervisor_assignments', {
+  id: text('id').primaryKey(),
+  accountId: text('account_id').notNull(),
+  email: text('email').notNull(),
+  deskRole: text('desk_role').notNull().default('SUPERVISOR'),
+  status: text('status').notNull().default('ACTIVE'),
+  version: integer('version').notNull().default(1),
+  payload: jsonb('payload').notNull(),
+  createdAt: timestamp('created_at').defaultNow(),
+  updatedAt: timestamp('updated_at').defaultNow(),
+});
+
+export const accountRestrictions = pgTable('account_restrictions', {
+  id: text('id').primaryKey(),
+  targetRole: text('target_role').notNull(),
+  targetId: text('target_id').notNull(),
+  restrictionType: text('restriction_type').notNull(),
+  status: text('status').notNull().default('ACTIVE'),
+  version: integer('version').notNull().default(1),
+  payload: jsonb('payload').notNull(),
+  createdAt: timestamp('created_at').defaultNow(),
+  updatedAt: timestamp('updated_at').defaultNow(),
+});
+
+export const internationalRecommendations = pgTable('international_recommendations', {
+  id: text('id').primaryKey(),
+  orgCategory: text('org_category').notNull(),
+  agencyCode: text('agency_code').notNull(),
+  countryName: text('country_name').notNull(),
+  geopoliticalRegion: text('geopolitical_region').notNull(),
+  status: text('status').notNull().default('DRAFT'),
+  urgencyLevel: text('urgency_level').notNull().default('ALERT'),
+  version: integer('version').notNull().default(1),
+  payload: jsonb('payload').notNull(),
+  createdAt: timestamp('created_at').defaultNow(),
+  updatedAt: timestamp('updated_at').defaultNow(),
+});
+
+export const savedAdminFilterPresets = pgTable('saved_admin_filter_presets', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  screenProfile: text('screen_profile').notNull().default('DIRECTORY'),
+  createdBy: text('created_by').notNull(),
+  payload: jsonb('payload').notNull(),
+  createdAt: timestamp('created_at').defaultNow(),
+  updatedAt: timestamp('updated_at').defaultNow(),
+});

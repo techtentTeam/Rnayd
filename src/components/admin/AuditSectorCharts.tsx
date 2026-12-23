@@ -73,9 +73,9 @@ export const AuditSectorCharts: React.FC<AuditSectorChartsProps> = React.memo(({
     });
 
     publishers.forEach((p) => {
-      if (p.lifecycleStage === 'DALAL_TRANSITION' || (p as any).stage === 'JASMINE') jasmineCount += 1;
-      else if (p.lifecycleStage === 'STABILIZATION' || (p as any).stage === 'DALAL') dalalCount += 1;
-      else if (p.lifecycleStage === 'RAEDA_SUCCESS' || (p as any).stage === 'RAEDA') raedaCount += 1;
+      if (p.lifecycleStage === 'DALAL_TRANSITION') jasmineCount += 1;
+      else if (p.lifecycleStage === 'STABILIZATION') dalalCount += 1;
+      else if (p.lifecycleStage === 'RAEDA_SUCCESS') raedaCount += 1;
     });
 
     const total = jasmineCount + dalalCount + raedaCount;

@@ -1379,6 +1379,157 @@ export const NOOR_ASSISTANT_KNOWLEDGE_BASE: AssistantFaqItem[] = [
       '400 سطر',
     ],
   },
+  {
+    id: 'faq-admin-supervisor-hardening-257',
+    question: 'ما أبرز التحصينات التي نُفذت في قطاع المشرف والحوكمة لحماية صلاحيات المدقق وسجل التدقيق؟',
+    answer:
+      'تم قصر صلاحيات الكتابة والتعديل في طابور التحقق والبلاغات وروابط المشرفين وسجل التدقيق على دور المدير (ADMIN) فقط ليبقى دور المدقق (AUDITOR) للقراءة فقط، كما تم تفعيل مزامنة إيقاف الناشر فعلياً في الدليل عند فرض قيد SUSPEND_ACCOUNT، وتشديد التحقق من معايير الفلترة عبر Zod، وإصلاح تطابق الدول ومنع استخدام window.confirm، وتحديث تسلسل سجل التدقيق ليعتمد على max(sequenceNumber) + 1 مع تحسين مرونة اتصال Cloud SQL.',
+    keywords: [
+      'قطاع المشرف',
+      'الحوكمة',
+      'AUDITOR',
+      'قراءة فقط',
+      'سجل التدقيق',
+      'SUSPEND_ACCOUNT',
+      'Cloud SQL',
+    ],
+  },
+  {
+    id: 'faq-admin-accounts-restrictions-258',
+    question: 'كيف تعمل منظومة «إدارة الحسابات والقيود» بعد تحصينها وما الضمانات الجديدة عند فرض أو رفع أو انتهاء القيد؟',
+    answer:
+      'تم توحيد سياسة القيود والتسميات في مصدر مركزي واحد (shared/adminRestrictionPolicy.ts) يمنع فرض أي نوع قيد غير متوافق مع دور الحساب (مثل تقليص نطاق المشرف على ناشر أو داعم)، ويرفض تواريخ الانتهاء الماضية، ويتحقق من وجود الحساب فعلياً في الخادم مع اشتقاق اسمه مرجعياً وحظر فرض قيود على حسابات الذاكرة المحلية غير المتزامنة (LOCAL_CACHE). كما تُحفظ الحالة السابقة للناشر قبل الإيقاف حتى تعود كما كانت (PENDING أو DORMANT_CHANNEL أو VERIFIED) عند الرفع أو الانتهاء التلقائي بدلاً من الترقية القسرية إلى VERIFIED، ويمنع الخادم إعادة رفع القيود المرفوعة أو المنتهية (409)، وتُفصل التحذيرات الإدارية (WARNING) عن حالة التقييد التشغيلي، مع تسوية تلقائية لحالة المشرف والناشر عند انتهاء مدة القيد عبر المكنسة البرمجية.',
+    keywords: [
+      'إدارة الحسابات والقيود',
+      'القيود الإدارية',
+      'SUSPEND_ACCOUNT',
+      'WARNING',
+      'LOCAL_CACHE',
+      'previousTargetStatus',
+      'انتهاء القيد التلقائي',
+      'RESTRICTION_NOT_ACTIVE',
+    ],
+  },
+  {
+    id: 'faq-cross-sector-restriction-enforcement-259',
+    question: 'هل تُنفَّذ جميع أنواع القيود الستة فعلياً على الخادم عبر كل القطاعات أم تبقى في لوحة الأدمن فقط؟',
+    answer:
+      'تُنفَّذ فعلياً على الخادم قيود: HIDE_FROM_DIRECTORY (إخفاء القناة من الدليل العام)، وFREEZE_TIER_UPGRADE (منع ترقية شارة التوثيق برمز 409)، وRESTRICT_REPORTS_VISITS (حظر تقديم البلاغات وتسجيل الزيارات برمز 403)، وSUSPEND_ACCOUNT (منع الدخول الموثق للناشر والمتبني/الكفيل والداعم وتكليف المشرف الموقوف برمز 403، مع حجب البلاغات والزيارات على الناشر الموقوف، وحماية المدير من القفل الذاتي)، بينما يُعد WARNING إشعاراً غير حاجب. أما قيد REDUCE_SUPERVISOR_SCOPE فيُحدّث حالياً حالة تكليف المشرف إلى RESTRICTED فقط دون تقليص deskIds أو capabilities أو constraints لحين حسم نموذج هوية المشرف في governanceAuth.ts. كما يُحصر تعديل حالة الناشر بدور ADMIN فقط مع دعم التحقق التزامني If-Match/expectedVersion (412) عند رفع القيد.',
+    keywords: [
+      'إنفاذ القيود',
+      'HIDE_FROM_DIRECTORY',
+      'FREEZE_TIER_UPGRADE',
+      'RESTRICT_REPORTS_VISITS',
+      'REDUCE_SUPERVISOR_SCOPE',
+      'ACCOUNT_SUSPENDED_BY_GOVERNANCE',
+      'account_restrictions',
+      'version',
+      'If-Match',
+    ],
+  },
+  {
+    id: 'faq-admin-accounts-safe-hardening-260',
+    question: 'ما هي التحصينات التي أُضيفت في CMD-260 لمنظومة إدارة الحسابات والقيود وما البنود المؤجلة وفق قانون 99؟',
+    answer:
+      'شملت حزمة التحصين الآمنة (CMD-260): (1) منع PATCH /api/admin/supervisors/:id من تجاوز قيود SUSPEND_ACCOUNT أو القيود التشغيلية النشطة لإرجاع المشرف إلى ACTIVE (409 SUPERVISOR_STATUS_LOCKED_BY_RESTRICTION)؛ (2) توثيق الانتهاء التلقائي للقيود في سجل التدقيق السيادي تحت الفاعل SYSTEM_SWEEPER عبر appendSovereignAuditRecord؛ (3) إضافة فحص SUSPEND_ACCOUNT على الناشر المستهدف في POST /api/reports/submit تطابقاً مع مسار الزيارات؛ (4) تمرير expectedVersion وترويسة If-Match من adminConsoleApi وuseAdminConsole وAdminAccountsTab عند رفع القيد؛ و(5) تصفير حقول نافذة فرض القيد عند التبديل بين الحسابات وتغليف الخرائط والتصفيات بـ useMemo. وتم تجميد canRestrict* وVALID_ROLES وpreviousTargetStatus للـ SPONSOR/SUPPORTER وخصائص الناشر الاختيارية وreadOnly وتجاهل targetName على الخادم وفق قانون (99).',
+    keywords: [
+      'CMD-260',
+      'SUPERVISOR_STATUS_LOCKED_BY_RESTRICTION',
+      'SYSTEM_SWEEPER',
+      'If-Match',
+      'expectedVersion',
+      'useMemo',
+      'قانون 99',
+    ],
+  },
+  {
+    id: 'faq-canonical-role-provenance-261',
+    question: 'كيف تم توحيد تصنيف الأدوار وإزالة التداخل بين داعم المحتوى والمتبني/الكفيل والداعم في إدارة الحسابات؟',
+    answer:
+      'في الأمر CMD-261 أُضيف دور CONTENT_SUPPORTER كتصنيف مستقل داخل RestrictionTargetRole وALLOWED_RESTRICTIONS_BY_ROLE، واعتُمدت دالة resolveCanonicalRestrictionTargetRole في shared/adminRestrictionPolicy.ts كمصدر حقيقة موحد عبر adminConsoleRoutes.ts وreportsRoutes.ts وserver.ts: يُصنَّف CELEBRITY وSPONSOR ضمن SPONSOR (المتبنون / الكفلاء)، ويبقى CONTENT_SUPPORTER (داعم المحتوى) وSUPPORTER (الداعمون) وPUBLISHER (الناشرون) وSUPERVISOR (المشرفون، مع توضيح مطابقته مع جلسات AUDITOR) منفصلة. كما أُلغي الافتراض الصامت إلى SUPPORTER للأدوار المفقودة أو المجهولة (استبعاد من الدليل ورفض 409 TARGET_ROLE_UNKNOWN_OR_INVALID عند فرض القيد)، ووُحّدت تسميات ROLE_TABS وقوائم AdminSmartFilterTab من المصدر المركزي، وتميّز سطر المعرّف بوسم بريد:/دولة:/معرّف: والمكاتب غير المعروفة وحالة الذاكرة المحلية.',
+    keywords: [
+      'CMD-261',
+      'CONTENT_SUPPORTER',
+      'resolveCanonicalRestrictionTargetRole',
+      'TARGET_ROLE_UNKNOWN_OR_INVALID',
+      'ROLE_TABS',
+      'RESTRICTION_TARGET_ROLE_TAB_LABELS',
+      'AUDITOR',
+    ],
+  },
+  {
+    id: 'faq-supervisor-desks-coverage-262',
+    question: 'كيف تعمل تغطية مكاتب الإشراف حسب اللغة والإقليم وما التحسينات التي نُفذت في CMD-262؟',
+    answer:
+      'يعرض جدول «تغطية مكاتب الإشراف حسب اللغة والإقليم» مؤشرات المكاتب واللغات والحالة والمشرفين والقنوات وطلبات التوثيق والبلاغات والتوصيات: تُطابَق القنوات وطلبات التوثيق والبلاغات جغرافياً، بينما تُطابَق التوصيات الدولية جغرافياً ولغوياً. في المرحلة (أ) من CMD-262 أُضيف عمود الحالة في النظرة العامة وتأكيد الحذف ثنائي الخطوة ودعم الفاصلة العربية (،) عند إدخال الدول وتنبيه النطاق العالمي عند ترك الأقاليم والدول فارغة ووسم المكاتب المفقودة مع useMemo. وفي المرحلة (ب) فُرّغت قوائم الدول المختصرة (countries: []) من المكاتب الأربعة الأساسية في الكود وCloud SQL والملف المحلي لتغطية كامل دول أقاليمها المسجَّلة (13 إقليماً و6 لغات)، مع بقاء تعيين المشرفين وتغطية اللغات الـ 9 والأقاليم الـ 6 المتبقية قراراً إدارياً.',
+    keywords: [
+      'CMD-262',
+      'تغطية مكاتب الإشراف',
+      'supervisor_desks',
+      'DeskCoverageMetric',
+      'countries',
+      'نطاق عالمي',
+    ],
+  },
+  {
+    id: 'faq-supervisor-desks-modals-split-263',
+    question: 'ما التنظيم الهيكلي الذي أُجري على ملف مكاتب الإشراف AdminSupervisorDesksTab في CMD-263؟',
+    answer:
+      'في الأمر CMD-263 تم تفكيك ملف AdminSupervisorDesksTab.tsx الذي كان يتجاوز سقف 400 سطر بفصل نافذتَي إنشاء/تعديل المكتب (DeskFormModal) وتعيين المشرف وتحديد صلاحياته (SupervisorAssignModal) إلى الملف الجديد src/components/admin/AdminSupervisorDeskModals.tsx، مع توحيد ثوابت الأنماط المتكررة وتصفير نموذج المكتب تلقائياً عبر مفتاح key={editingDesk?.id || "new-desk"}. وبقي الملفان تحت سقف 400 سطر دون أي تغيير في السلوك أو التصميم أو في أي قطاع خارج الإدارة.',
+    keywords: [
+      'CMD-263',
+      'AdminSupervisorDeskModals',
+      'AdminSupervisorDesksTab',
+      'DeskFormModal',
+      'SupervisorAssignModal',
+      'سقف 400 سطر',
+    ],
+  },
+  {
+    id: 'faq-admin-desks-hardening-264',
+    question: 'ما هي التحصينات التي نُفذت لإغلاق ثغرات إنشاء وإدارة مكاتب الإشراف في CMD-264؟',
+    answer:
+      'في الأمر CMD-264 (الحزمة الآمنة أ + ب + ج ضمن قطاع الإدارة فقط): (أ) أُضيفت وسوم «(موقوف مؤقتاً)» و«(مؤرشف)» بجانب المكاتب غير النشطة في قائمة الفلتر الذكي ونافذة تعيين المشرف مع تعطيل اختيار المكاتب المؤرشفة عند التعيين؛ (ب) جرى تأمين POST /api/admin/desks بحارس تزامن الإصدار (expectedVersion وترويسة If-Match بصيغة ETag وإرجاع 412/409 عند التعارض)، ورفض تحديث معرّف غير موجود (404 DESK_NOT_FOUND)، ومنع تكرار الاسم العربي أو الإنجليزي (409 DESK_NAME_CONFLICT)، واشتقاق القارات تلقائياً من الأقاليم على الخادم؛ و(ج) استُحدثت دالة deleteDeskWithCascade لتوثيق عدد ومعرّفات المشرفين المفصولين تلقائياً (unlinkedSupervisorIds) في سجل التدقيق السيادي عند حذف أي مكتب. وظلت بنود F-1 وF-9 وF-10 ومخطط JSONB مجمّدة وفق قانون (99).',
+    keywords: [
+      'CMD-264',
+      'DESK_NAME_CONFLICT',
+      'DESK_NOT_FOUND',
+      'deleteDeskWithCascade',
+      'unlinkedSupervisorIds',
+      'If-Match',
+      'مكاتب الإشراف',
+    ],
+  },
+  {
+    id: 'faq-admin-languages-ssot-265',
+    question: 'كيف تم توحيد اختيار اللغات المشتركة وربطها بالأقاليم والفلتر الذكي في CMD-265؟',
+    answer:
+      'في الأمر CMD-265 جرى توحيد مصدر حقيقة اللغات داخل shared/adminFilterEngine.ts عبر تصدير SUPPORTED_LANGUAGE_CODES وLANGUAGE_LABEL_AR_MAP وnormalizeCanonicalLanguages وformatCanonicalLanguageLabels وgetSuggestedLanguagesForRegions. حُذفت مصفوفة VALID_LANGUAGES المكررة من server/adminConsoleRoutes.ts مع تطبيع اللغات وإزالة تكرارها عند حفظ المكاتب والتوصيات، واستُبدلت حلقتا أزرار اللغات المكررتان بمكون مشترك واحد (AdminLanguageToggleGroup.tsx) يدعم aria-pressed ويعطّل إلغاء آخر لغة بتلميح واضح ويعرض خياراً غير إجباري لإضافة لغات الأقاليم المقترحة. كما وُحِّد عرض اللغات في تبويبَي النظرة العامة والمكاتب، ومُيِّزت اللغات الخارجة عن نطاق المكتب المختار في الفلتر الذكي بتنبيه واضح.',
+    keywords: [
+      'CMD-265',
+      'AdminLanguageToggleGroup',
+      'SUPPORTED_LANGUAGE_CODES',
+      'normalizeCanonicalLanguages',
+      'getSuggestedLanguagesForRegions',
+      'اللغات المشتركة',
+    ],
+  },
+  {
+    id: 'faq-publisher-hardening-ab-266',
+    question: 'ما التحصينات الأمنية وتحسينات تجربة المستخدم التي نُفّذت في بوابة الناشر ضمن CMD-266 (أ + ب)؟',
+    answer:
+      'في الأمر CMD-266 تم تنفيذ الحزمتين (أ) و(ب) في قطاع بوابة الناشر وصناع المحتوى فقط: (أ) أُضيفت خرائط النطاقات الرسمية لـ 19 منصة مركزية إضافية في shared/outboundSecurity.ts مع إبقاء Website وPeerTube مفتوحَين عبر HTTPS، وحُصر دور AUDITOR بالقراءة فقط على مسارات المقترحات مع تشديد فحص email_verified ومنع الحسابات الموقوفة من الكتابة (403 PUBLISHER_ACCOUNT_SUSPENDED)، وتدقيق صيغة contactEmail وإعادة فحص evidenceLinks عند الاعتماد ووسم المقترحات المستبدَلة بـ REJECTED لحفظ السجل التاريخي بدلاً من حذفها (مع الإبقاء على فحص أرقام الهاتف المانع للتكرار في v1Store.ts وفق قانون 99 لحماية اختبارات منع التحايل القائمة). و(ب) حُفظت جلسات الناشر غير الامتيازية والحزمة المعلّقة غير السرية مؤقتاً في sessionStorage لتجنب ضياعها عند تحديث الصفحة أو تفعيل البريد، وأُصلح تمرير اللغة في toRegisterPublisherV1Payload، وحُفظت روابط الأدلة الإضافية عند تعديل الرابط الأول، وحُرست عملية سحب المقترح ضد النقر المزدوج، كما حُسِّنت واجهات التعديل والتسجيل وشريط الجلسة بإزالة القيم الوهمية والتنبيهات النابضة وتصحيح شارة HTTPS للمنصات المفتوحة.',
+    keywords: [
+      'CMD-266',
+      'بوابة الناشر',
+      'hasOfficialPlatformDomainMap',
+      'PUBLISHER_ACCOUNT_SUSPENDED',
+      'INVALID_CONTACT_EMAIL',
+      'evidenceLinks',
+      'sessionStorage',
+      'AUDITOR',
+    ],
+  },
 ];
 
 const VISION_FAQ_TITLES: Record<Language, string> = {

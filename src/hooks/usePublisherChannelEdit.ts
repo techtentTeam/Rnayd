@@ -281,36 +281,43 @@ export function usePublisherChannelEdit({
 
   const withdrawPendingProposal = useCallback(
     async (proposalId: string): Promise<void> => {
-      if (!activeChannel) return;
+      if (!activeChannel || submittingRef.current) return;
+      submittingRef.current = true;
+      setIsSubmitting(true);
       setFormError(null);
 
-      const res = await v1ApiClient.withdrawChannelProposalV1(
-        activeChannel.id,
-        proposalId,
-        activeChannel.version
-      );
-      if (!res.success) {
-        if (res.conflict) {
-          setFormError(pDict.editErrWithdrawConflict);
-          await refreshChannelProposalsFromServer(activeChannel.id);
-        } else {
-          setFormError(sanitizeLocalizedServerError(res.error, pDict.editErrWithdrawFailed));
+      try {
+        const res = await v1ApiClient.withdrawChannelProposalV1(
+          activeChannel.id,
+          proposalId,
+          activeChannel.version
+        );
+        if (!res.success) {
+          if (res.conflict) {
+            setFormError(pDict.editErrWithdrawConflict);
+            await refreshChannelProposalsFromServer(activeChannel.id);
+          } else {
+            setFormError(sanitizeLocalizedServerError(res.error, pDict.editErrWithdrawFailed));
+          }
+          return;
         }
-        return;
-      }
 
-      if (res.success && res.version) {
-        syncPublisherVersionOnly(activeChannel.id, res.version);
-      }
+        if (res.success && res.version) {
+          syncPublisherVersionOnly(activeChannel.id, res.version);
+        }
 
-      const next = proposals.filter((p) => p.id !== proposalId);
-      setProposals(next);
-      writeChannelUpdateProposals(next);
-      eventBus.publish('CHANNEL_UPDATE_PROPOSAL_DECIDED', { proposalId, decision: 'WITHDRAWN' });
-      setFeedbackBanner({
-        type: 'INFO',
-        message: pDict.editProposalWithdrawn,
-      });
+        const next = proposals.filter((p) => p.id !== proposalId);
+        setProposals(next);
+        writeChannelUpdateProposals(next);
+        eventBus.publish('CHANNEL_UPDATE_PROPOSAL_DECIDED', { proposalId, decision: 'WITHDRAWN' });
+        setFeedbackBanner({
+          type: 'INFO',
+          message: pDict.editProposalWithdrawn,
+        });
+      } finally {
+        submittingRef.current = false;
+        setIsSubmitting(false);
+      }
     },
     [activeChannel, pDict, proposals, refreshChannelProposalsFromServer, syncPublisherVersionOnly]
   );

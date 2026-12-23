@@ -6,7 +6,7 @@ import { HelpTooltip } from '../common/HelpTooltip';
 
 interface ReportsTabProps {
   reports: ReportItem[];
-  t: any;
+  t?: { reportQueueTitle?: string };
   onResolveReport: (id: string) => void;
 }
 
@@ -38,7 +38,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = React.memo(({
                 {report.status}
               </span>
             </div>
-            <p className="text-xs text-slate-700 dark:text-slate-300">{report.evidenceDetails || (report as any).details}</p>
+            <p className="text-xs text-slate-700 dark:text-slate-300">{report.evidenceDetails || report.reason}</p>
 
             {report.status !== 'RESOLVED' && (
               <button
