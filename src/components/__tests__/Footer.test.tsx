@@ -52,4 +52,16 @@ describe('Footer Blogs Consolidation & Philosophy Placement', () => {
     expect(screen.queryByText(t.footerPhilosophyDesc)).not.toBeInTheDocument();
     expect(screen.getByText(/© 2026/)).toBeInTheDocument();
   });
+
+  it('clearly separates Blog #1 shortcuts from the 4 other independent articles and localizes bottom bar links', () => {
+    render(<Footer lang="ar" currentTab="home" onOpenBlogModal={vi.fn()} onOpenAdminLogin={vi.fn()} />);
+    expect(screen.getByText('اختصارات أقسام: البعد الحضاري')).toBeInTheDocument();
+    expect(screen.getByText('المدونات والأوراق المستقلة (4)')).toBeInTheDocument();
+    cleanup();
+
+    render(<Footer lang="en" currentTab="home" onOpenBlogModal={vi.fn()} onOpenAdminLogin={vi.fn()} />);
+    expect(screen.getByText('Section shortcuts: Civilizational Dimension')).toBeInTheDocument();
+    expect(screen.getByText('Independent Articles & Papers (4)')).toBeInTheDocument();
+    expect(screen.getByText('Admin & Supervisors')).toBeInTheDocument();
+  });
 });

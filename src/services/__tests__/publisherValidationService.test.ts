@@ -115,7 +115,7 @@ describe('Publisher Validation & Security Services Suite', () => {
     });
 
     it('rejects duplicate external URLs in database', () => {
-      const form: PublisherFormData = { ...INITIAL_PUBLISHER_FORM_DATA, ...VALID_GEO, name: 'قناة مكررة', externalUrl: 'https://t.me/duplicate_channel', location: 'الخرطوم', email: 'dup@test.org' };
+      const form: PublisherFormData = { ...INITIAL_PUBLISHER_FORM_DATA, ...VALID_GEO, name: 'قناة مكررة', description: 'وصف ميداني موثق للقناة الإنسانية لاختبار منع التكرار.', externalUrl: 'https://t.me/duplicate_channel', location: 'الخرطوم', email: 'dup@test.org' };
       const existing = [{ id: 'pub-1', externalUrl: 'https://t.me/duplicate_channel' }] as unknown as Publisher[];
       const res = validatePublisherForm(form, existing, true);
       expect(res.isValid).toBe(false);
@@ -123,7 +123,7 @@ describe('Publisher Validation & Security Services Suite', () => {
     });
 
     it('enforces 3-channel quota per owner', () => {
-      const form: PublisherFormData = { ...INITIAL_PUBLISHER_FORM_DATA, ...VALID_GEO, name: 'قناة رابعة', externalUrl: 'https://t.me/channel_4', location: 'الخرطوم', email: 'owner@test.org', ownerIdentityId: 'owner-xyz' };
+      const form: PublisherFormData = { ...INITIAL_PUBLISHER_FORM_DATA, ...VALID_GEO, name: 'قناة رابعة', description: 'وصف ميداني موثق للقناة الإنسانية لاختبار سقف القنوات.', externalUrl: 'https://t.me/channel_4', location: 'الخرطوم', email: 'owner@test.org', ownerIdentityId: 'owner-xyz' };
       const existing = [
         { id: '1', externalUrl: 'https://t.me/ch1', ownerIdentityId: 'owner-xyz' },
         { id: '2', externalUrl: 'https://t.me/ch2', ownerIdentityId: 'owner-xyz' },
@@ -135,7 +135,7 @@ describe('Publisher Validation & Security Services Suite', () => {
     });
 
     it('blocks account activation when Digital Harmony Agreement is unsigned', () => {
-      const unsignedForm: PublisherFormData = { ...INITIAL_PUBLISHER_FORM_DATA, ...VALID_GEO, name: 'قناة الشفافية', externalUrl: 'https://t.me/transparency_ch', location: 'الخرطوم', email: 'pub@transparency.org', digitalHarmonyAccepted: false };
+      const unsignedForm: PublisherFormData = { ...INITIAL_PUBLISHER_FORM_DATA, ...VALID_GEO, name: 'قناة الشفافية', description: 'وصف ميداني موثق للقناة الإنسانية لاختبار ميثاق التناغم.', externalUrl: 'https://t.me/transparency_ch', location: 'الخرطوم', email: 'pub@transparency.org', digitalHarmonyAccepted: false };
       const resAr = validatePublisherForm(unsignedForm, [], true);
       expect(resAr.isValid).toBe(false);
       expect(resAr.error).toContain('ميثاق التناغم الرقمي');
@@ -145,7 +145,7 @@ describe('Publisher Validation & Security Services Suite', () => {
     });
 
     it('approves registration and records digital signature metadata once signed', () => {
-      const signedForm: PublisherFormData = { ...INITIAL_PUBLISHER_FORM_DATA, ...VALID_GEO, name: 'قناة التناغم الميداني', externalUrl: 'https://t.me/harmony_field', location: 'الخرطوم', email: 'harmony@field.org', digitalHarmonyAccepted: true };
+      const signedForm: PublisherFormData = { ...INITIAL_PUBLISHER_FORM_DATA, ...VALID_GEO, name: 'قناة التناغم الميداني', description: 'وصف ميداني موثق للقناة الإنسانية لاختبار الاعتماد الرسمي.', externalUrl: 'https://t.me/harmony_field', location: 'الخرطوم', email: 'harmony@field.org', digitalHarmonyAccepted: true };
 
       const res = validatePublisherForm(signedForm, [], true);
       expect(res.isValid).toBe(true);

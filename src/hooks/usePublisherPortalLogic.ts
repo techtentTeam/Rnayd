@@ -50,9 +50,18 @@ export function usePublisherPortalLogic({
   const [loginError, setLoginError] = useState<string | null>(null);
   const [loginSuccessMsg, setLoginSuccessMsg] = useState<string | null>(null);
 
+  const successTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const submitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   const flashSuccessMsg = useCallback((msg: string, durationMs = 2500) => {
+    if (successTimerRef.current) clearTimeout(successTimerRef.current);
     setLoginSuccessMsg(msg);
-    setTimeout(() => setLoginSuccessMsg(null), durationMs);
+    successTimerRef.current = setTimeout(() => setLoginSuccessMsg(null), durationMs);
+  }, []);
+
+  useEffect(() => () => {
+    if (successTimerRef.current) clearTimeout(successTimerRef.current);
+    if (submitTimerRef.current) clearTimeout(submitTimerRef.current);
   }, []);
 
   const {
@@ -150,9 +159,10 @@ export function usePublisherPortalLogic({
       setFormData(INITIAL_PUBLISHER_FORM_DATA);
       clearPublisherFormDraft(PUB_FORM_DRAFT_KEY);
       clearPendingPublisherSubmission();
-      setTimeout(() => {
+      if (submitTimerRef.current) clearTimeout(submitTimerRef.current);
+      submitTimerRef.current = setTimeout(() => {
         setSubmittedSuccess(false);
-        setAuthMode('OVERVIEW');
+        setAuthMode((prev) => (prev === 'REGISTER' ? 'OVERVIEW' : prev));
       }, 2500);
       return true;
     },
@@ -355,6 +365,8 @@ export function usePublisherPortalLogic({
   );
 
   const handleLogout = useCallback(() => {
+    if (submitTimerRef.current) clearTimeout(submitTimerRef.current);
+    if (successTimerRef.current) clearTimeout(successTimerRef.current);
     pendingSubmissionRef.current = null;
     clearPendingPublisherSubmission();
     clearPublisherSessionKeys();

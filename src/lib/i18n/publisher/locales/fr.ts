@@ -177,4 +177,8 @@ export const PUBLISHER_FR: PublisherPortalDictionary = {
   geoUnselectedHint: 'Pas encore sélectionné',
   valGeoClassificationRequired: 'Veuillez sélectionner le continent, la région géopolitique, le pays et la nature de la crise.',
   valCategoryRequired: 'Veuillez sélectionner la catégorie principale ou le domaine de cette chaîne ou initiative.',
+  statusSuspendedLabel: 'Suspendue',
+  suspendedActionsDisabledNotice: 'La modification de cette chaîne et l’ajout de nouvelles chaînes sont désactivés sous une restriction administrative active.',
+  keepEditingBtn: 'Continuer',
+  proposalSupersededNote: 'Remplacée par une proposition plus récente soumise par l’éditeur.',
 };

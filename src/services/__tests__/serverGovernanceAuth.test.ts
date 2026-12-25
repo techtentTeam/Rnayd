@@ -390,7 +390,7 @@ describe('server/governanceAuth — HMAC-SHA256, MFA & Fail-Closed Security', ()
         },
         body: JSON.stringify({ role: 'ADMIN', pin: '2026' }),
       });
-      expect(devPinRejected.status).toBe(401);
+      expect(devPinRejected.status).toBe(503);
 
       process.env.GOVERNANCE_ADMIN_PIN = 'Strong-Pin-9942';
       const devMfaChallenge = await fetch(`${baseUrl}/api/governance/session`, {

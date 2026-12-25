@@ -3,7 +3,7 @@ import { AlertCircle, CheckCircle2, Plus, Send, ShieldAlert, ShieldCheck, FileCh
 
 import { Language, PublisherEntityType, FieldProofType } from '../../types';
 import { PublisherFormData } from '../../hooks/usePublisherPortalLogic';
-import { calculateDraftReadiness } from '../../services/publisherValidationService';
+import { calculateDraftReadiness, sanitizeAndVerifyOutboundUrl } from '../../services/publisherValidationService';
 import { getPublisherDictionary, resolvePublisherLang } from '../../lib/i18n/publisher';
 import { PublisherEntityTypeSelector } from './PublisherEntityTypeSelector';
 import { PublisherGeoCrisisSection } from './PublisherGeoCrisisSection';
@@ -90,6 +90,11 @@ export const PublisherRegisterForm: React.FC<PublisherRegisterFormProps> = ({
   const lockedPhone = !isNewAccount && Boolean(sessionContact?.phone?.trim());
 
   const verificationReadiness = useMemo(() => calculateDraftReadiness(formData), [formData]);
+  const evidenceUrlCheck = useMemo(() => {
+    const raw = formData.evidenceLink?.trim() || '';
+    if (!raw) return null;
+    return sanitizeAndVerifyOutboundUrl(raw);
+  }, [formData.evidenceLink]);
 
   return (
     <div
@@ -172,6 +177,8 @@ export const PublisherRegisterForm: React.FC<PublisherRegisterFormProps> = ({
           <input
             type="text"
             required
+            minLength={2}
+            maxLength={120}
             value={formData.name}
             onChange={(e) => onUpdateField('name', e.target.value)}
             placeholder={
@@ -235,7 +242,9 @@ export const PublisherRegisterForm: React.FC<PublisherRegisterFormProps> = ({
           </div>
           <textarea
             rows={3}
+            required
             minLength={10}
+            maxLength={1000}
             value={formData.description}
             onChange={(e) => onUpdateField('description', e.target.value)}
             placeholder={pDict.descriptionPlaceholder}
@@ -279,14 +288,24 @@ export const PublisherRegisterForm: React.FC<PublisherRegisterFormProps> = ({
               <div className="relative">
                 <input
                   type="url"
+                  maxLength={300}
                   value={formData.evidenceLink || ''}
                   onChange={(e) => onUpdateField('evidenceLink', e.target.value)}
                   placeholder="https://..."
                   dir="ltr"
-                  className="w-full bg-white dark:bg-slate-900 border border-stone-200 dark:border-slate-800 rounded-xl ps-8 pe-3 py-2 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-emerald-500"
+                  className={`w-full bg-white dark:bg-slate-900 border rounded-xl ps-8 pe-3 py-2 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none ${
+                    evidenceUrlCheck && !evidenceUrlCheck.isValid
+                      ? 'border-rose-500 focus:border-rose-500'
+                      : 'border-stone-200 dark:border-slate-800 focus:border-emerald-500'
+                  }`}
                 />
                 <ExternalLink className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 absolute start-2.5 top-2.5 pointer-events-none" />
               </div>
+              {evidenceUrlCheck && !evidenceUrlCheck.isValid && (
+                <p role="alert" className="text-[11px] font-bold text-rose-600 dark:text-rose-400 mt-1">
+                  {effectiveLang === 'ar' ? evidenceUrlCheck.errorAr || pDict.valEvidenceHttps : pDict.valEvidenceHttps}
+                </p>
+              )}
             </div>
           </div>
 
@@ -296,6 +315,7 @@ export const PublisherRegisterForm: React.FC<PublisherRegisterFormProps> = ({
             </label>
             <input
               type="text"
+              maxLength={500}
               value={formData.evidenceNotes || ''}
               onChange={(e) => onUpdateField('evidenceNotes', e.target.value)}
               placeholder={pDict.evidenceNotesPlaceholder}

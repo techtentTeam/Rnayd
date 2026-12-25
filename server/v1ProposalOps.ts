@@ -9,12 +9,15 @@ import {
   formatETag,
 } from './etagConcurrency.ts';
 import {
+  isGeoHierarchyConsistent,
+  isValidContactPhone,
   pickAllowedSafeFields,
   pickAllowedSensitiveFields,
   sanitizeChannelText,
 } from './v1ProposalSchemas.ts';
 
 const EMAIL_FORMAT_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MAX_PROPOSALS_PER_PUBLISHER = 25;
 
 function verifyEvidenceLinks(
   links: string[],
@@ -58,7 +61,7 @@ export function executeSubmitProposal(
   }
 ):
   | { ok: true; publisher: Publisher; proposal: ChannelUpdateProposal | null }
-  | { ok: false; statusCode: 400 | 409 | 412; error: string; message: string; conflict?: ConcurrencyCheckResult } {
+  | { ok: false; statusCode: 400 | 403 | 409 | 412; error: string; message: string; conflict?: ConcurrencyCheckResult } {
   const safePatch = pickAllowedSafeFields(params.safePatch);
   const changedFields = Array.isArray(params.changedFields) ? params.changedFields : [];
   const proposedChanges = pickAllowedSensitiveFields(params.proposedChanges, changedFields);
@@ -117,6 +120,15 @@ export function executeSubmitProposal(
       };
     }
 
+    if (proposedChanges.contactPhone && !isValidContactPhone(proposedChanges.contactPhone)) {
+      return {
+        ok: false,
+        statusCode: 400,
+        error: 'INVALID_CONTACT_PHONE',
+        message: 'صيغة رقم الهاتف المقترح غير صالحة.',
+      };
+    }
+
     const justificationPrecheck = sanitizeChannelText(params.justification, 500);
     if (justificationPrecheck.length < 5) {
       return {
@@ -135,11 +147,36 @@ export function executeSubmitProposal(
     };
   }
 
+  const existedBefore = Boolean(container.publishers[params.publisherId]);
+  if (!existedBefore && params.ownerIdentityId) {
+    const ownedCount = Object.values(container.publishers).filter(
+      (p) => p.ownerIdentityId === params.ownerIdentityId || p.id === params.ownerIdentityId
+    ).length;
+    if (ownedCount >= 3) {
+      return {
+        ok: false,
+        statusCode: 403,
+        error: 'CHANNEL_QUOTA_EXCEEDED',
+        message: 'Maximum 3 registered channels allowed per publisher owner.',
+      };
+    }
+  }
+
   const current = container.ensurePublisherBaseline(
     params.publisherId,
     params.baselinePublisher,
     params.ownerIdentityId
   );
+  const nextContinent = safePatch.continent ?? current.continent;
+  const nextRegion = safePatch.geopoliticalRegion ?? current.geopoliticalRegion;
+  if (!isGeoHierarchyConsistent(nextContinent, nextRegion)) {
+    return {
+      ok: false,
+      statusCode: 400,
+      error: 'INVALID_GEO_HIERARCHY',
+      message: 'الإقليم الجيوسياسي لا يطابق القارة المختارة.',
+    };
+  }
   const currentVersion = current.version || 1;
   const check = checkVersionPrecondition(currentVersion, {
     ifMatchHeader: params.ifMatchHeader,
@@ -178,14 +215,14 @@ export function executeSubmitProposal(
         container.proposals[i] = {
           ...p,
           status: 'REJECTED',
-          reviewedBy: params.submittedBy,
+          reviewedBy: 'SYSTEM_SUPERSEDED',
           reviewedAt: now,
           reviewerNotes: 'تم استبدال المقترح بمقترح أحدث من الناشر.',
         };
       }
     }
 
-    const safeSnapshot = pickAllowedSensitiveFields(params.currentSnapshot, changedFields);
+    const safeSnapshot = pickAllowedSensitiveFields(current, changedFields);
     const newProposal: ChannelUpdateProposal = {
       id: `cup-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       publisherId: current.id,
@@ -203,6 +240,15 @@ export function executeSubmitProposal(
     };
     createdProposal = newProposal;
     container.proposals.unshift(newProposal);
+    let pubSeen = 0;
+    for (let i = 0; i < container.proposals.length; i += 1) {
+      if (container.proposals[i].publisherId !== current.id) continue;
+      pubSeen += 1;
+      if (pubSeen > MAX_PROPOSALS_PER_PUBLISHER && container.proposals[i].status !== 'PENDING') {
+        container.proposals.splice(i, 1);
+        i -= 1;
+      }
+    }
   }
 
   container.persist();
@@ -275,10 +321,11 @@ export function executeDecideProposal(
     reviewerActor: string;
     ifMatchHeader?: string;
     expectedVersion?: unknown;
+    isTargetSuspended?: boolean;
   }
 ):
   | { ok: true; proposal: ChannelUpdateProposal; publisher: Publisher | null }
-  | { ok: false; statusCode: 400 | 404 | 409 | 412; error: string; message: string; conflict?: ConcurrencyCheckResult } {
+  | { ok: false; statusCode: 400 | 403 | 404 | 409 | 412; error: string; message: string; conflict?: ConcurrencyCheckResult } {
   const idx = container.proposals.findIndex(
     (p) => p.id === params.proposalId && p.publisherId === params.publisherId
   );
@@ -330,6 +377,14 @@ export function executeDecideProposal(
 
   let updatedPub: Publisher | null = pub;
   if (params.decision === 'APPROVED') {
+    if (params.isTargetSuspended || pub?.status === 'SUSPENDED') {
+      return {
+        ok: false,
+        statusCode: 403,
+        error: 'PUBLISHER_ACCOUNT_SUSPENDED',
+        message: 'لا يمكن اعتماد مقترح لقناة موقوفة بموجب قيد إداري نشط.',
+      };
+    }
     const basePub = pub || container.ensurePublisherBaseline(params.publisherId, target.currentSnapshot);
     const allowedChanges = pickAllowedSensitiveFields(target.proposedChanges, target.changedFields);
     const nextExternalUrl = allowedChanges.externalUrl ?? basePub.externalUrl;
@@ -371,6 +426,15 @@ export function executeDecideProposal(
         statusCode: 400,
         error: 'INVALID_CONTACT_EMAIL',
         message: 'صيغة البريد الإلكتروني المقترح غير صالحة عند الاعتماد.',
+      };
+    }
+
+    if (allowedChanges.contactPhone && !isValidContactPhone(allowedChanges.contactPhone)) {
+      return {
+        ok: false,
+        statusCode: 400,
+        error: 'INVALID_CONTACT_PHONE',
+        message: 'صيغة رقم الهاتف المقترح غير صالحة عند الاعتماد.',
       };
     }
 

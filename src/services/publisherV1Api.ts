@@ -156,10 +156,11 @@ export function createPublisherV1Api(publisherETagCache: Map<string, string>) {
       conflict?: boolean;
       version?: number;
       error?: string;
+      errorCode?: string;
     }> {
       try {
         const token = await resolvePublisherToken();
-        if (!token) return { success: false, error: 'NO_SESSION_TOKEN' };
+        if (!token) return { success: false, error: 'NO_SESSION_TOKEN', errorCode: 'NO_SESSION_TOKEN' };
 
         const headers: Record<string, string> = {
           Authorization: `Bearer ${token}`,
@@ -186,17 +187,22 @@ export function createPublisherV1Api(publisherETagCache: Map<string, string>) {
             conflict: true,
             version: data.currentVersion,
             error: data.message || 'VERSION_CONFLICT',
+            errorCode: data.error,
           };
         }
         if (!res.ok) {
-          return { success: false, error: data.message || data.error || `HTTP_${res.status}` };
+          return {
+            success: false,
+            error: data.message || data.error || `HTTP_${res.status}`,
+            errorCode: data.error,
+          };
         }
         return {
           success: true,
           version: data.publisherVersion,
         };
       } catch {
-        return { success: false, error: 'NETWORK_FALLBACK' };
+        return { success: false, error: 'NETWORK_FALLBACK', errorCode: 'NETWORK_FALLBACK' };
       }
     },
   };

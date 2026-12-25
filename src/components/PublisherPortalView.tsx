@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { CheckCircle2, Clock, Sparkles, X } from 'lucide-react';
 import { AuditLog, Publisher, Language, VerificationQueueItem } from '../types';
 import { translations } from '../lib/i18n';
@@ -15,6 +15,7 @@ import { PublisherChannelEditModal } from './PublisherPortal/PublisherChannelEdi
 import { PublisherEmailAuthGate } from './PublisherPortal/PublisherEmailAuthGate';
 import { UnifiedPublisherCard } from './UnifiedPublisherCard';
 import { HelpTooltip } from './common/HelpTooltip';
+import { INITIAL_PUBLISHER_FORM_DATA } from '../services/publisherValidationService';
 import { sanitizeAndVerifyOutboundUrl } from '../lib/outboundSecurity';
 import { isOwnerDevPortalEnabled } from '../lib/devSandboxGate';
 
@@ -121,33 +122,31 @@ export const PublisherPortalView: React.FC<PublisherPortalViewProps> = ({
   );
   const handleCloseAuth = useCallback(() => setAuthMode('OVERVIEW'), [setAuthMode]);
   const handleBackToLogin = useCallback(() => setAuthMode('LOGIN'), [setAuthMode]);
+  const scrollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (scrollTimerRef.current) clearTimeout(scrollTimerRef.current); }, []);
   const handleOpenRegister = useCallback(() => {
     setAuthMode('REGISTER');
-    setTimeout(() => {
-      document.getElementById('publisher-register-form')?.scrollIntoView({ behavior: 'smooth' });
-    }, 50);
+    if (scrollTimerRef.current) clearTimeout(scrollTimerRef.current);
+    scrollTimerRef.current = setTimeout(() => document.getElementById('publisher-register-form')?.scrollIntoView({ behavior: 'smooth' }), 50);
   }, [setAuthMode]);
 
   const handleAddChannel = useCallback(() => {
     const currentPub = activeChannel || loggedInPublisher;
     if (!currentPub) return;
-    setFormData((prev) => ({
-      ...prev,
-      name: '',
-      externalUrl: '',
-    }));
+    setFormData({
+      ...INITIAL_PUBLISHER_FORM_DATA,
+      entityType: currentPub.entityType || 'INDIVIDUAL_CREATOR',
+      email: currentPub.contactEmail || verifiedAccount?.email || '',
+      phone: currentPub.contactPhone || '',
+    });
     handleOpenRegister();
-  }, [activeChannel, handleOpenRegister, loggedInPublisher, setFormData]);
+  }, [activeChannel, handleOpenRegister, loggedInPublisher, setFormData, verifiedAccount?.email]);
 
   const handleOpenPreviewLink = useCallback(
     (pub: Publisher) => {
       const validation = sanitizeAndVerifyOutboundUrl(pub.externalUrl, pub.platform);
-      if (!validation.isValid || !validation.safeUrl) return;
-      if (onOpenPublisherLink) {
-        onOpenPublisherLink({ ...pub, externalUrl: validation.safeUrl });
-        return;
-      }
-      window.open(validation.safeUrl, '_blank', 'noopener,noreferrer');
+      if (!validation.isValid || !validation.safeUrl || !onOpenPublisherLink) return;
+      onOpenPublisherLink({ ...pub, externalUrl: validation.safeUrl });
     },
     [onOpenPublisherLink]
   );
@@ -251,7 +250,7 @@ export const PublisherPortalView: React.FC<PublisherPortalViewProps> = ({
             </div>
           )}
 
-          {!feedbackBanner && latestProposal && latestProposal.status !== 'PENDING' && latestProposal.reviewerNotes && (
+          {!feedbackBanner && latestProposal && latestProposal.status !== 'PENDING' && latestProposal.reviewerNotes && latestProposal.reviewedBy !== 'SYSTEM_SUPERSEDED' && (
             <div
               className={`rounded-xl p-3 border text-xs flex items-center justify-between gap-2 ${
                 latestProposal.status === 'APPROVED'

@@ -30,7 +30,7 @@ import { cronSterilizationService } from '../services/cronSterilizationService';
 import { runArchiveSyncJob } from '../services/archiveSyncService';
 import { sectorLifecycleApi } from '../services/sectorLifecycleApi';
 import { governanceAuthService } from '../services/governanceAuthService';
-import { parseBlogRouteFromSearch, sanitizeBlogSection } from '../lib/blogAddressUtils';
+import { BLOG_CANONICAL_SLUG, BlogSlug, parseBlogRouteFromSearch, sanitizeBlogSection } from '../lib/blogAddressUtils';
 import { canAccessTab, enforceTabRole, isValidUserRole } from '../lib/roleGuard';
 import {
   isContentSupporterAccountOpened,
@@ -474,9 +474,14 @@ export function useAppState() {
     if (typeof window === 'undefined') return false;
     return parseBlogRouteFromSearch(window.location.search).isOpen;
   });
+  const [blogSlug, setBlogSlug] = useState<BlogSlug>(() => {
+    if (typeof window === 'undefined') return BLOG_CANONICAL_SLUG;
+    return parseBlogRouteFromSearch(window.location.search).slug;
+  });
   const [blogInitialSection, setBlogInitialSection] = useState<string>(() => {
     if (typeof window === 'undefined') return 'sec-title';
-    return sanitizeBlogSection(parseBlogRouteFromSearch(window.location.search).sectionId);
+    const route = parseBlogRouteFromSearch(window.location.search);
+    return sanitizeBlogSection(route.sectionId, route.slug);
   });
 
   const prevSettingsScopeRef = useRef<string>(activeSettingsScope);
@@ -938,6 +943,8 @@ export function useAppState() {
     setFocusModePublishers,
     isBlogModalOpen,
     setIsBlogModalOpen,
+    blogSlug,
+    setBlogSlug,
     blogInitialSection,
     setBlogInitialSection,
     isReadingWakeLockActive: readingWakeLock.isWakeLockActive,

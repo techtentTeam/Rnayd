@@ -1931,6 +1931,33 @@
 - **الاختبارات والمساعد الذكي وSSOT:** إضافة `src/services/__tests__/publisherHardeningAB266.test.ts`، وتحديث `AI_COPILOT_SSOT.md` وإضافة `faq-publisher-hardening-ab-266` في `src/data/assistantKnowledge.ts`.
 - **الحالة:** نافذ وموثق ومطابق 🟢🛡️.
 
+<a id="cmd-2026-1225-publisher-feedback-ab-267"></a>
+### 🛡️ [CMD-2026-1225-PUBLISHER-FEEDBACK-AB-267] إغلاق سلبيات الاستخدام الراجعة وثغرات إساءة الاستخدام في بوابة الناشر (الحزمة 1 + الحزمة ب)
+- **المرجع الدستوري:** المادة (100)، بروتوكول (12) التدقيق العكسي، بروتوكول (14) الحقن الموضعي وسقف الملفات، بروتوكول (18/19/88)، وقانون (99) (الإبقاء الكامل على عقود اختبارات `serverV1Routes.test.ts:181-205, 421-440, 506-513, 544-551` و`publisherHardeningAB266.test.ts:260-273`، وحفظ فحص منع التحايل عبر الهاتف في `server/v1Store.ts:450-463`).
+- **الحزمة (1) — التحصين الخادمي ومكافحة الإساءة:**
+  1. **`server/v1ProposalSchemas.ts`:** استيراد `GEOPOLITICAL_REGION_DIRECTORY` وإضافة `isValidContactPhone` (`7–20` رقماً) و`isGeoHierarchyConsistent(continent, region)` وإنفاذهما في `safePatchSchema` و`registerPublisherSchema`.
+  2. **`server/v1ProposalOps.ts`:** فحص `contactPhone` (`400 INVALID_CONTACT_PHONE`) عند التقديم والاعتماد، وفرض سقف الـ 3 قنوات قبل إنشاء أساس جديد (`403 CHANNEL_QUOTA_EXCEEDED`)، والتحقق من اتساق القارة/الإقليم بعد الدمج (`400 INVALID_GEO_HIERARCHY`)، واشتقاق `currentSnapshot` حصراً من سجل الخادم المرجعي، ووسم المقترحات المستبدَلة بـ `reviewedBy: 'SYSTEM_SUPERSEDED'`، وتقليم السجل المحسوم فوق `MAX_PROPOSALS_PER_PUBLISHER = 25` لكل ناشر مع حفظ `PENDING`، ومنع اعتماد مقترح لقناة موقوفة (`403 PUBLISHER_ACCOUNT_SUSPENDED`).
+  3. **`server/v1ProposalRoutes.ts`:** حصر قرار المقترح `PATCH /api/v1/publishers/:id/proposals/:proposalId` بدور `['ADMIN']` مع `requireMfa: true` (استبعاد `AUDITOR`) وتمرير `isTargetSuspended` من `isPublisherSuspended`.
+  4. **`server/v1Store.ts`:** استبعاد القنوات ذات الحالة `SUSPENDED` من `listPublicPublishers()` مع إبقاء `PENDING` ظاهرة، واستبدال الرابط الافتراضي المختلق `'https://t.me/noor_alamani_channel'` في `ensurePublisherBaseline` بـ `''`، وتمرير `isTargetSuspended` في توقيع `decideProposal`.
+- **الحزمة (ب) — سلامة التجربة والتعريب والواجهات:**
+  5. **`src/services/publisherValidationService.ts`:** فرض طول الاسم (`2–120`) وصيغة الهاتف الاختياري وطول الوصف (`10–1000`) داخل `validatePublisherForm` قبل إنشاء الحساب، وتشديد `sanitizeLocalizedServerError` لمنع تسرب نصوص عربية للواجهات غير العربية أو إنجليزية للواجهة العربية مع تمرير اللغة من `mapPublisherV1RegisterError`.
+  6. **`src/hooks/usePublisherPortalLogic.ts` و`src/hooks/usePublisherChannelEdit.ts`:** إدارة مؤقتات `successTimerRef`/`submitTimerRef` وتصفيرها عند الإلغاء/الخروج وتقييد الانتقال التلقائي بوضع `REGISTER`، وتمرير اللغة الفعلية إلى `sanitizeLocalizedServerError` ومزامنة المقترحات المستبدَلة محلياً بحالة `REJECTED` و`reviewedBy: 'SYSTEM_SUPERSEDED'`.
+  7. **`src/components/PublisherPortalView.tsx`:** تصفير النموذج بالكامل في `handleAddChannel` (عدا نوع الكيان والبريد/الهاتف الآمن من الجلسة)، وإزالة سقوط `window.open` من `handleOpenPreviewLink`، وإخفاء لافتة الرفض الحمراء للمقترحات المستبدَلة تلقائياً (`SYSTEM_SUPERSEDED`).
+  8. **`PublisherRegisterForm.tsx` و`PublisherChannelEditModal.tsx` و`PublisherSessionBanner.tsx`:** فرض حدود الإدخال والفحص الفوري لرابط الدليل (`sanitizeAndVerifyOutboundUrl`)، وإضافة تأكيد إغلاق ثنائي الخطوة عند وجود تعديلات غير محفوظة (بـ 15 لغة) وعداد الوصف `{len}/10+`، وترجمة الحالات الأربع وتنسيق التاريخ حسب اللغة وتلوين نقاط التبديل وتعطيل زري التعديل والإضافة للقناة الموقوفة.
+- **الاختبارات والمساعد الذكي وSSOT:** إضافة `src/services/__tests__/publisherFeedbackAB267.test.ts`، ومواءمة تجهيزات `publisherValidationService.test.ts` مع اشتراط الوصف، وتحديث `AI_COPILOT_SSOT.md` وإضافة `faq-publisher-feedback-ab-267` في `src/data/assistantKnowledge.ts`.
+- **الحالة:** نافذ وموثق ومطابق 🟢🛡️.
+
+<a id="cmd-2026-1225-publisher-feedback-polish-268"></a>
+### 🛡️ [CMD-2026-1225-PUBLISHER-FEEDBACK-POLISH-268] الحزمة التصحيحية المصغّرة لبوابة الناشر (ترجمة رموز الأخطاء + إشعار الجوال + تنظيف المؤقت + إغلاق اختبار `CMD-267`)
+- **المرجع الدستوري:** المادة (100)، بروتوكول (12) التدقيق المبكر، بروتوكول (14) الحقن الموضعي وسقف `<= 400` سطر، بروتوكول (18/19/43/55/88)، وقانون (99) (الإبقاء المتعمّد على `defaultPendingDescription` في `publisherEntityBuilder.ts` التزاماً بعقد اختبار `publisherHardeningAB266.test.ts:259-273`).
+- **التعديلات الموضعية المنفذة (قطاع بوابة الناشر فقط):**
+  1. **`src/lib/i18n/publisher/serverErrorMessages.ts` + `types.ts` + `index.ts` + 15 ملف لغة:** إضافة قاموس مركزي باللغات الـ 15 لرموز أخطاء الخادم الـ 8 (`PUBLISHER_ACCOUNT_SUSPENDED`، `INVALID_CONTACT_PHONE`، `INVALID_CONTACT_EMAIL`، `INVALID_GEO_HIERARCHY`، `INVALID_CHANNEL_URL`، `PROPOSED_URL_FAILED_SECURITY_CHECK`، `CHANNEL_QUOTA_EXCEEDED`، `DUPLICATE_CHANNEL_URL`)، وإضافة 4 مفاتيح موحّدة (`statusSuspendedLabel`، `suspendedActionsDisabledNotice`، `keepEditingBtn`، `proposalSupersededNote`) عبر جميع اللغات الـ 15.
+  2. **`src/services/v1ApiClient.ts` و`src/services/publisherV1Api.ts` و`src/services/publisherValidationService.ts`:** تمرير `errorCode` في استجابات فشل `submitChannelProposalV1` و`withdrawChannelProposalV1`، وتصدير `mapPublisherServerError` وإعادة استخدامه داخل `mapPublisherV1RegisterError`.
+  3. **`src/hooks/usePublisherChannelEdit.ts`:** ربط `mapPublisherServerError` بمساري التعديل والسحب، واستبدال ملاحظة الاستبدال العربية الثابتة بـ `pDict.proposalSupersededNote`، وإضافة `isAr, lang` إلى اعتماديات `withdrawPendingProposal`.
+  4. **`src/components/PublisherPortalView.tsx` و`PublisherSessionBanner.tsx` و`PublisherChannelEditModal.tsx`:** تنظيف `scrollTimerRef` عند إعادة الفتح أو التفكيك، وإزالة النصوص المضمنة (`suspendedStatusLabels` و«متابعة التعديل»)، وإضافة سطر تنبيه مرئي على الجوال عند `isSuspended` يشرح سبب تعطيل زري التعديل والإضافة.
+  5. **`src/services/__tests__/publisherFeedbackAB267.test.ts`:** إصلاح أخطاء TypeScript الثلاثة في تجهيزات الاختبار ومواءمة `ownerIdentityId` في اختبار سقف القنوات، وإضافة اختبارات `mapPublisherServerError`.
+- **الحالة:** نافذ وموثق ومطابق 🟢🛡️.
+
 ---
 ## 🏛️ خاتمة الاعتماد السيادي الشامل (Sovereign Architectural Sign-off)
 > **"تم استكمال أحدث القرارات الهندسية المعتمدة وفق دستور كتالوج الحدود البرمجية والنقاء البرمجي والجاهزية الإنتاجية بنسبة 100%."**

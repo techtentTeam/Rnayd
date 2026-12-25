@@ -177,4 +177,8 @@ export const PUBLISHER_SW: PublisherPortalDictionary = {
   geoUnselectedHint: 'Bado haijachaguliwa',
   valGeoClassificationRequired: 'Tafadhali chagua bara, eneo la kijiopolitiki, nchi na aina ya janga.',
   valCategoryRequired: 'Tafadhali chagua kundi kuu au nyanja ya chaneli au mradi huu.',
+  statusSuspendedLabel: 'Imesitishwa',
+  suspendedActionsDisabledNotice: 'Kuhariri chaneli hii na kuongeza chaneli mpya vimezimwa kutokana na kizuizi cha kiutawala kinachofanya kazi.',
+  keepEditingBtn: 'Endelea kuhariri',
+  proposalSupersededNote: 'Imebadilishwa na pendekezo jipya lililowasilishwa na mchapishaji.',
 };

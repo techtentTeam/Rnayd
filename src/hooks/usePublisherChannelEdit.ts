@@ -12,7 +12,7 @@ import {
 import { getPublisherDictionary } from '../lib/i18n/publisher';
 import { v1ApiClient } from '../services/v1ApiClient';
 import { eventBus } from '../services/eventBus';
-import { sanitizeLocalizedServerError } from '../services/publisherValidationService';
+import { mapPublisherServerError } from '../services/publisherValidationService';
 
 interface UsePublisherChannelEditProps {
   activeChannel: Publisher | null;
@@ -179,7 +179,7 @@ export function usePublisherChannelEdit({
           await refreshChannelProposalsFromServer(activeChannel.id);
           void v1ApiClient.fetchMyPublishersV1();
         } else {
-          setFormError(sanitizeLocalizedServerError(apiRes.error, pDict.editErrPersistFailed));
+          setFormError(mapPublisherServerError(apiRes.errorCode, apiRes.error, pDict.editErrPersistFailed, lang, isAr));
         }
         return false;
       }
@@ -228,9 +228,19 @@ export function usePublisherChannelEdit({
                 activeChannel.contactEmail || activeChannel.contactPhone || activeChannel.name
               );
 
-        const nextProposals = [
+        const nextProposals: ChannelUpdateProposal[] = [
           proposal,
-          ...proposals.filter((p) => !(p.publisherId === activeChannel.id && p.status === 'PENDING')),
+          ...proposals.map((p) =>
+            p.publisherId === activeChannel.id && p.status === 'PENDING'
+              ? {
+                  ...p,
+                  status: 'REJECTED' as const,
+                  reviewedBy: 'SYSTEM_SUPERSEDED',
+                  reviewedAt: nowIso,
+                  reviewerNotes: pDict.proposalSupersededNote,
+                }
+              : p
+          ),
         ];
         setProposals(nextProposals);
         writeChannelUpdateProposals(nextProposals);
@@ -297,7 +307,7 @@ export function usePublisherChannelEdit({
             setFormError(pDict.editErrWithdrawConflict);
             await refreshChannelProposalsFromServer(activeChannel.id);
           } else {
-            setFormError(sanitizeLocalizedServerError(res.error, pDict.editErrWithdrawFailed));
+            setFormError(mapPublisherServerError(res.errorCode, res.error, pDict.editErrWithdrawFailed, lang, isAr));
           }
           return;
         }
@@ -319,7 +329,7 @@ export function usePublisherChannelEdit({
         setIsSubmitting(false);
       }
     },
-    [activeChannel, pDict, proposals, refreshChannelProposalsFromServer, syncPublisherVersionOnly]
+    [activeChannel, isAr, lang, pDict, proposals, refreshChannelProposalsFromServer, syncPublisherVersionOnly]
   );
 
   const dismissFeedbackBanner = useCallback(() => setFeedbackBanner(null), []);

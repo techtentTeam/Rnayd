@@ -177,4 +177,8 @@ export const PUBLISHER_HI: PublisherPortalDictionary = {
   geoUnselectedHint: 'अभी चयनित नहीं',
   valGeoClassificationRequired: 'कृपया महाद्वीप, भू-राजनीतिक क्षेत्र, देश और संकट की प्रकृति का चयन करें।',
   valCategoryRequired: 'कृपया इस चैनल या पहल के लिए मुख्य श्रेणी या कार्यक्षेत्र का चयन करें।',
+  statusSuspendedLabel: 'निलंबित',
+  suspendedActionsDisabledNotice: 'सक्रिय प्रशासनिक प्रतिबंध के कारण इस चैनल का संपादन और नए चैनल जोड़ना अक्षम है।',
+  keepEditingBtn: 'संपादन जारी रखें',
+  proposalSupersededNote: 'प्रकाशक के नए प्रस्ताव द्वारा प्रतिस्थापित किया गया।',
 };

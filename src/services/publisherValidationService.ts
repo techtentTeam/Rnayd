@@ -5,7 +5,7 @@ import {
   PendingPublisherSubmission,
 } from './publisherEntityBuilder';
 import { sanitizeAndVerifyOutboundUrl } from './publisherUrlSecurity';
-import { getPublisherDictionary, resolvePublisherLang } from '../lib/i18n/publisher';
+import { getLocalizedPublisherServerError, getPublisherDictionary, resolvePublisherLang } from '../lib/i18n/publisher';
 import { getCanonicalChannelUrl } from '../lib/outboundSecurity';
 import { canonicalizeEmail, normalizePhoneDigits } from '../lib/identityNormalization';
 import { getRegionsForContinent } from '../lib/geoData';
@@ -70,53 +70,37 @@ export function validatePublisherForm(
   const locationClean = rawLocation.replace(/\s*-\s*$/, '').trim();
 
   // 1. Mandatory Field Checks
-  if (!nameClean || !urlClean) {
-    return {
-      isValid: false,
-      error: pDict.valNameUrlRequired,
-    };
-  }
-
+  if (!nameClean || !urlClean) return { isValid: false, error: pDict.valNameUrlRequired };
   const hasContinent = Boolean(formData.continent);
-  const continentRegions = hasContinent
-    ? getRegionsForContinent(formData.continent as ContinentCode)
-    : [];
-  const needsRegionAndCountry = continentRegions.length > 0;
-  if (
-    !hasContinent ||
-    !formData.crisisNature ||
-    (needsRegionAndCountry && (!formData.geopoliticalRegion || !formData.countryName?.trim()))
-  ) {
-    return {
-      isValid: false,
-      error: pDict.valGeoClassificationRequired,
-    };
+  const needsRegionAndCountry = (hasContinent ? getRegionsForContinent(formData.continent as ContinentCode) : []).length > 0;
+  if (!hasContinent || !formData.crisisNature || (needsRegionAndCountry && (!formData.geopoliticalRegion || !formData.countryName?.trim()))) {
+    return { isValid: false, error: pDict.valGeoClassificationRequired };
   }
-
-  if (!locationClean) {
-    return {
-      isValid: false,
-      error: pDict.valLocationRequired,
-    };
-  }
-
+  if (!locationClean) return { isValid: false, error: pDict.valLocationRequired };
   const hasExplicitCategory =
     Boolean(formData.category) ||
     (formData.entityType === 'COLLECTIVE_VOLUNTEER_INITIATIVE'
       ? Boolean(formData.humanitarianPrimaryCategoryId)
       : Boolean(formData.primaryCategoryId));
-  if (!hasExplicitCategory) {
-    return {
-      isValid: false,
-      error: pDict.valCategoryRequired,
-    };
-  }
+  if (!hasExplicitCategory) return { isValid: false, error: pDict.valCategoryRequired };
 
+  if (nameClean.length < 2 || nameClean.length > 120) {
+    return { isValid: false, error: nameClean.length < 2 ? pDict.editErrNameMin : pDict.editErrNameMax };
+  }
   if (!emailClean && !phoneClean) {
-    return {
-      isValid: false,
-      error: pDict.valContactRequired,
-    };
+    return { isValid: false, error: pDict.valContactRequired };
+  }
+  if (phoneClean) {
+    const digits = phoneClean.replace(/\D/g, '');
+    if (!/^[+\d\s\-()]{7,40}$/.test(phoneClean) || digits.length < 7 || digits.length > 20) {
+      return { isValid: false, error: pDict.editErrCheckFields };
+    }
+  }
+  if (descriptionClean.length < 10) {
+    return { isValid: false, error: pDict.editErrDescMin };
+  }
+  if (descriptionClean.length > 1000) {
+    return { isValid: false, error: pDict.editErrDescMax };
   }
 
   // 2-4. Outbound URL Security Verification (HTTPS, anti-shortener, domain match, anti-homograph, anti-redirect)
@@ -161,12 +145,7 @@ export function validatePublisherForm(
       (normPhone && normalizePhoneDigits(p.contactPhone) === normPhone)
   ).length;
 
-  if (publisherChannelsCount >= 3) {
-    return {
-      isValid: false,
-      error: pDict.valQuotaExceeded,
-    };
-  }
+  if (publisherChannelsCount >= 3) return { isValid: false, error: pDict.valQuotaExceeded };
 
   // 7. Optional Field Evidence Link Validation (Protocol 12)
   const rawEvidenceLink = formData.evidenceLink?.trim() || '';
@@ -183,12 +162,7 @@ export function validatePublisherForm(
   }
 
   // 8. Digital Harmony Agreement Signature Gate (Required before account activation)
-  if (formData.digitalHarmonyAccepted !== true) {
-    return {
-      isValid: false,
-      error: pDict.valHarmonyRequired,
-    };
-  }
+  if (formData.digitalHarmonyAccepted !== true) return { isValid: false, error: pDict.valHarmonyRequired };
 
   return {
     isValid: true,
@@ -251,13 +225,31 @@ export function isRawMachineErrorToken(value?: string): boolean {
 
 export function sanitizeLocalizedServerError(
   rawError: string | undefined,
-  localizedFallback: string
+  localizedFallback: string,
+  lang?: Language
 ): string {
   const trimmed = rawError?.trim();
-  if (!trimmed || isRawMachineErrorToken(trimmed)) {
+  if (!trimmed || isRawMachineErrorToken(trimmed)) return localizedFallback;
+  const hasArabic = /[\u0600-\u06FF]/.test(trimmed);
+  if (lang && lang !== 'ar' && hasArabic) return localizedFallback;
+  if (lang === 'ar' && !hasArabic && /^[A-Za-z0-9\s.,:;'"()\-_/[\]]+$/.test(trimmed)) return localizedFallback;
+  return trimmed;
+}
+
+export function mapPublisherServerError(
+  errorCode: string | undefined,
+  rawError: string | undefined,
+  localizedFallback: string,
+  lang?: Language,
+  isAr = true
+): string {
+  const effLang = resolvePublisherLang(lang, isAr);
+  if (errorCode === 'NO_SESSION_TOKEN' || errorCode === 'NETWORK_FALLBACK') {
     return localizedFallback;
   }
-  return trimmed;
+  const known = getLocalizedPublisherServerError(errorCode, effLang);
+  if (known) return known;
+  return sanitizeLocalizedServerError(rawError, localizedFallback, effLang);
 }
 
 export function mapPublisherV1RegisterError(
@@ -267,17 +259,11 @@ export function mapPublisherV1RegisterError(
   fallbackServerError: string,
   lang?: Language
 ): string {
-  const pDict = getPublisherDictionary(resolvePublisherLang(lang, isAr));
-  if (errorCode === 'CHANNEL_QUOTA_EXCEEDED') {
-    return pDict.valV1QuotaReached;
-  }
-  if (errorCode === 'DUPLICATE_CHANNEL_URL') {
-    return pDict.valV1DuplicateUrl;
-  }
-  if (errorCode === 'NO_SESSION_TOKEN' || errorCode === 'NETWORK_FALLBACK') {
-    return fallbackServerError;
-  }
-  return sanitizeLocalizedServerError(rawError, fallbackServerError);
+  const effLang = resolvePublisherLang(lang, isAr);
+  const pDict = getPublisherDictionary(effLang);
+  if (errorCode === 'CHANNEL_QUOTA_EXCEEDED') return pDict.valV1QuotaReached;
+  if (errorCode === 'DUPLICATE_CHANNEL_URL') return pDict.valV1DuplicateUrl;
+  return mapPublisherServerError(errorCode, rawError, fallbackServerError, effLang, isAr);
 }
 
 export function isDefaultPublisherDraft(data: Omit<PublisherFormData, 'accountPassword'>): boolean {

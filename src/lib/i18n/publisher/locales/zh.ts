@@ -177,4 +177,8 @@ export const PUBLISHER_ZH: PublisherPortalDictionary = {
   geoUnselectedHint: '尚未选择',
   valGeoClassificationRequired: '请准确选择所在大洲、地缘政治区域、国家及危机性质。',
   valCategoryRequired: '请为该频道或倡议选择主要分类或服务领域。',
+  statusSuspendedLabel: '已暂停',
+  suspendedActionsDisabledNotice: '由于存在有效的管理限制，此频道的编辑和新增频道功能已禁用。',
+  keepEditingBtn: '继续编辑',
+  proposalSupersededNote: '已被发布者提交的新提案替代。',
 };

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Cpu, Eye, EyeOff, KeyRound, Lock, LogIn, ShieldAlert, UserCheck, Zap } from 'lucide-react';
 import { Language } from '../../types';
 import { translations } from '../../lib/i18n';
+import { getAdminGateSetupLabels } from '../../lib/i18n/adminGateSetupLabels';
 import { HelpTooltip } from '../common/HelpTooltip';
 import { AuthReturnHomeButton } from '../auth/AuthReturnHomeButton';
 
@@ -49,7 +50,7 @@ export const AdminGatekeeper: React.FC<AdminGatekeeperProps> = React.memo(({
 }) => {
   const [showPasscode, setShowPasscode] = useState(false);
   const t = translations[lang] || translations.ar;
-  const isAr = lang === 'ar';
+  const s = getAdminGateSetupLabels(lang);
   return (
     <div className="max-w-3xl mx-auto space-y-6 py-6 px-4">
       <div className="bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-500/40 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6 relative overflow-hidden">
@@ -77,26 +78,20 @@ export const AdminGatekeeper: React.FC<AdminGatekeeperProps> = React.memo(({
           <div className="bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-500/40 rounded-2xl p-4 sm:p-5 text-xs space-y-1.5 relative z-10 shadow-sm dark:shadow-lg">
             <div className="flex items-center gap-2 font-black text-emerald-800 dark:text-emerald-300 text-sm">
               <Zap className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-              <span>{isAr ? 'إعداد الدخول لأول مرة (خطوة واحدة بسيطة)' : 'First-Time Admin Setup (One Simple Step)'}</span>
+              <span>{s.setupTitle}</span>
             </div>
             <p className="text-slate-700 dark:text-slate-200 leading-relaxed font-medium">
-              {isAr
-                ? 'لم يُعيَّن رمز دخول بعد. اختر رمزاً خاصاً بك (6 أحرف أو أرقام على الأقل) ليُحفظ مشفراً في الخادم، وستدخل مباشرة إلى لوحة الإدارة دون أي تعقيد أو خطوات إضافية.'
-                : 'No admin passcode is set yet. Choose your own passcode (at least 6 characters) to save it securely on the server and sign in directly in one step.'}
+              {s.setupDesc}
             </p>
           </div>
         ) : (
           <div className="bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-500/40 rounded-2xl p-4 sm:p-5 text-xs space-y-2 relative z-10 shadow-sm dark:shadow-lg">
             <div className="flex items-center gap-2 font-black text-rose-800 dark:text-rose-300 text-sm">
               <Zap className="w-4 h-4 text-rose-600 dark:text-rose-400" />
-              <span>{singleStepPreviewMode ? (isAr ? 'دخول مباشر ومبسط' : 'Simplified Direct Sign-In') : t.adminGateNoticeTitle}</span>
+              <span>{singleStepPreviewMode ? s.directTitle : t.adminGateNoticeTitle}</span>
             </div>
             <p className="text-slate-700 dark:text-slate-200 leading-relaxed font-medium">
-              {singleStepPreviewMode
-                ? isAr
-                  ? 'أدخل بريدك الإلكتروني ورمز الدخول الذي اخترته للدخول مباشرة إلى لوحة الإدارة بخطوة واحدة.'
-                  : 'Enter your email and chosen passcode to sign in directly to the admin console in one step.'
-                : t.adminGateNoticeDesc}
+              {singleStepPreviewMode ? s.directDesc : t.adminGateNoticeDesc}
             </p>
           </div>
         )}
@@ -125,7 +120,7 @@ export const AdminGatekeeper: React.FC<AdminGatekeeperProps> = React.memo(({
                 <div className="space-y-1.5">
                   <label className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-2">
                     <Lock className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />
-                    <span>{setupRequired ? (isAr ? 'اختر رمز الدخول الجديد' : 'Choose New Passcode') : t.adminGatePinLabel}</span>
+                    <span>{setupRequired ? s.newPinLabel : t.adminGatePinLabel}</span>
                   </label>
                   <div className="relative">
                     <input
@@ -134,7 +129,7 @@ export const AdminGatekeeper: React.FC<AdminGatekeeperProps> = React.memo(({
                       value={adminPasscode}
                       onChange={(e) => setAdminPasscode(e.target.value)}
                       className="w-full bg-[#FAF8F4] dark:bg-slate-950 border border-stone-300 dark:border-slate-800 rounded-xl ps-4 pe-11 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-rose-500 transition font-mono"
-                      placeholder={setupRequired ? (isAr ? '6 أحرف أو أرقام على الأقل...' : 'At least 6 characters...') : t.adminGatePinPlaceholder}
+                      placeholder={setupRequired ? s.newPinPlaceholder : t.adminGatePinPlaceholder}
                       minLength={setupRequired ? 6 : undefined}
                       required
                     />
@@ -154,7 +149,7 @@ export const AdminGatekeeper: React.FC<AdminGatekeeperProps> = React.memo(({
                 <div className="space-y-1.5">
                   <label className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-2">
                     <Lock className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                    <span>{isAr ? 'تأكيد رمز الدخول' : 'Confirm Passcode'}</span>
+                    <span>{s.confirmPinLabel}</span>
                   </label>
                   <input
                     type={showPasscode ? 'text' : 'password'}
@@ -162,7 +157,7 @@ export const AdminGatekeeper: React.FC<AdminGatekeeperProps> = React.memo(({
                     value={confirmAdminPasscode}
                     onChange={(e) => setConfirmAdminPasscode?.(e.target.value)}
                     className="w-full bg-[#FAF8F4] dark:bg-slate-950 border border-emerald-300 dark:border-emerald-700/60 rounded-xl px-4 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500 transition font-mono"
-                    placeholder={isAr ? 'أعد كتابة الرمز نفسه...' : 'Re-enter the same passcode...'}
+                    placeholder={s.confirmPinPlaceholder}
                     minLength={6}
                     required
                   />
@@ -232,9 +227,7 @@ export const AdminGatekeeper: React.FC<AdminGatekeeperProps> = React.memo(({
               {isSubmitting
                 ? t.adminGateSubmittingBtn
                 : setupRequired
-                ? isAr
-                  ? 'حفظ رمز الدخول والدخول مباشرة'
-                  : 'Save Passcode & Enter Directly'
+                ? s.saveAndEnterBtn
                 : mfaStep === 'MFA'
                 ? t.adminGateConfirmMfaBtn
                 : t.adminGateEnterBtn}

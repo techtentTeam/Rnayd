@@ -175,4 +175,8 @@ export interface PublisherPortalDictionary {
   geoUnselectedHint: string;
   valGeoClassificationRequired: string;
   valCategoryRequired: string;
+  statusSuspendedLabel: string;
+  suspendedActionsDisabledNotice: string;
+  keepEditingBtn: string;
+  proposalSupersededNote: string;
 }

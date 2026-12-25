@@ -263,7 +263,9 @@ export class V1SovereignStore {
   public listPublicPublishers(): Array<
     Omit<Publisher, 'contactEmail' | 'contactPhone' | 'evidenceLinks' | 'ownerIdentityId'>
   > {
-    return Object.values(this.state.publishers).map((pub) => this.redactPublicPublisher(pub));
+    return Object.values(this.state.publishers)
+      .filter((pub) => pub.status !== 'SUSPENDED')
+      .map((pub) => this.redactPublicPublisher(pub));
   }
 
   public listAllPublishers(): Publisher[] {
@@ -519,7 +521,7 @@ export class V1SovereignStore {
     const urlCheck = baseline?.externalUrl
       ? sanitizeAndVerifyOutboundUrl(baseline.externalUrl, baseline.platform)
       : { isValid: false, safeUrl: undefined };
-    const safeUrl = urlCheck.isValid && urlCheck.safeUrl ? urlCheck.safeUrl : 'https://t.me/noor_alamani_channel';
+    const safeUrl = urlCheck.isValid && urlCheck.safeUrl ? urlCheck.safeUrl : '';
     const cleanEvidenceLinks = Array.isArray(baseline?.evidenceLinks)
       ? baseline.evidenceLinks
           .map((l) => sanitizeAndVerifyOutboundUrl(String(l)))
@@ -597,6 +599,7 @@ export class V1SovereignStore {
     reviewerActor: string;
     ifMatchHeader?: string;
     expectedVersion?: unknown;
+    isTargetSuspended?: boolean;
   }) {
     return executeDecideProposal(
       {

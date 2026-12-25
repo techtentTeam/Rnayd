@@ -177,4 +177,8 @@ export const PUBLISHER_JA: PublisherPortalDictionary = {
   geoUnselectedHint: '未選択',
   valGeoClassificationRequired: '大陸、地政学的地域、国、および危機の性質を選択してください。',
   valCategoryRequired: 'このチャンネルまたは取り組みの主なカテゴリー・分野を選択してください。',
+  statusSuspendedLabel: '停止中',
+  suspendedActionsDisabledNotice: '有効な管理上の制限により、このチャンネルの編集と新規チャンネルの追加は無効になっています。',
+  keepEditingBtn: '編集を続ける',
+  proposalSupersededNote: '発行者による新しい提案に置き換えられました。',
 };

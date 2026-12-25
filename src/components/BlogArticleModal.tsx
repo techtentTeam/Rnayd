@@ -1,36 +1,46 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   AlertCircle,
-  Award,
   BookOpen,
-  Bookmark,
   Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  Clock,
   Feather,
   FileText,
   List,
   Share2,
   ShieldCheck,
   Sparkles,
-  UserCheck,
   X,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Language } from '../types';
 import { isRTL } from '../lib/i18n/translator';
-import { getBundle3cKnowledge, getLocalizedBlogSections } from '../lib/i18n/bundles/bundle3c';
+import { getBundle3cKnowledge } from '../lib/i18n/bundles/bundle3c';
 import {
+  BLOG_CANONICAL_SLUG,
+  BLOG_CONCEPT_PAPER_SLUG,
+  BLOG_HUMAN_BELONGING_SLUG,
   BlogFontSize,
+  BlogSlug,
   buildCanonicalBlogShareUrl,
   copyVerifiedTextToClipboard,
   loadBlogFontSize,
   sanitizeBlogSection,
+  sanitizeBlogSlug,
   saveBlogFontSize,
 } from '../lib/blogAddressUtils';
+import { getBlogUiLabels } from '../lib/i18n/blogUiLabels';
+import { getAdjacentBlogs, resolveBlogModalMeta } from '../lib/blogViewResolver';
+import { getReciprocalAttentionBlog } from '../data/blogs/reciprocalAttention';
 import { BlogArticleBody } from './knowledge/BlogArticleBody';
+import { HumanBelongingBlogBody } from './knowledge/HumanBelongingBlogBody';
+import { ConceptPaperBlogBody } from './knowledge/ConceptPaperBlogBody';
+import { StructuredBlogBody } from './knowledge/StructuredBlogBody';
+import { BlogPortalSwitcher } from './knowledge/BlogPortalSwitcher';
+import { BlogArticleHero } from './knowledge/BlogArticleHero';
+import { BlogPrevNextNav } from './knowledge/BlogPrevNextNav';
 
 interface BlogArticleModalProps {
   isOpen: boolean;
@@ -39,6 +49,8 @@ interface BlogArticleModalProps {
   isReadingMode?: boolean;
   onToggleReadingMode?: (active: boolean) => void;
   initialSection?: string;
+  articleSlug?: BlogSlug;
+  onSelectArticle?: (slug: BlogSlug) => void;
 }
 
 export const BlogArticleModal: React.FC<BlogArticleModalProps> = ({
@@ -48,27 +60,38 @@ export const BlogArticleModal: React.FC<BlogArticleModalProps> = ({
   isReadingMode = false,
   onToggleReadingMode,
   initialSection = 'sec-title',
+  articleSlug = BLOG_CANONICAL_SLUG,
+  onSelectArticle,
 }) => {
   const rtl = isRTL(lang);
+  const activeSlug = sanitizeBlogSlug(articleSlug);
+  const isHumanBelonging = activeSlug === BLOG_HUMAN_BELONGING_SLUG;
+  const isConceptPaper = activeSlug === BLOG_CONCEPT_PAPER_SLUG;
   const k = useMemo(() => getBundle3cKnowledge(lang), [lang]);
-  const sectionsList = useMemo(() => getLocalizedBlogSections(lang), [lang]);
+  const raContent = useMemo(() => getReciprocalAttentionBlog(lang), [lang]);
+  const uiLabels = useMemo(() => getBlogUiLabels(lang), [lang]);
+  const blogMeta = useMemo(() => resolveBlogModalMeta(activeSlug, lang), [activeSlug, lang]);
+  const adjacentBlogs = useMemo(() => getAdjacentBlogs(activeSlug, lang), [activeSlug, lang]);
+  const activeHeaderTitle = blogMeta.headerTitle;
+  const sectionsList = blogMeta.sectionsList;
+  const hbLabels = useMemo(
+    () => ({ categoryBadge: k.blogCategoryBadge, rightsBadge: k.blogRightsBadge, originalNotice: blogMeta.noticeBadge, readTime: k.blogReadTime, certifiedBadge: k.blogCertifiedBadge }),
+    [k, blogMeta.noticeBadge]
+  );
 
   const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'failed'>('idle');
   const [fontSize, setFontSize] = useState<BlogFontSize>(() => loadBlogFontSize());
-  const [activeSection, setActiveSection] = useState<string>(() => sanitizeBlogSection(initialSection));
+  const [activeSection, setActiveSection] = useState<string>(() => sanitizeBlogSection(initialSection, activeSlug));
 
   useEffect(() => {
     if (!isOpen) return;
-    const safeTarget = sanitizeBlogSection(initialSection);
+    const safeTarget = sanitizeBlogSection(initialSection, activeSlug);
     setActiveSection(safeTarget);
     const timer = window.setTimeout(() => {
-      const targetEl = document.getElementById(safeTarget);
-      if (targetEl) {
-        targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
+      document.getElementById(safeTarget)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }, 120);
     return () => window.clearTimeout(timer);
-  }, [isOpen, initialSection]);
+  }, [isOpen, initialSection, activeSlug]);
 
   const handleChangeFontSize = useCallback((nextSize: BlogFontSize) => {
     setFontSize(nextSize);
@@ -76,20 +99,17 @@ export const BlogArticleModal: React.FC<BlogArticleModalProps> = ({
   }, []);
 
   const handleCopyLink = useCallback(async () => {
-    const canonicalShareUrl = buildCanonicalBlogShareUrl(activeSection);
+    const canonicalShareUrl = buildCanonicalBlogShareUrl(activeSection, activeSlug);
     const succeeded = await copyVerifiedTextToClipboard(canonicalShareUrl);
     setCopyStatus(succeeded ? 'copied' : 'failed');
     window.setTimeout(() => setCopyStatus('idle'), 2500);
-  }, [activeSection]);
+  }, [activeSection, activeSlug]);
 
   const scrollToSection = useCallback((id: string) => {
-    const safeId = sanitizeBlogSection(id);
+    const safeId = sanitizeBlogSection(id, activeSlug);
     setActiveSection(safeId);
-    const element = document.getElementById(safeId);
-    if (element) {
-      element.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  }, []);
+    document.getElementById(safeId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [activeSlug]);
 
   if (!isOpen) return null;
 
@@ -132,7 +152,7 @@ export const BlogArticleModal: React.FC<BlogArticleModalProps> = ({
                   <span className="truncate">{k.blogReaderLabel}</span>
                 </span>
                 <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white truncate max-w-xs sm:max-w-md">
-                  {k.blogHeaderTitle}
+                  {activeHeaderTitle}
                 </h3>
               </div>
             </div>
@@ -230,6 +250,10 @@ export const BlogArticleModal: React.FC<BlogArticleModalProps> = ({
             </div>
           </div>
 
+          {onSelectArticle && (
+            <BlogPortalSwitcher activeSlug={activeSlug} onSelectArticle={onSelectArticle} lang={lang} />
+          )}
+
           {/* Quick Dropdown Options List Navigation */}
           <div className="bg-[#F4EFE6] dark:bg-slate-950/95 border-b border-stone-200 dark:border-slate-800/80 p-3 px-4 sm:px-6 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 shrink-0 backdrop-blur-md">
             <div className="flex items-center gap-2.5 flex-1 min-w-0">
@@ -309,7 +333,7 @@ export const BlogArticleModal: React.FC<BlogArticleModalProps> = ({
                     <Feather className="w-3.5 h-3.5" />
                     <span>{k.blogAuthorLabel}</span>
                   </div>
-                  <div className="text-slate-900 dark:text-white font-semibold">فايز الجبالي</div>
+                  <div className="text-slate-900 dark:text-white font-semibold">{blogMeta.authorName}</div>
                   <div className="text-[11px] text-slate-600 dark:text-slate-400">{k.blogAuthorRole}</div>
                 </div>
               </div>
@@ -317,47 +341,35 @@ export const BlogArticleModal: React.FC<BlogArticleModalProps> = ({
 
             {/* Complete Article Body Scroll */}
             <main className="flex-1 p-5 sm:p-8 md:p-10 overflow-y-auto space-y-8 text-slate-800 dark:text-slate-200 scroll-smooth reading-content-card">
-              {/* Title Section (sec-title) */}
-              <div id="sec-title" className="space-y-4 border-b border-stone-200 dark:border-slate-800 pb-8">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-500/10 text-emerald-800 dark:text-emerald-400 text-xs font-bold border border-emerald-200 dark:border-emerald-500/20">
-                    <Bookmark className="w-3.5 h-3.5" />
-                    <span>{k.blogCategoryBadge}</span>
-                  </span>
-                  <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-stone-100 dark:bg-slate-800 text-slate-800 dark:text-slate-300 text-xs font-semibold border border-stone-200 dark:border-slate-700">
-                    <Award className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-                    <span>{k.blogRightsBadge}</span>
-                  </span>
-                  <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-amber-50 dark:bg-amber-500/10 text-amber-800 dark:text-amber-300 text-xs font-semibold border border-amber-200 dark:border-amber-500/30">
-                    <span>{k.blogOriginalNotice}</span>
-                  </span>
-                </div>
-
-                <h1 dir="rtl" className="text-2xl sm:text-3xl md:text-4xl font-black text-slate-900 dark:text-white tracking-tight leading-tight">
-                  كيف يمكن للتقنية أن تستعيد دورها الإنساني؟
-                </h1>
-
-                <p dir="rtl" className="text-lg sm:text-xl font-bold text-emerald-700 dark:text-emerald-300 leading-relaxed">
-                  البعد الحضاري لنظرية اقتصاد الانتباه التبادلي
-                </p>
-
-                <div className="flex items-center gap-4 text-xs text-slate-600 dark:text-slate-400 pt-2 font-medium flex-wrap">
-                  <div className="flex items-center gap-1.5 text-emerald-800 dark:text-emerald-400 font-bold bg-emerald-50 dark:bg-emerald-950/40 px-3.5 py-1.5 rounded-xl border border-emerald-200 dark:border-emerald-800/50">
-                    <Feather className="w-4 h-4" />
-                    <span>بقلم: فايز الجبالي</span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <Clock className="w-3.5 h-3.5 text-slate-500" />
-                    <span>{k.blogReadTime}</span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <UserCheck className="w-3.5 h-3.5 text-slate-500" />
-                    <span>{k.blogCertifiedBadge}</span>
-                  </div>
-                </div>
-              </div>
-
-              <BlogArticleBody fontClass={fontClasses[fontSize]} />
+              {blogMeta.structuredContent ? (
+                <StructuredBlogBody heroId={blogMeta.heroId} content={blogMeta.structuredContent} fontClass={fontClasses[fontSize]} labels={hbLabels} />
+              ) : isConceptPaper ? (
+                <ConceptPaperBlogBody fontClass={fontClasses[fontSize]} labels={hbLabels} lang={lang} />
+              ) : isHumanBelonging ? (
+                <HumanBelongingBlogBody fontClass={fontClasses[fontSize]} labels={hbLabels} lang={lang} />
+              ) : (
+                <>
+                  <BlogArticleHero
+                    id="sec-title"
+                    title={raContent.title}
+                    subtitle={raContent.subtitle}
+                    authorLine={raContent.authorLine}
+                    labels={hbLabels}
+                    dir={raContent.dir}
+                  />
+                  <BlogArticleBody fontClass={fontClasses[fontSize]} lang={lang} />
+                </>
+              )}
+              {onSelectArticle && (
+                <BlogPrevNextNav
+                  prev={adjacentBlogs.prev}
+                  next={adjacentBlogs.next}
+                  prevLabel={uiLabels.prevBlogLabel}
+                  nextLabel={uiLabels.nextBlogLabel}
+                  rtl={rtl}
+                  onSelectArticle={onSelectArticle}
+                />
+              )}
             </main>
           </div>
 

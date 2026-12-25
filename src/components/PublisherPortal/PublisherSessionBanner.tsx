@@ -48,15 +48,24 @@ export const PublisherSessionBanner: React.FC<PublisherSessionBannerProps> = ({
     : publisher.status === 'SUSPENDED'
     ? 'bg-rose-100 text-rose-800 border border-rose-300 dark:bg-rose-500/20 dark:text-rose-300 dark:border-rose-500/40'
     : 'bg-stone-200 text-slate-700 border border-stone-300 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700';
+  const isSuspended = publisher.status === 'SUSPENDED';
   const statusLabel =
-    publisher.status === 'PENDING' ? pDict.pendingBadge : publisher.status;
-  const dotBgClass = isVerified
-    ? 'bg-emerald-500'
-    : publisher.status === 'PENDING'
-    ? 'bg-amber-500'
-    : publisher.status === 'SUSPENDED'
-    ? 'bg-rose-500'
-    : 'bg-slate-400';
+    publisher.status === 'PENDING'
+      ? pDict.pendingBadge
+      : publisher.status === 'VERIFIED'
+      ? t.verifiedPublisher
+      : publisher.status === 'SUSPENDED'
+      ? pDict.statusSuspendedLabel
+      : t.cardActivityDormant;
+  const dotBgForStatus = (st: Publisher['status']) =>
+    st === 'VERIFIED' ? 'bg-emerald-500' : st === 'PENDING' ? 'bg-amber-500' : st === 'SUSPENDED' ? 'bg-rose-500' : 'bg-slate-400';
+  const dotBgClass = dotBgForStatus(publisher.status);
+  const formattedJoinedDate = (() => {
+    if (!publisher.joinedDate) return '';
+    const d = new Date(publisher.joinedDate);
+    if (Number.isNaN(d.getTime())) return publisher.joinedDate.slice(0, 10);
+    return d.toLocaleDateString(effectiveLang, { year: 'numeric', month: '2-digit', day: '2-digit' });
+  })();
 
   return (
     <div
@@ -109,7 +118,7 @@ export const PublisherSessionBanner: React.FC<PublisherSessionBannerProps> = ({
             </h4>
             <p className="text-[11px] text-slate-600 dark:text-slate-400">
               {publisher.location}
-              {publisher.joinedDate ? ` • ${t.joinedDateLabel} ${publisher.joinedDate}` : ''}
+              {formattedJoinedDate ? ` • ${t.joinedDateLabel} ${formattedJoinedDate}` : ''}
             </p>
           </div>
         </div>
@@ -131,8 +140,10 @@ export const PublisherSessionBanner: React.FC<PublisherSessionBannerProps> = ({
           {onEditChannel && (
             <button
               type="button"
+              disabled={isSuspended}
+              title={isSuspended ? pDict.suspendedActionsDisabledNotice : undefined}
               onClick={onEditChannel}
-              className="px-3.5 py-1.5 rounded-xl text-xs font-black bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 dark:bg-emerald-500/15 dark:hover:bg-emerald-500/25 dark:border-emerald-500/40 dark:text-emerald-300 transition cursor-pointer min-h-[36px] flex items-center gap-1.5"
+              className="px-3.5 py-1.5 rounded-xl text-xs font-black bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 dark:bg-emerald-500/15 dark:hover:bg-emerald-500/25 dark:border-emerald-500/40 dark:text-emerald-300 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed min-h-[36px] flex items-center gap-1.5"
             >
               <Pencil className="w-3.5 h-3.5" />
               <span>{pDict.editChannelBtn}</span>
@@ -184,7 +195,7 @@ export const PublisherSessionBanner: React.FC<PublisherSessionBannerProps> = ({
                       : 'bg-white text-slate-600 hover:text-slate-900 border-stone-200 hover:border-stone-300 dark:bg-slate-900 dark:text-slate-400 dark:hover:text-white dark:border-slate-800 dark:hover:border-slate-700'
                   }`}
                 >
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400" />
+                  <span className={`w-1.5 h-1.5 rounded-full ${dotBgForStatus(ch.status)}`} />
                   <span className="truncate max-w-[120px]">{ch.name}</span>
                   <span className="text-[10px] font-mono text-slate-500">({ch.platform})</span>
                 </button>
@@ -197,14 +208,25 @@ export const PublisherSessionBanner: React.FC<PublisherSessionBannerProps> = ({
         {canAddChannel && onAddChannel && (
           <button
             type="button"
+            disabled={isSuspended}
+            title={isSuspended ? pDict.suspendedActionsDisabledNotice : undefined}
             onClick={onAddChannel}
-            className="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 hover:border-emerald-400 dark:bg-emerald-600/20 dark:hover:bg-emerald-600/30 dark:text-emerald-300 dark:border-emerald-500/40 dark:hover:border-emerald-400 rounded-lg text-xs font-bold flex items-center gap-1.5 transition cursor-pointer shrink-0"
+            className="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 hover:border-emerald-400 dark:bg-emerald-600/20 dark:hover:bg-emerald-600/30 dark:text-emerald-300 dark:border-emerald-500/40 dark:hover:border-emerald-400 rounded-lg text-xs font-bold flex items-center gap-1.5 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>{t.addNewChannelBtn}</span>
           </button>
         )}
       </div>
+
+      {isSuspended && (
+        <p
+          role="status"
+          className="text-[11px] font-bold text-rose-800 dark:text-rose-200 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-500/40 rounded-xl px-3 py-2"
+        >
+          {pDict.suspendedActionsDisabledNotice}
+        </p>
+      )}
     </div>
   );
 };

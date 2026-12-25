@@ -177,4 +177,8 @@ export const PUBLISHER_AR: PublisherPortalDictionary = {
   geoUnselectedHint: 'لم يتم التحديد بعد',
   valGeoClassificationRequired: 'يرجى تحديد القارة والإقليم الجيوسياسي والدولة وطبيعة الأزمة بدقة.',
   valCategoryRequired: 'يرجى اختيار التصنيف الأساسي أو المجال الذي تمثله القناة أو المبادرة.',
+  statusSuspendedLabel: 'موقوفة',
+  suspendedActionsDisabledNotice: 'تم تعليق تعديل هذه القناة وإضافة قنوات جديدة بموجب قيد إداري نشط.',
+  keepEditingBtn: 'متابعة التعديل',
+  proposalSupersededNote: 'تم استبدال المقترح بمقترح أحدث من الناشر.',
 };

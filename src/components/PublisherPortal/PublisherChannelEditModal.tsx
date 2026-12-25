@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertCircle, CheckCircle2, Clock, Loader2, Save, Sparkles, X } from 'lucide-react';
 import {
   ChannelUpdateProposal,
@@ -9,7 +9,7 @@ import {
   Publisher,
   SensitiveChannelField,
 } from '../../types';
-import { ChannelEditDraft } from '../../lib/channelUpdateGovernance';
+import { ChannelEditDraft, classifyChannelEditDiff } from '../../lib/channelUpdateGovernance';
 import { useGeoHierarchy } from '../../hooks/useGeoHierarchy';
 import {
   getLocalizedContinentLabel,
@@ -58,16 +58,29 @@ export const PublisherChannelEditModal: React.FC<PublisherChannelEditModalProps>
   const effectiveLang = resolvePublisherLang(lang, isAr);
   const pDict = getPublisherDictionary(effectiveLang, isAr);
 
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const isDirty = useMemo(() => {
+    if (!draft) return false;
+    const d = classifyChannelEditDiff(channel, draft);
+    return d.hasSafeChanges || d.hasSensitiveChanges || Boolean(draft.justification.trim());
+  }, [channel, draft]);
+  const requestClose = useCallback(() => {
+    if (isSubmitting) return;
+    if (isDirty && !confirmDiscard) {
+      setConfirmDiscard(true);
+      return;
+    }
+    setConfirmDiscard(false);
+    onClose();
+  }, [confirmDiscard, isDirty, isSubmitting, onClose]);
+
+  useEffect(() => { if (!isOpen) setConfirmDiscard(false); }, [isOpen]);
   useEffect(() => {
     if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !isSubmitting) {
-        onClose();
-      }
-    };
+    const handleKeyDown = (e: KeyboardEvent) => { if (e.key === 'Escape') requestClose(); };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, isSubmitting, onClose]);
+  }, [isOpen, requestClose]);
 
   const { continents, availableRegions, availableCountries, crisisGroups, getRegionsForContinent } =
     useGeoHierarchy({
@@ -96,9 +109,7 @@ export const PublisherChannelEditModal: React.FC<PublisherChannelEditModalProps>
 
   const renderError = (key: string) =>
     fieldErrors[key] ? (
-      <p id={`pub-edit-err-${key}`} className="text-[11px] font-bold text-rose-600 dark:text-rose-400 mt-1" role="alert">
-        {fieldErrors[key]}
-      </p>
+      <p id={`pub-edit-err-${key}`} className="text-[11px] font-bold text-rose-600 dark:text-rose-400 mt-1" role="alert">{fieldErrors[key]}</p>
     ) : null;
 
   return (
@@ -121,7 +132,7 @@ export const PublisherChannelEditModal: React.FC<PublisherChannelEditModalProps>
           <button
             type="button"
             disabled={isSubmitting}
-            onClick={onClose}
+            onClick={requestClose}
             aria-label={pDict.closeBtnLabel}
             className="min-w-[44px] min-h-[44px] rounded-xl bg-[#FAF8F4] dark:bg-slate-950 border border-stone-200 dark:border-slate-800 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white flex items-center justify-center cursor-pointer disabled:opacity-50"
           >
@@ -180,106 +191,52 @@ export const PublisherChannelEditModal: React.FC<PublisherChannelEditModalProps>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <div>
-                <label htmlFor="edit-continent" className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">
-                  {pDict.continentLabel}
-                </label>
-                <select
-                  id="edit-continent"
-                  value={draft.continent}
-                  onChange={(e) => {
-                    const nextCont = e.target.value as ContinentCode;
-                    onUpdateField('continent', nextCont);
-                    const regs = getRegionsForContinent(nextCont);
-                    if (!regs.some((r) => r.code === draft.geopoliticalRegion)) {
-                      onUpdateField('geopoliticalRegion', '');
-                      onUpdateField('countryName', '');
-                    }
-                  }}
-                  className={fieldClass('continent')}
-                >
-                  <option value="" disabled className="bg-white dark:bg-slate-900 text-slate-500">
-                    {pDict.geoSelectPlaceholder}
-                  </option>
+                <label htmlFor="edit-continent" className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">{pDict.continentLabel}</label>
+                <select id="edit-continent" value={draft.continent} className={fieldClass('continent')} onChange={(e) => {
+                  const nextCont = e.target.value as ContinentCode;
+                  onUpdateField('continent', nextCont);
+                  if (!getRegionsForContinent(nextCont).some((r) => r.code === draft.geopoliticalRegion)) {
+                    onUpdateField('geopoliticalRegion', '');
+                    onUpdateField('countryName', '');
+                  }
+                }}>
+                  <option value="" disabled className="bg-white dark:bg-slate-900 text-slate-500">{pDict.geoSelectPlaceholder}</option>
                   {continents.map((c) => (
-                    <option key={c.code} value={c.code} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">
-                      {c.icon} {getLocalizedContinentLabel(c.code, effectiveLang)}
-                    </option>
+                    <option key={c.code} value={c.code} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">{c.icon} {getLocalizedContinentLabel(c.code, effectiveLang)}</option>
                   ))}
                 </select>
               </div>
-
               <div>
-                <label htmlFor="edit-region" className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">
-                  {pDict.regionLabel}
-                </label>
-                <select
-                  id="edit-region"
-                  value={draft.geopoliticalRegion}
-                  onChange={(e) => {
-                    const nextReg = e.target.value as GeopoliticalRegionCode;
-                    onUpdateField('geopoliticalRegion', nextReg);
-                    const match = availableRegions.find((r) => r.code === nextReg);
-                    if (match?.countries?.length && !match.countries.includes(draft.countryName)) {
-                      onUpdateField('countryName', '');
-                    }
-                  }}
-                  className={fieldClass('geopoliticalRegion')}
-                >
-                  <option value="" disabled className="bg-white dark:bg-slate-900 text-slate-500">
-                    {pDict.geoSelectPlaceholder}
-                  </option>
+                <label htmlFor="edit-region" className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">{pDict.regionLabel}</label>
+                <select id="edit-region" value={draft.geopoliticalRegion} className={fieldClass('geopoliticalRegion')} onChange={(e) => {
+                  const nextReg = e.target.value as GeopoliticalRegionCode;
+                  onUpdateField('geopoliticalRegion', nextReg);
+                  const match = availableRegions.find((r) => r.code === nextReg);
+                  if (match?.countries?.length && !match.countries.includes(draft.countryName)) onUpdateField('countryName', '');
+                }}>
+                  <option value="" disabled className="bg-white dark:bg-slate-900 text-slate-500">{pDict.geoSelectPlaceholder}</option>
                   {availableRegions.map((r) => (
-                    <option key={r.code} value={r.code} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">
-                      {getLocalizedRegionLabel(r.code, effectiveLang)}
-                    </option>
+                    <option key={r.code} value={r.code} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">{getLocalizedRegionLabel(r.code, effectiveLang)}</option>
                   ))}
                 </select>
               </div>
-
               <div>
-                <label htmlFor="edit-country" className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">
-                  {pDict.countryLabel}
-                </label>
-                <select
-                  id="edit-country"
-                  value={draft.countryName}
-                  onChange={(e) => onUpdateField('countryName', e.target.value)}
-                  className={fieldClass('countryName')}
-                >
-                  <option value="" disabled className="bg-white dark:bg-slate-900 text-slate-500">
-                    {pDict.geoSelectPlaceholder}
-                  </option>
+                <label htmlFor="edit-country" className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">{pDict.countryLabel}</label>
+                <select id="edit-country" value={draft.countryName} onChange={(e) => onUpdateField('countryName', e.target.value)} className={fieldClass('countryName')}>
+                  <option value="" disabled className="bg-white dark:bg-slate-900 text-slate-500">{pDict.geoSelectPlaceholder}</option>
                   {availableCountries.map((c) => (
-                    <option key={c} value={c} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">
-                      {getLocalizedCountryLabel(c, effectiveLang)}
-                    </option>
+                    <option key={c} value={c} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">{getLocalizedCountryLabel(c, effectiveLang)}</option>
                   ))}
                 </select>
               </div>
-
               <div>
-                <label htmlFor="edit-crisis" className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">
-                  {pDict.crisisNatureLabel}
-                </label>
-                <select
-                  id="edit-crisis"
-                  value={draft.crisisNature}
-                  onChange={(e) => onUpdateField('crisisNature', e.target.value as CrisisNatureType)}
-                  className={fieldClass('crisisNature')}
-                >
-                  <option value="" disabled className="bg-white dark:bg-slate-900 text-slate-500">
-                    {pDict.geoSelectPlaceholder}
-                  </option>
+                <label htmlFor="edit-crisis" className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">{pDict.crisisNatureLabel}</label>
+                <select id="edit-crisis" value={draft.crisisNature} onChange={(e) => onUpdateField('crisisNature', e.target.value as CrisisNatureType)} className={fieldClass('crisisNature')}>
+                  <option value="" disabled className="bg-white dark:bg-slate-900 text-slate-500">{pDict.geoSelectPlaceholder}</option>
                   {crisisGroups.map((grp) => (
-                    <optgroup
-                      key={grp.group}
-                      label={`${grp.icon} ${getLocalizedCrisisGroupLabel(grp.group, effectiveLang)}`}
-                      className="bg-[#F4EFE6] dark:bg-slate-900 text-slate-800 dark:text-slate-300 font-bold"
-                    >
+                    <optgroup key={grp.group} label={`${grp.icon} ${getLocalizedCrisisGroupLabel(grp.group, effectiveLang)}`} className="bg-[#F4EFE6] dark:bg-slate-900 text-slate-800 dark:text-slate-300 font-bold">
                       {grp.items.map((item) => (
-                        <option key={item.code} value={item.code} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-normal">
-                          {getLocalizedCrisisNatureLabel(item.code, effectiveLang)}
-                        </option>
+                        <option key={item.code} value={item.code} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-normal">{getLocalizedCrisisNatureLabel(item.code, effectiveLang)}</option>
                       ))}
                     </optgroup>
                   ))}
@@ -294,6 +251,7 @@ export const PublisherChannelEditModal: React.FC<PublisherChannelEditModalProps>
               <input
                 id="edit-location"
                 type="text"
+                maxLength={120}
                 value={draft.location}
                 aria-invalid={Boolean(fieldErrors.location)}
                 aria-describedby={fieldErrors.location ? 'pub-edit-err-location' : undefined}
@@ -304,12 +262,17 @@ export const PublisherChannelEditModal: React.FC<PublisherChannelEditModalProps>
             </div>
 
             <div>
-              <label htmlFor="edit-description" className="block text-[11px] text-slate-700 dark:text-slate-300 font-bold mb-1">
-                {pDict.editDescLabel}
-              </label>
+              <div className="flex items-center justify-between mb-1">
+                <label htmlFor="edit-description" className="block text-[11px] text-slate-700 dark:text-slate-300 font-bold">
+                  {pDict.editDescLabel}
+                </label>
+                <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400">{draft.description.trim().length}/10+</span>
+              </div>
               <textarea
                 id="edit-description"
                 rows={3}
+                minLength={10}
+                maxLength={1000}
                 value={draft.description}
                 aria-invalid={Boolean(fieldErrors.description)}
                 aria-describedby={fieldErrors.description ? 'pub-edit-err-description' : undefined}
@@ -360,13 +323,22 @@ export const PublisherChannelEditModal: React.FC<PublisherChannelEditModalProps>
           />
 
           <div className="flex flex-wrap items-center justify-end gap-2.5 pt-2 border-t border-stone-200 dark:border-slate-800">
+            {confirmDiscard && (
+              <button
+                type="button"
+                onClick={() => setConfirmDiscard(false)}
+                className="px-3 py-2 min-h-[44px] rounded-xl text-xs font-bold bg-amber-50 border border-amber-300 text-amber-800 dark:bg-amber-950/40 dark:border-amber-500/40 dark:text-amber-200 cursor-pointer"
+              >
+                {pDict.keepEditingBtn}
+              </button>
+            )}
             <button
               type="button"
               disabled={isSubmitting}
-              onClick={onClose}
+              onClick={requestClose}
               className="px-4 py-2.5 min-h-[44px] rounded-xl text-xs font-bold bg-[#70AD47] hover:bg-[#5E9639] dark:hover:bg-[#7FBC56] text-slate-950 border border-[#5E9639]/60 dark:border-[#7FBC56]/50 transition cursor-pointer disabled:opacity-50"
             >
-              {pDict.cancelBtnLabel}
+              {confirmDiscard ? `✕ ${pDict.closeBtnLabel}` : pDict.cancelBtnLabel}
             </button>
             <button
               type="submit"

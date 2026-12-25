@@ -162,10 +162,11 @@ export const v1ApiClient = {
     proposal?: ChannelUpdateProposal;
     version?: number;
     error?: string;
+    errorCode?: string;
   }> {
     try {
       const token = await resolveRoleToken('PUBLISHER', publisher.id);
-      if (!token) return { success: false, error: 'NO_SESSION_TOKEN' };
+      if (!token) return { success: false, error: 'NO_SESSION_TOKEN', errorCode: 'NO_SESSION_TOKEN' };
 
       const knownETag =
         publisherETagCache.get(publisher.id) ||
@@ -203,11 +204,16 @@ export const v1ApiClient = {
           conflict: true,
           version: data.currentVersion,
           error: data.message || 'VERSION_CONFLICT',
+          errorCode: data.error,
         };
       }
 
       if (!res.ok) {
-        return { success: false, error: data.message || data.error || `HTTP_${res.status}` };
+        return {
+          success: false,
+          error: data.message || data.error || `HTTP_${res.status}`,
+          errorCode: data.error,
+        };
       }
 
       return {
@@ -216,7 +222,7 @@ export const v1ApiClient = {
         version: data.version,
       };
     } catch {
-      return { success: false, error: 'NETWORK_FALLBACK' };
+      return { success: false, error: 'NETWORK_FALLBACK', errorCode: 'NETWORK_FALLBACK' };
     }
   },
 

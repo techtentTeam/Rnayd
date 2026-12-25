@@ -15,15 +15,23 @@ import type {
   VolunteerWorkDomain,
 } from '../shared/types.ts';
 
-import {
-  SAFE_CHANNEL_FIELDS,
-  SENSITIVE_CHANNEL_FIELDS,
-  sanitizeChannelText,
-} from '../shared/channelFieldConstants.ts';
+import { GEOPOLITICAL_REGION_DIRECTORY } from '../shared/adminFilterEngine.ts';
+import { SAFE_CHANNEL_FIELDS, SENSITIVE_CHANNEL_FIELDS, sanitizeChannelText } from '../shared/channelFieldConstants.ts';
 
 export const SAFE_CHANNEL_FIELD_SET = SAFE_CHANNEL_FIELDS;
 export const SENSITIVE_CHANNEL_FIELD_SET = SENSITIVE_CHANNEL_FIELDS;
 export { sanitizeChannelText };
+
+const PHONE_ALLOWED_RE = /^[+\d\s\-()]{7,40}$/;
+export function isValidContactPhone(raw: string): boolean {
+  const digits = raw.replace(/\D/g, '');
+  return PHONE_ALLOWED_RE.test(raw) && digits.length >= 7 && digits.length <= 20;
+}
+export function isGeoHierarchyConsistent(continent?: string, region?: string): boolean {
+  if (!continent || !region) return true;
+  const meta = GEOPOLITICAL_REGION_DIRECTORY.find((item) => item.code === region);
+  return !meta || meta.continent === continent;
+}
 
 export const PLATFORM_ENUM_VALUES = [
   'YouTube', 'TikTok', 'Facebook', 'Instagram', 'Telegram', 'X', 'WhatsApp',
@@ -98,7 +106,12 @@ export const safePatchSchema = z
     evidenceNotes: z.string().transform((v) => sanitizeChannelText(v, 500)).optional(),
     monetizationNeedsNote: z.string().transform((v) => sanitizeChannelText(v, 300)).optional(),
   })
-  .strict();
+  .strict()
+  .superRefine((val, ctx) => {
+    if (!isGeoHierarchyConsistent(val.continent, val.geopoliticalRegion)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['geopoliticalRegion'], message: 'INVALID_GEO_HIERARCHY' });
+    }
+  });
 
 export const proposalSubmissionSchema = z.object({
   baselinePublisher: z.record(z.string(), z.unknown()).optional(),
@@ -178,18 +191,16 @@ export const registerPublisherSchema = z
   })
   .superRefine((val, ctx) => {
     if (!val.contactEmail && !val.contactPhone) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['contactEmail'],
-        message: 'At least one contact method (email or phone) is required.',
-      });
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['contactEmail'], message: 'At least one contact method (email or phone) is required.' });
     }
     if (val.contactEmail && !z.string().email().safeParse(val.contactEmail).success) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['contactEmail'],
-        message: 'Invalid contactEmail format.',
-      });
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['contactEmail'], message: 'Invalid contactEmail format.' });
+    }
+    if (val.contactPhone && !isValidContactPhone(val.contactPhone)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['contactPhone'], message: 'INVALID_CONTACT_PHONE' });
+    }
+    if (!isGeoHierarchyConsistent(val.continent, val.geopoliticalRegion)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['geopoliticalRegion'], message: 'INVALID_GEO_HIERARCHY' });
     }
   });
 

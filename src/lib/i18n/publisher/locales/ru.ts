@@ -177,4 +177,8 @@ export const PUBLISHER_RU: PublisherPortalDictionary = {
   geoUnselectedHint: 'Пока не выбрано',
   valGeoClassificationRequired: 'Пожалуйста, выберите континент, геополитический регион, страну и характер кризиса.',
   valCategoryRequired: 'Пожалуйста, выберите основную категорию или направление для этого канала или инициативы.',
+  statusSuspendedLabel: 'Приостановлен',
+  suspendedActionsDisabledNotice: 'Редактирование этого канала и добавление новых каналов отключены из-за действующего ограничения.',
+  keepEditingBtn: 'Продолжить',
+  proposalSupersededNote: 'Заменено более новым предложением от издателя.',
 };

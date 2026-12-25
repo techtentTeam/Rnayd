@@ -415,7 +415,7 @@ export function registerV1ProposalRoutes(
 
   app.patch(
     '/api/v1/publishers/:id/proposals/:proposalId',
-    requireGovernanceRoles(['ADMIN', 'AUDITOR'], { requireMfa: true, ssotReference: 'SOVP-SEC-MFA-001' }),
+    requireGovernanceRoles(['ADMIN'], { requireMfa: true, ssotReference: 'SOVP-SEC-MFA-001' }),
     (req: AuthenticatedRequest, res) => {
       const parsed = proposalDecisionSchema.safeParse(req.body || {});
       if (!parsed.success) {
@@ -427,6 +427,8 @@ export function registerV1ProposalRoutes(
 
       const session = req.authSession!;
       const actor = `${session.role}_MFA:${session.sub}`;
+      const existingPub = store.getPublisher(req.params.id);
+      const isTargetSuspended = isPublisherSuspended('PUBLISHER', [], req.params.id, existingPub);
       const result = store.decideProposal({
         publisherId: req.params.id,
         proposalId: req.params.proposalId,
@@ -435,6 +437,7 @@ export function registerV1ProposalRoutes(
         reviewerActor: actor,
         ifMatchHeader: req.header('if-match'),
         expectedVersion: parsed.data.expectedVersion,
+        isTargetSuspended,
       });
 
       if (!result.ok) {

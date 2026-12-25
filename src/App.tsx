@@ -8,7 +8,13 @@ import { SectorErrorBoundary } from './components/common/SectorErrorBoundary';
 import { ContextualMobileNav } from './components/layout/ContextualMobileNav';
 import { usePwaInstall } from './hooks/usePwaInstall';
 import { sanitizeAndVerifyOutboundUrl } from './lib/outboundSecurity';
-import { sanitizeBlogSection } from './lib/blogAddressUtils';
+import {
+  BLOG_CANONICAL_SLUG,
+  BlogSlug,
+  getBlogCatalogEntry,
+  sanitizeBlogSection,
+  sanitizeBlogSlug,
+} from './lib/blogAddressUtils';
 import { canAccessTab } from './lib/roleGuard';
 import { mergeSupporterProfileOnDisk } from './lib/supporterStorageSync';
 import type { CelebrityCovenantData } from './hooks/useCelebrityCovenant';
@@ -131,6 +137,8 @@ export default function App() {
     setFocusModePublishers,
     isBlogModalOpen,
     setIsBlogModalOpen,
+    blogSlug,
+    setBlogSlug,
     blogInitialSection,
     setBlogInitialSection,
     handleRecordAction,
@@ -272,13 +280,23 @@ export default function App() {
     setFocusModePublishers(null);
   }, [setFocusModePublishers]);
 
-  const handleOpenBlogModal = React.useCallback((sectionId?: string) => {
-    setBlogInitialSection(sanitizeBlogSection(sectionId));
+  const handleOpenBlogModal = React.useCallback((sectionId?: string, slug?: BlogSlug) => {
+    const safeSlug = sanitizeBlogSlug(slug);
+    setBlogSlug(safeSlug);
+    setBlogInitialSection(sanitizeBlogSection(sectionId, safeSlug));
     setIsBlogModalOpen(true);
-  }, [setBlogInitialSection, setIsBlogModalOpen]);
+  }, [setBlogSlug, setBlogInitialSection, setIsBlogModalOpen]);
+
+  const handleSelectBlogArticle = React.useCallback((slug: BlogSlug) => {
+    const safeSlug = sanitizeBlogSlug(slug);
+    const entry = getBlogCatalogEntry(safeSlug);
+    setBlogSlug(safeSlug);
+    setBlogInitialSection(entry.defaultSectionId);
+  }, [setBlogSlug, setBlogInitialSection]);
 
   const handleCloseBlogModal = React.useCallback(() => {
     setIsBlogModalOpen(false);
+    setBlogSlug(BLOG_CANONICAL_SLUG);
     setBlogInitialSection('sec-title');
     if (typeof window !== 'undefined') {
       try {
@@ -292,7 +310,7 @@ export default function App() {
         // Ignore URL cleanup errors
       }
     }
-  }, [setBlogInitialSection, setIsBlogModalOpen]);
+  }, [setBlogSlug, setBlogInitialSection, setIsBlogModalOpen]);
 
   const handleOpenPwaModal = React.useCallback(() => {
     if (!canUnlockPwa) return;
@@ -766,6 +784,8 @@ export default function App() {
               isReadingMode={isReadingMode}
               onToggleReadingMode={setIsReadingMode}
               initialSection={blogInitialSection}
+              articleSlug={blogSlug}
+              onSelectArticle={handleSelectBlogArticle}
             />
           </React.Suspense>
         </SectorErrorBoundary>

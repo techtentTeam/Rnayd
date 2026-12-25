@@ -177,4 +177,8 @@ export const PUBLISHER_UR: PublisherPortalDictionary = {
   geoUnselectedHint: 'ابھی منتخب نہیں کیا گیا',
   valGeoClassificationRequired: 'براہ کرم براعظم، جغرافیائی خطہ، ملک اور بحران کی نوعیت درست طور پر منتخب کریں۔',
   valCategoryRequired: 'براہ کرم اس چینل یا مہم کے لیے بنیادی زمرہ یا شعبہ منتخب کریں۔',
+  statusSuspendedLabel: 'معطل',
+  suspendedActionsDisabledNotice: 'فعال انتظامی پابندی کے تحت اس چینل میں ترمیم اور نیا چینل شامل کرنا غیر فعال ہے۔',
+  keepEditingBtn: 'ترمیم جاری رکھیں',
+  proposalSupersededNote: 'ناشر کی نئی تجویز کے ساتھ تبدیل کر دیا گیا۔',
 };

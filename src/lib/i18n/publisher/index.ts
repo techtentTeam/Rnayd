@@ -28,6 +28,7 @@ export {
   getLocalizedPlatformDescription,
 } from './geoLabels';
 export { getLocalizedCountryLabel } from './countryLabels';
+export { getLocalizedPublisherServerError } from './serverErrorMessages';
 export * from '../taxonomy';
 
 export const PUBLISHER_TRANSLATIONS: Record<Language, PublisherPortalDictionary> = {

@@ -177,4 +177,8 @@ export const PUBLISHER_ID: PublisherPortalDictionary = {
   geoUnselectedHint: 'Belum dipilih',
   valGeoClassificationRequired: 'Harap pilih benua, kawasan geopolitik, negara, dan jenis krisis.',
   valCategoryRequired: 'Harap pilih kategori utama atau bidang untuk saluran atau inisiatif ini.',
+  statusSuspendedLabel: 'Ditangguhkan',
+  suspendedActionsDisabledNotice: 'Pengeditan saluran ini dan penambahan saluran baru dinonaktifkan karena pembatasan administratif aktif.',
+  keepEditingBtn: 'Lanjutkan mengedit',
+  proposalSupersededNote: 'Digantikan oleh usulan terbaru yang dikirim oleh penerbit.',
 };

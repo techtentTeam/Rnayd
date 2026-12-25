@@ -177,4 +177,8 @@ export const PUBLISHER_TR: PublisherPortalDictionary = {
   geoUnselectedHint: 'Henüz seçilmedi',
   valGeoClassificationRequired: 'Lütfen kıta, jeopolitik bölge, ülke ve kriz türünü seçin.',
   valCategoryRequired: 'Lütfen bu kanal veya girişim için birincil kategoriyi veya alanı seçin.',
+  statusSuspendedLabel: 'Askıda',
+  suspendedActionsDisabledNotice: 'Aktif bir idari kısıtlama nedeniyle bu kanalı düzenleme ve yeni kanal ekleme devre dışı bırakıldı.',
+  keepEditingBtn: 'Düzenlemeye devam et',
+  proposalSupersededNote: 'Yayıncı tarafından gönderilen daha yeni bir öneri ile değiştirildi.',
 };

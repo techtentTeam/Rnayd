@@ -122,6 +122,7 @@ describe('Publisher Verified-Account State Machine (Post-OTP Retry & 0-Channel L
       result.current.portal.handleUpdateFormField('externalUrl', 'https://youtube.com/@relief_dup');
       result.current.portal.handleUpdateFormField('email', 'relief.new@example.org');
       result.current.portal.handleUpdateFormField('accountPassword', 'StrongPass!2026');
+      result.current.portal.handleUpdateFormField('description', 'تغطية إغاثية ميدانية موثقة لخدمة الأسر المتضررة.');
       result.current.portal.handleUpdateFormField('digitalHarmonyAccepted', true);
     });
 
@@ -299,7 +300,7 @@ describe('Publisher Verified-Account State Machine (Post-OTP Retry & 0-Channel L
     expect(missingCat.error).toContain('التصنيف الأساسي');
 
     const oceaniaOk = validatePublisherForm(
-      { ...INITIAL_PUBLISHER_FORM_DATA, name: 'قناة المحيط', continent: 'OCEANIA', crisisNature: 'NATURAL_DISASTER', category: 'HUMANITARIAN_AID', location: 'بورت فيلا', externalUrl: 'https://t.me/vanuatu_aid', email: 'aid@vanuatu.org', digitalHarmonyAccepted: true },
+      { ...INITIAL_PUBLISHER_FORM_DATA, name: 'قناة المحيط', description: 'وصف ميداني موثق لمبادرة الإغاثة في جزر المحيط.', continent: 'OCEANIA', crisisNature: 'NATURAL_DISASTER', category: 'HUMANITARIAN_AID', location: 'بورت فيلا', externalUrl: 'https://t.me/vanuatu_aid', email: 'aid@vanuatu.org', digitalHarmonyAccepted: true },
       [],
       true
     );

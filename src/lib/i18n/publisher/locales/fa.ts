@@ -177,4 +177,8 @@ export const PUBLISHER_FA: PublisherPortalDictionary = {
   geoUnselectedHint: 'هنوز انتخاب نشده است',
   valGeoClassificationRequired: 'لطفاً قاره، منطقه ژئوپلیتیکی، کشور و ماهیت بحران را با دقت انتخاب کنید.',
   valCategoryRequired: 'لطفاً دسته‌بندی اصلی یا حوزه فعالیت کانال یا ابتکار را انتخاب کنید.',
+  statusSuspendedLabel: 'معلق',
+  suspendedActionsDisabledNotice: 'ویرایش این کانال و افزودن کانال جدید به دلیل محدودیت اداری فعال غیرفعال است.',
+  keepEditingBtn: 'ادامه ویرایش',
+  proposalSupersededNote: 'با پیشنهاد جدیدتری که توسط ناشر ثبت شده جایگزین شد.',
 };
